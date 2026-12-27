@@ -19,7 +19,9 @@ import { sourceOf } from '../request-photos.js';
  *   | { kind: 'move', at: number, to: number, km: number, mode: 'drive' | 'walk', gap: boolean }
  *   | { kind: 'card', at: number, card: any, tune?: true, seq: number, wake?: string }
  *   | { kind: 'said', at: number, text: string, spoken: boolean }
- *   | import('../request-photos.js').Source & { kind: 'photo', at: number, path: string, place: { lat: number, lng: number } | null }} Entry  a card's tune: a personality tuning's, whose title the screens make; seq, wake: its entry's (replyBefore)
+ *   | import('../request-photos.js').Source & { kind: 'photo', at: number, path: string, place: { lat: number, lng: number } | null, untimed?: boolean }} Entry  a card's tune: a
+ *   personality tuning's, whose title the screens make; seq, wake: its entry's (replyBefore); a photo untimed: it doesn't stand at its own time (when it was
+ *   taken, else added), so no time is said of it anywhere
  * @typedef {{ title: string, at: number | null, place: { name: string, lat: number, lng: number } | null, fixed: boolean, unsure: boolean, visited: boolean, kind?: string }} PlanLine
  *   visited: arrived at, or for a spot (plan ahead) its circle came: a spot is passed, never arrived at; an item with no time, and a spot, have no arrival
  *   reminder of their own, so any stop at the place; kind: the item's own, for the recap's constraint (fixedWords)
@@ -57,8 +59,9 @@ export function takenAt(taken, tz) {
 /**
  * A trip's own days, by its dates in Details and nothing else: from the start of the first to the end of the last (one with only a first day is that day, as
  * home has it; an end before the start is no end). It begins in the zone of the earliest time planned or booked on those dates and ends in that of the latest
- * (a flight over the date line), else in the trip's: an errand at home weeks before says nothing of where the first day began. With no zone named anywhere the
- * days are the phone's, wherever it is now, so the day before and the day after count too: a trip far from home isn't cut. A trip with no dates is all there is.
+ * (a flight over the date line), else in the trip's: an errand at home weeks before says nothing of where the first day began. With none on those dates and
+ * none of the trip's own (trip.json) the days are the phone's, wherever it is now, so the day before and the day after count too: a trip far from home isn't
+ * cut. A trip with no dates is all there is.
  * @param {any} info trip.json @param {{ tz: string, times: any[] }} o tz: the trip's, else the phone's; times: those of its plan and bookings, { at, tz }
  * @returns {[number, number]} when they begin, and when they are over
  */
@@ -148,15 +151,23 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
       if (own(at)) entries.push({ kind: 'said', at, text: words, spoken: e.type === 'heard' || Boolean(d.claim) }); // a claim ("This was for Shiori") is words that were spoken
     }
   }
+  /** Photos with no date of their own that came after the trip. */
+  const late = [];
   for (const f of tripPhotos(files)) {
     const m = f.meta ?? {};
     const taken = takenAt(m.taken, tz);
-    // When it was taken, on the trip's days; else when it was added, on them (a camera's wrong clock, an old photo shown to her there); one with no date of its
-    // own, added after them, stands at their end. Else it is left out.
-    const at = [taken, f.created].find((x) => x !== null && own(x)) ?? (taken === null && f.created >= until ? until - 1 : null);
-    if (at !== null) entries.push({ ...sourceOf(f), kind: 'photo', at, path: f.path, place: hasPoint(m.place) ? { lat: m.place.lat, lng: m.place.lng } : null });
+    const photo = { ...sourceOf(f), kind: /** @type {const} */ ('photo'), path: f.path, place: hasPoint(m.place) ? { lat: m.place.lat, lng: m.place.lng } : null };
+    // When it was taken, on the trip's days; else when it was added, on them (a camera's wrong clock, an old photo shown to her there). Else it is left out.
+    const at = [taken, f.created].find((x) => x !== null && own(x));
+    if (typeof at === 'number') entries.push({ ...photo, at, untimed: at !== (taken ?? f.created) });
+    else if (taken === null && f.created >= until) late.push(photo);
   }
   entries.sort((a, b) => a.at - b.at);
+  if (late.length) {
+    // They stand with the trip's last thing; with nothing else, as its first day begins (not the day before, which a trip that names no zone counts too).
+    const at = entries.at(-1)?.at ?? dayStart(String(tripMirror(info).start), tz);
+    entries.push(...late.map((p) => ({ ...p, at, untimed: true })));
+  }
   const times = [...entries.flatMap((e) => ('to' in e ? [e.at, e.to] : [e.at])), ...(points.length ? [points[0].at, points[points.length - 1].at] : [])];
   /* en */ return {
     trip, title: scope?.title ?? String(info.title ?? 'Trip'), tz, info, points, stamps, entries, lines,

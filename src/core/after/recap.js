@@ -68,7 +68,7 @@ export const RECAP_SENDS = Object.freeze([
   t`How far you drove or walked between, the stamps, and the itinerary.`,
   t`Shiori's cards and your words from those days, typed or spoken, each shortened.`,
   t`This conversation's notes and memory, and your profile.`,
-  t`Each photo's file name and size in pixels, when it was taken, and where, by name or rounded to about 100 m.`,
+  t`Each photo's file name and size in pixels, its date and time, and where, by name or rounded to about 100 m.`,
   t`Up to ${RECAP_PHOTOS} photos, if the model takes photos.`,
 ]);
 
@@ -132,9 +132,10 @@ export function recapText(j, { profile = '', memory = '', notes = [], language =
   const plan = /* en */ tsv(['day', 'time', 'item', 'place', 'constraint', 'visited'], j.plan.map((p) => [p.at === null ? '' : day(p.at), p.at === null ? '' : time(p.at), p.title, p.place?.name ?? '', fixedWords(p.fixed, { unsure: p.unsure, kind: p.kind }), p.visited ? 'yes' : 'no']));
   /** Where a moment was: the stay it fell in. @param {number} t */
   const where = (t) => /** @type {any} */ (stays.find((s) => t >= s.at && t <= /** @type {any} */ (s).to))?.name ?? '';
+  // A photo not at its own time (untimed): its time isn't known, so neither is the stop it was at; only its own position, if it has one.
   const photoList = /* en */ tsv(['time', 'path', 'where', 'size'], photos.map((p) => {
     const ph = /** @type {Extract<Entry, { kind: 'photo' }>} */ (p);
-    return [`${day(ph.at)} ${time(ph.at)}`, `/trip${ph.path}`, where(ph.at) || (ph.place ? `near ${ph.place.lat.toFixed(3)}, ${ph.place.lng.toFixed(3)}` : ''), ph.width && ph.height ? `${ph.width}×${ph.height}` : ''];
+    return [ph.untimed ? 'not known' : `${day(ph.at)} ${time(ph.at)}`, `/trip${ph.path}`, (ph.untimed ? '' : where(ph.at)) || (ph.place ? `near ${ph.place.lat.toFixed(3)}, ${ph.place.lng.toFixed(3)}` : ''), ph.width && ph.height ? `${ph.width}×${ph.height}` : ''];
   }));
   const rows = /* en */ words.map((w) => {
     if (w.kind === 'card') {
@@ -236,7 +237,8 @@ export async function writeRecap({ store, ws, llm, trip, codec = null, namer, lo
         const data = c.data ?? toBase64(/** @type {Uint8Array} */ ((await blobBytes(store, trip, c.hash, { via: 'recap' })) ?? new Uint8Array()));
         if (!data || used + data.length > PHOTO_ROOM) continue;
         used += data.length;
-        parts.push({ type: 'text', text: /* en */ `Photo /trip${ph.path}, ${dayIn(ph.at, j.tz)} ${timeIn(ph.at, j.tz)}:` }, { type: 'image', mediaType: c.mediaType, data, hash: c.hash, path: `/trip${ph.path}` });
+        const when = ph.untimed ? /* en */ 'time not known' : `${dayIn(ph.at, j.tz)} ${timeIn(ph.at, j.tz)}`;
+        parts.push({ type: 'text', text: /* en */ `Photo /trip${ph.path}, ${when}:` }, { type: 'image', mediaType: c.mediaType, data, hash: c.hash, path: `/trip${ph.path}` });
         blobs.push(c.data ? { bytes: fromBase64(c.data), type: c.mediaType } : { hash: c.hash, type: c.mediaType });
       } catch {
         // A photo that can't be read or made small enough stays out; the list still names it.

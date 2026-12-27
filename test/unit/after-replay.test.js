@@ -5,6 +5,7 @@ import { readJourney } from '../../src/core/after/journey.js';
 import { logEvent } from '../../src/core/events.js';
 import { liveKit, at, iso, LA, BIXBY, HEARST, NEPENTHE } from './live-kit.js';
 import { MORNING } from './after-kit.js';
+import './screen-kit.js';
 
 /** The morning's journey, with an arrival, a card and words, and a day after with one message. */
 async function morning() {
@@ -68,4 +69,31 @@ test('each timeline entry in a few words', async () => {
   // An arrival the road shows no stay for (7a Task 5): when it came, not a stay of no time.
   const stamp = { name: 'Cambria Pines Lodge', lat: 1, lng: 1, at: at('18:32') };
   assert.deepEqual(entryLine({ kind: 'stay', at: at('18:32'), to: at('18:32'), lat: 1, lng: 1, name: 'Cambria Pines Lodge', stamp }, LA), { when: '18:32', text: 'Cambria Pines Lodge · arrived · stamp' });
+});
+
+test("a tap on a row shows that row's entry though others stand at its moment, while it plays too; a photo not at its own time says none", async () => {
+  const k = await liveKit({ live: false }); // 2026-11-27 to 11-28
+  await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
+  // Two taken in one second, and two with no date added after the trip, which stand with them.
+  k.ws.now = () => at('10:00', '2026-12-05');
+  for (const [name, taken] of [['a.jpg', '2026-11-27T10:00:00'], ['b.jpg', '2026-11-27T10:00:00'], ['c.jpg', ''], ['d.jpg', '']]) {
+    await k.ws.write(k.trip, `/files/${name}`, new TextEncoder().encode(name), { author: 'user', type: 'image/jpeg', ...(taken ? { meta: { taken } } : {}) });
+  }
+  let frame = () => {};
+  /** @type {any} */ (globalThis).requestAnimationFrame = (/** @type {() => void} */ fn) => { frame = fn; };
+  const { renderReplay } = await import('../../src/ui/screens/replay.js');
+  const screen = /** @type {any} */ (await renderReplay({ store: k.store, ws: k.ws, tripScope: { title: 'Big Sur' } }, { parts: ['trip', k.trip, 'replay'], params: {} }));
+  const rows = screen.all.filter((/** @type {any} */ e) => e.className === 'replay-item');
+  const shown = () => screen.all.find((/** @type {any} */ e) => e.className === 'replay-shown').all;
+  const picture = () => shown().find((/** @type {any} */ e) => e.tag === 'img').attrs.alt;
+  const caption = () => shown().find((/** @type {any} */ e) => e.tag === 'figcaption').all.find((/** @type {any} */ e) => e.tag === 'span').textContent;
+  assert.deepEqual(rows.map((/** @type {any} */ r) => r.textContent), ['10:00Photo a.jpg', '10:00Photo b.jpg', 'Photo c.jpg', 'Photo d.jpg']);
+  assert.deepEqual(rows.map((/** @type {any} */ r) => { r.on.click(); return [picture(), caption()]; }),
+    [['Photo a.jpg, 10:00', '10:00'], ['Photo b.jpg, 10:00', '10:00'], ['Photo c.jpg', ''], ['Photo d.jpg', '']]);
+  // While it plays, the row tapped stays shown until the playback reaches another moment.
+  screen.isConnected = true;
+  screen.button('Play').on.click();
+  rows[0].on.click();
+  frame();
+  assert.equal(picture(), 'Photo a.jpg, 10:00');
 });

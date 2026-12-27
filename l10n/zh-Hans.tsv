@@ -481,14 +481,14 @@ gt9ssw	ok	annai couldn't start	annai 无法启动	src/app/main.js:489
 imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	地点之间开车或步行的距离、纪念章和行程。	src/core/after/recap.js:68	
 13znz09	draft	Shiori's cards and your words from those days, typed or spoken, each shortened.	那几天里 Shiori 的卡片和你打字或说出的话，每条都会截短。	src/core/after/recap.js:69	
 10xm6na	ok	This conversation's notes and memory, and your profile.	这段对话的笔记和记忆，以及个人资料。	src/core/after/recap.js:70	
-so1yia	draft	Each photo's file name and size in pixels, when it was taken, and where, by name or rounded to about 100 m.	每张照片的文件名和尺寸、拍摄时间和地点：地点用地名，或只精确到约 100 米的坐标。	src/core/after/recap.js:71	
+1dfn9hz	ok	Each photo's file name and size in pixels, its date and time, and where, by name or rounded to about 100 m.	每张照片的文件名和尺寸、日期和时间，以及地点：用地名，或只精确到约 100 米的坐标。	src/core/after/recap.js:71	
 cuixrk	ok	Up to {0} photos, if the model takes photos.	最多 {0} 张照片（模型支持照片时）。	src/core/after/recap.js:72	{0} = RECAP_PHOTOS
-rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	“辅助”和“主要”角色都没有设置模型。请在设置 → 模型中添加。	src/core/after/recap.js:185	
-1hy1f74	ok	No model could write it.	所有模型都没能写出回顾。	src/core/after/recap.js:186	Note: "it" is the recap (振り返り / 回顾).
-h5o9ec	ok	Check Settings → Models, then try again.	请检查设置 → 模型，然后再试一次。	src/core/after/recap.js:186	
-1ocmp3v	ok	Try again in a while.	请稍后再试。	src/core/after/recap.js:188	
-11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	没有设置用来写回顾的模型。请在设置 → 模型中添加。	src/core/after/recap.js:204	
-tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	模型返回的回顾是空的。请重试，或在设置 → 模型中，把另一个模型移到“辅助”角色的第一位。	src/core/after/recap.js:248	
+rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	“辅助”和“主要”角色都没有设置模型。请在设置 → 模型中添加。	src/core/after/recap.js:186	
+1hy1f74	ok	No model could write it.	所有模型都没能写出回顾。	src/core/after/recap.js:187	Note: "it" is the recap (振り返り / 回顾).
+h5o9ec	ok	Check Settings → Models, then try again.	请检查设置 → 模型，然后再试一次。	src/core/after/recap.js:187	
+1ocmp3v	ok	Try again in a while.	请稍后再试。	src/core/after/recap.js:189	
+11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	没有设置用来写回顾的模型。请在设置 → 模型中添加。	src/core/after/recap.js:205	
+tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	模型返回的回顾是空的。请重试，或在设置 → 模型中，把另一个模型移到“辅助”角色的第一位。	src/core/after/recap.js:250	
 1sob3wf	ok	1 hour a second	每秒 1 小时	src/core/after/replay.js:22	Note: a playback speed: one hour of the trip a second.
 6jq1bh	ok	1 minute a second	每秒 1 分钟	src/core/after/replay.js:22	
 7013qq	ok	10 minutes a second	每秒 10 分钟	src/core/after/replay.js:22	
@@ -2364,20 +2364,20 @@ nsh8oa	ok	Written {0}, then edited by you.	{0}写成，后来你编辑过。	src
 1ryjzrz	ok	Whole trip	全程	src/ui/screens/replay.js:42	
 1307k92	draft	Nothing to replay yet on the dates set in Details. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.	“详情”中所设日期内还没有可回放的内容。GPS 开启时，annai 会记录你去过的地方；Shiori 的卡片、你的消息和照片也会显示在这里。	src/ui/screens/replay.js:46	
 wl73p3	ok	The route: {0}	路线：{0}	src/ui/screens/replay.js:72	{0} = r.words
-15c7htt	ok	You said	你说	src/ui/screens/replay.js:103	
-1efd4xo	ok	You	你	src/ui/screens/replay.js:103	
-10ftdrc	ok	Photo {0}, {1}	照片 {0}，{1}	src/ui/screens/replay.js:105	{0} = e.path.split('/').pop(); {1} = timeIn(e.at, r.tz)
-1el9a17	ok	Open full size	放大查看	src/ui/screens/replay.js:106	
-bk85tv	ok	Play	播放	src/ui/screens/replay.js:120	
-1kq44x8	ok	{0}, {1}	{0}，{1}	src/ui/screens/replay.js:152	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
-1ixl81m#other	ok	# stamps so far	已集 # 枚纪念章	src/ui/screens/replay.js:158	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
-1bjla9w	ok	The timeline below lists each place in order.	下方时间线按顺序列出了每个地点。	src/ui/screens/replay.js:170	
-z5puy8	ok	At this moment	此时	src/ui/screens/replay.js:171	
-hg5a8z	ok	Time in the trip	旅途时间	src/ui/screens/replay.js:174	
-2w2xwg	ok	Speed	速度	src/ui/screens/replay.js:175	
-7xq6tu	ok	The trip in order	旅行经过	src/ui/screens/replay.js:176	Note: A screen reader's name for the timeline's section.
-djv8ja	ok	Timeline	时间线	src/ui/screens/replay.js:176	
-j4z771	ok	Pause	暂停	src/ui/screens/replay.js:177	
+15c7htt	ok	You said	你说	src/ui/screens/replay.js:104	
+1efd4xo	ok	You	你	src/ui/screens/replay.js:104	
+10ftdrc	ok	Photo {0}, {1}	照片 {0}，{1}	src/ui/screens/replay.js:106	{0} = e.path.split('/').pop(); {1} = timeIn(e.at, r.tz)
+1el9a17	ok	Open full size	放大查看	src/ui/screens/replay.js:107	
+bk85tv	ok	Play	播放	src/ui/screens/replay.js:121	
+1kq44x8	ok	{0}, {1}	{0}，{1}	src/ui/screens/replay.js:155	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
+1ixl81m#other	ok	# stamps so far	已集 # 枚纪念章	src/ui/screens/replay.js:161	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
+1bjla9w	ok	The timeline below lists each place in order.	下方时间线按顺序列出了每个地点。	src/ui/screens/replay.js:175	
+z5puy8	ok	At this moment	此时	src/ui/screens/replay.js:176	
+hg5a8z	ok	Time in the trip	旅途时间	src/ui/screens/replay.js:179	
+2w2xwg	ok	Speed	速度	src/ui/screens/replay.js:180	
+7xq6tu	ok	The trip in order	旅行经过	src/ui/screens/replay.js:181	Note: A screen reader's name for the timeline's section.
+djv8ja	ok	Timeline	时间线	src/ui/screens/replay.js:181	
+j4z771	ok	Pause	暂停	src/ui/screens/replay.js:182	
 qxxy9e	ok	Its tools	工具	src/ui/screens/sees.js:12	
 vvrw23	ok	Its setup: instructions	初始配置：指令	src/ui/screens/sees.js:12	
 yxdp3q	ok	Its instructions	指令	src/ui/screens/sees.js:12	

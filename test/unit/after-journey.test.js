@@ -117,6 +117,16 @@ test('the journey: words claimed with "This was for Shiori" were spoken; typed w
   assert.deepEqual(j.entries.filter((x) => x.kind === 'said').map((x) => [x.text, x.spoken, x.at]), [['Late words', false, at('09:30')], ['Typed words', false, at('09:36')], ['Claimed words', true, at('09:37')]]);
 });
 
+/** The phone's zone for this test, put back as it ends: the public repo's checks run in UTC. */
+function phoneIn(/** @type {import('node:test').TestContext} */ t, /** @type {string} */ tz) {
+  const was = process.env.TZ;
+  process.env.TZ = tz;
+  t.after(() => {
+    if (was === undefined) delete process.env.TZ;
+    else process.env.TZ = was;
+  });
+}
+
 /** What a journey shows, in a few words an entry. @param {import('../../src/core/after/journey.js').Journey} j */
 const shown = (j) => j.entries.map((e) => (e.kind === 'said' ? e.text : e.kind === 'card' ? e.card.title : e.kind === 'photo' ? e.path : e.kind === 'stay' ? e.name ?? 'a stop' : 'a move'));
 /** Writes entries into a trip's log as they came. @param {any} k @param {[number, string, any][]} list */
@@ -202,6 +212,11 @@ test("a trip with only its first day set is that day, as home has it; one with n
   assert.deepEqual(await dated({ start: '2026-11-27' }), ['2026-11-27']);
   assert.deepEqual(await dated({ start: '2026-11-27', end: '2026-11-20' }), ['2026-11-27']);
   assert.deepEqual(await dated({}), ['2026-11-06', '2026-11-27', '2026-11-28']);
+  // A photo with no date of its own is there too, at the time it was added.
+  k.ws.now = () => at('10:00', '2026-12-05');
+  await k.ws.write(k.trip, '/files/later.jpg', new Uint8Array([1]), { author: 'user', type: 'image/jpeg' });
+  const j = await readJourney({ store: k.store, ws: k.ws, trip: k.trip });
+  assert.deepEqual(j.entries.filter((e) => e.kind === 'photo').map((e) => e.at), [at('10:00', '2026-12-05')]);
 });
 
 test("over the date line the first day begins where it begins first, and the last ends where it ends last: the morning in Tokyo is the day before on Honolulu's clock", async () => {
@@ -252,11 +267,17 @@ test("an errand at home, planned weeks before the trip or after it, doesn't move
     [Date.parse('2026-11-26T23:59:00+09:00'), 'msg.user', { text: 'The evening before.' }], [Date.parse('2026-11-27T09:00:00+09:00'), 'msg.user', { text: 'The first morning.' }],
     [Date.parse('2026-11-30T23:00:00+09:00'), 'msg.user', { text: 'The last evening.' }], [Date.parse('2026-12-01T09:00:00+09:00'), 'msg.user', { text: 'At home again.' }],
   ]);
-  assert.deepEqual(shown(await readJourney({ store: k.store, ws: k.ws, trip: k.trip })), ['The first morning.', 'The last evening.']);
+  const read = async () => shown(await readJourney({ store: k.store, ws: k.ws, trip: k.trip }));
+  assert.deepEqual(await read(), ['The first morning.', 'The last evening.']);
+  // Only the errand, outside the dates: it names no zone of the trip's, so the day before and the day after count as they do with none at all.
+  await k.ws.delete(k.trip, '/plan/inn.json', { author: 'user' });
+  await k.ws.delete(k.trip, '/plan/film.json', { author: 'user' });
+  assert.deepEqual(await read(), ['The evening before.', 'The first morning.', 'The last evening.', 'At home again.']);
 });
 
-test("with no zone named anywhere the days are the phone's, wherever it is now, the day before and the day after among them, so a trip far from home isn't cut; a booking's zone is a zone named", async () => {
-  const k = await liveKit({ live: false }); // 2026-11-27 to 11-28, the phone in Los Angeles
+test("with no zone named anywhere the days are the phone's, wherever it is now, the day before and the day after among them, so a trip far from home isn't cut; a booking's zone is a zone named", async (t) => {
+  phoneIn(t, LA);
+  const k = await liveKit({ live: false }); // 2026-11-27 to 11-28
   await logged(k, [
     [at('23:59', '2026-11-25'), 'msg.user', { text: 'Two days before.' }], [at('00:00', '2026-11-26'), 'msg.user', { text: 'The day before.' }],
     [at('12:00'), 'msg.user', { text: 'The first day.' }],
@@ -270,9 +291,26 @@ test("with no zone named anywhere the days are the phone's, wherever it is now, 
   assert.deepEqual(await read(), ['The first day.']);
 });
 
-test("a photo stands when it was taken, on the trip's days, else when it was added, on them; one with no date of its own that came after them stands at the trip's end; else it is left out", async () => {
+test("a zone only in trip.json, with nothing planned or booked, says where both ends of the days are, and a photo's time with no offset is read in it, wherever the phone is", async (t) => {
+  phoneIn(t, LA);
+  const k = await liveKit({ live: false });
+  await k.ws.write(k.trip, '/trip.json', { id: 't-1', title: 'Japan', start: '2026-11-27', end: '2026-12-05', timezones: ['Asia/Tokyo'] }, { author: 'user' });
+  const jst = (/** @type {string} */ s) => Date.parse(`${s}:00+09:00`);
+  await logged(k, [
+    [jst('2026-11-26T23:59'), 'msg.user', { text: 'The evening before.' }], [jst('2026-11-27T00:00'), 'msg.user', { text: 'The first minute.' }],
+    [jst('2026-12-05T23:59'), 'msg.user', { text: 'The last minute.' }], [jst('2026-12-06T00:00'), 'msg.user', { text: 'The day after.' }],
+  ]);
+  k.ws.now = () => jst('2026-12-12T10:00');
+  await k.ws.write(k.trip, '/files/camera.jpg', new Uint8Array([1]), { author: 'user', type: 'image/jpeg', meta: { taken: '2026-11-27T09:00:00' } });
+  const j = await readJourney({ store: k.store, ws: k.ws, trip: k.trip });
+  assert.deepEqual(j.entries.map((e) => [e.kind === 'said' ? e.text : /** @type {any} */ (e).path, e.at]), [
+    ['The first minute.', jst('2026-11-27T00:00')], ['/files/camera.jpg', jst('2026-11-27T09:00')], ['The last minute.', jst('2026-12-05T23:59')]]);
+});
+
+test("a photo stands at its own time (taken, or with no date of its own added) on the trip's days, else when it was added on them; one with no date added after them stands with the trip's last thing; those not at their own time are marked; else it is left out", async () => {
   const k = await liveKit({ live: false }); // 2026-11-27 to 11-28
   await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
+  await logged(k, [[at('18:00', '2026-11-28'), 'msg.user', { text: 'Heading home.' }]]);
   const other = await createTrip(k.ws, { title: 'Another' });
   const photo = (/** @type {string} */ name, /** @type {number} */ added, /** @type {string} */ taken = '', scope = k.trip) => {
     k.ws.now = () => added;
@@ -286,14 +324,34 @@ test("a photo stands when it was taken, on the trip's days, else when it was add
   await photo('saved.jpg', at('12:00'));
   await photo('friend.jpg', after);
   await photo('old.jpg', after, '2025-07-01T12:00:00');
+  await photo('at-home.jpg', after, '2026-12-03T12:00:00'); // taken after the trip
   // Sent into another conversation on the trip, moved into this one a week later: its entry is from the move.
   await photo('moved.jpg', at('14:00'), '', other);
   k.ws.now = () => after;
   await moveFile(k.ws, { scope: other, path: '/files/moved.jpg' }, k.trip);
-  const j = await readJourney({ store: k.store, ws: k.ws, trip: k.trip });
-  const end = at('00:00', '2026-11-29') - 1;
-  assert.deepEqual(j.entries.map((e) => [/** @type {any} */ (e).path, e.at]), [['/files/both.jpg', at('09:00')], ['/files/taken.jpg', at('10:00')], ['/files/clock-wrong.jpg', at('11:00')], ['/files/saved.jpg', at('12:00')], ['/files/friend.jpg', end], ['/files/moved.jpg', end]]);
-  assert.deepEqual(j.days, ['2026-11-27', '2026-11-28']);
+  const read = async () => {
+    const j = await readJourney({ store: k.store, ws: k.ws, trip: k.trip });
+    return [j.days, j.entries.filter((e) => e.kind === 'photo').map((e) => [/** @type {any} */ (e).path, e.at, /** @type {any} */ (e).untimed === true])];
+  };
+  const last = at('18:00', '2026-11-28');
+  assert.deepEqual(await read(), [['2026-11-27', '2026-11-28'], [
+    ['/files/both.jpg', at('09:00'), false], ['/files/taken.jpg', at('10:00'), false], ['/files/clock-wrong.jpg', at('11:00'), true], ['/files/saved.jpg', at('12:00'), false],
+    ['/files/friend.jpg', last, true], ['/files/moved.jpg', last, true]]]);
+});
+
+test("with nothing else in the trip, a photo with no date added after it stands as the first day begins: no day of its own, before the trip or after it", async (t) => {
+  phoneIn(t, LA);
+  const k = await liveKit({ live: false }); // 2026-11-27 to 11-28
+  k.ws.now = () => at('10:00', '2026-12-05');
+  await k.ws.write(k.trip, '/files/friend.jpg', new Uint8Array([1]), { author: 'user', type: 'image/jpeg' });
+  const read = async () => {
+    const j = await readJourney({ store: k.store, ws: k.ws, trip: k.trip });
+    return [j.days, j.entries.map((e) => [e.at, /** @type {any} */ (e).untimed === true])];
+  };
+  // No zone named anywhere: the day before counts for what happened then, and this photo didn't.
+  assert.deepEqual(await read(), [['2026-11-27'], [[at('00:00'), true]]]);
+  await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
+  assert.deepEqual(await read(), [['2026-11-27'], [[at('00:00'), true]]]);
 });
 
 test("a line stands where it was sent: sent on the last night and written days later it is the trip's; sent before the trip and written on its first morning it isn't", async () => {
@@ -307,19 +365,22 @@ test("a line stands where it was sent: sent on the last night and written days l
   assert.deepEqual(j.entries.map((e) => [/** @type {any} */ (e).text, e.at]), [['Sent on the last night.', at('23:50', '2026-11-28')]]);
 });
 
-test("the last stop lasts until GPS is switched off, or until its day ends, whichever is first: after midnight, or days later, it ends with its own day, which is no day more", async () => {
-  /** @param {string} last @param {[string, string]} off */
-  const stop = async (last, off) => {
+test("the last stop lasts until GPS is switched off or they are seen still there, on its own day or the next, and then to the end of its day at most; a position elsewhere says nothing, nor does anything later", async () => {
+  /** The last day's stops: at BIXBY in the morning, at the inn from `last`, and what the log holds after. @param {string} last @param {[number, string, any]} next */
+  const stop = async (last, next) => {
     const k = await liveKit({ live: false });
-    await k.ws.write(k.trip, '/trip.json', { id: 't-1', title: 'Big Sur', start: '2026-11-27', end: '2026-12-03', timezones: [LA] }, { author: 'user' });
-    await logged(k, [[at('14:00'), 'location', point(BIXBY)], [at(last), 'location', point(RIVER_INN)], [at(...off), 'state', { live: 'off' }]]);
+    await k.ws.write(k.trip, '/trip.json', { id: 't-1', title: 'Big Sur', start: '2026-11-27', end: '2026-11-27', timezones: [LA] }, { author: 'user' });
+    await logged(k, [[at('08:00'), 'location', point(BIXBY)], [at(last), 'location', point(RIVER_INN)], next]);
     const j = await readJourney({ store: k.store, ws: k.ws, trip: k.trip });
-    return [j.entries.filter((e) => e.kind === 'stay').map((e) => [e.at, /** @type {any} */ (e).to]), j.days];
+    assert.deepEqual(j.days, ['2026-11-27']);
+    return j.entries.filter((e) => e.kind === 'stay').map((e) => [e.at, /** @type {any} */ (e).to]);
   };
-  const end = at('00:00', '2026-11-28') - 1;
-  assert.deepEqual(await stop('23:40', ['00:05', '2026-11-28']), [[[at('23:40'), end]], ['2026-11-27']]);
-  assert.deepEqual(await stop('18:00', ['12:00', '2026-11-30']), [[[at('18:00'), end]], ['2026-11-27']]);
-  assert.deepEqual(await stop('15:00', ['17:00', '2026-11-27']), [[[at('15:00'), at('17:00')]], ['2026-11-27']]);
+  const [end, tomorrow] = [at('00:00', '2026-11-28') - 1, '2026-11-28'];
+  assert.deepEqual(await stop('15:00', [at('17:00'), 'state', { live: 'off' }]), [[at('15:00'), at('17:00')]]);
+  assert.deepEqual(await stop('23:40', [at('00:05', tomorrow), 'state', { live: 'off' }]), [[at('23:40'), end]]);
+  assert.deepEqual(await stop('18:00', [at('12:00', '2026-12-04'), 'state', { live: 'off' }]), []);
+  assert.deepEqual(await stop('20:55', [at('09:00', tomorrow), 'location', point(off(RIVER_INN, 0, 150))]), [[at('20:55'), end]]);
+  assert.deepEqual(await stop('10:00', [at('09:00', tomorrow), 'location', point(off(RIVER_INN, 0, 5000))]), []);
 });
 
 test("the recap's plan counts an item with no time, and a spot with no piece, as visited once they stopped at its place; another at that place with a time of its own is not", async () => {

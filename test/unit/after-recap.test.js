@@ -97,6 +97,25 @@ test('six photos at most go with it, spread over the trip', async () => {
   assert.deepEqual(recapPhotos(j).map((p) => p.path), ['/files/2026-11-27-1000.jpg', '/files/2026-11-27-1010.jpg', '/files/2026-11-27-1030.jpg', '/files/2026-11-27-1040.jpg', '/files/2026-11-27-1060.jpg', '/files/2026-11-27-1070.jpg']);
 });
 
+test("a photo that doesn't stand at its own time goes with no time and no stop's name, only its own position: neither is made up", async () => {
+  const k = await aTrip();
+  const photo = (/** @type {string} */ name, /** @type {number} */ added, /** @type {any} */ meta) => {
+    k.ws.now = () => added;
+    return k.ws.write(k.trip, `/files/${name}`, new TextEncoder().encode(meta ? '641x480' : '640x480'), { author: 'user', type: 'image/jpeg', ...(meta ? { meta } : {}) });
+  };
+  // An old one with its own place, shown to her at the bridge; a friend's with no date, added a week after the trip.
+  await photo('old.jpg', at('09:40'), { taken: '2025-07-01T12:00:00', place: { lat: 37.9, lng: -122.5 } });
+  await photo('friend.jpg', at('10:00', '2026-12-05'), null);
+  const text = recapText(await readJourney({ store: k.store, ws: k.ws, trip: k.trip }));
+  assert.match(text, /^not known\t\/trip\/files\/old\.jpg\tnear 37\.900, -122\.500\t$/m);
+  assert.match(text, /^not known\t\/trip\/files\/friend\.jpg\t\t$/m);
+  assert.match(text, /^2026-11-27 10:00\t\/trip\/files\/2026-11-27-1000\.jpg\t/m);
+  await writeRecap({ store: k.store, ws: k.ws, llm: k.llm, trip: k.trip, codec: fakeCodec(), locale: 'en-US' });
+  const captions = k.requests.at(-1).messages[0].parts.slice(1).filter((/** @type {any} */ p) => p.type === 'text').map((/** @type {any} */ p) => p.text);
+  assert.deepEqual([captions[0], captions[1], captions.at(-1)], [
+    'Photo /trip/files/old.jpg, time not known:', 'Photo /trip/files/2026-11-27-1010.jpg, 2026-11-27 10:10:', 'Photo /trip/files/friend.jpg, time not known:']);
+});
+
 test('the recap prompt tells the model never to write coordinates, and what to call a stop it has no name for', () => {
   assert.match(RECAP_SYSTEM, /never write coordinates/i);
   assert.match(RECAP_SYSTEM, /call it a stop/i);
@@ -296,7 +315,7 @@ test('all that goes to the model is on the list the Recap screen shows, and noth
     [/How far you drove or walked between, the stamps, and the itinerary/, [/\tdrove[^\t\n]*\t\t\d+(\.\d)?\t/, '\n## Stamps (places visited)\n', '\n## The plan\n']],
     [/Shiori's cards and your words from those days/, ['\n## What was said and shown\n']],
     [/notes and memory, and your profile/, ["\n## The traveler's profile\n", '\n## Notes\n', '\n## Trip memory\n']],
-    [/file name and size in pixels, when it was taken, and where, by name or rounded to about 100 m/, ['\n## Photos\n', /2026-11-27 13:00\t\/trip\/files\/IMG_4321\.jpg\tnear 36\.123, -121\.543\t/, /\t3000×1000\n/]],
+    [/file name and size in pixels, its date and time, and where, by name or rounded to about 100 m/,['\n## Photos\n', /2026-11-27 13:00\t\/trip\/files\/IMG_4321\.jpg\tnear 36\.123, -121\.543\t/, /\t3000×1000\n/]],
     [/^Up to 6 photos/, []],
   ];
   assert.equal(RECAP_SENDS.length, about.length);

@@ -93,7 +93,8 @@ export async function renderReplay(ctx, route) {
       shown.replaceChildren();
       return;
     }
-    const when = h('span', { class: 'sub', text: timeIn(e.at, r.tz) });
+    const untimed = e.kind === 'photo' && e.untimed; // not at its own time: its picture says none
+    const when = h('span', { class: 'sub', text: untimed ? '' : timeIn(e.at, r.tz) });
     if (e.kind === 'card') {
       // Her card alone reads her reply from the log, and is drawn then if still the one to show.
       const card = e;
@@ -102,7 +103,7 @@ export async function renderReplay(ctx, route) {
       });
     } else if (e.kind === 'said') shown.replaceChildren(h('div', { class: 'shiori-card' }, h('span', { class: 'who', text: e.spoken ? t`You said` : t`You` }), h('p', { ...mine(e.text), text: e.text }), when));
     else {
-      const img = h('img', { class: 'replay-photo', alt: t`Photo ${e.path.split('/').pop()}, ${timeIn(e.at, r.tz)}` });
+      const img = h('img', { class: 'replay-photo', alt: untimed ? t`Photo ${e.path.split('/').pop()}` : t`Photo ${e.path.split('/').pop()}, ${timeIn(e.at, r.tz)}` });
       const open = h('button', { class: 'btn ghost', type: 'button', disabled: true }, t`Open full size`);
       shown.replaceChildren(h('figure', { class: 'replay-figure' }, img, h('figcaption', {}, when, open)));
       const shownNow = e;
@@ -123,20 +124,22 @@ export async function renderReplay(ctx, route) {
   const scrub = h('input', { id: 'replay-scrub', type: 'range', min: String(r.from), max: String(r.to), step: '60000', value: String(r.from) });
 
   // The timeline: each entry a button that moves the playback there.
-  const items = r.entries.map((e) => {
+  const items = r.entries.map((e, i) => {
     const { when, text } = entryLine(e, r.tz);
     return h('li', { class: ['replay-entry', `kind-${e.kind}`] }, h('button', {
       class: 'replay-item', type: 'button',
       onclick: () => {
         clock.seek(e.at);
-        draw(true); // focus stays on the entry: say where it moved to
+        draw(true, i); // focus stays on the entry: say where it moved to
       },
     }, h('span', { class: 'when', text: when }), h('span', { class: 'what', text })));
   });
 
   let was = { index: -2, where: '', minute: NaN, stamps: -1 };
-  /** @param {boolean} [say] tell the moment, though paused */
-  const draw = (say = false) => {
+  /** The row marked, whose entry is shown. */
+  let marked = -2;
+  /** @param {boolean} [say] tell the moment, though paused @param {number} [row] the row tapped: it is the one shown, though others stand at its moment */
+  const draw = (say = false, row) => {
     const at = Math.min(r.to, Math.max(r.from, clock.now()));
     const m = momentAt(r, at);
     if (m.xy) {
@@ -156,12 +159,14 @@ export async function renderReplay(ctx, route) {
     if (say || (clock.playing && m.where !== was.where)) told.textContent = t`${timeIn(at, r.tz)}, ${m.where}`;
     else if (!clock.playing) told.textContent = '';
     if (m.stamps !== was.stamps) soFar.textContent = plural(m.stamps, '# stamp so far', '# stamps so far');
-    if (m.index !== was.index) {
-      items[was.index]?.classList.remove('now');
-      items[was.index]?.firstElementChild?.removeAttribute('aria-current');
-      items[m.index]?.classList.add('now');
-      items[m.index]?.firstElementChild?.setAttribute('aria-current', 'true');
-      showLatest(m.index);
+    // A tapped row stays until the moment reaches another entry.
+    if (row !== undefined || m.index !== was.index) {
+      items[marked]?.classList.remove('now');
+      items[marked]?.firstElementChild?.removeAttribute('aria-current');
+      marked = row ?? m.index;
+      items[marked]?.classList.add('now');
+      items[marked]?.firstElementChild?.setAttribute('aria-current', 'true');
+      showLatest(marked);
     }
     was = { index: m.index, where: m.where, minute, stamps: m.stamps };
   };

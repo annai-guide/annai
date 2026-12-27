@@ -106,7 +106,7 @@ const cut = (s, n) => {
   return one.length > n ? `${one.slice(0, n - 1)}…` : one;
 };
 
-/** One timeline entry in words: when, and what. @param {Entry} e @param {string} tz */
+/** One timeline entry in words: when, and what (a photo not at its own time says no when). @param {Entry} e @param {string} tz */
 export function entryLine(e, tz) {
   const at = String(timeIn(e.at, tz));
   if (e.kind === 'stay') {
@@ -127,5 +127,5 @@ export function entryLine(e, tz) {
     return { when: at, text: t`Shiori: ${words ? cut(String(words), 120) : t`a card`}` };
   }
   if (e.kind === 'said') return { when: at, text: e.spoken ? t`You said: ${cut(e.text, 120)}` : t`You: ${cut(e.text, 120)}` };
-  return { when: at, text: t`Photo ${e.path.split('/').pop()}` };
+  return { when: e.untimed ? '' : at, text: t`Photo ${e.path.split('/').pop()}` };
 }

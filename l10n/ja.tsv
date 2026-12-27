@@ -481,14 +481,14 @@ gt9ssw	ok	annai couldn't start	annaiを起動できませんでした	src/app/ma
 imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	滞在した場所の間を車や徒歩で移動した距離、スタンプ、旅程。	src/core/after/recap.js:68	
 13znz09	draft	Shiori's cards and your words from those days, typed or spoken, each shortened.	その期間のShioriのカードと、入力したり話したりした言葉（それぞれ短くしたもの）。	src/core/after/recap.js:69	
 10xm6na	ok	This conversation's notes and memory, and your profile.	この会話のメモと記憶、プロフィール。	src/core/after/recap.js:70	
-so1yia	draft	Each photo's file name and size in pixels, when it was taken, and where, by name or rounded to about 100 m.	各写真のファイル名と画像の大きさ、撮影日時、撮影場所（場所は名前か、約100 m単位に丸めた位置で）。	src/core/after/recap.js:71	
+1dfn9hz	ok	Each photo's file name and size in pixels, its date and time, and where, by name or rounded to about 100 m.	各写真のファイル名と画像の大きさ、日付と時刻、場所（名前か、約100 m単位に丸めた位置で）。	src/core/after/recap.js:71	
 cuixrk	ok	Up to {0} photos, if the model takes photos.	モデルが写真を受け付ける場合、写真を最大{0}枚。	src/core/after/recap.js:72	{0} = RECAP_PHOTOS
-rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	補助とメインのどちらの役割にもモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:185	
-1hy1f74	ok	No model could write it.	どのモデルも振り返りを書けませんでした。	src/core/after/recap.js:186	Note: "it" is the recap (振り返り / 回顾).
-h5o9ec	ok	Check Settings → Models, then try again.	「設定 → モデル」を確認してから、もう一度お試しください。	src/core/after/recap.js:186	
-1ocmp3v	ok	Try again in a while.	しばらくしてからもう一度お試しください。	src/core/after/recap.js:188	
-11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	振り返りを書くモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:204	
-tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	モデルから空の振り返りが返ってきました。もう一度試すか、「設定 → モデル」で補助の役割の先頭に別のモデルを置いてください。	src/core/after/recap.js:248	
+rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	補助とメインのどちらの役割にもモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:186	
+1hy1f74	ok	No model could write it.	どのモデルも振り返りを書けませんでした。	src/core/after/recap.js:187	Note: "it" is the recap (振り返り / 回顾).
+h5o9ec	ok	Check Settings → Models, then try again.	「設定 → モデル」を確認してから、もう一度お試しください。	src/core/after/recap.js:187	
+1ocmp3v	ok	Try again in a while.	しばらくしてからもう一度お試しください。	src/core/after/recap.js:189	
+11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	振り返りを書くモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:205	
+tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	モデルから空の振り返りが返ってきました。もう一度試すか、「設定 → モデル」で補助の役割の先頭に別のモデルを置いてください。	src/core/after/recap.js:250	
 1sob3wf	ok	1 hour a second	1秒で1時間	src/core/after/replay.js:22	Note: a playback speed: one hour of the trip a second.
 6jq1bh	ok	1 minute a second	1秒で1分	src/core/after/replay.js:22	
 7013qq	ok	10 minutes a second	1秒で10分	src/core/after/replay.js:22	
@@ -2364,20 +2364,20 @@ nsh8oa	ok	Written {0}, then edited by you.	作成：{0}（その後、自分が�
 1ryjzrz	ok	Whole trip	旅全体	src/ui/screens/replay.js:42	
 1307k92	draft	Nothing to replay yet on the dates set in Details. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.	「詳細」で設定した日付には、まだリプレイできるものがありません。GPSがオンの間、annaiは訪れた場所を記録します。Shioriのカードや、送ったメッセージ、写真もここに表示されます。	src/ui/screens/replay.js:46	
 wl73p3	ok	The route: {0}	ルート：{0}	src/ui/screens/replay.js:72	{0} = r.words
-15c7htt	ok	You said	自分（音声）	src/ui/screens/replay.js:103	
-1efd4xo	ok	You	自分	src/ui/screens/replay.js:103	
-10ftdrc	ok	Photo {0}, {1}	写真「{0}」（{1}）	src/ui/screens/replay.js:105	{0} = e.path.split('/').pop(); {1} = timeIn(e.at, r.tz)
-1el9a17	ok	Open full size	大きく表示	src/ui/screens/replay.js:106	
-bk85tv	ok	Play	再生	src/ui/screens/replay.js:120	
-1kq44x8	ok	{0}, {1}	{0}、{1}	src/ui/screens/replay.js:152	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
-1ixl81m#other	ok	# stamps so far	これまでのスタンプ：#個	src/ui/screens/replay.js:158	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
-1bjla9w	ok	The timeline below lists each place in order.	下のタイムラインに、場所が順に並んでいます。	src/ui/screens/replay.js:170	
-z5puy8	ok	At this moment	この時点	src/ui/screens/replay.js:171	
-hg5a8z	ok	Time in the trip	再生位置	src/ui/screens/replay.js:174	
-2w2xwg	ok	Speed	速度	src/ui/screens/replay.js:175	
-7xq6tu	ok	The trip in order	旅の流れ	src/ui/screens/replay.js:176	
-djv8ja	ok	Timeline	タイムライン	src/ui/screens/replay.js:176	
-j4z771	ok	Pause	一時停止	src/ui/screens/replay.js:177	
+15c7htt	ok	You said	自分（音声）	src/ui/screens/replay.js:104	
+1efd4xo	ok	You	自分	src/ui/screens/replay.js:104	
+10ftdrc	ok	Photo {0}, {1}	写真「{0}」（{1}）	src/ui/screens/replay.js:106	{0} = e.path.split('/').pop(); {1} = timeIn(e.at, r.tz)
+1el9a17	ok	Open full size	大きく表示	src/ui/screens/replay.js:107	
+bk85tv	ok	Play	再生	src/ui/screens/replay.js:121	
+1kq44x8	ok	{0}, {1}	{0}、{1}	src/ui/screens/replay.js:155	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
+1ixl81m#other	ok	# stamps so far	これまでのスタンプ：#個	src/ui/screens/replay.js:161	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
+1bjla9w	ok	The timeline below lists each place in order.	下のタイムラインに、場所が順に並んでいます。	src/ui/screens/replay.js:175	
+z5puy8	ok	At this moment	この時点	src/ui/screens/replay.js:176	
+hg5a8z	ok	Time in the trip	再生位置	src/ui/screens/replay.js:179	
+2w2xwg	ok	Speed	速度	src/ui/screens/replay.js:180	
+7xq6tu	ok	The trip in order	旅の流れ	src/ui/screens/replay.js:181	
+djv8ja	ok	Timeline	タイムライン	src/ui/screens/replay.js:181	
+j4z771	ok	Pause	一時停止	src/ui/screens/replay.js:182	
 qxxy9e	ok	Its tools	ツール	src/ui/screens/sees.js:12	
 vvrw23	ok	Its setup: instructions	セッション設定：指示	src/ui/screens/sees.js:12	
 yxdp3q	ok	Its instructions	指示	src/ui/screens/sees.js:12	
