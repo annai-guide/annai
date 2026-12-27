@@ -3147,8 +3147,8 @@ test("Kokoro tells Koe she is looking it up and her next call fails: Koe is told
   assert.deepEqual([(await p.told())[0], notes.filter((/** @type {any} */ e) => e.data.why === 'kokoro-failed').length, cards], ['Tell them you are looking it up.', 1, []]);
 });
 
-// "Hear Shiori tell it" is written for Kokoro wherever there are two halves (`recap.asked`), with Koe down too. Nobody passes anything on there, so a line they type is surely his: annai names it once they say more.
-test('with Koe down, "Hear Shiori tell it" after he has told something, and two lines typed while he works on the recap: the ask is written for him, and annai\'s last line names the first of them', async (t) => {
+// "Hear Shiori tell it" is written for Kokoro wherever there are two halves (`recap.asked`), with Koe down too. Nobody passes anything on there: he reads what they type himself, and annai names none of it.
+test('with Koe down, "Hear Shiori tell it" after he has told something, and a line typed while he works on the recap: the ask is written for him, and no line of annai\'s names what they typed', async (t) => {
   useClock(t);
   /** @type {any} */
   let k = null;
@@ -3157,12 +3157,12 @@ test('with Koe down, "Hear Shiori tell it" after he has told something, and two 
   const speak = (/** @type {string} */ text) => ({ toolCalls: [{ name: 'speak', input: { text } }, end] });
   k = await agentKit([[speak('Open till 10.'), { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, speak('We drove the coast, and the pool opens at 8.')]], {
     voice: {}, koe: { type: [{ error: 'auth', message: 'bad key' }] },
-    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++n === 2) { k.agent.send('And when does the pool open?'); k.agent.send('Thanks.'); } },
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++n === 2) k.agent.send('And when does the pool open?'); },
   });
   k.agent.send('Is Nepenthe open?');
   await idleAtOnce(k, 1e6);
   assert.equal(k.agent.koeState, 'down');
   await k.agent.wake({ kind: 'recap', aloud: true, text: 'Tell the recap of this trip, aloud.' });
   await idleAtOnce(k, 1e6);
-  assert.deepEqual([(await k.events(['recap.asked'])).length, lastLines(k)], [1, ['', '', OPEN('And when does the pool open?')]]);
+  assert.deepEqual([(await k.events(['recap.asked'])).length, lastLines(k)], [1, ['', '', '']]);
 });

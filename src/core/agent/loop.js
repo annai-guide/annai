@@ -251,7 +251,7 @@ function refusedBy(attempts) {
 }
 /**
  * annai's line at the end of Kokoro's request once they have said something more after what Koe passed on, while he is at work and has told nothing of it (Transcript.stillOpen): what has had
- * no answer yet, in Koe's own words (theirs, for a line typed while Koe is down). annai takes his telling something as the answer to all they had said by then (Transcript.told), and he told
+ * no answer yet, in Koe's own words. annai takes his telling something as the answer to all they had said by then (Transcript.told), and he told
  * nothing of it in 5 of 8 where Koe had answered their "okay, thanks" and the line said to tell both. With these words, in annai's loop, he told it in 8 of 8 there and said nothing after "never
  * mind" in 16 of 16, voice on and off; on requests with the line, a dinner he had just moved was set back when they said to keep it (4 of 4), and in Japanese and Chinese he told it after
  * their thanks in 8 of 8 and said nothing after "never mind" in 6 of 8 (Gemini 3.5 Flash-Lite, 2026-12-27). ", unless they took it back" had him answer a "never mind" a second time.
@@ -1810,7 +1810,7 @@ export class Agent {
       this.voice.speaker.stop();
       for (const u of this.#utterances.values()) u.stop();
     }
-    this.#queue = this.#queue.filter((w) => !w.aloud); // a recap that waits for its turn goes too: she would begin to tell it right after the Stop (the button tells it again)
+    this.#queue = this.#queue.filter((w) => w.kind !== 'recap'); // a recap that waits for its turn goes too: she would begin to tell it right after the Stop (the button tells it again)
     if (this.#busy) this.interrupt(); // a turn still gathering stops too (#stopGathered); first, so the microphone's close below finds no question to wait for
     this.#setState(this.online() ? 'sleeping' : 'offline'); // at once, for a turn winding down too: the dock never says Listening or Waiting for your OK after a Stop; first, so the close below finds nothing to say
     this.#closeEar();
@@ -2129,7 +2129,7 @@ export class Agent {
     // Read at every request, so an edit shows at the next step: '' no file yet; null it couldn't be read; undefined no trip open.
     const todo = this.trip ? await this.ws.readText(this.trip, TODO_FILE).then((x) => x ?? '', () => null) : undefined;
     const block = nowBlock({ ...now, plan: await nextPlanItems(this.ws, this.trip, this.now(), { fallbackTz: now.timeZone, passed: now.passed }), ...(todo === undefined ? {} : { todo }), ...(koe ? { koe } : {}) });
-    const open = this.transcript.stillOpen; // one Shiori's transcript lists none: she reads every line herself
+    const open = this.transcript.stillOpen; // none for one Shiori, or with Koe down: nobody passes anything on there
     return open.length ? `${block}\n${OPEN(open)}` : block;
   }
 

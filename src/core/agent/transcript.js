@@ -126,10 +126,10 @@ export class Transcript {
   get pending() { return this.#owes; }
   /** They said something no request of his has read, and nothing is handed over: Koe may have it in hand (halves.js, open). */
   get unread() { return !this.unanswered && this.#saidAt > this.#readAt; }
-  /** What Koe has passed on, or they typed while she was down, that he has told nothing of since: where each stands, the newest line of theirs it can be about, and the words. @type {{ at: number, line: number, words: string }[]} */
+  /** What Koe has passed on and he has told nothing of since: where each note stands, the newest line of theirs it can be about, and her words. @type {{ at: number, line: number, words: string }[]} */
   #asks = [];
   /**
-   * The words of those they have said something more after, while he is at work: his request names them last (loop.js, OPEN). He has told nothing since they came; whose the newer
+   * Her words of those they have said something more after, while he is at work: his request names them last (loop.js, OPEN). He has told nothing with them read; whose the newer
    * line is (Koe's, his, or passed on in a moment) the log can't tell, and nothing here asks.
    */
   get stillOpen() { return this.#underway ? [...new Set(this.#asks.filter((a) => a.line < this.#saidAt).map((a) => a.words))] : []; }
@@ -312,8 +312,6 @@ export class Transcript {
           this.unanswered = true;
           this.waiting = 'user';
           this.#joined();
-          // Typed while Koe is down (no `split`): nobody passes it on, so it is surely his.
-          if (this.half === 'kokoro') this.#asks.push({ ...this.#given, words: texts.text });
         }
       }
     } else if (e.type === 'model.turn' && this.half === 'one' && d.tag === KOE_TAG) {

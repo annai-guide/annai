@@ -710,7 +710,8 @@ for (const [how, mode, asked, voices] of /** @type {[string, 'on' | 'off', boole
 });
 
 // A Stop drops the recap that waits for its turn: she would begin to tell it right after. What they typed meanwhile still goes, as before, and the button tells it again.
-for (const one of [true, false]) test(`"Hear Shiori tell it" with voice off, then the sign's Stop while ${one ? 'one Shiori' : 'Koe'} still answers: nothing of it is said, a line typed meanwhile is answered, and a second tap tells it`, async (t) => {
+// A recap that a closed live session handed on has lost its mark for the voice (halves.js, inMode): it goes too.
+for (const [one, handedOn] of [[true, false], [false, false], [false, true]]) test(`"Hear Shiori tell it" with voice off${handedOn ? ', handed on by a closed live session' : ''}, then the sign's Stop while ${one ? 'one Shiori' : 'Koe'} still answers: nothing of it is said, a line typed meanwhile is answered, and a second tap tells it`, async (t) => {
   useClock(t);
   const { TELL_RECAP } = await import('../../src/core/after/recap.js');
   const half = one ? 'model-0' : 'model-koe';
@@ -725,8 +726,9 @@ for (const one of [true, false]) test(`"Hear Shiori tell it" with voice off, the
     ...(one ? { halves: true } : { koe: { type: script } }), voice: { mode: 'off', speechIn: ['m-hear'] },
     hold: async (/** @type {any} */ c) => {
       if (c.model.providerId !== half || ++out > 2) return;
-      if (out === 1) await tap(); // it waits for the end of this turn, which has no voice
-      else k.agent.send('And tomorrow?'); // this one waits too, and the Stop comes before the next step takes it
+      if (out === 1 && !handedOn) await tap(); // it waits for the end of this turn, which has no voice
+      if (out === 2) k.agent.send('And tomorrow?'); // this one waits too, and the Stop comes before the next step takes it
+      if (out === 2 && handedOn) k.agent.koe.enqueue({ kind: 'recap', aloud: false, text: TELL_RECAP, scope: k.trip });
       await new Promise((r) => setTimeout(r, 5));
       if (out === 2) k.agent.stop();
     },
@@ -734,7 +736,8 @@ for (const one of [true, false]) test(`"Hear Shiori tell it" with voice off, the
   k.agent.send('What time is it?');
   await idleAtOnce(k);
   const answered = async () => (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text);
-  assert.deepEqual([k.said, await answered()], [[], ['Tomorrow is Sunday.']]);
+  const asked = async () => (await k.events(['wake'])).flatMap((/** @type {any} */ e) => e.data.reasons.map((/** @type {any} */ r) => r.kind)).filter((/** @type {string} */ x) => x === 'recap').length;
+  assert.deepEqual([k.said, await answered(), await asked()], [[], ['Tomorrow is Sunday.'], 0]);
   await tap();
   await idleAtOnce(k);
   assert.deepEqual(k.said, [RECAP]);
