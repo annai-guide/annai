@@ -39,6 +39,11 @@ const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 
 /** The last time annai saw them at a point. @param {Point} p */
 const till = (p) => p.until ?? p.at;
+/**
+ * When they left a point, for the way on: after a wait of a stop's own length, when annai last saw them there; else as they got to it, so a shorter wait counts in
+ * the way's time (with no speed from the phone, a walker is "still there" until a step before the next point). @param {Point} p
+ */
+const leftAt = (p) => (till(p) - p.at >= STAY_MIN * MIN ? till(p) : p.at);
 /** Whether annai wasn't looking for long: from when it last saw them at a point, to t. @param {Point} p @param {number} t */
 const away = (p, t) => t - till(p) >= UNSEEN_MIN * MIN;
 
@@ -72,8 +77,8 @@ export function jumps(a, b) {
   return d >= FAR_M || (d >= JUMP_M && b.at - till(a) >= JUMP_MIN * MIN);
 }
 
-/** How far of the way from a to b they were at t, by the time: they were at a until annai last saw them there. @param {Point} a @param {Point} b @param {number} t */
-const along = (a, b, t) => Math.max(0, t - till(a)) / Math.max(1, b.at - till(a));
+/** How far of the way from a to b they were at t, by the time: they were at a until they left it. @param {Point} a @param {Point} b @param {number} t */
+const along = (a, b, t) => Math.max(0, t - leftAt(a)) / Math.max(1, b.at - leftAt(a));
 
 /** The track in pieces, split where it jumps. @param {Point[]} points @returns {Point[][]} */
 export function segmentsOf(points) {
@@ -128,8 +133,8 @@ export function legsOf(points) {
   }
   /** @type {Leg[]} */
   const legs = [];
-  /** From point a, which they left at `left`, to point b. @param {number} a @param {number} b @param {number} left */
-  const move = (a, b, left) => {
+  /** From point a to point b. @param {number} a @param {number} b */
+  const move = (a, b) => {
     let m = 0;
     let ms = 0;
     let gap = false;
@@ -138,17 +143,16 @@ export function legsOf(points) {
       if (jumps(points[k - 1], points[k])) gap = true;
       else {
         m += meters(points[k - 1], points[k]);
-        ms += points[k].at - (k === a + 1 ? left : points[k - 1].at);
+        ms += points[k].at - leftAt(points[k - 1]);
       }
     }
     if (m < 100) return;
     const kmh = ms > 0 ? m / 1000 / (ms / 3_600_000) : Infinity;
-    legs.push({ kind: 'move', from: left, to: points[b].at, km: Math.round(m / 100) / 10, mode: kmh < WALK_KMH ? 'walk' : 'drive', gap });
+    legs.push({ kind: 'move', from: leftAt(points[a]), to: points[b].at, km: Math.round(m / 100) / 10, mode: kmh < WALK_KMH ? 'walk' : 'drive', gap });
   };
   let last = 0;
-  let left = points[0]?.at ?? 0;
   for (const r of runs) {
-    move(last, r.i, left);
+    move(last, r.i);
     const p = points[r.best];
     /** @type {[number, number][]} */
     const unseen = [];
@@ -156,11 +160,10 @@ export function legsOf(points) {
       if (k > r.i && away(points[k - 1], points[k].at)) unseen.push([till(points[k - 1]), points[k].at]);
       unseen.push(...(points[k].unseen ?? []));
     }
-    left = till(points[r.j]);
-    legs.push({ kind: 'stay', lat: p.lat, lng: p.lng, from: points[r.i].at, to: left, unseen });
+    legs.push({ kind: 'stay', lat: p.lat, lng: p.lng, from: points[r.i].at, to: till(points[r.j]), unseen });
     last = r.j;
   }
-  if (n) move(last, n - 1, left);
+  if (n) move(last, n - 1);
   return legs;
 }
 

@@ -126,6 +126,9 @@ test('the way on leaves when annai last saw them at the stop, and they stay ther
   assert.ok(Math.abs(meters(/** @type {any} */ (positionAt([points], at('09:52:30'))), MONTEREY) - 400) < 1);
   assert.equal(fractionAt(points, at('09:45')), 0);
   assert.ok(Math.abs(fractionAt(points, at('09:52:30')) - 0.5) < 1e-6);
+  // A wait shorter than a stop's counts in the way's time: 300 m in 5 minutes on foot, not in the minute after annai last saw them.
+  const [walk] = /** @type {any[]} */ (legsOf([{ ...MONTEREY, at: at('09:00'), until: at('09:04') }, { ...off(MONTEREY, 300, 0), at: at('09:05') }]));
+  assert.deepEqual([walk.from, walk.mode], [at('09:00'), 'walk']);
   // A way whose two ends lie an hour unseen apart says so, though it is too short for a jump.
   const gapAt = (/** @type {string} */ hm) => /** @type {any} */ (legsOf([came, { ...off(MONTEREY, 350, 0), at: at(hm) }])[1]).gap;
   assert.deepEqual([gapAt('10:49'), gapAt('10:51')], [false, true]); // 59 and 61 minutes

@@ -157,6 +157,19 @@ test('a night followed by breakfast 350 m away, first opened there: the way to i
   assert.deepEqual((await road(k)).slice(1), ['20:54–21:30 A stop · 35 min', 'Walked 0.2 mi · 11 hr (partly unseen: the phone was locked)', '08:30–09:09 A stop · 40 min']);
 });
 
+test('a walk whose phone gives no speed reads as walked, and so does a slow stroll', async () => {
+  for (const [accuracy, pace, speed, far] of /** @type {[number, number, number | null, number][]} */ ([[25, 1.2, null, 400], [65, 1.2, null, 600], [8, 0.4, 0.4, 600]])) {
+    const k = await kit({ start: at('10:00') });
+    let t = at('10:00') + 1000;
+    const still = async (/** @type {{ lat: number, lng: number }} */ p) => { for (let s = 0; s < 20 * 60; s += 5) { await k.fix(t, p, { accuracy, speed: speed === null ? null : 0 }); t += 5000; } };
+    await still(RIVER_INN);
+    for (let x = 0; x <= far; x += pace) { await k.fix(t, off(RIVER_INN, x, 0), { accuracy, speed }); t += 1000; }
+    await still(off(RIVER_INN, far, 0));
+    const ways = (await road(k)).filter((x) => !/^\d\d:/.test(x));
+    assert.ok(ways.length && ways.every((x) => x.startsWith('Walked')), `±${accuracy} m at ${pace} m/s: ${ways.join(' / ')}`);
+  }
+});
+
 test('opened again already on their way out, sixty meters from the bed: the night was unseen all the same, locked at the door or not', async () => {
   for (const seen of [0, 5]) {
     const k = await kit({ start: at('20:20') });
