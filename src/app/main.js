@@ -190,7 +190,10 @@ async function boot() {
   /** @type {unknown[]} live mode's problems from before the shell is up */
   const liveEarly = [];
   let liveProblem = (/** @type {unknown} */ e) => { liveEarly.push(e); };
-  const live = new Live({ store, ws, registry, agent, news, problem: (e) => liveProblem(e), close: (keys) => { closeNotifications(keys).catch(() => {}); }, keep: driveKeep });
+  const live = new Live({
+    store, ws, registry, agent, news, problem: (e) => liveProblem(e), close: (keys) => { closeNotifications(keys).catch(() => {}); },
+    handOver: async (list) => push?.handOver(list) ?? [], keep: driveKeep,
+  });
   /** @type {any[]} cards from before the shell is up */
   const early = [];
   let pushCard = (/** @type {any} */ n) => { early.push(n); };

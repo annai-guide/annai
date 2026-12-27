@@ -72,6 +72,10 @@ export function browserSource() {
       const s = await (await registration()).pushManager.getSubscription();
       return s ? subOf(s) : null;
     },
+    // renotify: it sounds over one of its name still there too (Chromium; Safari knows no such option, and shows the two side by side).
+    async show(title, o) {
+      await (await registration()).showNotification(title, /** @type {NotificationOptions} */ ({ icon: '/assets/icons/icon-192.png', renotify: true, ...o }));
+    },
     async subscribe(key) {
       if (stand) {
         dropped = false;
