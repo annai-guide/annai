@@ -4,15 +4,19 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { setWords } from '../../src/core/l10n.js';
 import { pushWords } from '../../src/core/push/mirror.js';
-import { liveKit, iso, LA } from './live-kit.js';
+import { liveKit, iso, at, LA } from './live-kit.js';
+import { pushKit, RELAY } from './push-kit.js';
+import { ME, SYS_DEVICE, removeTrip } from '../../src/core/scopes.js';
 
 const root = new URL('../../', import.meta.url);
 
 /**
- * annai's database as the service worker reads it, holding these files of sys:device, or none at all.
+ * annai's database as the service worker reads it, holding these files of sys:device and these log entries, or none at all.
  * @param {Record<string, string> | null} files
+ * @param {any[] | null} log its entries, read through the index by scope, type and number; null: a database from before that index
+ * @param {{ walked: number }} count the entries a cursor gave
  */
-function fakeIndexedDB(files) {
+function fakeIndexedDB(files, log = [], count = { walked: 0 }) {
   const later = (/** @type {() => void} */ f) => setTimeout(f, 0);
   return {
     open: () => {
@@ -46,6 +50,25 @@ function fakeIndexedDB(files) {
                 });
                 return q;
               },
+              index: (/** @type {string} */ name) => {
+                if (!log || store !== 'events' || name !== 'type') throw new DOMException('No index of that name.', 'NotFoundError');
+                return {
+                  openCursor: (/** @type {any} */ range, /** @type {string} */ direction) => {
+                    const rows = log.filter((e) => e.scope === range.lower[0] && e.type === range.lower[1] && e.seq >= range.lower[2] && e.seq <= range.upper[2])
+                      .sort((a, b) => (direction === 'prev' ? b.seq - a.seq : a.seq - b.seq));
+                    /** @type {any} */
+                    const q = {};
+                    let i = 0;
+                    const step = () => later(() => {
+                      q.result = i < rows.length ? { value: rows[i], continue: () => { i++; step(); } } : null;
+                      if (q.result) count.walked++;
+                      q.onsuccess?.();
+                    });
+                    step();
+                    return q;
+                  },
+                };
+              },
             });
             return t;
           },
@@ -58,7 +81,7 @@ function fakeIndexedDB(files) {
 }
 
 /** The service worker in a context of its own, with a fake registration, clients and caches. */
-async function swKit({ windows = 0, focusFails = false, device = /** @type {Record<string, string> | null} */ (null) } = {}) {
+async function swKit({ windows = 0, focusFails = false, device = /** @type {Record<string, string> | null} */ (null), log = /** @type {any[] | null} */ ([]), now = Date.now } = {}) {
   const source = await readFile(new URL('sw.js', root), 'utf8');
   /** @type {Record<string, (e: any) => void>} */
   const handlers = {};
@@ -95,7 +118,10 @@ async function swKit({ windows = 0, focusFails = false, device = /** @type {Reco
       put: async (/** @type {string} */ key, /** @type {Response} */ res) => { inbox.set(`${name} ${key}`, await res.text()); },
     }),
   };
-  vm.runInNewContext(source, { self, caches, Request, Response, URL, console, indexedDB: fakeIndexedDB(device), TextDecoder, DOMException });
+  const count = { walked: 0 };
+  class At extends Date { static now() { return now(); } }
+  const IDBKeyRange = { bound: (/** @type {any[]} */ lower, /** @type {any[]} */ upper) => ({ lower, upper }) };
+  vm.runInNewContext(source, { self, caches, Request, Response, URL, console, indexedDB: fakeIndexedDB(device, log, count), IDBKeyRange, Date: At, TextDecoder, DOMException });
   /** @param {string} type @param {any} ev */
   const fire = async (type, ev) => {
     /** @type {Promise<unknown> | undefined} */
@@ -104,8 +130,27 @@ async function swKit({ windows = 0, focusFails = false, device = /** @type {Reco
     await done;
   };
   const news = () => [...inbox].filter(([k]) => k.startsWith('annai-push /push-news/')).map(([, v]) => JSON.parse(v));
-  return { fire, shown, subscribed, opened, news, posted, focused: () => focused };
+  return { fire, shown, subscribed, opened, news, posted, count, focused: () => focused };
 }
+
+/** The worker on this kit's phone as it is now: its database holds the kit's /push.json and its logs, and its clock is the kit's. @param {any} k */
+async function onPhone(k) {
+  const log = (await k.store.tx(['scopes', 'events'], 'readonly', async (/** @type {any} */ t) => Promise.all((await t.listScopes()).map((/** @type {any} */ s) => t.listEvents(s.id))))).flat();
+  return swKit({ device: { '/push.json': await k.ws.readText(SYS_DEVICE, '/push.json') }, log, now: () => k.clock.now() });
+}
+
+/** Whether the worker shows this copy quietly, as one annai said already: shown either way, and annai hears which. @param {any} k @param {any} copy */
+async function quiet(k, copy) {
+  const sw = await onPhone(k);
+  await sw.fire('push', { data: { json: () => copy } });
+  assert.equal(sw.shown.length, 1, 'shown, as every push must be (Safari takes the subscription away otherwise)');
+  const [news] = sw.news();
+  assert.equal(news.stale === true, sw.shown[0].silent === true, 'annai hears of a stale one');
+  return sw.shown[0].silent === true;
+}
+
+/** The relay's copies of what now waits to be said, as the mirror seals them (the worker reads their key and conversation). @param {any} k */
+const copies = async (k) => (await k.live.reminders()).map((/** @type {any} */ r) => ({ v: 1, key: r.key, scope: r.scope, watch: r.watch, title: 'Big Sur', body: r.text, at: r.due }));
 
 const REMINDER = { v: 1, key: 'trip-1|w-1', title: 'Big Sur', body: 'Tea time.', at: 1764266400000, scope: 'trip-1', watch: 'w-1' };
 
@@ -250,29 +295,186 @@ test('a "coming up" reminder says the minutes left when it shows, counted from t
   assert.equal(none.shown[0].body, 'In 15 min: Call home at 05:35.');
 });
 
-// The emulator pass: a reminder annai had already given in its catch-up, held back by the phone, popped up 6 minutes later.
-// Review R8: given means given (the file annai keeps of what it gave, /push-given.json), never a key merely no longer waiting at the relay.
-test('a reminder annai already gave comes quietly, and annai hears it is stale; one it never gave shows as it came', async () => {
-  const state = (/** @type {string[]} */ given, items = /** @type {string[]} */ ([])) => ({
-    '/push.json': JSON.stringify({ on: true, items: Object.fromEntries(items.map((k) => [k, { id: 'x', due: 1, sendAt: 2 }])) }),
-    '/push-given.json': JSON.stringify(Object.fromEntries(given.map((k) => [k, 1]))),
-  });
-  const stale = await swKit({ windows: 1, device: state(['trip-1|w-1']) });
-  await stale.fire('push', { data: { json: () => REMINDER } });
-  assert.equal(stale.shown.length, 1, 'shown, as every push must be (Safari takes the subscription away otherwise)');
-  assert.equal(stale.shown[0].silent, true, 'without a sound, so it never pops up');
-  assert.deepEqual(stale.news().map((n) => [n.kind, n.key, n.stale]), [['shown', 'trip-1|w-1', true]]);
-  // Not given: as it came, also when it no longer waits at the relay (a sync just before its time), or annai keeps nothing yet, or can't be read.
-  for (const device of [state(['trip-1|w-2']), state([], []), state([], ['trip-1|w-1']), {}, null]) {
-    const k = await swKit({ device });
-    await k.fire('push', { data: { json: () => REMINDER } });
-    assert.equal(k.shown[0].silent, undefined, JSON.stringify(device));
-    assert.equal(k.news()[0]?.stale, undefined);
+// The emulator pass: a reminder annai had already given in its catch-up, held back by the phone, popped up 6 minutes later. Said on screen, its entry in the
+// conversation's log says so (live.js #made: `said`, the key the relay's copy carries), and nothing else does: the worker reads the log.
+const TEA = { title: 'Tea at the inn', fixed: true, start: { at: iso('16:00'), tz: LA } };
+
+test("what annai said itself, the log says, and the relay's copy of it comes quietly: a watch's, a plan item's own and one in \"me\"; one still to come sounds", async () => {
+  const k = await pushKit({ plan: { tea: TEA }, live: false });
+  try {
+    await k.mirror.turnOn(RELAY);
+    const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
+    const mine = await k.live.setWatch(ME, { when: { type: 'time', at: iso('10:01') }, fallback: 'Call home.' });
+    await k.flush();
+    const all = await copies(k);
+    const of = (/** @type {string} */ id) => all.find((/** @type {any} */ c) => c.watch === id);
+    await k.to(at('10:01'));
+    await k.flush();
+    for (const id of [w.id, mine.id]) assert.equal(await quiet(k, of(id)), true, id);
+    assert.equal(await quiet(k, of('plan:tea:coming-up')), false, 'still to come');
+    await k.to(at('15:45'));
+    await k.flush();
+    assert.equal(await quiet(k, of('plan:tea:coming-up')), true, "the plan item's own");
+  } finally {
+    await k.stop();
   }
+});
+
+// A weak signal: a request hangs for as long as the link does, and every sync behind it waits, the call-off of what annai says meanwhile too. The relay sends it.
+for (const [hung, way, method] of /** @type {const} */ ([["the call-off of the reminder before", 'hold', 'DELETE'], ['the sending of another reminder', 'gate', 'POST']])) {
+  test(`a reminder annai says while a request to the relay hangs (${hung}): the relay sends its copy, and it comes quietly`, async () => {
+    const k = await pushKit({ live: false });
+    let open = () => {};
+    try {
+      await k.mirror.turnOn(RELAY);
+      await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
+      const v = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:01') }, fallback: 'Walk.' });
+      await k.flush();
+      k.net[way] = new Promise((r) => { open = () => r(undefined); });
+      const from = k.net.calls.length;
+      if (way === 'gate') {
+        await k.to(at('09:59'));
+        await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('12:00') }, fallback: 'Lunch.' });
+        await k.to(at('09:59') + 600);
+      } else await k.to(at('10:00') + 600);
+      for (let i = 0; i < 200 && k.net.calls.length === from; i++) await new Promise((r) => { setTimeout(r, 5); });
+      assert.equal(k.net.calls.at(-1)?.method, method, 'the request that hangs');
+      const asked = k.net.calls.length;
+      await k.deliver(at('10:01') + 31_000); // the relay sends what it still holds
+      assert.equal(k.agent.wakes.length, 2, 'annai says both');
+      assert.equal(k.net.calls.length, asked, 'and no request after the one that hangs');
+      const copy = k.pushed().find((/** @type {any} */ p) => p.key === `${k.trip}|${v.id}`);
+      assert.ok(copy, 'the relay sent it');
+      assert.equal(await quiet(k, copy), true);
+    } finally {
+      open();
+      await k.stop();
+    }
+  });
+}
+
+test("a reminder annai says with no connection: the relay's copy, which can't be called off, comes quietly when the signal returns, not as a second reminder (sound-start 14.1)", async () => {
+  const k = await pushKit({ live: false });
+  try {
+    await k.mirror.turnOn(RELAY);
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
+    await k.flush();
+    k.net.online = false;
+    k.net.offline = true;
+    k.sensors.online(false);
+    await k.to(at('10:00'));
+    await k.settle();
+    const asked = k.net.calls.length;
+    await k.deliver(at('10:00') + 31_000);
+    assert.equal(k.net.calls.length, asked, 'no request: nothing could call it off');
+    assert.equal(await quiet(k, k.pushed().at(-1)), true);
+  } finally {
+    await k.stop();
+  }
+});
+
+test('a start with no signal, the reminder\'s time gone by: the catch-up says it, and the copy the relay sent meanwhile comes quietly', async () => {
+  const k = await pushKit({ live: false });
+  try {
+    await k.mirror.turnOn(RELAY);
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
+    await k.flush();
+    await k.to(at('09:59'));
+    k.mirror.dispose(); // annai closed
+    k.live.dispose();
+    k.net.online = false;
+    k.net.offline = true;
+    await k.deliver(at('10:20')); // the relay sends at 10:00:30, to a phone with no signal: the push service holds it
+    assert.equal(k.agent.wakes.length, 0, 'not said yet');
+    await k.reopen();
+    await k.settle();
+    assert.equal(k.agent.wakes.at(-1)?.kind, 'catch-up');
+    assert.equal(await quiet(k, k.pushed().at(-1)), true);
+  } finally {
+    await k.stop();
+  }
+});
+
+test('one that came due while annai was out of view sounds until the catch-up has said it, and is quiet from then', async () => {
+  const k = await pushKit({ live: false });
+  try {
+    await k.mirror.turnOn(RELAY);
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
+    await k.flush();
+    const [copy] = await copies(k);
+    k.sensors.visible(false);
+    await k.settle();
+    await k.to(at('10:20'));
+    assert.equal(await quiet(k, copy), false, 'nobody saw it yet');
+    k.sensors.visible(true);
+    await k.settle();
+    await k.to(at('10:21'));
+    await k.settle();
+    assert.equal(k.agent.wakes.at(-1)?.kind, 'catch-up');
+    assert.equal(await quiet(k, copy), true);
+  } finally {
+    await k.stop();
+  }
+});
+
+test("a removed trip's go with its log: nothing is left to clean, and nothing names it (spec §4.9)", async () => {
+  const k = await pushKit({ live: false });
+  try {
+    await k.mirror.turnOn(RELAY);
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
+    await k.flush();
+    const [copy] = await copies(k);
+    await k.to(at('10:00'));
+    await k.flush();
+    assert.equal(await quiet(k, copy), true);
+    k.agent.opened(null);
+    await removeTrip(k.store, k.trip);
+    await k.live.forget(k.trip);
+    await k.flush();
+    assert.equal(await quiet(k, copy), false, 'the trip and its log are gone');
+    assert.equal(String(await k.ws.readText(SYS_DEVICE, '/push.json')).includes(k.trip), false);
+  } finally {
+    await k.stop();
+  }
+});
+
+const MIN = 60_000;
+/** A firing's entry as annai writes it, this long ago. @param {number} seq @param {string | undefined} said @param {number} [ago] @param {string} [scope] @param {string} [type] */
+const fired = (seq, said, ago = 0, scope = 'trip-1', type = 'trigger.fired') => ({ scope, seq, type, ts: Date.now() - ago, data: { watch: 'w-1', ...(said ? { said } : {}) } });
+
+/** Whether the worker shows REMINDER (trip-1|w-1) quietly with this log. @param {any[] | null} log */
+async function quietWith(log) {
+  const k = await swKit({ device: {}, log });
+  await k.fire('push', { data: { json: () => REMINDER } });
+  assert.equal(k.shown.length, 1);
+  return k.shown[0].silent === true;
+}
+
+test("a copy is one annai said only by that very key, in its own conversation's log, within the last two hours", async () => {
+  assert.equal(await quietWith([fired(1, 'trip-1|w-1')]), true);
+  assert.equal(await quietWith([fired(1, 'trip-1|w-1', 119 * MIN)]), true);
+  assert.equal(await quietWith([fired(1, 'trip-1|w-1'), fired(2, undefined), fired(3, 'trip-1|w-9')]), true, 'behind later ones');
+  assert.equal(await quietWith([fired(1, 'trip-1|w-1', 121 * MIN)]), false, 'past it no push service still holds a copy');
+  assert.equal(await quietWith([fired(1, undefined)]), false, 'said to nobody: made out of view, or before this was written');
+  assert.equal(await quietWith([fired(1, 'trip-1|w-1|1764266400000'), fired(2, 'trip-1|w-10'), fired(3, 'me|w-1')]), false, 'keys that only look alike');
+  assert.equal(await quietWith([fired(1, 'trip-1|w-1', 0, 'trip-2'), fired(2, 'trip-1|w-1', 0, 'me')]), false, "another conversation's log");
+  assert.equal(await quietWith([fired(1, 'trip-1|w-1', 0, 'trip-1', 'reminder')]), false, 'a firing says it, no other entry');
+  assert.equal(await quietWith([]), false);
+  assert.equal(await quietWith(null), false, 'a log it cannot read: the copy sounds');
   // annai's own test and "notifications are on" are never stale.
-  const test = await swKit({ device: state(['hello|abc']) });
-  await test.fire('push', { data: { json: () => ({ ...REMINDER, key: 'hello|abc', test: true }) } });
-  assert.equal(test.shown[0].silent, undefined);
+  const hello = await swKit({ device: {}, log: [fired(1, 'hello|abc', 0, 'trip-1')] });
+  await hello.fire('push', { data: { json: () => ({ ...REMINDER, key: 'hello|abc', test: true }) } });
+  assert.equal(hello.shown[0].silent, undefined);
+});
+
+test('a log with thousands of entries is not walked: newest first, it ends at the first one older than two hours', async () => {
+  const old = Array.from({ length: 5000 }, (_, i) => fired(i + 1, undefined, 30 * 24 * 60 * MIN));
+  for (const [log, walked, silent] of /** @type {const} */ ([[[...old, fired(5001, 'trip-1|w-1', 5 * MIN), fired(5002, undefined, MIN)], 2, true], [[...old, fired(5001, undefined, MIN)], 2, false]])) {
+    const k = await swKit({ device: {}, log: [...log] });
+    await k.fire('push', { data: { json: () => REMINDER } });
+    assert.equal(k.count.walked, walked);
+    assert.equal(k.shown[0].silent === true, silent);
+  }
 });
 
 test('under Japanese screens a "coming up" push is Japanese end to end: live mode words it from the plan\'s data, the page writes the worker its words, and the worker counts down; nothing matches English', async () => {

@@ -14,8 +14,8 @@ import { thrownWords } from '../errors.js';
 /**
  * Reminders for a closed annai (spec §11.6): while notifications are on, the time reminders live mode would give wait at the push relay,
  * each encrypted on the phone, padded to one size, and sent 30 seconds after its time. annai on screen says one itself and calls the
- * relay's copy off. State: /push.json in this device's own scope; what annai gave itself, /push-given.json beside it (sw.js reads both); the
- * cancel tokens, the secret push:tokens.
+ * relay's copy off. State: /push.json in this device's own scope; the cancel tokens, the secret push:tokens. What annai said itself is in the
+ * conversation's log (live.js #made), where sw.js looks before it shows a copy.
  * @typedef {import('../types.js').Store} Store
  * @typedef {import('../workspace.js').Workspace} Workspace
  * @typedef {import('../live/live.js').Mirrored} Mirrored
@@ -23,8 +23,7 @@ import { thrownWords } from '../errors.js';
  * @typedef {{ supported: () => 'yes' | 'install' | 'no', permission: () => string, ask: () => Promise<string>,
  *   get: () => Promise<Sub | null>, subscribe: (key: string) => Promise<Sub>, unsubscribe: () => Promise<void> }} Source
  *   the phone's push subscription and notification permission (src/ui/push.js; a fake in tests)
- * @typedef {{ reminders: (o?: { waiting: Set<string>, held: (says: Map<string, string>) => void }) => Promise<Mirrored[] | null>, onReminders: (fn: (level: 'calm' | 'prompt' | 'urgent') => void) => () => void,
- *   given?: () => [string, number][] }} LiveLike
+ * @typedef {{ reminders: (o?: { waiting: Set<string>, held: (says: Map<string, string>) => void }) => Promise<Mirrored[] | null>, onReminders: (fn: (level: 'calm' | 'prompt' | 'urgent') => void) => () => void }} LiveLike
  * @typedef {{ id: string, due: number, sendAt: number, hash: string, scope: string, says?: string, sending?: boolean }} Item
  *   a reminder at the relay; says: the digest of what its plan said of it, while it was wanted (hash holds the screens' language and the trip's
  *   name, which a waiting copy outlives); sending: written down before it was sent, not yet known to have arrived
@@ -46,7 +45,6 @@ import { thrownWords } from '../errors.js';
 const greeted = (st, sub) => st.hello?.endpoint === sub.endpoint && st.hello.relay === st.relay;
 
 export const FILE = '/push.json';
-export const GIVEN_FILE = '/push-given.json';
 export const TOKENS = 'push:tokens';
 /** The relay sends this long after a reminder's time, so annai on screen says it first and calls it off. */
 export const GRACE_MS = 30_000;
@@ -67,8 +65,6 @@ export const TEST_IN_MS = 15_000;
 const MIN = 60_000;
 /** A reminder this long past its send is not called off: it was sent, or never will be. As long as the relay goes on trying one (relay/src/relay.js RETRY_FOR; a test holds the two equal). */
 export const LONG_SENT_MS = 60 * MIN;
-/** A reminder annai gave is written down this long: past it, a push service has dropped any copy it held (TTL_S). */
-const GIVEN_MS = 2 * 3_600_000;
 /** The mirror waits this long after live mode's news, so a burst of changes is one sync… */
 const SOON_MS = 500;
 /** …and this long when only times may have moved (a new fix, each second while driving): one sync at most so often. */
@@ -180,8 +176,6 @@ function stateOf(v) {
 export class PushMirror {
   /** @type {Promise<unknown>} */
   #turn = Promise.resolve();
-  /** @type {Promise<void>} the writes of what annai gave, one after another: a chain of their own (#noteGiven) */
-  #noting = Promise.resolve();
   /** A reminder went while a sync was sending: the rest wait for the next, which calls off first. */
   #dirty = false;
   /** @type {any} */
@@ -268,12 +262,12 @@ export class PushMirror {
 
   /** Settles once nothing is left to do. */
   async settled() {
-    /** @type {Promise<unknown>[]} */
-    let was;
+    /** @type {Promise<unknown>} */
+    let t;
     do {
-      was = [this.#turn, this.#noting];
-      await Promise.all(was);
-    } while (was[0] !== this.#turn || was[1] !== this.#noting);
+      t = this.#turn;
+      await t;
+    } while (t !== this.#turn);
   }
 
   /** How things stand, for the Notifications screen: a problem in its words, marked English when it was kept as English words. */
@@ -424,8 +418,6 @@ export class PushMirror {
   async #sync() {
     if (this.#erased) return;
     this.#dirty = false;
-    // What live mode said before the mirror followed it, and what has grown old since: before any request, with a connection or without.
-    await this.#noteGiven();
     if (!this.online()) {
       // Nothing can reach the relay: the browser's online event brings the next sync.
       const st = await this.#read();
@@ -486,32 +478,6 @@ export class PushMirror {
     this.#stopped = false;
     this.#tell();
     if (this.#dirty) this.#soon('prompt');
-  }
-
-  /**
-   * Writes down the reminders annai gave itself, by key, with when, for GIVEN_MS; a removed trip's go at once (spec §4.9). The service worker shows a
-   * late push for one of them quietly (sw.js). The file is this function's alone, and its chain its own: it is written as live mode says so, never
-   * behind a request, which may hang for as long as the signal is weak. Never rejects: a sync goes on without it, on a full phone too.
-   * @returns {Promise<void>}
-   */
-  #noteGiven() {
-    this.#noting = this.#noting.then(async () => {
-      const now = this.clock.now();
-      const kept = /** @type {Record<string, number>} */ ((await this.ws.readJSON(SYS_DEVICE, GIVEN_FILE).catch(notJSON)) ?? {}); // a failed read says nothing of the file: nothing is written
-      const given = { ...kept };
-      for (const [key, at] of this.live.given?.() ?? []) given[key] = Math.max(given[key] ?? 0, at);
-      for (const [key, at] of Object.entries(given)) if (at + GIVEN_MS < now) delete given[key];
-      if (Object.keys(given).length) {
-        const scopes = new Set((await this.store.tx(['scopes'], 'readonly', (t) => t.listScopes())).map((x) => x.id));
-        for (const key of Object.keys(given)) if (!scopes.has(key.slice(0, key.indexOf('|')))) delete given[key];
-      }
-      if (JSON.stringify(given) === JSON.stringify(kept)) return;
-      await ensureDeviceScope(this.store, now);
-      await this.ws.write(SYS_DEVICE, GIVEN_FILE, given, { author: 'system' });
-      // Kept without history, as /push.json is (#save).
-      await forget(this.store, SYS_DEVICE, { history: (p) => p === GIVEN_FILE });
-    }).catch((e) => console.warn(/* en */ 'push: a reminder annai gave is not written down', e));
-    return this.#noting;
   }
 
   /** The phone's subscription, renewed by itself when it is gone and permission stays. @param {State} st */
@@ -791,7 +757,6 @@ export class PushMirror {
    * that is sending), 30 seconds after a time may have moved. @param {'calm' | 'prompt' | 'urgent'} [level]
    */
   #soon(level = 'prompt') {
-    this.#noteGiven(); // at every level, and now: a reminder given is news that can't wait for the relay's turn
     if (level === 'urgent') this.#dirty = true;
     // A retry waits its turn: calm news doesn't cut its growing wait short.
     if (level === 'calm' && this.#retryTimer !== null) return;
@@ -828,8 +793,9 @@ export class PushMirror {
   /** @returns {Promise<State>} */
   async #read() {
     await ensureDeviceScope(this.store, this.clock.now());
-    const st = stateOf(await this.ws.readJSON(SYS_DEVICE, FILE).catch(notJSON)); // a failed read says nothing of the file: it stops the sync
-    this.#lastState = JSON.stringify(st);
+    const kept = await this.ws.readJSON(SYS_DEVICE, FILE).catch(notJSON); // a failed read says nothing of the file: it stops the sync
+    const st = stateOf(kept);
+    this.#lastState = JSON.stringify(kept ?? st); // what the file really holds: a field annai no longer keeps goes at the next save
     return st;
   }
 

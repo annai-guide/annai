@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pushKit, RELAY, at, iso, LA } from './push-kit.js';
-import { moves, plan, GRACE_MS, MAX_WAITING, PAD, FILE, GIVEN_FILE, TOKENS, MOVE_MS, NEAR_MS, CALM_MS, LONG_SENT_MS } from '../../src/core/push/mirror.js';
+import { moves, plan, GRACE_MS, MAX_WAITING, PAD, FILE, TOKENS, MOVE_MS, NEAR_MS, CALM_MS, LONG_SENT_MS } from '../../src/core/push/mirror.js';
 import { relayAddress, relayClient, RelayError } from '../../src/core/push/relay-client.js';
 import { SYS_DEVICE, ME } from '../../src/core/scopes.js';
 import { toBase64Url } from '../../src/core/bytes.js';
@@ -12,8 +12,8 @@ import { StorageFullError } from '../../src/core/errors.js';
 const MIN = 60_000;
 const TEA = { title: 'Tea at the inn', fixed: true, start: { at: iso('16:00'), tz: LA } };
 
-/** What annai says it gave itself: the service worker shows a push for one of these quietly (sw.js, sw-push.test.js). @param {any} k @returns {Promise<string[]>} */
-const givenOf = async (k) => Object.keys((await k.ws.readJSON(SYS_DEVICE, GIVEN_FILE)) ?? {});
+/** The keys the trip's log says annai said on screen: the service worker shows a push for one of these quietly (sw.js, sw-push.test.js). @param {any} k */
+const saidOf = async (k) => (await k.events(['trigger.fired'])).map((/** @type {any} */ e) => e.data.said).filter(Boolean);
 
 test('turning on: one notification at once, then each time reminder waits at the relay, encrypted, all one size, 30 s after its time (spec §11.6)', async () => {
   const k = await pushKit({ plan: { tea: TEA }, live: false });
@@ -78,11 +78,11 @@ for (const [what, o, due, watch] of /** @type {const} */ ([['a time watch', {}, 
       assert.deepEqual(await k.waiting(), [], 'called off');
       await k.deliver(at(due) + 32_000); // the relay would have sent it at 30 s
       assert.equal(k.pushed().length, 1, 'only the turn-on notification');
-      await k.flush(5000); // the wait ends: annai says it, once, and the mirror hears it at once: a push the phone held back for it would come quietly
+      await k.flush(5000); // the wait ends: annai says it, once, and its entry says so: a push the phone held back for it would come quietly
       assert.equal(k.agent.wakes.length, 1);
       assert.deepEqual(await k.waiting(), []);
       assert.equal(k.pushed().length, 1);
-      assert.deepEqual(await givenOf(k), [w ? `${k.trip}|${w.id}` : `${k.trip}|plan:tea:coming-up|${at('16:00')}`]);
+      assert.deepEqual(await saidOf(k), [w ? `${k.trip}|${w.id}` : `${k.trip}|plan:tea:coming-up|${at('16:00')}`]);
     } finally {
       await k.stop();
     }
@@ -840,113 +840,29 @@ test("a held trip's plan reminders count toward the 150 waiting at the relay", a
   }
 });
 
-test("a reminder annai says with no connection is written down as given there and then: the relay's copy, which can't be called off, comes quietly when the signal returns, not as a second reminder (sound-start 14.1)", async () => {
+test('a phone too full to write the reminder in its log, or the file of what waits, still calls the copy off', async () => {
   const k = await pushKit({ live: false });
   try {
     await k.mirror.turnOn(RELAY);
-    const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
-    const v = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:05') }, fallback: 'Walk.' });
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
     await k.flush();
-    k.net.online = false;
-    k.net.offline = true;
-    const asked = k.net.calls.length;
-    await k.to(at('10:00'));
-    assert.equal(k.agent.wakes.length, 1, 'annai says it itself');
-    await k.flush();
-    assert.deepEqual([await givenOf(k), k.net.calls.length], [[`${k.trip}|${w.id}`], asked], 'with no request made');
-    assert.match(String((await k.mirror.status()).problem?.message), /no connection/);
-    await k.deliver(at('10:01'));
-    assert.equal(k.pushed().at(-1).key, `${k.trip}|${w.id}`, 'the relay, never told, sent its copy');
-    await k.to(at('10:05')); // and the next one, still without a connection
-    await k.flush();
-    assert.deepEqual((await givenOf(k)).sort(), [`${k.trip}|${w.id}`, `${k.trip}|${v.id}`].sort());
-  } finally {
-    await k.stop();
-  }
-});
-
-test('with a connection it is written down before the relay is asked to call its copy off, so a link that hangs there leaves it known too; a phone too full to write it still calls the copy off', async () => {
-  const k = await pushKit({ live: false });
-  try {
-    await k.mirror.turnOn(RELAY);
-    const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
-    const v = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('11:00') }, fallback: 'Walk.' });
-    await k.flush();
-    /** @type {() => void} */
-    let open = () => {};
-    k.net.hold = new Promise((r) => { open = () => r(undefined); });
-    const from = k.net.calls.length;
-    await k.to(at('10:00') + 600);
-    for (let i = 0; i < 200 && k.net.calls.length === from; i++) await new Promise((r) => { setTimeout(r, 5); });
-    assert.equal(k.net.calls.at(-1)?.method, 'DELETE');
-    assert.deepEqual(await givenOf(k), [`${k.trip}|${w.id}`]);
-    k.net.hold = null;
-    open();
-    await k.flush();
-    // Full: every write of the mirror's files is refused.
+    // Full: the log takes no firing, and every write of the mirror's file is refused.
+    const real = k.store.tx.bind(k.store);
+    k.store.tx = (/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => real(stores, mode, (/** @type {any} */ t) => fn(new Proxy(t, {
+      get: (o, name) => (name === 'appendEvent' ? (/** @type {string} */ scope, /** @type {any} */ e) => (e.type === 'trigger.fired' ? Promise.reject(new StorageFullError()) : o.appendEvent(scope, e)) : o[name]),
+    })));
     const write = k.ws.write.bind(k.ws);
     k.ws.write = /** @type {any} */ (async (/** @type {any[]} */ ...a) => {
-      if (a[1] === FILE || a[1] === GIVEN_FILE) throw new StorageFullError();
+      if (a[1] === FILE) throw new StorageFullError();
       return /** @type {any} */ (write)(...a);
     });
-    await k.to(at('11:00'));
+    await k.to(at('10:00'));
     await k.flush();
     k.ws.write = write;
-    assert.deepEqual((await k.waiting()).map((x) => x.sendAt), [], `${v.id} is called off all the same`);
-  } finally {
-    await k.stop();
-  }
-});
-
-/** Real time passes until the key is written down, as long as a request may hang: a second here. @param {any} k @param {string} key */
-async function written(k, key) {
-  for (let i = 0; i < 200 && !(await givenOf(k)).includes(key); i++) await new Promise((r) => { setTimeout(r, 5); });
-  return (await givenOf(k)).includes(key);
-}
-
-// A weak signal: a request hangs for as long as the link does, and every sync behind it waits. What annai says meanwhile is written down all the same.
-for (const [hung, way, method] of /** @type {const} */ ([["the call-off of the reminder before", 'hold', 'DELETE'], ['the sending of another reminder', 'gate', 'POST']])) {
-  test(`a reminder annai says while a request to the relay hangs (${hung}) is written down as given at once, not behind the request: its copy comes quietly`, async () => {
-    const k = await pushKit({ live: false });
-    let open = () => {};
-    try {
-      await k.mirror.turnOn(RELAY);
-      await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
-      const v = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:01') }, fallback: 'Walk.' });
-      await k.flush();
-      k.net[way] = new Promise((r) => { open = () => r(undefined); });
-      const from = k.net.calls.length;
-      if (way === 'gate') {
-        await k.to(at('09:59'));
-        await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('12:00') }, fallback: 'Lunch.' });
-        await k.to(at('09:59') + 600);
-      } else await k.to(at('10:00') + 600);
-      for (let i = 0; i < 200 && k.net.calls.length === from; i++) await new Promise((r) => { setTimeout(r, 5); });
-      assert.equal(k.net.calls.at(-1)?.method, method, 'the request that hangs');
-      const asked = k.net.calls.length;
-      await k.to(at('10:01') + 600);
-      assert.equal(k.agent.wakes.length, 2, 'annai says both');
-      assert.ok(await written(k, `${k.trip}|${v.id}`), 'the second is written down');
-      assert.equal(k.net.calls.length, asked, 'and no request after the one that hangs');
-    } finally {
-      open();
-      await k.stop();
-    }
-  });
-}
-
-test('what live mode said before the mirror followed it (its catch-up as annai starts) is written down by the first sync', async () => {
-  const k = await pushKit({ live: false });
-  try {
-    await k.mirror.turnOn(RELAY);
-    const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
-    await k.flush();
-    k.mirror.dispose(); // not listening, as the mirror of a page whose live mode is still starting
-    await k.to(at('10:00'));
-    await k.settle();
-    assert.deepEqual([k.agent.wakes.length, await givenOf(k)], [1, []]);
-    await k.mirror.sync();
-    assert.deepEqual(await givenOf(k), [`${k.trip}|${w.id}`]);
+    k.store.tx = real;
+    assert.equal(k.agent.wakes.length, 1, 'said on the phone');
+    assert.deepEqual(await saidOf(k), [], 'the log took nothing');
+    assert.deepEqual(await k.waiting(), [], 'called off all the same');
   } finally {
     await k.stop();
   }
@@ -1020,30 +936,14 @@ test("a reminder annai said with no connection is called off for as long as the 
   assert.equal(LONG_SENT_MS, RETRY_FOR);
 });
 
-// Review R8: the reminders annai gave itself are written down by key, for the service worker; a removed trip's go.
-test('the reminders annai gave on screen are kept by key for two hours, in a file of their own, and a removed trip\'s go at once', async () => {
+// TC3: an annai from before this kept what it said in /push.json. With notifications off nothing else changes that file, so the next sync writes it away.
+test("an updated phone's old list of what annai said leaves /push.json at the next sync, notifications off too", async () => {
   const k = await pushKit({ live: false });
   try {
-    await k.mirror.turnOn(RELAY);
-    k.sensors.visible(true);
-    const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
-    const v = await k.live.setWatch(ME, { when: { type: 'time', at: iso('10:01') }, fallback: 'Call home.' });
-    await k.flush();
-    await k.to(at('10:01'));
-    await k.flush();
-    assert.deepEqual((await givenOf(k)).sort(), [`${k.trip}|${w.id}`, `me|${v.id}`].sort());
-    k.agent.opened(null);
-    const { removeTrip } = await import('../../src/core/scopes.js');
-    await removeTrip(k.store, k.trip);
-    await k.live.forget(k.trip);
-    await k.mirror.settled(); // no clock moved: not the sync half a second on
-    assert.deepEqual(await givenOf(k), [`me|${v.id}`]);
-    // Nor is the trip's id in an older version of the file: it keeps no history (spec §4.9).
-    assert.deepEqual(await k.ws.history(SYS_DEVICE, GIVEN_FILE), []);
-    await k.to(at('12:02'));
-    await k.live.setWatch(ME, { when: { type: 'time', at: iso('15:00') }, fallback: 'Later.' });
-    await k.flush();
-    assert.deepEqual(await givenOf(k), [], 'two hours on, nothing held back can still come');
+    await k.ws.write(SYS_DEVICE, FILE, { on: false, relay: RELAY, key: null, endpoint: null, hello: null, items: {}, cancels: [], problem: null, given: { [`${k.trip}|w-1`]: k.clock.now() } }, { author: 'system' });
+    await k.mirror.sync();
+    assert.equal(String(await k.ws.readText(SYS_DEVICE, FILE)).includes('given'), false);
+    assert.equal(String(await k.ws.readText(SYS_DEVICE, FILE)).includes(k.trip), false);
   } finally {
     await k.stop();
   }

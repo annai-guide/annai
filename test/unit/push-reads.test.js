@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pushKit, breakReads, RELAY, at, iso, LA } from './push-kit.js';
-import { FILE, GIVEN_FILE, TOKENS } from '../../src/core/push/mirror.js';
+import { FILE, TOKENS } from '../../src/core/push/mirror.js';
 import { SYS_DEVICE } from '../../src/core/scopes.js';
 
 // RULES.md: an absence counts as evidence only when the source was asked and answered. A read of /push.json or of the cancel tokens that
@@ -15,41 +15,18 @@ const fileText = (/** @type {Kit} */ k) => k.ws.readText(SYS_DEVICE, FILE);
 const tokens = (/** @type {Kit} */ k) => k.store.tx(['secrets'], 'readonly', (t) => t.getSecret(TOKENS));
 const deletes = (/** @type {Kit} */ k) => k.net.calls.filter((c) => c.method === 'DELETE').length;
 
-/** Notifications on with a copy waiting, and annai having said a reminder on screen this session (a `given` entry). @param {Record<string, any>} [plan] */
+/** Notifications on with a copy waiting, and annai having said a reminder on screen this session. @param {Record<string, any>} [plan] */
 async function running(plan = { tea: TEA }) {
   const k = await pushKit({ plan, live: false });
   await k.mirror.turnOn(RELAY);
-  const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
+  await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
   await k.flush();
   await k.to(at('10:00'));
   await k.flush();
   assert.equal(k.agent.wakes.length, 1, 'said on the phone');
-  assert.equal(k.live.given().length, 1, w.id);
   await k.mirror.sync(); // a sync that has seen it
   return k;
 }
-
-test('a read of what annai gave that fails writes nothing: the keys there stay, and the next one that works adds to them', async () => {
-  const k = await running();
-  try {
-    await k.reopen(); // live mode forgets what it said: only the file knows the first
-    const before = await k.ws.readText(SYS_DEVICE, GIVEN_FILE);
-    assert.equal(Object.keys(JSON.parse(String(before))).length, 1);
-    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:30') }, fallback: 'Walk.' });
-    await k.flush();
-    const b = breakReads(k, (op, scope, path) => op === 'getFile' && scope === SYS_DEVICE && path === GIVEN_FILE);
-    await k.to(at('10:30')); // the second is said, and the file can't be read
-    await k.flush();
-    b.heal();
-    assert.ok(b.log.length >= 1);
-    assert.equal(k.live.given().length, 1, 'the second, said');
-    assert.equal(await k.ws.readText(SYS_DEVICE, GIVEN_FILE), before, 'not one byte of it changed');
-    await k.mirror.sync();
-    assert.equal(Object.keys(JSON.parse(String(await k.ws.readText(SYS_DEVICE, GIVEN_FILE)))).length, 2);
-  } finally {
-    await k.stop();
-  }
-});
 
 test('a read of /push.json that fails stops the sync: notifications stay on, the file keeps its items', async () => {
   const k = await running();

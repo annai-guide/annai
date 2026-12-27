@@ -83,7 +83,7 @@ test('a time watch fires by the clock with live mode off, then is gone; a locati
   assert.equal(w.text, `Your watch ${call.id} (at ${dueWords(iso('10:00'))}) fired: the time came: ${dueWords(iso('10:00'))}. Its reminder: "Call Mia about dinner."`);
   assert.deepEqual(w.fallbacks, [{ watch: call.id, text: 'Call Mia about dinner.' }]);
   const [fired] = await k.events(['trigger.fired']);
-  assert.deepEqual(fired.data, { watch: call.id, type: 'time', owner: 'shiori', text: `the time came: ${dueWords(iso('10:00'))}`, fallback: 'Call Mia about dinner.' });
+  assert.deepEqual(fired.data, { watch: call.id, type: 'time', owner: 'shiori', text: `the time came: ${dueWords(iso('10:00'))}`, fallback: 'Call Mia about dinner.', said: `${k.trip}|${call.id}` });
   assert.deepEqual((await readWatches(k.ws, k.trip)).watches.map((x) => x.id), [enter.id]);
   await k.to(at('11:00'));
   assert.equal(k.agent.wakes.length, 1);

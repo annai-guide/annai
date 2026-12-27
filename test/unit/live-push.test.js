@@ -10,6 +10,9 @@ const NEP = { title: 'Lunch at Nepenthe', fixed: true, start: { at: iso('12:00')
 const TEA = { title: 'Tea at the inn', fixed: true, start: { at: iso('16:00'), tz: LA } };
 const BIX = { title: 'Bixby Bridge photo stop', fixed: false, start: { at: iso('09:45'), tz: LA }, place: { name: 'Bixby Creek Bridge', lat: 36.3715, lng: -121.9017 } };
 
+/** The keys the trip's log says annai said on screen (`said`, what the service worker reads). @param {any} k */
+const saidOf = async (k) => (await k.events(['trigger.fired'])).map((/** @type {any} */ e) => e.data.said).filter(Boolean);
+
 /** The service worker's news reaching annai on screen, once. @param {any} live @param {any[]} list @returns {Promise<string[]>} */
 const arrives = (live, list) => {
   const was = live.news;
@@ -286,7 +289,7 @@ test('a reminder in a catch-up that ended with the page out of view was not said
   k.sensors.visible(false); // gone again before any fix: the catch-up ends, out of view
   await k.settle();
   assert.equal(k.agent.wakes.at(-1)?.kind, 'catch-up');
-  assert.deepEqual(k.live.given(), [], 'not said on screen');
+  assert.deepEqual(await saidOf(k), [], 'not said on screen');
   const later = await arrives(k.live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, t: at('10:20:10') }]);
   assert.deepEqual(later, []);
   k.live.dispose();
@@ -308,7 +311,7 @@ test('an offline glance that ends out of view gave the card but did not say it: 
   k.sensors.visible(false); // gone before any fix: annai gives the card at once, out of view
   await k.settle();
   assert.deepEqual(k.agent.reminders.map((r) => r.text), ['Tea time.']);
-  assert.deepEqual(k.live.given(), [], 'no one saw the card: not said');
+  assert.deepEqual(await saidOf(k), [], 'no one saw the card: not said');
   const later = await arrives(k.live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, t: at('10:20:30') }]);
   assert.deepEqual(later, []);
   k.live.dispose();
@@ -322,7 +325,7 @@ test('a reminder given on screen with no connection is said; its copy that comes
   k.sensors.online(false);
   await k.settle();
   await k.to(at('10:00'));
-  assert.deepEqual(k.live.given().map(([key]) => key), [`${k.trip}|${w.id}`]);
+  assert.deepEqual(await saidOf(k), [`${k.trip}|${w.id}`]);
   assert.deepEqual(await arrives(k.live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, t: at('10:00:30') }]), [`${k.trip}|${w.id}`]);
   k.live.dispose();
 });
