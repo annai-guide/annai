@@ -724,8 +724,8 @@ async function showReminder(data) {
   }
   const ok = m !== null && typeof m === 'object' && typeof m.body === 'string' && m.body.trim() !== '' && typeof m.key === 'string';
   const title = ok && typeof m.title === 'string' && m.title.trim() ? m.title.slice(0, 120) : 'annai';
-  // The page keeps its words for these in the screens' language (push/mirror.js pushWords), with what it gave itself.
-  const kept = await readJson('sys:device', '/push.json');
+  // The page keeps its words for these in the screens' language (push/mirror.js pushWords), and, in a file of its own, what it gave itself.
+  const [kept, given] = await Promise.all([readJson('sys:device', '/push.json'), readJson('sys:device', '/push-given.json')]);
   /** @type {Record<string, string>} */
   const words = kept?.words && typeof kept.words === 'object' ? kept.words : {};
   // A "coming up" says the minutes left now, from its start: one the phone held back too.
@@ -737,7 +737,6 @@ async function showReminder(data) {
   const info = ok ? { key: m.key.slice(0, 300), scope: String(m.scope ?? ''), watch: String(m.watch ?? ''), at: Number(m.at) || 0, ...(m.test ? { test: true } : {}) } : {};
   // One annai gave already that the phone held back comes quietly, and annai on screen closes it: a push
   // must show a notification (Safari drops the subscription after a few that don't; Chrome holds up the ones after it).
-  const given = kept?.given;
   const stale = ok && !m.test && Boolean(given && typeof given === 'object' && Object.hasOwn(given, m.key));
   await sw.registration.showNotification(title, { body, tag: typeof info.key === 'string' ? info.key : 'annai-reminder', data: info, icon: '/assets/icons/icon-192.png', ...(stale ? { silent: true } : {}) });
   await keepNews({ kind: 'shown', ...info, ...(stale ? { stale: true } : {}), t: Date.now() });

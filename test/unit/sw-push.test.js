@@ -251,11 +251,12 @@ test('a "coming up" reminder says the minutes left when it shows, counted from t
 });
 
 // The emulator pass: a reminder annai had already given in its catch-up, held back by the phone, popped up 6 minutes later.
-// Review R8: given means given (/push.json's given), never a key merely no longer waiting at the relay.
+// Review R8: given means given (the file annai keeps of what it gave, /push-given.json), never a key merely no longer waiting at the relay.
 test('a reminder annai already gave comes quietly, and annai hears it is stale; one it never gave shows as it came', async () => {
-  const state = (/** @type {string[]} */ given, items = /** @type {string[]} */ ([])) => ({ '/push.json': JSON.stringify({
-    on: true, items: Object.fromEntries(items.map((k) => [k, { id: 'x', due: 1, sendAt: 2 }])), given: Object.fromEntries(given.map((k) => [k, 1])),
-  }) });
+  const state = (/** @type {string[]} */ given, items = /** @type {string[]} */ ([])) => ({
+    '/push.json': JSON.stringify({ on: true, items: Object.fromEntries(items.map((k) => [k, { id: 'x', due: 1, sendAt: 2 }])) }),
+    '/push-given.json': JSON.stringify(Object.fromEntries(given.map((k) => [k, 1]))),
+  });
   const stale = await swKit({ windows: 1, device: state(['trip-1|w-1']) });
   await stale.fire('push', { data: { json: () => REMINDER } });
   assert.equal(stale.shown.length, 1, 'shown, as every push must be (Safari takes the subscription away otherwise)');

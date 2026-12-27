@@ -71,8 +71,9 @@ test('a push for a reminder annai already gave comes quietly, and annai on scree
     const store = await createIdbStore();
     const ws = new Workspace(store);
     const id = await createTrip(ws, { title: 'Big Sur' });
-    // /push.json as annai keeps it: "still" waits at the relay; annai gave "given" itself.
-    await ws.write('sys:device', '/push.json', { on: true, items: { [`${id}|still`]: { id: 'x', due: 1, sendAt: 2, hash: 'h', scope: id } }, given: { [`${id}|given`]: Date.now() } }, { author: 'system' });
+    // As annai keeps them: "still" waits at the relay (/push.json); annai gave "given" itself (/push-given.json).
+    await ws.write('sys:device', '/push.json', { on: true, items: { [`${id}|still`]: { id: 'x', due: 1, sendAt: 2, hash: 'h', scope: id } } }, { author: 'system' });
+    await ws.write('sys:device', '/push-given.json', { [`${id}|given`]: Date.now() }, { author: 'system' });
     store.close();
     return id;
   });

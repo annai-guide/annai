@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pushKit, breakReads, RELAY, at, iso, LA } from './push-kit.js';
-import { FILE, TOKENS } from '../../src/core/push/mirror.js';
+import { FILE, GIVEN_FILE, TOKENS } from '../../src/core/push/mirror.js';
 import { SYS_DEVICE } from '../../src/core/scopes.js';
 
 // RULES.md: an absence counts as evidence only when the source was asked and answered. A read of /push.json or of the cancel tokens that
@@ -29,7 +29,24 @@ async function running(plan = { tea: TEA }) {
   return k;
 }
 
-test('a read of /push.json that fails stops the sync: notifications stay on, the file keeps its items and its given', async () => {
+test('a read of what annai gave that fails writes nothing: the keys there stay, and the sync goes on', async () => {
+  const k = await running();
+  try {
+    await k.reopen(); // live mode forgets what it said: only the file knows it
+    const before = await k.ws.readText(SYS_DEVICE, GIVEN_FILE);
+    assert.equal(Object.keys(JSON.parse(String(before))).length, 1);
+    let left = 1;
+    const b = breakReads(k, (op, scope, path) => op === 'getFile' && scope === SYS_DEVICE && path === GIVEN_FILE && left-- > 0);
+    await k.mirror.sync();
+    b.heal();
+    assert.deepEqual(b.log, [`getFile ${GIVEN_FILE}`]);
+    assert.equal(await k.ws.readText(SYS_DEVICE, GIVEN_FILE), before, 'not one byte of it changed');
+  } finally {
+    await k.stop();
+  }
+});
+
+test('a read of /push.json that fails stops the sync: notifications stay on, the file keeps its items', async () => {
   const k = await running();
   try {
     const before = await fileText(k);
@@ -37,7 +54,6 @@ test('a read of /push.json that fails stops the sync: notifications stay on, the
     const was = JSON.parse(String(before));
     assert.equal(was.on, true);
     assert.ok(Object.keys(was.items).length >= 1);
-    assert.ok(Object.keys(was.given).length >= 1);
     let left = 1;
     const b = breakReads(k, (op, scope, path) => op === 'getFile' && scope === SYS_DEVICE && path === FILE && left-- > 0);
     await assert.rejects(k.mirror.sync(), { name: 'AbortError' });
@@ -75,14 +91,15 @@ test('a read of the cancel tokens that fails stops the sync: a cancel is not dro
   }
 });
 
-test('a file that is not JSON is no state: the source answered. The file is replaced, as before', async () => {
+test('a file that is not JSON is no state: the source answered. The sync goes through, and turning on writes the file anew', async () => {
   const k = await running();
   try {
     await k.ws.write(SYS_DEVICE, FILE, 'not json', { author: 'system', type: 'text/plain' });
     const st = await k.mirror.status();
     assert.equal(st.on, false);
     await k.mirror.sync();
-    assert.equal(JSON.parse(String(await fileText(k))).on, false);
+    await k.mirror.turnOn(RELAY);
+    assert.equal(JSON.parse(String(await fileText(k))).on, true);
   } finally {
     await k.stop();
   }
