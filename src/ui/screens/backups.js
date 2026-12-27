@@ -73,7 +73,11 @@ async function renderPlace(ctx, id) {
   const say = (/** @type {string} */ s) => { status.textContent = s; };
   // A backup opened from here stops if the user leaves this screen before it has opened (the import screen takes over from there).
   const leaving = leaveSignal();
-  const live = h('p', { class: 'sub', text: placeStatus(target, ctx.backups.progress(id)) });
+  // While installed plugins start, its kind may be running in a moment (main.js redraws the screen then); after that, a kind that isn't
+  // running backs up no more, and a passing failure's "annai tries again later" isn't so.
+  const starting = !type && ctx.pluginsStarting?.();
+  const line = (/** @type {any} */ rec) => placeStatus(!type && !starting && rec.hold?.kind === 'error' ? { ...rec, hold: null } : rec, ctx.backups.progress(id));
+  const live = h('p', { class: 'sub', text: line(target) });
   const stop = h('button', { class: 'btn', type: 'button', hidden: !ctx.backups.progress(id), onclick: () => ctx.backups.stop(id) }, t`Stop`);
   const off = ctx.backups.on(async () => {
     if (!live.isConnected) {
@@ -81,7 +85,7 @@ async function renderPlace(ctx, id) {
       return;
     }
     const now = await ctx.backups.get(id).catch(() => null); // a read the phone refused: the line stays as it is
-    if (now) live.textContent = placeStatus(now, ctx.backups.progress(id));
+    if (now) live.textContent = line(now);
     stop.hidden = !ctx.backups.progress(id);
   });
   const top = [
@@ -104,7 +108,8 @@ async function renderPlace(ctx, id) {
       },
     }, t`Turn it on`);
     return h('div', { class: 'screen' }, ...top,
-      h('section', { class: 'panel', 'aria-label': t`Plugin` }, h('p', { text: t`The plugin for ${target.name} isn't running, so annai can't back up here.` }), h('div', { class: 'acts' }, on), status),
+      starting ? h('p', { class: 'sub', role: 'status', text: t`Getting it ready…` })
+        : h('section', { class: 'panel', 'aria-label': t`Plugin` }, h('p', { text: t`The plugin for ${target.name} isn't running, so annai can't back up here.` }), h('div', { class: 'acts' }, on), status),
       removeSection(ctx, id));
   }
   /** A backup the user asked for; its result shows when the screen opens again. @param {{ over?: boolean }} o */

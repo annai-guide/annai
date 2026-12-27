@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { standInPage } from './page-kit.js';
+import { TargetError } from '../../src/core/storage-types.js';
 import { memoryPlace, device, placeOn } from './backup-kit.js';
 
 standInPage();
@@ -11,7 +12,8 @@ const { renderTrips } = await import('../../src/ui/screens/trips.js');
 
 /** A phone with one place, set up and backed up to, and the context the screens are drawn with. */
 async function phone() {
-  const d = await device(memoryPlace());
+  const shared = memoryPlace();
+  const d = Object.assign(await device(shared), { shared });
   const id = await placeOn(d);
   await d.backups.check(id);
   await d.backups.backUp(id);
@@ -52,4 +54,35 @@ test("where the phone refuses to read the places, home opens without its backup 
   assert.ok((await p.home()).some((/** @type {string} */ x) => /^Last backup/.test(x)));
   p.ctx.backups = { ...p.ctx.backups, list: async () => { throw new Error('refused'); } };
   assert.deepEqual((await p.home()).filter((/** @type {string} */ x) => /backup/i.test(x)), []);
+});
+
+test("a place's own screen says its plugin isn't running only once installed plugins have started, and then never that annai tries again later", async () => {
+  const p = await phone();
+  const { renderBackups: render } = await import('../../src/ui/screens/backups.js');
+  const [place] = await p.d.backups.list();
+  // A passing failure stands, then the plugin is switched off.
+  p.d.shared.failNext(new TargetError('other', 'The server said no.'));
+  await assert.rejects(p.d.backups.backUp(place.id));
+  const other = await placeOn(p.d);
+  p.off();
+  /** @type {any} */
+  let drawn;
+  const read = () => drawn.querySelectorAll('p, span').map((/** @type {any} */ x) => x.textContent);
+  const screen = async () => {
+    drawn = await render(p.ctx, { parts: ['backups', 'place'], params: { id: place.id } });
+    return read();
+  };
+  p.ctx.pluginsStarting = () => true;
+  const early = await screen();
+  assert.ok(early.includes('Getting it ready…'), early.join(' | '));
+  assert.ok(!early.some((/** @type {string} */ x) => x.includes("isn't running")));
+  p.ctx.pluginsStarting = () => false;
+  const later = await screen();
+  assert.ok(later.some((/** @type {string} */ x) => x.includes("isn't running")));
+  assert.ok(later.some((/** @type {string} */ x) => x.startsWith('Last backup')), later.join(' | '));
+  assert.ok(!later.some((/** @type {string} */ x) => /again later|Getting it ready/.test(x)), later.join(' | '));
+  // What happens at another place draws this one's line anew: the same words.
+  await p.d.backups.remove(other);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.ok(!read().some((/** @type {string} */ x) => /again later/.test(x)), read().join(' | '));
 });
