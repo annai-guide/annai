@@ -60,9 +60,9 @@ export function activate(annai) {
 /**
  * A backup's upload that got no answer, or a 413. It comes right after a request that did get through, so a proxy's limit on a request's
  * size is as likely as the signal: such a refusal seldom lets a web page read it.
- * @param {G} g @param {string} kind @param {Blob} body @param {object} [extra]
+ * @param {G} g @param {string} kind @param {Blob} body
  */
-const notTaken = (g, kind, body, extra) => refuse(g, kind, g.l10n.both`The upload to ${g.host} (${g.l10n.format.size(body.size)}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).`, extra);
+const notTaken = (g, kind, body) => refuse(g, kind, g.l10n.both`The upload to ${g.host} (${g.l10n.format.size(body.size)}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).`);
 
 /**
  * One request to the project's API, at the address the traveller gave and nowhere else: a browser takes a header of GitLab's own name

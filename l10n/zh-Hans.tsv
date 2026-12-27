@@ -380,11 +380,11 @@ storage-github:iwos7u	ok	GitHub can't hold files over {0}, and {1} is {2}. Remov
 storage-github:1cm4kmv	ok	This backup would upload {0}.	此次备份将上传 {0}。	plugins-official/storage-github/index.js:345	{0} = format.size(bytes)
 storage-github:11dzsyr	ok	GitHub stored this backup differently from what annai sent, so annai didn't keep it. annai tries again later.	GitHub 上保存的内容与发送的不一致，所以没有保留这次备份。稍后会自动重试。	plugins-official/storage-github/index.js:367	
 storage-github:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台设备在同一时间也备份到了 {0}。	plugins-official/storage-github/index.js:377	{0} = g.repo
-storage-github:1gk4xqa	ok	GitHub stored {0} differently from what annai sent. annai tries again later.	GitHub 上保存的 {0} 与发送的不一致。稍后会自动重试。	plugins-official/storage-github/index.js:389	{0} = shown(e.path)
-storage-github:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此备份已损坏，无法读取其中的 annai-archive.json。	plugins-official/storage-github/index.js:412	
-storage-github:12lsnri	ok	That backup isn't in {0} on GitHub.	GitHub 上的 {0} 中没有这个备份。	plugins-official/storage-github/index.js:426	{0} = g.repo
-storage-github:9mtyxq	ok	That commit isn't an annai backup.	这个提交不是 annai 的备份。	plugins-official/storage-github/index.js:428	
-storage-github:1n7ook3	ok	This backup is damaged: {0} is missing from GitHub.	此备份已损坏，GitHub 上缺少 {0}。	plugins-official/storage-github/index.js:449	{0} = shown(name)
+storage-github:1gk4xqa	ok	GitHub stored {0} differently from what annai sent. annai tries again later.	GitHub 上保存的 {0} 与发送的不一致。稍后会自动重试。	plugins-official/storage-github/index.js:393	{0} = shown(e.path)
+storage-github:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此备份已损坏，无法读取其中的 annai-archive.json。	plugins-official/storage-github/index.js:416	
+storage-github:12lsnri	ok	That backup isn't in {0} on GitHub.	GitHub 上的 {0} 中没有这个备份。	plugins-official/storage-github/index.js:430	{0} = g.repo
+storage-github:9mtyxq	ok	That commit isn't an annai backup.	这个提交不是 annai 的备份。	plugins-official/storage-github/index.js:432	
+storage-github:1n7ook3	ok	This backup is damaged: {0} is missing from GitHub.	此备份已损坏，GitHub 上缺少 {0}。	plugins-official/storage-github/index.js:453	{0} = shown(name)
 storage-gitlab:@name	ok	GitLab	GitLab	plugins-official/storage-gitlab/annai-plugin.json:3	
 storage-gitlab:@description	ok	Backs up everything to a private project on gitlab.com or a GitLab server of your own, one archive file per backup in the project's package registry.	把所有内容备份到 gitlab.com 或自己的 GitLab 服务器上的私有项目，每次备份是一个归档文件，保存在该项目的软件包库中。	plugins-official/storage-gitlab/annai-plugin.json:7	
 storage-gitlab:10zu182	ok	Project address	项目地址	plugins-official/storage-gitlab/index.js:43	
@@ -1696,54 +1696,54 @@ t3jn1u	ok	Add a place to back up to	添加备份位置	src/ui/screens/backups.js
 a3z2xh	ok	annai couldn't load the kinds of backup places. Check the connection, then open this screen again.	无法加载备份位置类型。请检查网络连接，然后重新打开此页面。	src/ui/screens/backups.js:61	
 112uufk	ok	Back to Backups	返回备份	src/ui/screens/backups.js:67	
 1kdmc2z	ok	This backup place was removed	此备份位置已移除	src/ui/screens/backups.js:67	
-1k7hmqc	ok	Turning it on…	正在开启…	src/ui/screens/backups.js:97	
-14tfw5g	ok	Turn it on	开启	src/ui/screens/backups.js:105	
-zkviy	ok	Plugin	插件	src/ui/screens/backups.js:107	
-1yxhxra	ok	not set	未设置	src/ui/screens/backups.js:123	
-8rf2wi	ok	saved (type a new one to replace it)	已保存（输入新值即可替换）	src/ui/screens/backups.js:123	
-raudcs	ok	Encrypt backups with a passphrase	用密码短语加密备份	src/ui/screens/backups.js:126	
-13qje2w	ok	Include API keys (only in encrypted backups)	包含 API 密钥（仅限加密备份）	src/ui/screens/backups.js:129	
-75wjfp	ok	Testing…	正在测试…	src/ui/screens/backups.js:150	
-ebg9wq	ok	Keep 1 to 30 backups.	备份数量须在 1 到 30 之间。	src/ui/screens/backups.js:160	
-1gcdel3	ok	Save and test	保存并测试	src/ui/screens/backups.js:174	
-wcqrhx	ok	A newer backup	较新的备份	src/ui/screens/backups.js:177	
-1eedj8v	ok	A newer backup is here	这里有较新的备份	src/ui/screens/backups.js:178	
-xvbztk	ok	A backup is already here	这里已有备份	src/ui/screens/backups.js:178	
-1n4xwcb	ok	A large backup	较大的备份	src/ui/screens/backups.js:184	
-7hmq4d	ok	This backup uploads {0}.	这次备份要上传 {0}。	src/ui/screens/backups.js:185	{0} = size(hold.bytes)
-111408e	ok	Back up automatically	自动备份	src/ui/screens/backups.js:188	
-15ywqaa	ok	After changes, within the hour	有改动后，一小时内	src/ui/screens/backups.js:189	
-tp830y	ok	After changes, at most every 6 hours	有改动后，最多每 6 小时一次	src/ui/screens/backups.js:189	
-1u04fpp	ok	Once a day	每天一次	src/ui/screens/backups.js:190	
-3tlu3u	ok	Off	关闭	src/ui/screens/backups.js:191	
-1tdau7e	ok	Also over mobile data	使用移动数据时也备份	src/ui/screens/backups.js:193	
-uhtk71	ok	No limit	不限	src/ui/screens/backups.js:195	
-b69cje	ok	Looking…	正在查找…	src/ui/screens/backups.js:207	
-fdmwqv	ok	There are no backups here yet.	这里还没有备份。	src/ui/screens/backups.js:210	
-1lytj2u	ok	not encrypted	未加密	src/ui/screens/backups.js:213	Note: beside a backup in a place's list, whose file name says it is a plain one.
-17hpvne	ok	Show the backups here	查看这里的备份	src/ui/screens/backups.js:220	
-lqkwe8	ok	How to set it up	如何设置	src/ui/screens/backups.js:223	
-14gwhko	ok	Where	位置	src/ui/screens/backups.js:227	
-15pm71a	ok	More	高级设置	src/ui/screens/backups.js:230	context: advanced fields; Note: A backup place's advanced fields, folded under this summary; not the long card's 展开.
-6yqmdh	ok	Passphrase	密码短语	src/ui/screens/backups.js:234	
-bdzmld	ok	Keep the passphrase somewhere safe: without it, these backups can't be opened. annai keeps it on this device, so it can back up by itself.	请妥善保管密码短语，没有它就无法打开这些备份。annai 会把它保存在此设备上，以便自动备份。	src/ui/screens/backups.js:235	
-1y9yr80	draft	This device's unencrypted backups already here stay until newer ones take their place; unencrypted backups this device didn't make stay until you delete them.	此设备之前存在这里的未加密备份，会保留到被新备份取代为止；不是此设备制作的未加密备份会一直保留，除非你自己删除。	src/ui/screens/backups.js:236	
-1l5dtm7	ok	Keep this many of this device's backups here	此设备在这里保留的备份数	src/ui/screens/backups.js:238	
-552cet	ok	After each backup, older ones this device made here are deleted. Other devices' backups are never deleted.	每次备份后，会删除此设备在这里的较早备份。其他设备的备份绝不会被删除。	src/ui/screens/backups.js:239	
-1s1rj6y	ok	Backups here aren't encrypted: whoever can open this repository can read them. Your API keys never go into them.	这里的备份没有加密，能打开此仓库的人都可以读取。API 密钥绝不会包含在内。	src/ui/screens/backups.js:240	
-l5nax	ok	When	时间	src/ui/screens/backups.js:244	
-xxa9v2	ok	Upload without asking up to, MB	无需询问即可上传的上限（MB）	src/ui/screens/backups.js:246	
-4fiyr5	ok	Restore	恢复	src/ui/screens/backups.js:252	
-12kqj5m	ok	Open a backup from here on the import screen, where you choose what comes in.	在导入页面打开这里的备份，由你选择导入哪些内容。	src/ui/screens/backups.js:254	
-yzcijn	ok	Browser access	浏览器访问	src/ui/screens/backups.js:276	
-s6g5lw	ok	Copy	复制	src/ui/screens/backups.js:291	
-15ef6mt	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups go without asking, whatever their size. Type a number to set a limit.	此浏览器不会告知 annai 是否连着 Wi-Fi，所以自动备份不论大小都会直接进行，不会询问。输入数字即可设置上限。	src/ui/screens/backups.js:301	
-9nqmyo	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups go without asking, whatever their size. Type a number to set a limit.	有些浏览器（如 iPhone 上的 Safari 浏览器）不会告知 annai 是否连着 Wi-Fi，在这些浏览器上，自动备份不论大小都会直接进行，不会询问。输入数字即可设置上限。	src/ui/screens/backups.js:302	
-w51f7d	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups larger than {0} wait for your OK, unless "Also over mobile data" is on. Leave it empty for no limit.	此浏览器不会告知 annai 是否连着 Wi-Fi，所以大于 {0} 的自动备份会等你同意，除非开启了“使用移动数据时也备份”。留空则不限。	src/ui/screens/backups.js:305	{0} = most
-1rx8b6y	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups larger than {0} wait for your OK, unless "Also over mobile data" is on. Leave it empty for no limit.	有些浏览器（如 iPhone 上的 Safari 浏览器）不会告知 annai 是否连着 Wi-Fi，在这些浏览器上，大于 {0} 的自动备份会等你同意，除非开启了“使用移动数据时也备份”。留空则不限。	src/ui/screens/backups.js:306	{0} = most
-9patw8	ok	annai stops backing up here. The backups already there stay.	将不再备份到这里。这里已有的备份会保留。	src/ui/screens/backups.js:312	
-1hx8faa	ok	Tap again to remove it	再点一次即可移除	src/ui/screens/backups.js:313	
-78xlh8	ok	Remove this place	移除此位置	src/ui/screens/backups.js:313	
+1k7hmqc	ok	Turning it on…	正在开启…	src/ui/screens/backups.js:101	
+14tfw5g	ok	Turn it on	开启	src/ui/screens/backups.js:109	
+zkviy	ok	Plugin	插件	src/ui/screens/backups.js:112	
+1yxhxra	ok	not set	未设置	src/ui/screens/backups.js:128	
+8rf2wi	ok	saved (type a new one to replace it)	已保存（输入新值即可替换）	src/ui/screens/backups.js:128	
+raudcs	ok	Encrypt backups with a passphrase	用密码短语加密备份	src/ui/screens/backups.js:131	
+13qje2w	ok	Include API keys (only in encrypted backups)	包含 API 密钥（仅限加密备份）	src/ui/screens/backups.js:134	
+75wjfp	ok	Testing…	正在测试…	src/ui/screens/backups.js:155	
+ebg9wq	ok	Keep 1 to 30 backups.	备份数量须在 1 到 30 之间。	src/ui/screens/backups.js:165	
+1gcdel3	ok	Save and test	保存并测试	src/ui/screens/backups.js:179	
+wcqrhx	ok	A newer backup	较新的备份	src/ui/screens/backups.js:182	
+1eedj8v	ok	A newer backup is here	这里有较新的备份	src/ui/screens/backups.js:183	
+xvbztk	ok	A backup is already here	这里已有备份	src/ui/screens/backups.js:183	
+1n4xwcb	ok	A large backup	较大的备份	src/ui/screens/backups.js:189	
+7hmq4d	ok	This backup uploads {0}.	这次备份要上传 {0}。	src/ui/screens/backups.js:190	{0} = size(hold.bytes)
+111408e	ok	Back up automatically	自动备份	src/ui/screens/backups.js:193	
+15ywqaa	ok	After changes, within the hour	有改动后，一小时内	src/ui/screens/backups.js:194	
+tp830y	ok	After changes, at most every 6 hours	有改动后，最多每 6 小时一次	src/ui/screens/backups.js:194	
+1u04fpp	ok	Once a day	每天一次	src/ui/screens/backups.js:195	
+3tlu3u	ok	Off	关闭	src/ui/screens/backups.js:196	
+1tdau7e	ok	Also over mobile data	使用移动数据时也备份	src/ui/screens/backups.js:198	
+uhtk71	ok	No limit	不限	src/ui/screens/backups.js:200	
+b69cje	ok	Looking…	正在查找…	src/ui/screens/backups.js:212	
+fdmwqv	ok	There are no backups here yet.	这里还没有备份。	src/ui/screens/backups.js:215	
+1lytj2u	ok	not encrypted	未加密	src/ui/screens/backups.js:218	Note: beside a backup in a place's list, whose file name says it is a plain one.
+17hpvne	ok	Show the backups here	查看这里的备份	src/ui/screens/backups.js:225	
+lqkwe8	ok	How to set it up	如何设置	src/ui/screens/backups.js:228	
+14gwhko	ok	Where	位置	src/ui/screens/backups.js:232	
+15pm71a	ok	More	高级设置	src/ui/screens/backups.js:235	context: advanced fields; Note: A backup place's advanced fields, folded under this summary; not the long card's 展开.
+6yqmdh	ok	Passphrase	密码短语	src/ui/screens/backups.js:239	
+bdzmld	ok	Keep the passphrase somewhere safe: without it, these backups can't be opened. annai keeps it on this device, so it can back up by itself.	请妥善保管密码短语，没有它就无法打开这些备份。annai 会把它保存在此设备上，以便自动备份。	src/ui/screens/backups.js:240	
+1y9yr80	draft	This device's unencrypted backups already here stay until newer ones take their place; unencrypted backups this device didn't make stay until you delete them.	此设备之前存在这里的未加密备份，会保留到被新备份取代为止；不是此设备制作的未加密备份会一直保留，除非你自己删除。	src/ui/screens/backups.js:241	
+1l5dtm7	ok	Keep this many of this device's backups here	此设备在这里保留的备份数	src/ui/screens/backups.js:243	
+552cet	ok	After each backup, older ones this device made here are deleted. Other devices' backups are never deleted.	每次备份后，会删除此设备在这里的较早备份。其他设备的备份绝不会被删除。	src/ui/screens/backups.js:244	
+1s1rj6y	ok	Backups here aren't encrypted: whoever can open this repository can read them. Your API keys never go into them.	这里的备份没有加密，能打开此仓库的人都可以读取。API 密钥绝不会包含在内。	src/ui/screens/backups.js:245	
+l5nax	ok	When	时间	src/ui/screens/backups.js:249	
+xxa9v2	ok	Upload without asking up to, MB	无需询问即可上传的上限（MB）	src/ui/screens/backups.js:251	
+4fiyr5	ok	Restore	恢复	src/ui/screens/backups.js:257	
+12kqj5m	ok	Open a backup from here on the import screen, where you choose what comes in.	在导入页面打开这里的备份，由你选择导入哪些内容。	src/ui/screens/backups.js:259	
+yzcijn	ok	Browser access	浏览器访问	src/ui/screens/backups.js:281	
+s6g5lw	ok	Copy	复制	src/ui/screens/backups.js:296	
+15ef6mt	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups go without asking, whatever their size. Type a number to set a limit.	此浏览器不会告知 annai 是否连着 Wi-Fi，所以自动备份不论大小都会直接进行，不会询问。输入数字即可设置上限。	src/ui/screens/backups.js:306	
+9nqmyo	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups go without asking, whatever their size. Type a number to set a limit.	有些浏览器（如 iPhone 上的 Safari 浏览器）不会告知 annai 是否连着 Wi-Fi，在这些浏览器上，自动备份不论大小都会直接进行，不会询问。输入数字即可设置上限。	src/ui/screens/backups.js:307	
+w51f7d	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups larger than {0} wait for your OK, unless "Also over mobile data" is on. Leave it empty for no limit.	此浏览器不会告知 annai 是否连着 Wi-Fi，所以大于 {0} 的自动备份会等你同意，除非开启了“使用移动数据时也备份”。留空则不限。	src/ui/screens/backups.js:310	{0} = most
+1rx8b6y	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups larger than {0} wait for your OK, unless "Also over mobile data" is on. Leave it empty for no limit.	有些浏览器（如 iPhone 上的 Safari 浏览器）不会告知 annai 是否连着 Wi-Fi，在这些浏览器上，大于 {0} 的自动备份会等你同意，除非开启了“使用移动数据时也备份”。留空则不限。	src/ui/screens/backups.js:311	{0} = most
+9patw8	ok	annai stops backing up here. The backups already there stay.	将不再备份到这里。这里已有的备份会保留。	src/ui/screens/backups.js:317	
+1hx8faa	ok	Tap again to remove it	再点一次即可移除	src/ui/screens/backups.js:318	
+78xlh8	ok	Remove this place	移除此位置	src/ui/screens/backups.js:318	
 7862xj	ok	It may have been deleted or renamed.	可能已被删除或重命名。	src/ui/screens/booking.js:33	Note: after This isn't on the plan.
 mpbd6l	ok	This file can't be found	找不到此文件	src/ui/screens/booking.js:33	Note: the heading of the details screen for a file that is not there (a link to a deleted file); the sentence "It may have been deleted or renamed." follows.
 14y1329	ok	It may have been deleted or renamed. The itinerary lists the bookings there are.	可能已被删除或重命名。现有的预订都列在行程中。	src/ui/screens/booking.js:34	
