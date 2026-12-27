@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { openApp, fillDisk, buildAndSave, writeEvent, writeRecords, startTrip as startNamed, allFiles, putFile, catchAgent, goToHash, modelSetUp, startModelServer, anthropicToolReply, goHome, openItinerary, atConversation } from './helpers.js';
+import { openApp, FIRST_DRAW, fillDisk, buildAndSave, writeEvent, writeRecords, startTrip as startNamed, allFiles, putFile, catchAgent, goToHash, modelSetUp, startModelServer, anthropicToolReply, goHome, openItinerary, atConversation } from './helpers.js';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
@@ -112,6 +112,30 @@ test("a phone too full to open annai's database says so at start, in the phone's
   await expect(page.locator('.blocking')).not.toContainText('blocking storage');
   await expect(page.locator('.blocking')).not.toContainText('Removing a trip'); // annai hasn't started, so it can't remove a trip from here
 });
+
+// With the site's storage blocked every part of it is refused: localStorage as it is read, the lock annai starts by, and the database, thrown at the call or, in Chromium, as
+// a failed request with a full phone's name (from the engines' sources as remembered: .superpowers/evidence/w8-sound-start/blocked-cookies.mjs asks a real Chromium).
+for (const how of ['thrown', 'as a failed request']) {
+  test(`a browser that blocks the site's storage gets a screen that says so, not annai's opening mark for good, nor a full phone's words (its database refused ${how})`, async ({ page }) => {
+    await page.addInitScript((thrown) => {
+      const refuse = () => { throw new DOMException('The operation is insecure.', 'SecurityError'); };
+      for (const name of ['localStorage', 'sessionStorage']) Object.defineProperty(window, name, { configurable: true, get: refuse });
+      LockManager.prototype.request = /** @type {any} */ (async () => refuse());
+      IDBFactory.prototype.open = /** @type {any} */ (function () {
+        if (thrown) refuse();
+        /** @type {any} */
+        const r = { error: new DOMException('The user denied permission to access the database.', 'UnknownError'), result: undefined };
+        setTimeout(() => r.onerror?.(new Event('error')));
+        return r;
+      });
+    }, how === 'thrown');
+    await page.goto('/#/trips');
+    await expect(page.getByRole('heading', { level: 1, name: "annai couldn't start" })).toBeVisible(FIRST_DRAW);
+    await expect(page.locator('.blocking')).toContainText("Your browser blocks storage for this site, and annai keeps your trips there. Allow cookies and site data for it in the browser's settings, then try again.");
+    await expect(page.locator('.blocking')).not.toContainText("There's no room left");
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  });
+}
 
 test("a trip link can't open your profile or annai's own files", async ({ page }) => {
   await openApp(page, '#/trip/me/file?path=%2Fprofile.md'); // not a trip: it has no screen, and goes to Trips in its place

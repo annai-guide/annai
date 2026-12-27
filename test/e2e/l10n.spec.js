@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import { extname } from 'node:path';
 import { readFile } from 'node:fs/promises';
-import { openApp, unmarked, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, startTrip, writeRecords, writeEvent, startServer, modelSetUp, buildAndSave, pastWelcome, atConversation, goToHash } from './helpers.js';
+import { openApp, FIRST_DRAW, unmarked, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, startTrip, writeRecords, writeEvent, startServer, modelSetUp, buildAndSave, pastWelcome, atConversation, goToHash } from './helpers.js';
 import { parseHeaders, headersFor } from '../../scripts/headers.mjs';
 import { key } from '../../src/core/l10n.js';
 import { accented } from '../../src/core/l10n-pseudo.js';
@@ -964,6 +964,23 @@ test('under Japanese screens each of the voice menu\'s buttons is one line, at 3
 
 test.describe('with no service worker, so the words come by a plain fetch', () => {
   test.use({ serviceWorkers: 'block' });
+  test("a start whose words are never answered (a link that is up and brings nothing) opens annai in English after 20 s, with the card that says so; Try again gets them (sound-start 6.1)", async ({ page }) => {
+    await page.clock.install(); // the page's own 20 s, moved on below
+    await page.addInitScript(() => localStorage.setItem('annai.ui', 'ja'));
+    let asked = 0;
+    await page.route('**/l10n/ja.json', () => { asked++; });
+    await page.goto('/#/trips', { waitUntil: 'commit' });
+    await expect.poll(() => asked, FIRST_DRAW).toBe(1);
+    await expect(page.locator('.booting')).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute('data-l10n-failed', /./);
+    await page.clock.fastForward(20_000);
+    await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible(FIRST_DRAW);
+    const card = page.getByRole('status').locator('.notice', { hasText: "日本語 couldn't be loaded" });
+    await expect(card).toContainText('annai shows English until it is online.');
+    await page.unroute('**/l10n/ja.json');
+    await card.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ja', FIRST_DRAW);
+  });
   test("a language picked again while a slow change waits wins: the slow one, picked over, keeps nothing and doesn't restart (plugin-l10n-fetch)", async ({ page }) => {
     await openApp(page, '#/languages');
     /** @type {() => void} */
