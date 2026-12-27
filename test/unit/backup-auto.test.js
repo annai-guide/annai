@@ -326,6 +326,49 @@ test("a look that backed one place up starts nothing for the next while a Back u
   }
 });
 
+test("what they change at a place while the look uploads to another holds: turned off, off on mobile data, or removed, it gets no backup, and the next place does", async () => {
+  for (const [what, connection, start, change] of /** @type {const} */ ([
+    ['its automatic backups turned off', 'wifi', {}, (/** @type {any} */ d, /** @type {string} */ id) => d.backups.update(id, { auto: 'off' })],
+    ['"Also over mobile data" turned off', 'cellular', { mobileData: true }, (/** @type {any} */ d, /** @type {string} */ id) => d.backups.update(id, { mobileData: false })],
+    ['removed', 'wifi', {}, (/** @type {any} */ d, /** @type {string} */ id) => d.backups.remove(id)],
+  ])) {
+    const shared = memoryPlace();
+    const d = await device(shared);
+    /** @type {string[]} */
+    const ids = [];
+    for (const where of ['a', 'b', 'c']) {
+      const id = await placeOn(d);
+      await d.backups.update(id, { config: { where }, ...start });
+      await d.backups.check(id);
+      ids.push(id);
+    }
+    /** @type {string[]} */
+    const to = [];
+    let letGo = () => {};
+    const held = new Promise((resolve) => { letGo = () => resolve(undefined); });
+    const { put } = shared.type;
+    shared.type.put = async (c, a, o) => {
+      to.push(c.config.where);
+      if (to.length === 1) await held;
+      return put(c, a, o);
+    };
+    const auto = startAutoBackup({
+      backups: d.backups, store: d.store, timings: { ...TIMINGS, tickMs: 24 * H }, now: () => Date.now() + TIMINGS.quietMs + 1000,
+      env: () => ({ visible: true, connection }), onHold: () => {},
+    });
+    try {
+      await until(() => to.length === 1); // the first place's upload is under way
+      await change(d, ids[1]);
+      letGo();
+      await auto.tick(); // the same look, to its end
+      assert.deepEqual(to, ['a', 'c'], what);
+    } finally {
+      letGo();
+      auto.stop();
+    }
+  }
+});
+
 // The emulator pass (m9 #5): a simulated trip writes its log by the simulation's clock, days ahead, and
 // automatic backups waited for "changes still coming" until that date.
 test('changedSince: a log entry dated in the future counts as a change, never as a recent one', async () => {

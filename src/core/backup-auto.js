@@ -107,8 +107,11 @@ export function startAutoBackup({ backups, store, env, onHold, timings = TIMINGS
   /** @type {Set<string>} */
   const told = new Set();
   async function run() {
-    for (const t of await backups.list()) {
+    for (const { id } of await backups.list()) {
       if (stopped) return;
+      // Read again: what they changed while the places before it uploaded holds (its automatic backups, its mobile data, the place itself).
+      const t = await backups.get(id);
+      if (!t) continue;
       const type = backups.typeOf(t.type);
       if (!type) continue;
       const { changed, lastChangeAt } = await changedSince(store, t.last?.seqs ?? null, now());
