@@ -1233,6 +1233,28 @@ test("an item that says no kind annai knows is no flight, train or ride when it 
   assert.deepEqual(ids([onPlan('cab', { start: { at: iso('13:50'), tz: LA }, place: HARBOR_INN, booking: '/trip/bookings/cab.json' })], [ticket('cab', '14:00', undefined, { kind: 'car' })]), ['plan:cab:coming-up', 'plan:cab:arrived', 'plan:/bookings/cab:coming-up']);
 });
 
+test("in the airport's hall, 800 m from its point, nobody is \"Running late\" for what stands on the flight's booking before it leaves (a bag drop said so three minutes before it closed): it has the flight's circle, where it is named as next too; a stay, a car or a ride on that booking, and what comes once the flight has left, keep a stop's", () => {
+  const hall = off(SFO_, 0, 800);
+  /** The flight has no place of its own, as in the test talks. @param {any} o @param {any} [b] */
+  const of = (o, b = {}) => {
+    const ws = planWatches(/** @type {any} */ ([onPlan('bag', { title: 'Bag drop closes', kind: 'other', start: { at: iso('13:05'), tz: LA }, place: SFO_, booking: '/trip/bookings/ua.json', ...o })]), new Map([ticket('ua', '14:05', '16:30', b)]), { fallbackTz: LA });
+    return (/** @type {string} */ id) => /** @type {any} */ (ws.find((w) => w.id === id))?.when;
+  };
+  for (const kind of ['other', undefined, 'Bag drop', 'meal', 'event']) {
+    const bag = of({ kind });
+    assert.equal(PLAN.check(bag('plan:bag:late'), here(hall, at('13:02')), {}), null, kind);
+    assert.ok(PLAN.check(bag('plan:bag:arrived'), here(hall, at('12:40'), { stop: { ...hall, since: at('12:38') } }), {}), kind);
+    assert.equal(bag('plan:linger').upcoming[0].radius, 2000, kind); // the trip to it that an item's end tells
+    // On the way still, they are told.
+    assert.equal(PLAN.check(bag('plan:bag:late'), here(off(SFO_, 0, 10_000), at('13:02')), {})?.fallback, 'Running late: Bag drop closes at 13:05, SFO. About 17 min away.', kind);
+  }
+  const radius = (/** @type {any} */ o, /** @type {any} */ b) => { const w = of(o, b); return [w('plan:bag:arrived').radius, w('plan:linger').upcoming.find((/** @type {any} */ u) => u.title === 'Bag drop closes').radius]; };
+  for (const kind of ['lodging', 'car', 'bus', 'coach', 'ferry', 'rail']) assert.deepEqual(radius({ kind }), [300, 300], kind);
+  // Before it leaves by the moment, in any zone: at 14:04 and not at 14:05, when the traveller is away.
+  assert.deepEqual([radius({ start: { at: '2026-11-27T22:04:00Z', tz: 'UTC' } }), radius({ start: { at: '2026-11-27T22:05:00Z', tz: 'UTC' } })], [[2000, 2000], [300, 300]]);
+  assert.deepEqual([radius({}, { kind: 'rail' }), radius({}, { kind: 'event' }), radius({ booking: undefined })], [[300, 300], [300, 300], [300, 300]]);
+});
+
 test("with no position a flight's \"Leave soon\" counts from where they come from, not from a stop at its own airport after the time to be there (a bag drop with a place, an hour before it, left the flight with none)", () => {
   const link = { booking: '/trip/bookings/ua.json' };
   const stop = (/** @type {string} */ id, /** @type {string} */ hhmm, /** @type {any} */ place, /** @type {any} */ o = {}) => onPlan(id, { kind: 'other', start: { at: iso(hhmm), tz: LA }, place, ...o });

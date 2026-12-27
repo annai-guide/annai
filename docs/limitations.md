@@ -1279,11 +1279,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a plan written since then has one.
 - **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "read such an item by its own time and place". Narrower words: 2026-12-26, chief's decision C1487 (not the user's words).
 
-### In an airport, a bag drop can be called late
+### In an airport, a bag drop that isn't on the flight's booking can be called late
 - **Kind:** deferred.
-- **What the traveller sees:** a bag drop in the plan stands on the airport's own map point, which can be 600 m and more from the check-in hall, and annai counts them as there within 300 m only. Standing in the hall a few minutes before it closes, they can read "Running late: Bag drop closes at 08:05 ... About 12 min away".
-- **Why:** an item of kind `other` has a stop's circle, not the airport's 2 km that a flight has. Found 2026-12-25 on the test talks (all four bag drops with a position).
-- **Revisit when:** the next build on the plan's reminders: an item on a flight's booking, before it leaves, gets the airport's circle.
+- **What the traveller sees:** a bag drop Shiori wrote with a booking of its own or none, or on the booking of a trip out and back for the flight back, stands on the airport's own map point, which can be 600 m and more from the check-in hall. Standing in the hall a few minutes before it closes, they can read "Running late: Bag drop closes at 08:05 ... About 12 min away".
+- **Why:** annai knows the airport by the flight's booking and its time: what stands on it before it leaves has the airport's 2 km (since 2026-12-27), anything else a stop's 300 m. In the test talks one of five bag drops with a position had a booking of its own, and no flight had a position to compare with.
+- **Revisit when:** a traveller reports it, or a plan gives its flights a position.
 
 ### A flight, train or ride the Plan can't split still draws a leg from where it leaves
 - **Kind:** known limitation.
