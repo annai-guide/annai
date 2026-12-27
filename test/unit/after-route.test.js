@@ -111,6 +111,12 @@ test('a stop is partly unseen where annai was not looking for an hour in one go:
   assert.deepEqual(spans({ ...came, until: 80 * MIN, unseen: [[0, 70 * MIN]] }, { ...near(150), until: 240 * MIN, unseen: [[150 * MIN, 230 * MIN]] }), [[0, 70 * MIN], [80 * MIN, 150 * MIN], [150 * MIN, 230 * MIN]], 'each of them, in time order');
 });
 
+test('one wrong position, left within a minute for one back at the stop, cuts it in no two; one that was there a minute does', () => {
+  const p = (/** @type {number} */ m, /** @type {number} */ sec) => ({ ...off(CAMBRIA, 0, m), at: sec * 1000 });
+  const stops = (/** @type {number} */ held) => legsOf([p(0, 0), p(0, 1200), p(600, 1800), p(0, 1800 + held), p(0, 3600)]).filter((l) => l.kind === 'stay').length;
+  assert.deepEqual([stops(59), stops(60)], [1, 2]);
+});
+
 test('the way on leaves when annai last saw them at the stop, and they stay there on the map until then', () => {
   const came = { ...MONTEREY, at: at('09:00'), until: at('09:50') };
   const points = [came, { ...off(MONTEREY, 800, 0), at: at('09:55') }];

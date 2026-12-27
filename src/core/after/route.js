@@ -93,10 +93,10 @@ export function segmentsOf(points) {
 }
 
 /**
- * Where the user stayed and how they moved between: a stay is STAY_MIN minutes or more
- * within STAY_M of where it began, placed at the point that waited longest for the next; a move is
- * what lies between, from a stay's last point to the next one's first. Both ends of a stay are times annai saw
- * them there, the last one its last point's until: nothing else in the log (GPS switched off) says where they were.
+ * Where the user stayed and how they moved between: a stay is STAY_MIN minutes or more within STAY_M,
+ * placed at the point that waited longest for the next (the run's last: until annai last saw them there) and
+ * measured from there on; a move is what lies between, from a stay's end to the next one's first. Both ends of a
+ * stay are times annai saw them there: nothing else in the log (GPS switched off) says where they were.
  * @param {Point[]} points in time order @returns {Leg[]}
  */
 export function legsOf(points) {
@@ -105,12 +105,23 @@ export function legsOf(points) {
   const runs = [];
   for (let i = 0; i < n;) {
     let j = i;
-    while (j + 1 < n && meters(points[i], points[j + 1]) <= STAY_M) j++;
+    /** Whether the run goes on past j, measured from point c: the next lies within STAY_M of it, or is one wrong position, left within a minute for one that does. @param {number} c */
+    const goesOn = (c) => {
+      const near = (/** @type {number} */ k) => k < n && meters(points[c], points[k]) <= STAY_M;
+      return near(j + 1) || (near(j + 2) && points[j + 2].at - points[j + 1].at < MIN);
+    };
+    while (goesOn(i)) j++;
     if (till(points[j]) - points[i].at >= STAY_MIN * MIN) {
       /** How long point k waited for the next; the run's last, until annai last saw them there. @param {number} k */
       const wait = (k) => (k < j ? points[k + 1].at : till(points[j])) - points[k].at;
       let best = i;
       for (let k = i + 1; k <= j; k++) if (wait(k) > wait(best)) best = k;
+      // A stop is measured from where they stayed, not from the way in: it goes on while the next lie within STAY_M of there.
+      while (goesOn(best)) {
+        j++;
+        if (wait(j - 1) > wait(best)) best = j - 1;
+        if (wait(j) > wait(best)) best = j;
+      }
       runs.push({ i, j, best });
       i = j + 1;
     } else i++;

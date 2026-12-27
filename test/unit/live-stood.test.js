@@ -185,7 +185,7 @@ test('a drive with the phone locked at each viewpoint and opened there: each a s
   await lock(k, at('10:12') + 1000);
   await open(k, at('10:35'));
   await k.drive(far, HEARST, at('10:35') + 5000, at('11:20'), 10);
-  assert.deepEqual(await stops(k), ['09:19–09:36 A stop · 16 min', '10:09–10:35 A stop · 25 min']);
+  assert.deepEqual(await stops(k), ['09:19–09:36 A stop · 17 min', '10:09–10:35 A stop · 25 min']);
   assert.deepEqual((await road(k)).filter((x) => x.startsWith('Drove')).length, 3);
 });
 
@@ -200,7 +200,65 @@ test('on screen but for a minute in another app, or with hardly a position from 
   const quiet = await atLunch();
   for (const t of ['12:00:10', '12:01:10', '12:25']) await quiet.fix(at(t), RIVER_INN);
   await quiet.drive(RIVER_INN, NEPENTHE, at('12:50'), at('13:05'), 10);
-  assert.deepEqual(await stops(quiet), ['11:59–12:50 A stop · 50 min']);
+  assert.deepEqual(await stops(quiet), ['11:59–12:50 A stop · 51 min']);
+});
+
+/** A position m meters on from the inn along the way they came by. */
+const on = (/** @type {number} */ m) => {
+  const [east, north] = [(RIVER_INN.lng - BIXBY.lng) * Math.cos((RIVER_INN.lat * Math.PI) / 180), RIVER_INN.lat - BIXBY.lat];
+  return off(RIVER_INN, (east / Math.hypot(east, north)) * m, (north / Math.hypot(east, north)) * m);
+};
+
+test('a stop is measured from where they stayed, not from the way in: a position drifting or straying about the table (±65 m, no speed) cuts no lunch in two', async () => {
+  const stray = await atLunch();
+  await stray.stay(RIVER_INN, at('12:00'), at('12:25'), 10);
+  for (let s = 10; s <= 60; s += 10) await stray.fix(at('12:25') + s * 1000, on(135), { accuracy: 65, speed: null }); // for a minute, further along
+  await stray.stay(RIVER_INN, at('12:26') + 10_000, at('12:50'), 10);
+  await lock(stray, at('12:50') + 1000);
+  assert.deepEqual(await stops(stray), ['11:59–12:50 A stop · 50 min']);
+  // Held six minutes at a time, up to 160 m off, for fifty minutes.
+  const drift = await atLunch();
+  const places = [[0, 0], [20, 10], [-30, 15], [160, 0], [10, -10], [0, 0], [-150, 20], [5, 5]];
+  for (let i = 0; i < 100; i++) await drift.fix(at('12:00') + i * 30_000 + 10_000, off(RIVER_INN, places[Math.floor(i / 12) % 8][0], places[Math.floor(i / 12) % 8][1]), { accuracy: 65, speed: null });
+  await lock(drift, at('12:51'));
+  assert.deepEqual(await stops(drift), ['11:59–12:49 A stop · 50 min']);
+});
+
+test('one wrong position cuts no stop in two: the first of the morning after a night at the inn, and one in the middle of a lunch', async () => {
+  for (const [m, accuracy] of [[250, 100], [900, 400]]) {
+    const k = await kit({ start: at('20:20') });
+    await k.drive(BIXBY, RIVER_INN, at('20:25'), at('20:55'), 10);
+    await k.stay(RIVER_INN, at('20:55'), at('21:30'), 10);
+    await lock(k, at('21:30') + 1000);
+    await open(k, at('07:30', NEXT));
+    await k.fix(at('07:30', NEXT) + 2000, off(RIVER_INN, m, 0), { accuracy, speed: null });
+    await k.stay(RIVER_INN, at('07:30', NEXT) + 5000, at('07:50', NEXT), 10);
+    await lock(k, at('07:50', NEXT) + 1000);
+    assert.deepEqual(await stops(k), [`20:54–07:49 A stop · 10 hr, 55 min${UNSEEN}`], `${m} m off`);
+  }
+  const k = await atLunch();
+  await k.stay(RIVER_INN, at('12:00'), at('12:25'), 10);
+  await k.fix(at('12:25:05'), off(RIVER_INN, 250, 0), { accuracy: 65 });
+  await k.stay(RIVER_INN, at('12:25:15'), at('12:50'), 10);
+  await lock(k, at('12:50') + 1000);
+  assert.deepEqual(await stops(k), ['11:59–12:49 A stop · 50 min']);
+});
+
+test('the stop is named by where they stayed: parked, walked to the table 170 m on, two hours there', async () => {
+  const diner = off(RIVER_INN, 170, 0);
+  const plan = { lot: { title: 'Park', fixed: false, place: { name: 'Parking lot', ...RIVER_INN } }, diner: { title: 'Lunch', fixed: false, place: { name: 'Test Diner', ...diner } } };
+  for (const inCar of [1, 12]) {
+    const k = await kit({ start: at('11:20'), plan });
+    await k.drive(BIXBY, RIVER_INN, at('11:30'), at('12:00'), 10);
+    await k.stay(RIVER_INN, at('12:00:10'), at('12:00') + inCar * MIN, 10);
+    if (inCar === 1) {
+      await lock(k, at('12:01:05')); // the phone in the pocket as they walk
+      await open(k, at('12:15'));
+    } else await k.drive(RIVER_INN, diner, at('12:12:10'), at('12:14:20'), 10);
+    await k.stay(diner, at('12:15:05'), at('14:00'), 10);
+    await k.drive(diner, BIXBY, at('14:00:10'), at('14:30'), 10);
+    assert.deepEqual((await stops(k)).map((x) => x.replace(/^\S+ /, '')), ['Test Diner · 2 hr, 1 min'], `${inCar} min in the car`);
+  }
 });
 
 test('what is written: only that annai saw them there still, at the time it did, and no position; once every ten minutes on screen, as they move on, and at a lock', async () => {
