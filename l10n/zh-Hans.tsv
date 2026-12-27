@@ -535,7 +535,7 @@ bzrasi	ok	Shiori answers as one half for now	Shiori 暂时独自回答	src/core/
 o0lfar	ok	annai couldn't pass your message to Koe: {0}	无法把消息转给 Koe：{0}	src/core/agent/halves.js:1094	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
 9vjc08	ok	Tap to try again.	请轻点重试。	src/core/agent/halves.js:1275	
 13548dd	ok	That conversation didn't open	没能打开那段对话	src/core/agent/halves.js:1509	Note: 对话 as the glossary's Conversation.
-1mjdfzn	ok	Shiori can't reach her model	Shiori 无法连接到模型	src/core/agent/halves.js:1707	
+1mjdfzn	ok	Shiori can't reach her model	Shiori 无法连接到模型	src/core/agent/halves.js:1708	
 15junxn	ok	One moment…	请稍候…	src/core/agent/loop.js:174	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	轻点说话	src/core/agent/loop.js:174	
 1ldobgc	ok	Tap to interrupt	轻点打断	src/core/agent/loop.js:174	

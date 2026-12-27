@@ -386,14 +386,14 @@ test("one reminder, one time: Kokoro's watch_set result and Koe's view name it i
   assert.match(result?.data.content, /^Set w-\S+: at Fri 2026-11-27 18:00 \(GMT-8\)\./);
   k.agent.send('When is it again?');
   await k.settle();
-  assert.match(k.sent['model-koe'].at(-1).tail, /\nnext reminder: Fri 2026-11-27 18:00 \(GMT-8\) Pack the chargers\.\n/);
+  assert.match(k.sent['model-koe'].at(-1).tail, /\nnext reminder at a set time \(watch_list has those that wait for a place or a move\): Fri 2026-11-27 18:00 \(GMT-8\) Pack the chargers\.\n/);
   assert.match((await k.live.listWatches(k.trip)), /\tat Fri 2026-11-27 18:00 \(GMT-8\)\t/);
   assert.equal(await k.live.next('another conversation'), null, "this one's reminder is no other's, and none is said to be none");
   // While a trip is simulated live mode can't say what waits, and Koe is not told "none".
   const giveBack = await k.live.simulate({ clock: new ManualClock(at('11:00')), timeZone: () => LA, trip: k.trip });
   k.agent.send('And now?');
   await k.settle();
-  assert.match(k.sent['model-koe'].at(-1).tail, /\nnext reminder: not known now; ask Kokoro\n/);
+  assert.match(k.sent['model-koe'].at(-1).tail, /\nnext reminder at a set time \(watch_list has those that wait for a place or a move\): not known now; ask Kokoro\n/);
   await giveBack();
 });
 

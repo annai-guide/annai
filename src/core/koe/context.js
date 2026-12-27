@@ -32,7 +32,7 @@ export async function compactView({ ws, trip, now, timeZone, passed, next }) {
     `trip: ${line(read.trip.title ?? 'this trip')}${dated ? '' : " (a conversation with no dates: what is on, and where and when, is in the user's trips, which Kokoro reads)"}`,
     ...(dated || plan.length ? [planWords(plan)] : []),
     ...(dated || bookings.length ? [`bookings now and in the next 48 hours:${bookings.length ? `\n${tsv(['time', 'kind', 'title', 'check', 'confirmation'], bookings)}` : ' none'}`] : []),
-    `next reminder: ${next ? line(`${next.when} ${next.text}`) : next === null ? 'none' : 'not known now; ask Kokoro'}`,
+    `next reminder at a set time (watch_list has those that wait for a place or a move): ${next ? line(`${next.when} ${next.text}`) : next === null ? 'none' : 'not known now; ask Kokoro'}`,
     '</today>',
   ].join('\n');
 }

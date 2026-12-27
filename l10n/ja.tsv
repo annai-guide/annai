@@ -535,7 +535,7 @@ bzrasi	ok	Shiori answers as one half for now	しばらくはShioriが一人で�
 o0lfar	ok	annai couldn't pass your message to Koe: {0}	メッセージをKoeに渡せませんでした：{0}	src/core/agent/halves.js:1094	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
 9vjc08	ok	Tap to try again.	タップしてもう一度お試しください。	src/core/agent/halves.js:1275	
 13548dd	ok	That conversation didn't open	その会話を開けませんでした	src/core/agent/halves.js:1509	Note: a card when a conversation fails to open (+, the type box, the camera, Ask Shiori about this, Open on annai's card); 会話 as the glossary's Conversation.
-1mjdfzn	ok	Shiori can't reach her model	Shioriがモデルに接続できません	src/core/agent/halves.js:1707	
+1mjdfzn	ok	Shiori can't reach her model	Shioriがモデルに接続できません	src/core/agent/halves.js:1708	
 15junxn	ok	One moment…	準備中…	src/core/agent/loop.js:174	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	タップして話す	src/core/agent/loop.js:174	
 1ldobgc	ok	Tap to interrupt	タップして中断	src/core/agent/loop.js:174	

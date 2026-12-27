@@ -252,8 +252,8 @@ function refusedBy(attempts) {
 /**
  * annai's line at the end of Kokoro's request while something they said came after he began his work and he has told nothing since (Transcript.more). annai takes his telling something as the answer to all
  * they had said by then (Transcript.told), so he is told to answer both. The same words in his instructions stood far above: he dropped the older answer, or that a note was saved, in 12 of 30 answers, and in
- * 5 of 8 with voice off. With the line he told both in 12 of 12, and 4 of 4 with voice off; where they moved a dinner and then set it back, the line doesn't show, and it stayed set back in 21 of 21
- * (Gemini 3.5 Flash-Lite, 2026-12-26; four runs a scene, more are owed).
+ * 5 of 8 with voice off. With the line he told both in 60 of 60; with voice off, where a note was saved, he still left out that it was in 10 of 24; where Koe has answered the newer one herself, he told that again and left out what he had found in 5 of 8. Where they moved a dinner and then set it back, the line doesn't show, and it stayed set back in 21 of 21
+ * (Gemini 3.5 Flash-Lite, 2026-12-26 and 27).
  */
 /* en */ const MORE = '[annai] They said more while you worked: tell both, first what you found or did for the line before, then the new one.';
 /** A sleep in a reply whose call failed: the turn goes on, so the error is hers to act on (a malformed card ended a turn with nothing shown). */
