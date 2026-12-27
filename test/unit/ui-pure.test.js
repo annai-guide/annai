@@ -896,6 +896,7 @@ test('a backup place in a few words, and the newer backup at it (spec §12.4)', 
 });
 
 test('the trace says what each backup did (spec §15)', () => {
+  assert.equal(traceSummary({ type: 'backup.send', data: { type: 's3', name: 'annai-backup-1.annai.zip' } }), 's3 · annai-backup-1.annai.zip');
   assert.equal(traceSummary({ type: 'backup', data: { type: 'github', reason: 'auto', backup: 'c1', files: 3, uploaded: 2048, ms: 900 } }), 'github · auto · 3 files sent, 2.0 kB · 900 ms');
   assert.equal(traceSummary({ type: 'backup.newer', data: { type: 'github', remote: { id: 'c2', at: 0, label: 'Android phone' } } }), 'github · a newer backup from an Android phone is there');
   assert.equal(traceSummary({ type: 'backup.error', data: { type: 'github', kind: 'auth', message: 'GitHub refused the token.' } }), 'github · auth: GitHub refused the token.');

@@ -28,7 +28,7 @@ const KINDS = /** @type {Record<string, string[] | null>} */ ({
   Location: ['location'],
   Errors: ['error', 'plugin.error', 'plugin.disabled', 'content.refused'],
   Plugins: ['plugin.install', 'plugin.update', 'plugin.reset', 'plugin.remove', 'plugin.error', 'plugin.disabled'],
-  Backups: ['backup', 'backup.newer', 'backup.error', 'backup.download', 'backup.peek', 'backup.prune'],
+  Backups: ['backup.send', 'backup', 'backup.newer', 'backup.error', 'backup.download', 'backup.peek', 'backup.prune'],
   Notifications: ['push.sync', 'push.shown', 'push.opened'],
 });
 /** The undated conversations the Show list names, newest first: the rest are still in Everything. */
@@ -334,6 +334,7 @@ export function traceSummary(e, { costs: perWake, names = (n) => n } = {}) {
     return line(plural(d.files ?? 0, '# file', '# files'), size(d.bytes ?? 0), plural(d.guides ?? 0, '# guide', '# guides'), d.failed ? t`${d.failed} failed` : null,
       d.full ? t`at its limit` : null, d.stopped ? t`stopped` : null, d.auto ? t`by itself on Wi-Fi` : null);
   }
+  if (e.type === 'backup.send') return line(d.type, d.name);
   if (e.type === 'backup') return line(d.type, d.reason, t`${d.files ?? '?'} files sent, ${size(d.uploaded ?? 0)}`, `${d.ms ?? '?'} ms`);
   if (e.type === 'backup.newer') return line(d.type, NEWER_FROM[d.remote?.label] ?? t`a newer backup from another device is there`);
   if (e.type === 'backup.error') return `${d.type} · ${d.kind}: ${cut(d.message)}`;

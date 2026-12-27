@@ -319,22 +319,23 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
   /**
    * Keeps the last few backups this device made at a whole-file place, deleting older ones;
    * another device's are never touched. A server may keep what came of a broken upload and list it as a whole file (rclone 1.71's WebDAV does,
-   * 2026-12-26). annai's log confirms every backup a place accepted, under the id the place lists: one of this device's own that is newer than
-   * the log's first such entry and in none was never confirmed. It doesn't count, and is deleted, at every clean-up until it is gone. A failure
-   * here is logged, and the backup still counts.
+   * 2026-12-26). annai writes down the name of each file it sends (backup.send) and of each a place accepted (backup): one of this device's own
+   * that was sent and never accepted is such a half. It doesn't count, and is deleted, at every clean-up until it is gone. Nothing else is taken
+   * for one, as a log that lacks an entry says nothing: a storage gone back to an earlier day lacks its newest ones. A failure here is logged,
+   * and the backup still counts.
    * @param {Place} rec as it was before the backup just made @param {string} me @param {RemoteBackup[]} there what the place listed before the
    *   one just made, which is the newest whatever a clock that was wrong dated another @param {AbortSignal} signal
    */
   async function keepLast(rec, me, there, signal) {
     if (typeof typeOf(rec.type)?.delete !== 'function') return;
     try {
-      // Of every place, one removed since among them (an id is a file's name). rec.last too, whose entry the phone may have refused.
-      const entries = await store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['backup'] }));
-      const confirmed = new Set([...entries.map((e) => e.data?.backup), rec.last?.id]);
-      const since = entries[0]?.ts ?? Infinity;
-      const never = (/** @type {RemoteBackup} */ x) => x.at > since && !confirmed.has(x.id);
+      // Of every place, one removed since among them (a listed id is a file's name). rec.last too, whose entry the phone may have refused.
+      const entries = await store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['backup', 'backup.send'] }));
+      const sent = new Set(entries.filter((e) => e.type === 'backup.send').map((e) => e.data?.name));
+      const accepted = new Set([...entries.filter((e) => e.type === 'backup').flatMap((e) => [e.data?.backup, e.data?.name]), rec.last?.id]);
+      const half = (/** @type {RemoteBackup} */ x) => sent.has(x.id) && !accepted.has(x.id);
       const mine = there.filter((x) => x.device === me).sort((x, y) => y.at - x.at);
-      for (const b of [...mine.filter(never), ...mine.filter((x) => !never(x)).slice(Math.max(1, rec.keep ?? 3) - 1)]) {
+      for (const b of [...mine.filter(half), ...mine.filter((x) => !half(x)).slice(Math.max(1, rec.keep ?? 3) - 1)]) {
         await call(rec, 'delete', (t, c) => /** @type {NonNullable<StorageType['delete']>} */ (t.delete)(c, b.id), signal);
         await log('backup.prune', { target: rec.id, type: rec.type, backup: b.id });
       }
@@ -368,6 +369,8 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       const bytes = built.blob.size;
       if (file && bytes > maxUpload) throw own('large', /* en */ `This backup would upload ${bytes} bytes.`, { code: 'large', bytes }, { bytes });
       sent = file;
+      // Written down before a byte of it goes: keepLast tells what a broken upload left by it.
+      if (file) await log('backup.send', { target: id, type: rec.type, name });
       const result = await call(rec, 'put',(t, c) => t.put(c, { blob: built.blob, name, manifest: built.manifest }, {
         base, maxUpload, signal: stop.signal,
         onProgress: (p) => {
@@ -380,7 +383,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       const made = await keptRemote({ id: result?.id, at });
       await recordBackup(store, built.seqs, at);
       await setTarget(ws, id, { last: { id: made.id, at, seqs: Object.fromEntries(built.seqs), bytes: built.blob.size, ...(there ? { known: knownOf(there) } : {}) }, hold: null });
-      await log('backup', { target: id, type: rec.type, reason, backup: made.id, files: Number.isFinite(result?.files) ? result.files : null, uploaded: Number.isFinite(result?.uploaded) ? result.uploaded : built.blob.size, ms: now() - started });
+      await log('backup', { target: id, type: rec.type, reason, backup: made.id, ...(file ? { name } : {}), files: Number.isFinite(result?.files) ? result.files : null, uploaded: Number.isFinite(result?.uploaded) ? result.uploaded : built.blob.size, ms: now() - started });
       if (there) await keepLast(rec, me, there, stop.signal);
       return result;
     } catch (e) {
@@ -513,7 +516,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       const newer = newerOf(there, rec.last, me);
       const [remote] = there;
       // A backup this device made but didn't get to note is the one to build on, at a git place, where a commit is there whole or not at all. A
-      // whole file that was never confirmed may be half of one (keepLast).
+      // whole file it didn't note may be half of one (keepLast).
       const mine = !whole(rec) && !newer && remote && remote.id !== rec.last?.id && remote.device === me ? remote : null;
       // What is there, seen: kept as the base's, or with the hold; a git place keeps none.
       const known = whole(rec) ? { known: knownOf(there) } : {};

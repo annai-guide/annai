@@ -2,13 +2,21 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { peekArchive, NeedsPassphraseError } from '../../src/core/archive.js';
 import { SYS } from '../../src/core/scopes.js';
-import { logEvent } from '../../src/core/events.js';
 import { backupFileName, parseBackupFileName, TargetError } from '../../src/core/storage-types.js';
-import { deviceId } from '../../src/core/backup-targets.js';
+import { deviceId, setTarget } from '../../src/core/backup-targets.js';
 import { memoryFilePlace, device, everything, until } from './backup-kit.js';
 
 /** Backups made a moment apart get names that sort apart. */
 const later = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+/**
+ * A device whose log refuses the entries `no` says, as a full phone does. @param {ReturnType<typeof memoryFilePlace>} place
+ * @param {(type: string) => boolean} no
+ */
+const refusing = (place, no) => device(place, 'iPhone', undefined, () => true, (store) => ({ ...store, tx: /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => store.tx(stores, mode, (t) => fn({ ...t, appendEvent: (/** @type {string} */ scope, /** @type {any} */ ev) => {
+  if (no(ev.type)) throw new Error('the phone refused the write');
+  return t.appendEvent(scope, ev);
+} }))) }));
 
 /** @param {Awaited<ReturnType<typeof device>>} d @param {Record<string, any>} [o] */
 async function filePlaceOn(d, o = {}) {
@@ -189,8 +197,7 @@ test('the backup just made is never the one deleted, whatever a clock that ran a
     const id = await filePlaceOn(phone, { keep });
     const ahead = backupFileName({ at: Date.now() + 86_400_000, label: 'iPhone', device: await deviceId(phone.ws), encrypted: false });
     place.files.set(ahead, new Blob(['made while the clock ran a day ahead']));
-    await logEvent(phone.store, SYS, { type: 'backup', data: { backup: ahead } }); // annai made it, and its log says so
-    const first =await phone.backups.backUp(id, { over: true });
+    const first = await phone.backups.backUp(id, { over: true });
     assert.deepEqual([...place.files.keys()].sort(), (keep === 1 ? [first.id] : [first.id, ahead]).sort(), `keep ${keep}`);
     await later();
     const second = await phone.backups.backUp(id, { over: true });
@@ -202,10 +209,7 @@ test('the backup just made is never the one deleted, whatever a clock that ran a
 test('a backup whose log entry the phone refused is still the last confirmed one: it stays after the next', async () => {
   const place = memoryFilePlace();
   let refuse = false;
-  const phone = await device(place, 'iPhone', undefined, () => true, (store) => ({ ...store, tx: /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => store.tx(stores, mode, (t) => fn({ ...t, appendEvent: (/** @type {string} */ scope, /** @type {any} */ ev) => {
-    if (refuse && ev.type === 'backup') throw new Error('the phone refused the write');
-    return t.appendEvent(scope, ev);
-  } }))) }));
+  const phone = await refusing(place, (type) => refuse && type === 'backup');
   const id = await filePlaceOn(phone, { keep: 2 });
   await phone.backups.backUp(id);
   await later();
@@ -217,7 +221,7 @@ test('a backup whose log entry the phone refused is still the last confirmed one
   assert.deepEqual([...place.files.keys()].sort(), [unlogged, next].sort());
 });
 
-test("a file older than anything annai's log confirms counts as the older ones do: nothing says it was never confirmed", async () => {
+test('a file annai has no word of sending counts as any backup does, however old, and goes as the older ones do', async () => {
   const place = memoryFilePlace();
   const phone = await device(place);
   const id = await filePlaceOn(phone, { keep: 2 });
@@ -225,6 +229,97 @@ test("a file older than anything annai's log confirms counts as the older ones d
   place.files.set(old, new Blob(['made before the log']));
   const first = (await phone.backups.backUp(id, { over: true })).id;
   assert.deepEqual([...place.files.keys()].sort(), [old, first].sort());
+  await later();
+  const second = (await phone.backups.backUp(id)).id;
+  assert.deepEqual([...place.files.keys()].sort(), [first, second].sort());
+});
+
+test("annai's storage gone back to an earlier day (a computer restored from its own backup, a snapshot): the backups made since, which its log no longer holds, are no halves", async () => {
+  const place = memoryFilePlace();
+  const phone = await device(place);
+  const id = await filePlaceOn(phone);
+  /** @type {string[]} */
+  const made = [];
+  const backUp = async () => {
+    await later();
+    made.push((await phone.backups.backUp(id)).id);
+  };
+  await backUp();
+  await backUp();
+  const then = await phone.store.tx(['events'], 'readonly', (t) => t.lastSeq(SYS));
+  const { last } = /** @type {any} */ (await phone.backups.get(id));
+  await backUp();
+  await backUp();
+  // Back to the moment after the second: the log and the place's record as they were then.
+  await phone.store.tx(['events'], 'readwrite', async (t) => { for (const e of await t.listEvents(SYS)) if (e.seq > then) await t.deleteEvent(SYS, e.seq); });
+  await setTarget(phone.ws, id, { last });
+  await backUp();
+  assert.deepEqual([...place.files.keys()].sort(), made.slice(-3).sort());
+});
+
+test("someone else's plugin whose put gives another id than its list does keeps as many as any: what annai sent is told by the name it sent", async () => {
+  const place = memoryFilePlace();
+  const put = place.type.put;
+  let n = 0;
+  place.type.put = async (c, a, o) => ({ ...(await put(c, a, o)), id: `object-${++n}` });
+  const phone = await device(place);
+  const id = await filePlaceOn(phone);
+  const left = [];
+  for (let i = 0; i < 6; i++) {
+    await later();
+    await phone.backups.backUp(id);
+    left.push(place.files.size);
+  }
+  assert.deepEqual(left, [1, 2, 3, 3, 3, 3]);
+});
+
+test('a place removed and added again: the backups made before are backups, none of them a half', async () => {
+  const place = memoryFilePlace();
+  const phone = await device(place);
+  /** @type {string[]} */
+  const made = [];
+  let id = await filePlaceOn(phone);
+  for (let i = 0; i < 2; i++) {
+    await later();
+    made.push((await phone.backups.backUp(id)).id);
+  }
+  await phone.backups.remove(id);
+  id = await filePlaceOn(phone);
+  await later();
+  made.push((await phone.backups.backUp(id)).id);
+  assert.deepEqual([...place.files.keys()].sort(), made.sort());
+});
+
+test('a phone whose log takes no entry of a backup, neither that one goes nor that one was accepted, deletes none of them as a half', async () => {
+  const place = memoryFilePlace();
+  const phone = await refusing(place, (type) => type === 'backup' || type === 'backup.send');
+  const id = await filePlaceOn(phone);
+  /** @type {string[]} */
+  const made = [];
+  for (let i = 0; i < 3; i++) {
+    await later();
+    made.push((await phone.backups.backUp(id)).id);
+  }
+  assert.deepEqual([...place.files.keys()].sort(), made.sort());
+});
+
+test('a phone that refuses to write down that a file goes still backs up, and what a broken upload of it left counts as any backup does', async () => {
+  const place = memoryFilePlace();
+  const phone = await refusing(place, (type) => type === 'backup.send');
+  const id = await filePlaceOn(phone);
+  const first = (await phone.backups.backUp(id)).id;
+  const { put } = place.type;
+  place.type.put = async (c, a, o) => {
+    await put(c, a, o); // the place keeps what came, and the answer is lost
+    throw new TargetError('other', 'It broke.');
+  };
+  await later();
+  await assert.rejects(phone.backups.backUp(id), (e) => e instanceof TargetError && e.message === 'It broke.');
+  place.type.put = put;
+  await later();
+  const next = (await phone.backups.backUp(id)).id;
+  assert.equal(place.files.size, 3);
+  assert.ok(place.files.has(first) && place.files.has(next));
 });
 
 test('a whole file over the limit waits for the user, before anything is sent', async () => {
