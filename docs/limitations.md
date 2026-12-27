@@ -2753,3 +2753,15 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** nothing on screen. In what Shiori reads, a place's name stands without quotes in annai's own lines: the plan's arrived, nearby and off-plan reasons and the two watch descriptions that name a place, the now block's place row, and the words of a watch of hers that names a place. Each stays one line.
 - **Why:** titles and reminders, the longer and freer words, are quoted; quoting the names too moves about 21 pinned lines (the reviewer's count).
 - **Revisit when:** those lines are next reworked, or a place's name is read as annai's words.
+
+### What Shiori looked up can go untold when Koe answers something else meanwhile
+- **Kind:** deferred.
+- **What the traveller sees:** they ask for something she has to look up, then say "thanks, and what time is it?" while she looks: Koe says the time, and what was looked up is never told, or the time is told a second time. On the smallest free model in 5 of 8 test talks (2026-12-27; Gemini 3.5 Flash-Lite); asked again, she tells it.
+- **Why:** he is told that they said more and to answer both, also where Koe has answered the newer one. Another line for that case was built and measured (told in 16 of 16) and taken out again after its review: the log can't tell Koe's "Let me check" from an answer, so a question or a file handed over could be left for good, and an older request Koe passes on late could win over their newest word.
+- **Revisit when:** the next version, with a look from the top at one question: when is their newest line Koe's alone to answer.
+
+### "Hear Shiori tell it" stays silent when tapped while she is looking something up, with voice off
+- **Kind:** deferred.
+- **What the traveller sees:** with voice off, they type something, open the recap at once and tap "Hear Shiori tell it" while Koe's answer to the line is still being made: the recap comes as text in the conversation, or not at all. A second tap tells it.
+- **Why:** the ask joins the turn under way, and that turn has no voice.
+- **Revisit when:** the next version: a recap asked aloud takes a turn of its own.
