@@ -47,16 +47,18 @@ export function pointsOf(events) {
 }
 
 /**
- * When the last stop of a track ended, for all the log says: at GPS switched off after its last point, or as that point's own day ends, whichever is first
- * (switched off days later, it says nothing of where they were meanwhile). The day's last millisecond, so that the stop is still of that day. The journey and
- * a simulation of a recorded trip both ask here.
- * @param {{ ts: number, type: string, data?: any }[]} events the log's, its state entries among them @param {Point[]} points in time order
+ * When the last stop of a track ended, for all the log says: at GPS switched off after its last point, or when they were next seen still there (within a
+ * stay's STAY_M), on that point's own day or the next, and then as that day ends at most. Anything later, or a position elsewhere, says nothing of where they
+ * were meanwhile. The day's last millisecond, so that the stop is still of that day. The journey and a simulation of a recorded trip both ask here.
+ * @param {{ ts: number, type: string, data?: any }[]} events the log's, its location and state entries among them @param {Point[]} points in time order
  * @param {string} tz the zone the days are in @returns {number | undefined}
  */
 export function endOf(events, points, tz) {
-  const last = points.at(-1)?.at ?? Infinity;
-  const off = events.find((e) => e.type === 'state' && e.data?.live === 'off' && e.ts > last)?.ts;
-  return off === undefined ? undefined : Math.min(off, dayStart(String(dayIn(last, tz)), tz, 1) - 1);
+  const last = points.at(-1);
+  if (!last) return undefined;
+  const seen = events.find((e) => e.ts > last.at && ((e.type === 'state' && e.data?.live === 'off') || (e.type === 'location' && meters(e.data ?? {}, last) <= STAY_M)))?.ts;
+  const day = String(dayIn(last.at, tz));
+  return seen !== undefined && seen < dayStart(day, tz, 2) ? Math.min(seen, dayStart(day, tz, 1) - 1) : undefined;
 }
 
 /** Whether the track jumps from a to b. @param {Point} a @param {Point} b */

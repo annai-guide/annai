@@ -90,16 +90,27 @@ test('a flat map: north up, west left, inside its padding; one point sits in the
   assert.ok(bx > ax && bx - ax < 960, `${ax} ${bx}`);
 });
 
-test("a track ends when GPS was switched off after its last point, or when that point's day ends in the trip's zone, whichever is first; nothing says when with GPS never off, or no track", () => {
-  const off = (/** @type {number} */ ts) => ({ ts, type: 'state', data: { live: 'off' } });
+test("a track ends when GPS was switched off after its last point, or they were next seen still there, on that point's day in the trip's zone or the next, and then as that day ends at most; nothing else says when", () => {
+  const gps = (/** @type {number} */ ts) => ({ ts, type: 'state', data: { live: 'off' } });
+  const seen = (/** @type {number} */ ts, /** @type {{ lat: number, lng: number }} */ p) => ({ ts, type: 'location', data: { lat: p.lat, lng: p.lng } });
   const track = [{ ...HEARST, at: at('17:00') }, { ...CAMBRIA, at: at('18:32') }];
   const LA = 'America/Los_Angeles';
   const midnight = at('00:00', '2026-11-28');
-  assert.equal(endOf([off(at('18:00')), { ts: at('18:40'), type: 'state', data: { live: 'on' } }, off(at('23:50'))], track, LA), at('23:50'));
-  assert.equal(endOf([off(at('00:10', '2026-11-28')), off(at('12:00', '2026-11-30'))], track, LA), midnight - 1); // the day's last moment: still that day
-  assert.equal(endOf([off(at('00:10', '2026-11-28'))], track, 'Pacific/Honolulu'), at('00:10', '2026-11-28')); // still that evening there
+  assert.equal(endOf([gps(at('18:00')), { ts: at('18:40'), type: 'state', data: { live: 'on' } }, gps(at('23:50'))], track, LA), at('23:50'));
+  assert.equal(endOf([gps(at('00:10', '2026-11-28')), gps(at('12:00', '2026-11-30'))], track, LA), midnight - 1); // the day's last moment: still that day
+  assert.equal(endOf([gps(at('00:10', '2026-11-28'))], track, 'Pacific/Honolulu'), at('00:10', '2026-11-28')); // still that evening there
   assert.equal(endOf([{ ts: at('18:40'), type: 'state', data: { live: 'on' } }], track, LA), undefined);
-  assert.equal(endOf([off(at('23:50'))], [], LA), undefined);
+  assert.equal(endOf([gps(at('23:50'))], [], LA), undefined);
+  // The day after is the last that says anything.
+  assert.equal(endOf([gps(at('23:59', '2026-11-28'))], track, LA), midnight - 1);
+  assert.equal(endOf([gps(at('00:00', '2026-11-29'))], track, LA), undefined);
+  assert.equal(endOf([seen(at('00:00', '2026-11-29'), CAMBRIA)], track, LA), undefined);
+  // Seen again within a stay's 200 m, they hadn't left; a position anywhere else says nothing, not even that a later switch-off doesn't count.
+  const [near, away] = [off(CAMBRIA, 0, 150), off(CAMBRIA, 0, 250)];
+  assert.equal(endOf([seen(at('09:00', '2026-11-28'), near)], track, LA), midnight - 1);
+  assert.equal(endOf([seen(at('09:00', '2026-11-28'), away)], track, LA), undefined);
+  assert.equal(endOf([seen(at('09:00', '2026-11-28'), away), gps(at('10:00', '2026-11-28'))], track, LA), midnight - 1);
+  assert.equal(endOf([{ ts: at('19:00'), type: 'location' }], track, LA), undefined); // an entry with no position
 });
 
 test('a stay the track ends in lasts until the record ends, when it is known (live mode turned off there)', () => {
