@@ -227,7 +227,7 @@ test("the camera's photo moves nobody who went elsewhere while it was kept: anot
   }
 });
 
-test('files kept to their end take the focus from no field, and close the box with it where it was in the box', async () => {
+test('files kept to their end close the box and take the focus from no field: the keyboard button has it only where it was in the box', async () => {
   for (const elsewhere of [true, false]) {
     const p = await phone();
     await p.button('Type').tap();
@@ -253,6 +253,21 @@ test('a chip that comes while files are kept stays in the box, which stays open;
   assert.deepEqual(p.chips(), ['a.txt', 'Ferry ticket']);
   await p.keep();
   assert.deepEqual([p.chips(), p.offers(), p.form.hidden], [['Ferry ticket'], ['Read it again'], false]);
+});
+
+test('what was sent takes its offer with it, and words typed and sent hide no later one', async () => {
+  const p = await phone();
+  const ticket = [{ scope: p.trip, path: '/files/ticket.pdf', name: 'Ferry ticket' }];
+  await p.button('Type').tap();
+  p.dock.attach(ticket, { suggestions: ['Read it again'] });
+  p.box.value = 'the seat is 14D';
+  fire(p.box, 'input');
+  await p.form.requestSubmit();
+  await settle();
+  p.dock.attach([{ file: file('a.txt') }]); // a file picked: nothing is offered under it
+  assert.deepEqual(p.offers(), []);
+  p.dock.attach(ticket, { suggestions: ['Read it again'] }); // asked about again: it is offered again
+  assert.deepEqual(p.offers(), ['Read it again']);
 });
 
 test('Read it again is not offered over words annai put in the box: a paste put back, or a line given back', async () => {

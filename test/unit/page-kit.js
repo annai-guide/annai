@@ -38,6 +38,7 @@ class PageNode {
   }
   /** @param {any} n @param {any} before the child it goes in front of; null: the end */
   insertBefore(n, before) {
+    if (n === before) return n; // where it is: a browser leaves it there
     if (n.parentNode) n.parentNode.childNodes = n.parentNode.childNodes.filter((/** @type {any} */ x) => x !== n);
     n.parentNode = this;
     const at = this.childNodes.indexOf(before);

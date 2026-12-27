@@ -34,7 +34,7 @@ function go(to, st) {
   [hash, state] = [to, st];
   setTimeout(() => fire('hashchange'), 0);
 }
-Object.defineProperty(PageElement.prototype, 'isConnected', { configurable: true, get() { return !this.gone && (this === page.document.body || Boolean(this.parentNode?.isConnected)); } });
+Object.defineProperty(PageElement.prototype, 'isConnected', { configurable: true, get() { return this === page.document.body || Boolean(this.parentNode?.isConnected); } });
 const { startShell } = await import('../../src/ui/shell.js');
 const { h } = await import('../../src/ui/dom.js');
 
@@ -50,9 +50,7 @@ async function app(at = '#/trips') {
   const b = await k.chat('Ramen');
   /** @type {any[]} */
   const items = [{ kind: 'ui:component', pluginId: 'p', item: { name: 'dock', create: () => ({ el: h('nav', {}) }) } }];
-  /** @type {(() => void)[]} */
-  const changed = [];
-  const registry = { entries: (/** @type {string} */ kind) => items.filter((e) => e.kind === kind), list: () => [], onChange: (/** @type {() => void} */ fn) => { changed.push(fn); }, succeeded() {}, settled() {}, threw() {}, fail() {} };
+  const registry = { entries: (/** @type {string} */ kind) => items.filter((e) => e.kind === kind), list: () => [], onChange: () => {}, succeeded() {}, settled() {}, threw() {}, fail() {} };
   const agent = {
     trip: a, target: a, scope: a, state: { name: 'sleeping', label: '' }, opening: Promise.resolve(), on: () => () => {}, idle: async () => {},
     /** @param {string} id */
@@ -75,8 +73,6 @@ async function app(at = '#/trips') {
     screen: () => main?.childNodes[0],
     /** Reads of a trip's record wait until what this gives is called. @returns {() => void} */
     busy: () => { let done = () => {}; slow = new Promise((r) => { done = () => { slow = null; r(); }; }); return done; },
-    /** A plugin adds a tab, or another, so the shell draws again, nobody having asked. */
-    plugin: () => { items.push({ kind: 'ui:trip-tab', pluginId: 'p', item: { id: `t${items.length}`, title: 'Tab' } }); for (const fn of changed) fn(); },
   };
 }
 
@@ -84,8 +80,9 @@ test('home drawn again by itself (annai comes back to the front) waits for a pre
   const w = await app();
   t.after(() => w.k.live.dispose());
   const row = w.screen();
-  fire('document pointerdown');
+  // A phone brings annai to the front first; the finger lands while home is being drawn again.
   fire('document visibilitychange');
+  fire('document pointerdown');
   await settle(600);
   assert.equal(w.screen(), row, 'the same row while the finger is down');
   fire('document click');
@@ -113,7 +110,7 @@ test('a draw nobody asked for that comes as a trip is tapped lets the move land:
   }
 });
 
-test('an address no screen has is home, with its +, and its own address after', async (t) => {
+test('an address no screen has is home, marked as home (which shows its +), and takes the address of home', async (t) => {
   for (const at of ['#/nowhere', '#/constructor', '#/__proto__', '#/nowhere/deep?x=1']) {
     const w = await app(at);
     t.after(() => w.k.live.dispose());
