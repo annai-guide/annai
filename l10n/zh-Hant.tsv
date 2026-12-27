@@ -3005,20 +3005,20 @@ le7jzc	ok	The link is taken back.	已收回連結。	src/ui/share-link.js:152
 1z00dfe	ok	An update is ready	更新已就緒	src/ui/shell.js:536	
 gt0nrj	ok	It will be used the next time annai starts.	下次啟動 annai 時生效。	src/ui/shell.js:536	
 sntfon	ok	Hello! This is how I sound when I talk to you.	你好！我跟你說話時就是這個聲音。	src/ui/speech-check.js:12	Note: spoken by the voice being tested, so it is heard in the screens' language.
-n8hyke	ok	{0}. {1}	{0}。{1}	src/ui/speech-check.js:24	{0} = p.title; {1} = p.body; Note: a problem's title, then what to do.
-fphcj3	ok	The provider didn't accept the request: "{0}".	供應商不接受這個請求，原因是「{0}」。	src/ui/speech-check.js:28	{0} = reason
-jyb58y	ok	The provider doesn't know this model, address or voice. Check the model id, the base URL and the Voice.	供應商找不到這個模型、網址或聲音。請檢查模型 ID、API 網址和「聲音」。	src/ui/speech-check.js:29	Note: "Voice" is the model's Voice field, which reads 聲音 here (the voice thing), not Settings' 語音.
-1a27ynt	ok	Last tested {0}: it worked.	上次測試（{0}）：可以使用。	src/ui/speech-check.js:58	{0} = relTime(verified.at)
-lrzlka	ok	Last tested {0}: it didn't work.	上次測試（{0}）：無法使用。	src/ui/speech-check.js:58	{0} = relTime(verified.at)
-11k50g8	ok	Playing a sample…	正在試聽…	src/ui/speech-check.js:68	
-10nc9qe	ok	The sample stopped early.	試聽提前結束了。	src/ui/speech-check.js:70	
-f41br8	ok	It works: that was this voice.	可以使用，剛才聽到的就是這個聲音。	src/ui/speech-check.js:70	
-en3jzv	ok	Say something, such as "Where should we stop for lunch?"	請說句話，例如「我們要在哪裡停下來吃午餐？」	src/ui/speech-check.js:74	
-sn0s5v	ok	Nothing was heard in 12 seconds. Check that the microphone is on, then try again.	12 秒內沒聽到聲音。請確認麥克風已開啟，然後再試一次。	src/ui/speech-check.js:79	
-16ssm8b	ok	It heard speech but wrote nothing down. Try again, a little closer to the phone.	聽到了說話聲，但沒有辨識出任何文字。請靠近手機一點再試一次。	src/ui/speech-check.js:84	
-a2r8f0	ok	It heard: "{0}"	辨識結果：「{0}」	src/ui/speech-check.js:84	{0} = text
-1alwf78	ok	Say something	說句話試試	src/ui/speech-check.js:97	
-1qerct6	ok	Play a sample	試聽	src/ui/speech-check.js:97	
+n8hyke	ok	{0}. {1}	{0}。{1}	src/ui/speech-check.js:25	{0} = p.title; {1} = p.body; Note: a problem's title, then what to do.
+fphcj3	ok	The provider didn't accept the request: "{0}".	供應商不接受這個請求，原因是「{0}」。	src/ui/speech-check.js:29	{0} = reason
+jyb58y	ok	The provider doesn't know this model, address or voice. Check the model id, the base URL and the Voice.	供應商找不到這個模型、網址或聲音。請檢查模型 ID、API 網址和「聲音」。	src/ui/speech-check.js:30	Note: "Voice" is the model's Voice field, which reads 聲音 here (the voice thing), not Settings' 語音.
+1a27ynt	ok	Last tested {0}: it worked.	上次測試（{0}）：可以使用。	src/ui/speech-check.js:59	{0} = relTime(verified.at)
+lrzlka	ok	Last tested {0}: it didn't work.	上次測試（{0}）：無法使用。	src/ui/speech-check.js:59	{0} = relTime(verified.at)
+11k50g8	ok	Playing a sample…	正在試聽…	src/ui/speech-check.js:69	
+10nc9qe	ok	The sample stopped early.	試聽提前結束了。	src/ui/speech-check.js:71	
+f41br8	ok	It works: that was this voice.	可以使用，剛才聽到的就是這個聲音。	src/ui/speech-check.js:71	
+en3jzv	ok	Say something, such as "Where should we stop for lunch?"	請說句話，例如「我們要在哪裡停下來吃午餐？」	src/ui/speech-check.js:75	
+sn0s5v	ok	Nothing was heard in 12 seconds. Check that the microphone is on, then try again.	12 秒內沒聽到聲音。請確認麥克風已開啟，然後再試一次。	src/ui/speech-check.js:80	
+16ssm8b	ok	It heard speech but wrote nothing down. Try again, a little closer to the phone.	聽到了說話聲，但沒有辨識出任何文字。請靠近手機一點再試一次。	src/ui/speech-check.js:85	
+a2r8f0	ok	It heard: "{0}"	辨識結果：「{0}」	src/ui/speech-check.js:85	{0} = text
+1alwf78	ok	Say something	說句話試試	src/ui/speech-check.js:98	
+1qerct6	ok	Play a sample	試聽	src/ui/speech-check.js:98	
 6gd8we	ok	Free up space on this iPhone in Settings → General → iPhone Storage, then try again.	請在設定 → 一般 → iPhone 儲存空間中釋放這支 iPhone 的空間，然後重試。	src/ui/storage-full.js:20	Note: iOS's own row, from Apple's iPhone User Guide "管理 iPhone 儲存空間" (iph47c931112, zh-tw, fetched 2026-11-19): 點一下「一般」，然後點一下「iPhone 儲存空間」. 這支 as the fixed counter for a phone. No sentence about removing a trip follows: a full iPhone refuses deletes.
 12pwtgq	ok	Free up space on this phone in Settings → Storage, then try again.	請在設定 → 儲存空間中釋放這支手機的空間，然後重試。	src/ui/storage-full.js:21	Note: Android's own row, from Google's "釋出 Android 裝置的儲存空間" (support.google.com/android/answer/7431795, hl=zh-Hant, fetched 2026-11-19): 開啟裝置的「設定」應用程式 → 輕觸 [儲存空間].
 4paddw	ok	Removing a trip you no longer need also makes room in annai (back it up first).	移除不再需要的旅行，也能在 annai 中騰出空間（請先備份）。	src/ui/storage-full.js:23	Note: said where a delete works on a full disk (Android, a computer), not on an iPhone or iPad. Removing a trip frees room inside annai, hence 在 annai 中.

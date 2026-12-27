@@ -3005,20 +3005,20 @@ le7jzc	ok	The link is taken back.	リンクを取り消しました。	src/ui/sh
 1z00dfe	ok	An update is ready	アップデートの準備ができました	src/ui/shell.js:536	
 gt0nrj	ok	It will be used the next time annai starts.	次回annaiを起動したときに適用されます。	src/ui/shell.js:536	
 sntfon	ok	Hello! This is how I sound when I talk to you.	こんにちは。こんな声でお話しします。	src/ui/speech-check.js:12	Note: spoken by the voice being tested, so it is heard in the screens' language.
-n8hyke	ok	{0}. {1}	{0}。{1}	src/ui/speech-check.js:24	{0} = p.title; {1} = p.body; Note: a problem's title, then what to do.
-fphcj3	ok	The provider didn't accept the request: "{0}".	プロバイダーがリクエストを受け付けませんでした。理由は「{0}」です。	src/ui/speech-check.js:28	{0} = reason
-jyb58y	ok	The provider doesn't know this model, address or voice. Check the model id, the base URL and the Voice.	このモデル、アドレス、または声がプロバイダーに見つかりません。モデルID、ベースURL、「声」を確認してください。	src/ui/speech-check.js:29	Note: "Voice" is the model's Voice field, which reads 声 here (the voice thing), not Settings' 音声.
-1a27ynt	ok	Last tested {0}: it worked.	最終テスト（{0}）：動作しました。	src/ui/speech-check.js:58	{0} = relTime(verified.at); Note: {0} is a relative time, in brackets as on a model's test line.
-lrzlka	ok	Last tested {0}: it didn't work.	最終テスト（{0}）：動作しませんでした。	src/ui/speech-check.js:58	{0} = relTime(verified.at)
-11k50g8	ok	Playing a sample…	サンプルを再生しています…	src/ui/speech-check.js:68	
-10nc9qe	ok	The sample stopped early.	サンプルが途中で止まりました。	src/ui/speech-check.js:70	
-f41br8	ok	It works: that was this voice.	動作します。今のがこの声です。	src/ui/speech-check.js:70	
-en3jzv	ok	Say something, such as "Where should we stop for lunch?"	「お昼はどこで食べようか？」のように、何か話してください。	src/ui/speech-check.js:74	
-sn0s5v	ok	Nothing was heard in 12 seconds. Check that the microphone is on, then try again.	12秒間、何も聞こえませんでした。マイクがオンになっているか確認して、もう一度お試しください。	src/ui/speech-check.js:79	
-16ssm8b	ok	It heard speech but wrote nothing down. Try again, a little closer to the phone.	音声は聞こえましたが、文字に起こせませんでした。端末にもう少し近づいて、もう一度お試しください。	src/ui/speech-check.js:84	Note: "wrote nothing down" is the transcription: 文字に起こす, not 書き出す (export).
-a2r8f0	ok	It heard: "{0}"	聞き取った言葉：「{0}」	src/ui/speech-check.js:84	{0} = text
-1alwf78	ok	Say something	話してみる	src/ui/speech-check.js:97	
-1qerct6	ok	Play a sample	サンプルを再生	src/ui/speech-check.js:97	
+n8hyke	ok	{0}. {1}	{0}。{1}	src/ui/speech-check.js:25	{0} = p.title; {1} = p.body; Note: a problem's title, then what to do.
+fphcj3	ok	The provider didn't accept the request: "{0}".	プロバイダーがリクエストを受け付けませんでした。理由は「{0}」です。	src/ui/speech-check.js:29	{0} = reason
+jyb58y	ok	The provider doesn't know this model, address or voice. Check the model id, the base URL and the Voice.	このモデル、アドレス、または声がプロバイダーに見つかりません。モデルID、ベースURL、「声」を確認してください。	src/ui/speech-check.js:30	Note: "Voice" is the model's Voice field, which reads 声 here (the voice thing), not Settings' 音声.
+1a27ynt	ok	Last tested {0}: it worked.	最終テスト（{0}）：動作しました。	src/ui/speech-check.js:59	{0} = relTime(verified.at); Note: {0} is a relative time, in brackets as on a model's test line.
+lrzlka	ok	Last tested {0}: it didn't work.	最終テスト（{0}）：動作しませんでした。	src/ui/speech-check.js:59	{0} = relTime(verified.at)
+11k50g8	ok	Playing a sample…	サンプルを再生しています…	src/ui/speech-check.js:69	
+10nc9qe	ok	The sample stopped early.	サンプルが途中で止まりました。	src/ui/speech-check.js:71	
+f41br8	ok	It works: that was this voice.	動作します。今のがこの声です。	src/ui/speech-check.js:71	
+en3jzv	ok	Say something, such as "Where should we stop for lunch?"	「お昼はどこで食べようか？」のように、何か話してください。	src/ui/speech-check.js:75	
+sn0s5v	ok	Nothing was heard in 12 seconds. Check that the microphone is on, then try again.	12秒間、何も聞こえませんでした。マイクがオンになっているか確認して、もう一度お試しください。	src/ui/speech-check.js:80	
+16ssm8b	ok	It heard speech but wrote nothing down. Try again, a little closer to the phone.	音声は聞こえましたが、文字に起こせませんでした。端末にもう少し近づいて、もう一度お試しください。	src/ui/speech-check.js:85	Note: "wrote nothing down" is the transcription: 文字に起こす, not 書き出す (export).
+a2r8f0	ok	It heard: "{0}"	聞き取った言葉：「{0}」	src/ui/speech-check.js:85	{0} = text
+1alwf78	ok	Say something	話してみる	src/ui/speech-check.js:98	
+1qerct6	ok	Play a sample	サンプルを再生	src/ui/speech-check.js:98	
 6gd8we	ok	Free up space on this iPhone in Settings → General → iPhone Storage, then try again.	「設定 → 一般 → iPhoneストレージ」でこのiPhoneの空き容量を増やしてから、もう一度お試しください。	src/ui/storage-full.js:20	Note: the path as iOS names it, from Apple's iPhone User Guide "iPhoneでストレージを管理する" (iph47c931112, ja-jp, fetched 2026-11-19): 「一般」をタップしてから、「iPhoneストレージ」. No sentence about removing a trip follows: a full iPhone refuses deletes.
 12pwtgq	ok	Free up space on this phone in Settings → Storage, then try again.	「設定 → ストレージ」でこの端末の空き容量を増やしてから、もう一度お試しください。	src/ui/storage-full.js:21	Note: Android's path, from Google's "Android デバイスの空き容量を増やす" (support.google.com/android/answer/7431795, hl=ja, fetched 2026-11-19): 設定アプリ → [ストレージ]. この端末 for this phone, as in every row.
 4paddw	ok	Removing a trip you no longer need also makes room in annai (back it up first).	不要になった旅を削除すれば、annaiの中にも空きができます（先にバックアップしてください）。	src/ui/storage-full.js:23	Note: said where a delete works on a full disk (Android, a computer), not on an iPhone or iPad. Removing a trip frees room inside annai, hence annaiの中にも.

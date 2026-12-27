@@ -296,10 +296,10 @@ test("A voice added by id before this build (no voice of its own: the ability's 
   assert.equal(or.said.at(-1).voice, 'nadine');
 });
 
-test("a voice's sample the phone won't play is not the microphone's fault: its own words, where a microphone's refusal keeps the microphone's (sound-start 15.7)", async () => {
+test("a voice's sample the phone won't play says that and what to do, where a microphone's refusal keeps the microphone's words (sound-start 15.7)", async () => {
   const k = await hostKit();
   const refused = new DOMException('The page may not play sound now.', 'NotAllowedError');
-  assert.equal(await speechProblem(k.store, refused, true), 'The page may not play sound now.');
+  assert.equal(await speechProblem(k.store, refused, true), "This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.");
   assert.match(await speechProblem(k.store, refused), /microphone/);
 });
 

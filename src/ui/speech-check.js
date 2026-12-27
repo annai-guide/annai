@@ -20,8 +20,9 @@ export const sample = (speaks) => asUser(speaks)`Hello! This is how I sound when
 export async function speechProblem(store, e, speaking = false) {
   if (!(e instanceof ProviderError)) {
     const p = micProblem(e);
-    // The microphone's words are for its check alone: a voice that may not play is not its fault.
-    return shownWithoutSecrets(store, !speaking && /** @type {any} */ (e)?.name && /** @type {any} */ (e).name !== 'Error' ? t`${p.title}. ${p.body}` : messageOf(e));
+    // The microphone's words are for its check alone; a voice the page may not play says that.
+    if (speaking) return shownWithoutSecrets(store, /** @type {any} */ (e)?.name === 'NotAllowedError' ? t`This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.` : messageOf(e));
+    return shownWithoutSecrets(store, /** @type {any} */ (e)?.name && /** @type {any} */ (e).name !== 'Error' ? t`${p.title}. ${p.body}` : messageOf(e));
   }
   // Blanked before it is cut (a key across the cut would show its first characters); no reason if the keys can't be read.
   const reason = e.kind === 'bad-request' ? await withoutSecrets(store, e.message, '', { strict: true }).then((m) => providerReason(e, m), () => '') : '';
