@@ -143,7 +143,8 @@ export function webmOpus(packets, o) {
   const ns = (/** @type {number} */ samples) => Math.round((samples / 48_000) * 1e9);
   const end = ending(packets, o);
   const header = el(0x1a45dfa3, [uint(0x4286, 1), uint(0x42f7, 1), uint(0x42f2, 4), uint(0x42f3, 8), el(0x4282, ascii('webm')), uint(0x4287, 4), uint(0x4285, 2)]);
-  const info = el(0x1549a966, [uint(0x2ad7b1, 1_000_000), float(0x4489, Math.round((end - o.preSkip) / 48))]);
+  // MuxingApp and WritingApp, who made the file: Matroska asks for both (RFC 9559), and a strict reader takes no file without them.
+  const info = el(0x1549a966, [uint(0x2ad7b1, 1_000_000), float(0x4489, Math.round((end - o.preSkip) / 48)), el(0x4d80, ascii('annai')), el(0x5741, ascii('annai'))]);
   const track = el(0xae, [uint(0xd7, 1), uint(0x73c5, 1), uint(0x83, 2), el(0x86, ascii('A_OPUS')), el(0x63a2, opusHead(o)),
     uint(0x56aa, ns(o.preSkip)), uint(0x56bb, 80_000_000), el(0xe1, [float(0xb5, 48_000), uint(0x9f, o.channels ?? 1)])]);
   let at = 0;
