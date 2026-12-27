@@ -2711,11 +2711,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** both buttons call annai's voice directly; only a line annai says by itself has the live session give way first (`Halves.#pieces`). And a session opened before that tap has no sound yet: the next thing it does gets sound, and `Live.unmute()` then stops what annai is saying.
 - **Revisit when:** the next version: both Say its have the live session give way first, as a piece that comes by itself does. For the first tap, a reviewer's probes had the piece said whole with `if (this.state !== 'open' || (!this.voiced && this.#otherVoice())) return;` at the head of `unmute()` (src/core/koe/live.js); its side effects and the live test files are not checked with it.
 
-### A line typed and not yet sent goes when annai restarts
+### Photos and files added to the box and not sent go when annai restarts
 - **Kind:** deferred.
-- **What the traveller sees:** they type a line, or add photos, files or a saved mail to the box, and don't send it, then turn off or remove a third party's plugin whose code ran, or tap Restart now: annai restarts, and the box comes back empty.
-- **Why:** the type box keeps its words, and what was added to it, in memory only, and on Plugins it is out of sight.
-- **Revisit when:** the next version: the words are kept in sessionStorage at `pagehide` and put back in the box at the next start; what was added is weighed with them, as sessionStorage holds no files.
+- **What the traveller sees:** they add photos, files, a saved mail or a long paste to the box and don't send them, and annai restarts (Restart now, a third party's plugin turned off or removed, a phone that closed annai): the words they typed are in the box again, and the chips above it are gone. They pick or paste them again.
+- **Why:** annai keeps a file only once it is sent, and the browser's store for the words (since 2026-12-27) holds no files. Kept as they are picked, each would need a place of its own for what was never sent, and a rule for when it goes.
+- **Revisit when:** a traveller loses something that way.
 
 ### Places' names in annai's own lines have no quotes
 - **Kind:** deferred.

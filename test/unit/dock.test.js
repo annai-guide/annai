@@ -5,6 +5,7 @@ import { standInPage, PageElement } from './page-kit.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { ensureBaseScopes, createTrip } from '../../src/core/scopes.js';
+import { StoppedError } from '../../src/core/errors.js';
 
 // The dock's box and camera (dock.js, composer.js): what is sent, what stays in the box, what is said while a file is kept, and where that leaves the traveller.
 // The events are given in the order a browser sends them; what a real keyboard and a real focus do is dock-text.spec.js's, and an iPhone's own.
@@ -83,6 +84,87 @@ async function phone() {
   };
 }
 const file = (/** @type {string} */ name) => new File(['x'], name, { type: 'text/plain' });
+
+/** This device's local storage for one test, by key; refuses: every call throws, as where the browser blocks it. @param {any} t @param {{ refuses?: boolean }} [o] */
+function device(t, { refuses = false } = {}) {
+  /** @type {Map<string, string>} */
+  const held = new Map();
+  const was = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const no = () => { throw new DOMException('The operation is insecure.', 'SecurityError'); };
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: refuses ? { getItem: no, setItem: no, removeItem: no }
+    : { getItem: (/** @type {string} */ k) => held.get(k) ?? null, setItem: (/** @type {string} */ k, /** @type {unknown} */ v) => void held.set(k, String(v)), removeItem: (/** @type {string} */ k) => void held.delete(k) } });
+  t.after(() => { if (was) Object.defineProperty(globalThis, 'localStorage', was); else delete /** @type {any} */ (globalThis).localStorage; });
+  return held;
+}
+/** The traveller types in the box. @param {Awaited<ReturnType<typeof phone>>} p @param {string} words */
+const type = async (p, words) => {
+  if (p.form.hidden) await p.button('Type').tap();
+  p.box.value = words;
+  fire(p.box, 'input');
+};
+/** What the next start's box shows (null: it is closed), whatever ended annai: nothing is told to the page that goes. */
+const nextStart = async () => {
+  const p = await phone();
+  return p.form.hidden ? null : p.box.value;
+};
+
+test('a line typed and not sent is in the box again when annai starts again, open and as typed, with no focus taken; changed or emptied, the next start has that', async (t) => {
+  const held = device(t);
+  const p = await phone();
+  assert.equal(p.form.hidden, true, 'nothing typed: the box stays closed');
+  await type(p, 'Is the museum\nopen on ');
+  const q = await phone();
+  assert.deepEqual([q.box.value, q.form.hidden, q.sent, q.button('Type').attrs['aria-expanded']], ['Is the museum\nopen on ', false, [], 'true']);
+  assert.equal(page.document.activeElement, page.document.body);
+  assert.ok([...held.keys()].every((k) => k.startsWith('annai.')), 'what Erase takes (settings.js eraseAll)');
+  await type(q, 'Is the museum\nopen on Monday?');
+  assert.equal(await nextStart(), 'Is the museum\nopen on Monday?');
+  // The dock is made again in the page too (shell.js remakeDock): a plugin that draws Shiori started, a moment after annai did.
+  q.dock.dispose();
+  const again = /** @type {any} */ (createDock(q.ctx).el);
+  await settle();
+  assert.deepEqual([again.querySelector('textarea').value, again.querySelector('form').hidden], ['Is the museum\nopen on Monday?', false]);
+  await type(q, '  ');
+  assert.equal(await nextStart(), null);
+  assert.deepEqual([...held], []);
+});
+
+test('a line that was sent is in no later box, whether it went at once or its files are still being kept: the log has it, and sends it once', async (t) => {
+  device(t);
+  const p = await phone();
+  await type(p, 'Is it open?');
+  await p.form.requestSubmit();
+  assert.deepEqual([p.sent.length, await nextStart()], [1, null]);
+
+  const q = await phone();
+  await type(q, 'Is this vegetarian?');
+  q.dock.attach([{ file: file('menu.txt') }]);
+  await q.form.requestSubmit();
+  await settle();
+  assert.deepEqual([q.box.placeholder, await nextStart()], ['Is this vegetarian?', null]);
+  await type(q, 'And this one?'); // typed since, while they are kept
+  await q.keep();
+  assert.equal(await nextStart(), 'And this one?');
+});
+
+test('words that came back to the box are there at the next start too; not where annai had stopped, as the tab that has it now sends them from the log', async (t) => {
+  device(t);
+  const p = await phone();
+  await type(p, 'and the pier?');
+  p.tell('unsaved', { words: 'Is the museum open?', error: new Error('full') });
+  assert.equal(await nextStart(), 'Is the museum open?\nand the pier?');
+  p.tell('unsaved', { words: 'One more', error: new StoppedError() });
+  assert.deepEqual([p.box.value, await nextStart()], ['Is the museum open?\nand the pier?', 'Is the museum open?\nand the pier?']);
+});
+
+test("where the browser blocks its storage the box works as ever, and the next start's is empty", async (t) => {
+  device(t, { refuses: true });
+  const p = await phone();
+  await type(p, 'Is it open?');
+  assert.equal(await nextStart(), null);
+  await p.form.requestSubmit();
+  assert.deepEqual([p.sent[0]?.[0], p.box.value, p.form.hidden], ['Is it open?', '', true]);
+});
 
 test('Send while a Japanese word is still underlined sends the box as it stands, once and whole, and what the keyboard ends after it leaves nothing behind', async () => {
   const p = await phone();

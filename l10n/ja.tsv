@@ -1142,18 +1142,18 @@ a8awk7	ok	Free web search for web_search, and a reader of pages other readers ca
 1a5kitj	ok	Web search for web_search, with your key, once the Serper Search plugin is installed.	web_searchのWeb検索。Serper検索プラグインをインストールすると、自分のキーで使えます。	src/ui/credits.js:89	Note: Serper 検索 as the plugin's own name reads in Japanese since L7 (annai translates its official plugins' descriptive names, decision 10).
 1yvqge7	ok	Read pages that don't let web apps read them, and search the web, for Shiori's fetch and web_search tools, as Settings → Tools chooses.	Webアプリからは読めないページを読み、Webを検索します。Shioriのfetchとweb_searchツールで、「設定 → ツール」の選択に従って使います。	src/ui/credits.js:96	
 l5jx6y	ok	Shiori's art: designed for annai with AI image generation, then traced into vector art.	Shioriのイラスト：annaiのためにAI画像生成でデザインし、ベクター画像としてトレースしました。	src/ui/credits.js:114	
-gb19et	ok	Message to Shiori	Shioriへのメッセージ	src/ui/dock.js:56	
-1vatbdb	ok	Send	送信	src/ui/dock.js:95	
-12d978v	ok	Your message is back in the box.	メッセージを入力欄に戻しました。	src/ui/dock.js:165	Note: a sentence of a card, when the line typed in the box could not be saved or sent and is back in it: the storage card's first, or its second after "Your files didn't reach Shiori." when files went with the line, and the first of the body on the card a hand-over of files shows for another failure; 入力欄 for the type box.
-abxwjc	ok	Your files didn't reach Shiori	ファイルをShioriに渡せませんでした	src/ui/dock.js:165	Note: a card when keeping the handed files failed (storage full, say); its body says why. Built on 渡す, as the + says.
-1m2zofh	ok	Type	入力	src/ui/dock.js:190	Note: The dock's keyboard button: it opens the box to type in (a verb).
-1dcb0v0	ok	The photo wasn't added	写真を追加できませんでした	src/ui/dock.js:232	
-1nyg58x	ok	Take the photo again.	写真を撮り直してください。	src/ui/dock.js:232	
-gotq3d	ok	Keeping the photo…	写真を保存しています…	src/ui/dock.js:242	Note: the dock's line while the camera button's photo is written to the device, a second or two; as "Keeping {0} of {1}…" says it for the box's files.
-1dni2yt	ok	Stop Shiori	Shioriを止める	src/ui/dock.js:363	
-ky4lc5	ok	Stop	停止	src/ui/dock.js:363	
-snj02s	ok	In {0} ›	{0}の会話 ›	src/ui/dock.js:385	{0} = scopeTitle(typeof title === 'string' ? { ...rec, title } : rec)
-1s6dmy6	ok	Camera	カメラ	src/ui/dock.js:402	
+gb19et	ok	Message to Shiori	Shioriへのメッセージ	src/ui/dock.js:73	
+1vatbdb	ok	Send	送信	src/ui/dock.js:112	
+12d978v	ok	Your message is back in the box.	メッセージを入力欄に戻しました。	src/ui/dock.js:184	Note: a sentence of a card, when the line typed in the box could not be saved or sent and is back in it: the storage card's first, or its second after "Your files didn't reach Shiori." when files went with the line, and the first of the body on the card a hand-over of files shows for another failure; 入力欄 for the type box.
+abxwjc	ok	Your files didn't reach Shiori	ファイルをShioriに渡せませんでした	src/ui/dock.js:184	Note: a card when keeping the handed files failed (storage full, say); its body says why. Built on 渡す, as the + says.
+1m2zofh	ok	Type	入力	src/ui/dock.js:209	Note: The dock's keyboard button: it opens the box to type in (a verb).
+1dcb0v0	ok	The photo wasn't added	写真を追加できませんでした	src/ui/dock.js:251	
+1nyg58x	ok	Take the photo again.	写真を撮り直してください。	src/ui/dock.js:251	
+gotq3d	ok	Keeping the photo…	写真を保存しています…	src/ui/dock.js:261	Note: the dock's line while the camera button's photo is written to the device, a second or two; as "Keeping {0} of {1}…" says it for the box's files.
+1dni2yt	ok	Stop Shiori	Shioriを止める	src/ui/dock.js:384	
+ky4lc5	ok	Stop	停止	src/ui/dock.js:384	
+snj02s	ok	In {0} ›	{0}の会話 ›	src/ui/dock.js:406	{0} = scopeTitle(typeof title === 'string' ? { ...rec, title } : rec)
+1s6dmy6	ok	Camera	カメラ	src/ui/dock.js:423	
 1rm0t76	ok	{0} isn't valid JSON.	{0}のJSONが正しくありません。	src/ui/dom.js:156	{0} = label; Note: {0} is a field's label.
 1a791in	ok	{0} has to be an object: { … }.	{0}はオブジェクト（{ … }）で入力してください。	src/ui/dom.js:158	{0} = label; Note: {0} is a field's label.
 1gkm7i5	ok	Saving…	保存中…	src/ui/dom.js:268	
