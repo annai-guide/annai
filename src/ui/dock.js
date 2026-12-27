@@ -64,8 +64,9 @@ export function createDock(ctx) {
   // Chinese and Japanese are typed through an IME, whose Enter picks a candidate: it never sends the half-composed text, nor adds a line.
   // Chrome and Firefox say isComposing on that keydown; Safari ends the composition first and sends the Enter with keyCode 229. Some Android
   // keyboards send every Enter as 229: one with no composition just ended adds its line. A composition the box loses (blur, closed) holds
-  // nothing back after. A tap on Send is deliberate: it sends the box as it stands, the underlined word too (an iPhone leaves it underlined through the
-  // tap; elsewhere the arrow takes the focus, which ends it first). A keyboard may end that word after the send emptied the box, and put it back in: it goes.
+  // nothing back after. A tap on Send is deliberate: it sends the box as it stands, the underlined word too (an iPhone may leave it underlined through
+  // the tap, not verified on a device; elsewhere the arrow takes the focus, which ends it first). A keyboard may end that word after the send emptied
+  // the box, and put it back in: it goes.
   let composing = false;
   let wordSent = false;
   let endedAt = -Infinity;
@@ -129,6 +130,7 @@ export function createDock(ctx) {
   /** Typed words no write kept go back in the box (the user's pick of 2026-11-14, "Put it back in the type box"), before any typed since; focus only on the conversation's screen. @param {string} words */
   const giveBack = (words) => {
     if (!words) return;
+    wordSent = false; // they are back in the box: what the keyboard ends now takes none of them
     const since = input.value.trim();
     put(since ? `${words}\n${since}` : words);
     openTyping(parseHash(location.hash).name === 'talk');

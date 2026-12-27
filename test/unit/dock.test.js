@@ -126,6 +126,16 @@ test('a send that gave no composition an end does not eat the next word; words g
   q.tell('unsaved', { words: 'はい、お願いします', error: new Error('full') });
   fire(q.box, 'compositionend', { data: 'お願いします' });
   assert.equal(q.box.value, 'はい、お願いします');
+
+  // The whole message was the underlined word, given back before the keyboard ends it.
+  const r = await phone();
+  await r.button('Type').tap();
+  r.box.value = 'ありがとう';
+  fire(r.box, 'compositionstart');
+  await r.form.requestSubmit();
+  r.tell('unsaved', { words: 'ありがとう', error: new Error('full') });
+  fire(r.box, 'compositionend', { data: 'ありがとう' });
+  assert.equal(r.box.value, 'ありがとう');
 });
 
 test('Enter that picks a candidate neither sends nor adds a line', async () => {
