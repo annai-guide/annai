@@ -2752,7 +2752,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### "Hear Shiori tell it" can be lost, wait behind her question, or be told after they took it back
 - **Kind:** deferred.
-- **What the traveller sees:** they tap it and hear no recap where Koe's model fails on it, or on what Koe was answering when they tapped, with voice off or on; a second tap tells it. While a question of hers waits on the screen, nothing is told until they answer it. Tapped while a line is being answered and followed by a typed "never mind the recap", it is told all the same (in Koe · Chat a Stop drops it).
+- **What the traveller sees:** they tap it and hear no recap where Koe's model fails on it, or on what Koe was answering when they tapped, with voice off or on; a second tap tells it. While a question of hers waits on the screen, nothing is told until they answer it. Tapped while a line is being answered and followed by a typed "never mind the recap", it is told all the same (a Stop drops it).
 - **Why:** Kokoro is told only that Koe can't speak, not that the recap was asked for; a question of hers holds every turn; and annai can't tell that a later line takes the tap back.
 - **Revisit when:** the next version: hand Kokoro the ask, as is done when a live Koe goes down.
 
