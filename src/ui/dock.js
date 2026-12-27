@@ -210,6 +210,9 @@ export function createDock(ctx) {
     ctx.agent.typing?.(Boolean(input.value.trim() || composer.items().length)); // a draft kept from before is typed text again
   };
   const camera = h('input', { id: 'dock-camera', type: 'file', accept: 'image/*', capture: 'environment', class: 'visually-hidden' });
+  // A line of the camera's own, beside the box's (composer.status): neither blanks the other. It stands until the last photo on its way is in, two shots too.
+  const photoLine = h('p', { class: 'keeping', role: 'status' });
+  let photos = 0;
   camera.addEventListener('change', async () => {
     const files = [...(camera.files ?? [])];
     camera.value = '';
@@ -227,7 +230,8 @@ export function createDock(ctx) {
     const scope = ctx.agent.target;
     // Held before it is kept, as the box's files are (composer.js handOver): annai may be closed meanwhile.
     const own = ctx.agent.holdLine?.(PHOTO_ONLY, { scope, coming: files.length }) ?? {};
-    composer.status.textContent = t`Keeping the photo…`; // seconds, on a phone: with nothing said it looks lost, and is taken again
+    photos += files.length;
+    photoLine.textContent = t`Keeping the photo…`; // seconds, on a phone: with nothing said it looks lost, and is taken again
     try {
       const { paths, failed } = await addFiles(ctx, scope, files);
       if (failed) throw failed;
@@ -239,7 +243,7 @@ export function createDock(ctx) {
       if (own.line) ctx.agent.holdLine('', { line: own.line, scope });
       explainStorageFull(ctx, e, { said: t`The photo wasn't added` }) || ctx.notices.card({ tone: 'warn', title: t`The photo wasn't added`, body: messageOf(e) });
     } finally {
-      composer.status.textContent = '';
+      if (!(photos -= files.length)) photoLine.textContent = '';
       ctx.agent.photoComing?.(false);
     }
   });
@@ -384,6 +388,7 @@ export function createDock(ctx) {
     inConvo,
     sheet,
     composer.status,
+    photoLine,
     caption, // under the text panel, right above Shiori: its tail points at her
     h('div', { class: 'dock-row' },
       h('label', { class: 'ib', for: 'dock-camera', 'aria-label': t`Camera`, title: t`Camera` }, cameraIcon()), camera,

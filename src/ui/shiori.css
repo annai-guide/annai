@@ -129,12 +129,13 @@ body.home .plus { display: grid; place-items: center; position: fixed; z-index: 
 .attach:focus-within .attach-plus { outline: 2px solid var(--ai); outline-offset: 2px; }
 .chips, .chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips { margin-block-end: 6px; }
-.chips[hidden], .keeping:empty, .suggestions:empty { display: none; }
+.chips[hidden], .suggestions:empty { display: none; }
 .suggestions { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
 .btn.suggestion { min-height: 36px; padding-block: 4px; font-size: 14px; }
 .chip-list { flex-basis: 100%; min-width: 0; margin: 0; }
-/* A photo or files being kept: one line of the dock, under the box when it is open. */
+/* A photo or files being kept: a line of the dock each, under the box when it is open. Empty, it stays in the page, taking no room: a screen reader may not speak a live region that appears with its words. */
 .keeping { max-width: 560px; margin: 0 auto 8px; text-align: center; color: var(--ink-2); font-size: 13px; }
+.keeping:empty { margin: 0; }
 .attach-back { flex: none; min-height: 32px; border: 0; border-radius: 16px; background: none; color: var(--ai); font: inherit; font-size: 13px; cursor: pointer; padding-inline: 6px; }
 .attach-back:focus-visible { outline: 2px solid var(--ai); outline-offset: -2px; }
 .attach-chip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; min-height: 32px; padding-inline: 12px 2px; border: 1px solid var(--line); border-radius: 16px; background: var(--sheet); color: var(--ink); font-size: 14px; }

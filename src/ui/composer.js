@@ -168,7 +168,7 @@ export function createComposer(ctx, o = {}) {
   });
   return {
     el, plus, attach,
-    /** The dock's line, beside the box: how far the keeping of the box's files is, or that the camera's photo is being kept. */
+    /** The dock's line, beside the box: how far the keeping of the box's files is. */
     status,
     items: () => [...list],
     /** Words in the box hide the suggestions, and none show them again. @param {boolean} words */

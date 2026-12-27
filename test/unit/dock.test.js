@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { standInPage, PageElement } from './page-kit.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
@@ -37,9 +38,9 @@ async function phone() {
   const trip = await createTrip(real, { title: 'Testville' });
   const other = await createTrip(real, { title: 'Kyoto' });
   const ws = Object.create(real);
-  /** @type {(() => void)[]} */
+  /** @type {{ path: string, go: () => void }[]} */
   const waiting = [];
-  ws.write = async (/** @type {any[]} */ ...a) => { await new Promise((r) => { waiting.push(() => r(undefined)); }); return real.write(.../** @type {[any, any, any, any]} */ (a)); };
+  ws.write = async (/** @type {any[]} */ ...a) => { await new Promise((r) => { waiting.push({ path: a[1], go: () => r(undefined) }); }); return real.write(.../** @type {[any, any, any, any]} */ (a)); };
   ws.onChange = () => () => {};
   /** @type {any[]} */ const sent = [];
   /** @type {string[]} */ const went = [];
@@ -60,13 +61,21 @@ async function phone() {
   const inputs = el.querySelectorAll('input');
   return {
     ctx, trip, other, agent, sent, went, dock, el, box: el.querySelector('textarea'), form: el.querySelector('form'), camera: inputs.find((/** @type {any} */ i) => i.attrs.id === 'dock-camera'),
-    status: () => el.querySelector('.keeping')?.textContent, chips: () => el.querySelectorAll('.attach-name').map((/** @type {any} */ x) => x.textContent), offers: () => el.querySelectorAll('.suggestion').map((/** @type {any} */ x) => x.textContent),
+    said: () => el.querySelectorAll('.keeping').map((/** @type {any} */ x) => x.textContent), chips:() => el.querySelectorAll('.attach-name').map((/** @type {any} */ x) => x.textContent), offers: () => el.querySelectorAll('.suggestion').map((/** @type {any} */ x) => x.textContent),
     button: (/** @type {string} */ words) => el.querySelectorAll('button').find((/** @type {any} */ b) => b.textContent === words || b.attrs['aria-label'] === words),
     tell: (/** @type {string} */ kind, /** @type {any} */ x) => { for (const fn of heard[kind] ?? []) fn(x); },
     /** The files being kept are in, one after another. */
     async keep() {
       for (let i = 0; i < 1000 && (waiting.length || !sent.length); i++) {
-        waiting.splice(0).forEach((f) => f());
+        waiting.splice(0).forEach((w) => w.go());
+        await new Promise((r) => setTimeout(r, 2));
+      }
+      await settle();
+    },
+    /** The files whose path matches are kept; the others wait. */
+    async release(/** @type {RegExp} */ re) {
+      for (let i = 0; i < 100; i++) {
+        for (const w of waiting.splice(0)) if (re.test(w.path)) w.go(); else waiting.push(w);
         await new Promise((r) => setTimeout(r, 2));
       }
       await settle();
@@ -136,10 +145,49 @@ test('a photo from the camera is said while it is kept, and the conversation sho
   p.camera.files = [file('gate.txt')];
   fire(p.camera, 'change');
   await settle();
-  assert.equal(p.status(), 'Keeping the photo…');
+  assert.deepEqual(p.said(), ['', 'Keeping the photo…']);
   await p.keep();
-  assert.equal(p.status(), '');
+  assert.deepEqual(p.said(), ['', '']);
   assert.deepEqual([p.sent.length, p.sent[0]?.[1].scope, p.went], [1, p.trip, [`#/trip/${p.trip}/talk`]]);
+});
+
+/** A camera shot. @param {Awaited<ReturnType<typeof phone>>} p @param {string} name */
+const shot = async (p, name) => {
+  p.camera.files = [file(name)];
+  fire(p.camera, 'change');
+  await settle();
+};
+
+test("the box's files and the camera's photos each say their own, until they are all in: neither line blanks the other, nor the first photo's end the second's", async () => {
+  const p = await phone();
+  await p.button('Type').tap();
+  p.dock.attach([{ file: file('one.txt') }]);
+  await p.form.requestSubmit();
+  await settle();
+  await shot(p, 'gate.txt');
+  await shot(p, 'door.txt');
+  assert.deepEqual(p.said(), ['Keeping 1 of 1…', 'Keeping the photo…']);
+  await p.release(/gate/);
+  assert.deepEqual(p.said(), ['Keeping 1 of 1…', 'Keeping the photo…'], 'the second photo is still on its way');
+  await p.release(/door/);
+  assert.deepEqual(p.said(), ['Keeping 1 of 1…', ''], 'the photos are in, the box files are not');
+  await p.release(/one/);
+  assert.deepEqual(p.said(), ['', '']);
+
+  const q = await phone();
+  await q.button('Type').tap();
+  q.dock.attach([{ file: file('one.txt') }]);
+  await q.form.requestSubmit();
+  await settle();
+  await shot(q, 'gate.txt');
+  await q.release(/one/);
+  assert.deepEqual(q.said(), ['', 'Keeping the photo…'], 'the box files are in, the photo is not');
+});
+
+test('an empty keeping line stays in the page: a screen reader may not speak a live region that appears with its words', () => {
+  // A style rule: what it does to the accessibility tree is the browser's (bring-in.spec.js checks that the empty line is there).
+  const css = readFileSync(new URL('../../src/ui/shiori.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /\.keeping:empty[^{}]*\{[^}]*display/);
 });
 
 test("one file or photo added in a trip's Files is said while it is kept, as several are", async () => {
