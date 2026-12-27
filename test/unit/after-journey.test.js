@@ -268,6 +268,7 @@ test("a photo stands when it was taken, on the trip's days, else when it was add
   };
   const [before, after] = [at('10:00', '2026-11-06'), at('10:00', '2026-12-05')];
   await photo('planning.jpg', before);
+  await photo('both.jpg', at('15:00'), '2026-11-27T09:00:00'); // taken and added on the trip: when it was taken
   await photo('taken.jpg', after, '2026-11-27T10:00:00');
   await photo('clock-wrong.jpg', at('11:00'), '2001-01-01T00:00:00'); // added on the trip, as an old photo shown to her there is
   await photo('saved.jpg', at('12:00'));
@@ -279,7 +280,7 @@ test("a photo stands when it was taken, on the trip's days, else when it was add
   await moveFile(k.ws, { scope: other, path: '/files/moved.jpg' }, k.trip);
   const j = await readJourney({ store: k.store, ws: k.ws, trip: k.trip });
   const end = at('00:00', '2026-11-29') - 1;
-  assert.deepEqual(j.entries.map((e) => [/** @type {any} */ (e).path, e.at]), [['/files/taken.jpg', at('10:00')], ['/files/clock-wrong.jpg', at('11:00')], ['/files/saved.jpg', at('12:00')], ['/files/friend.jpg', end], ['/files/moved.jpg', end]]);
+  assert.deepEqual(j.entries.map((e) => [/** @type {any} */ (e).path, e.at]), [['/files/both.jpg', at('09:00')], ['/files/taken.jpg', at('10:00')], ['/files/clock-wrong.jpg', at('11:00')], ['/files/saved.jpg', at('12:00')], ['/files/friend.jpg', end], ['/files/moved.jpg', end]]);
   assert.deepEqual(j.days, ['2026-11-27', '2026-11-28']);
 });
 
