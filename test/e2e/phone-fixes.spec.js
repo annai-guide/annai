@@ -437,7 +437,8 @@ test('a card that comes while the page is scrolled down leaves what is seen wher
   await ownBox(page);
   await page.evaluate(() => scrollTo(0, 400));
   const mark = page.locator('main.view a[href]').filter({ hasNotText: /^$/ }).nth(3);
-  const was = await mark.evaluate((el) => el.getBoundingClientRect().top);
+  let was = 0; // 0: read off a link that Settings had just drawn anew (the plugins have started)
+  await expect.poll(async () => (was = await mark.evaluate((el) => el.getBoundingClientRect().top))).toBeGreaterThan(0);
   await page.evaluate(() => /** @type {any} */ (window).__backup());
   await frames(page);
   await expect(page.locator('#tn > .notice')).toHaveClass(/\bbrief\b/); // a card its fit changed

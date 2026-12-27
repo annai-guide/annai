@@ -333,21 +333,21 @@ storage-forgejo:1ihsbj	ok	It is the only private repository of {0} this token ca
 storage-forgejo:2o5148	ok	annai filled in its owner, {0}.	已自动填入所有者：{0}。	plugins-official/storage-forgejo/index.js:368	{0} = filled.owner
 storage-forgejo:gg50v4	ok	It is the only private repository this token can change, so annai filled it in.	这是该令牌唯一能修改的私有仓库，已自动填入。	plugins-official/storage-forgejo/index.js:369	
 storage-forgejo:1i52hlb	ok	{0} holds more files than annai reads, so annai can't use it. Choose a new private repository.	{0} 中的文件数量超出了 annai 能读取的上限，无法使用。请选择一个新的私有仓库。	plugins-official/storage-forgejo/index.js:392	{0} = named(g)
-storage-forgejo:1qqlp9q	ok	{0} holds other files ({1}), so annai won't back up into it. Make a new private repository for annai's backups.	{0} 里已有其他文件（{1}），不能用来备份。请为 annai 的备份新建一个私有仓库。	plugins-official/storage-forgejo/index.js:485	{0} = name; {1} = g.l10n.format.list(foreign.slice(0, 3), 'plain')
-storage-forgejo:998w7o	ok	There is a newer backup in {0}.	{0} 中有较新的备份。	plugins-official/storage-forgejo/index.js:513	{0} = repo.full_name
-storage-forgejo:zy9dwb	ok	annai sends files of up to {0} to this kind of place, and {1} is {2}. Remove it from annai, or back up to another kind of place.	annai 发送到这类备份位置的文件最大为 {0}，而 {1} 有 {2}。请把它从 annai 中移除，或改用其他类型的备份位置。	plugins-official/storage-forgejo/index.js:525	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
-storage-forgejo:8wvxp8	ok	This backup has no annai-archive.json, so annai didn't send it. annai tries again later.	这个备份缺少 annai-archive.json，所以没有上传。稍后会自动重试。	plugins-official/storage-forgejo/index.js:554	
-storage-forgejo:1cm4kmv	ok	This backup would upload {0}.	此次备份将上传 {0}。	plugins-official/storage-forgejo/index.js:562	{0} = format.size(bytes)
-storage-forgejo:gtzba8	ok	{0} changed while annai backed up. annai tries again later.	备份期间 {0} 发生了变化。稍后会自动重试。	plugins-official/storage-forgejo/index.js:568	{0} = repo.full_name
-storage-forgejo:en3lsw	ok	The upload to {0} ({1}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).	向 {0} 上传的文件（{1}）没有传完。稍后会自动重试。如果网络正常却一直失败，说明该服务器或它前面的代理不接受这么大的上传，需要调高上传上限（nginx 为 client_max_body_size）。	plugins-official/storage-forgejo/index.js:613	{0} = g.host; {1} = format.size(op.size)
-storage-forgejo:1q8ijd2	ok	{0} didn't take {1} ({2}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.	{0} 拒收了 {1}（{2}），因为它或它前面的代理不接受这么大的上传。请调高上传上限（nginx 为 client_max_body_size），然后再备份。	plugins-official/storage-forgejo/index.js:615	{0} = g.host; {1} = shown(op.path); {2} = format.size(op.size)
-storage-forgejo:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台设备在同一时刻备份到了 {0}。	plugins-official/storage-forgejo/index.js:623	{0} = repo.full_name
-storage-forgejo:1wsxcht	ok	The branch {0} of {1} was deleted while annai backed up to it, so this backup stopped. Make it again on {2}, or leave Branch empty to back up to {3}, then back up again.	备份期间 {1} 的分支 {0} 被删除了，这次备份已停止。请在 {2} 上重新创建该分支，或把“分支”留空以备份到 {3}，然后再备份。	plugins-official/storage-forgejo/index.js:628	{0} = branch; {1} = repo.full_name; {2} = g.host; {3} = repo.default_branch
-storage-forgejo:18ueum0	ok	That backup isn't in {0} on {1}.	{1} 上的 {0} 中没有这个备份。	plugins-official/storage-forgejo/index.js:646	{0} = named(g); {1} = g.host
-storage-forgejo:1spzqqr	ok	That commit is only part of a backup that was cut off half way, so it can't be opened. Open a whole backup instead.	这个提交属于一次中途中断的备份，只有一部分，无法打开。请打开完整的备份。	plugins-official/storage-forgejo/index.js:651	
-storage-forgejo:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此备份已损坏，无法读取其中的 annai-archive.json。	plugins-official/storage-forgejo/index.js:660	
-storage-forgejo:9mtyxq	ok	That commit isn't an annai backup.	这个提交不是 annai 的备份。	plugins-official/storage-forgejo/index.js:677	
-storage-forgejo:1vyk6qz	ok	This backup is damaged: {0} is missing from {1}.	此备份已损坏，{1} 中缺少 {0}。	plugins-official/storage-forgejo/index.js:699	{0} = shown(name); {1} = named(g)
+storage-forgejo:1qqlp9q	ok	{0} holds other files ({1}), so annai won't back up into it. Make a new private repository for annai's backups.	{0} 里已有其他文件（{1}），不能用来备份。请为 annai 的备份新建一个私有仓库。	plugins-official/storage-forgejo/index.js:490	{0} = name; {1} = g.l10n.format.list(foreign.slice(0, 3), 'plain')
+storage-forgejo:998w7o	ok	There is a newer backup in {0}.	{0} 中有较新的备份。	plugins-official/storage-forgejo/index.js:518	{0} = repo.full_name
+storage-forgejo:zy9dwb	ok	annai sends files of up to {0} to this kind of place, and {1} is {2}. Remove it from annai, or back up to another kind of place.	annai 发送到这类备份位置的文件最大为 {0}，而 {1} 有 {2}。请把它从 annai 中移除，或改用其他类型的备份位置。	plugins-official/storage-forgejo/index.js:530	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
+storage-forgejo:8wvxp8	ok	This backup has no annai-archive.json, so annai didn't send it. annai tries again later.	这个备份缺少 annai-archive.json，所以没有上传。稍后会自动重试。	plugins-official/storage-forgejo/index.js:559	
+storage-forgejo:1cm4kmv	ok	This backup would upload {0}.	此次备份将上传 {0}。	plugins-official/storage-forgejo/index.js:567	{0} = format.size(bytes)
+storage-forgejo:gtzba8	ok	{0} changed while annai backed up. annai tries again later.	备份期间 {0} 发生了变化。稍后会自动重试。	plugins-official/storage-forgejo/index.js:573	{0} = repo.full_name
+storage-forgejo:en3lsw	ok	The upload to {0} ({1}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).	向 {0} 上传的文件（{1}）没有传完。稍后会自动重试。如果网络正常却一直失败，说明该服务器或它前面的代理不接受这么大的上传，需要调高上传上限（nginx 为 client_max_body_size）。	plugins-official/storage-forgejo/index.js:620	{0} = g.host; {1} = format.size(op.size)
+storage-forgejo:1q8ijd2	ok	{0} didn't take {1} ({2}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.	{0} 拒收了 {1}（{2}），因为它或它前面的代理不接受这么大的上传。请调高上传上限（nginx 为 client_max_body_size），然后再备份。	plugins-official/storage-forgejo/index.js:622	{0} = g.host; {1} = shown(op.path); {2} = format.size(op.size)
+storage-forgejo:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台设备在同一时刻备份到了 {0}。	plugins-official/storage-forgejo/index.js:630	{0} = repo.full_name
+storage-forgejo:1wsxcht	ok	The branch {0} of {1} was deleted while annai backed up to it, so this backup stopped. Make it again on {2}, or leave Branch empty to back up to {3}, then back up again.	备份期间 {1} 的分支 {0} 被删除了，这次备份已停止。请在 {2} 上重新创建该分支，或把“分支”留空以备份到 {3}，然后再备份。	plugins-official/storage-forgejo/index.js:635	{0} = branch; {1} = repo.full_name; {2} = g.host; {3} = repo.default_branch
+storage-forgejo:18ueum0	ok	That backup isn't in {0} on {1}.	{1} 上的 {0} 中没有这个备份。	plugins-official/storage-forgejo/index.js:652	{0} = named(g); {1} = g.host
+storage-forgejo:1spzqqr	ok	That commit is only part of a backup that was cut off half way, so it can't be opened. Open a whole backup instead.	这个提交属于一次中途中断的备份，只有一部分，无法打开。请打开完整的备份。	plugins-official/storage-forgejo/index.js:657	
+storage-forgejo:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此备份已损坏，无法读取其中的 annai-archive.json。	plugins-official/storage-forgejo/index.js:666	
+storage-forgejo:9mtyxq	ok	That commit isn't an annai backup.	这个提交不是 annai 的备份。	plugins-official/storage-forgejo/index.js:683	
+storage-forgejo:1vyk6qz	ok	This backup is damaged: {0} is missing from {1}.	此备份已损坏，{1} 中缺少 {0}。	plugins-official/storage-forgejo/index.js:705	{0} = shown(name); {1} = named(g)
 storage-github:@name	ok	GitHub	GitHub	plugins-official/storage-github/annai-plugin.json:3	
 storage-github:@description	ok	Backs up everything to a private GitHub repository: each backup is a commit, and only changed files are uploaded.	把所有内容备份到 GitHub 私有仓库。每次备份是一次提交，只上传有改动的文件。	plugins-official/storage-github/annai-plugin.json:7	
 storage-github:1yf590i	ok	git can't hold "{0}": it has an empty, "." or ".." part. Rename it in annai, then back up again.	“{0}”无法存入 git，因为路径中有空的部分，或有名为“.”或“..”的部分。请在 annai 中重命名后再备份。	plugins-official/storage-github/git.js:28	{0} = e.path
@@ -484,44 +484,45 @@ imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	�
 10xm6na	ok	This conversation's notes and memory, and your profile.	这段对话的笔记和记忆，以及个人资料。	src/core/after/recap.js:71	
 1dfn9hz	ok	Each photo's file name and size in pixels, its date and time, and where, by name or rounded to about 100 m.	每张照片的文件名和尺寸、日期和时间，以及地点：用地名，或只精确到约 100 米的坐标。	src/core/after/recap.js:72	
 cuixrk	ok	Up to {0} photos, if the model takes photos.	最多 {0} 张照片（模型支持照片时）。	src/core/after/recap.js:73	{0} = RECAP_PHOTOS
-rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	“辅助”和“主要”角色都没有设置模型。请在设置 → 模型中添加。	src/core/after/recap.js:192	
-1hy1f74	ok	No model could write it.	所有模型都没能写出回顾。	src/core/after/recap.js:193	Note: "it" is the recap (振り返り / 回顾).
-h5o9ec	ok	Check Settings → Models, then try again.	请检查设置 → 模型，然后再试一次。	src/core/after/recap.js:193	
-1ocmp3v	ok	Try again in a while.	请稍后再试。	src/core/after/recap.js:195	
-11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	没有设置用来写回顾的模型。请在设置 → 模型中添加。	src/core/after/recap.js:211	
-tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	模型返回的回顾是空的。请重试，或在设置 → 模型中，把另一个模型移到“辅助”角色的第一位。	src/core/after/recap.js:255	
-1sob3wf	ok	1 hour a second	每秒 1 小时	src/core/after/replay.js:22	Note: a playback speed: one hour of the trip a second.
-6jq1bh	ok	1 minute a second	每秒 1 分钟	src/core/after/replay.js:22	
-7013qq	ok	10 minutes a second	每秒 10 分钟	src/core/after/replay.js:22	
-1xgi8k0	ok	less than a minute	不到 1 分钟	src/core/after/replay.js:25	
-kv5an6#other	ok	No route was recorded. # stops and {0}.	没有记录到路线，共停留 # 处，获得 {0}。	src/core/after/replay.js:69	plural; # = n; {0} = marks; English: "No route was recorded. # stop and {0}." (one), "No route was recorded. # stops and {0}." (other); Note: {0} is the stamps counted, "# 枚纪念章" (see # stamps).
-1pigqmy#other	ok	{0} on the road, with # stops and {1}.	全程 {0}，停留 # 处，获得 {1}。	src/core/after/replay.js:71	plural; # = n; {0} = road; {1} = marks; English: "{0} on the road, with # stop and {1}." (one), "{0} on the road, with # stops and {1}." (other); Note: {1} is the stamps counted.
-aad9xo#other	ok	{0} on the road, from {1}, with # stops and {2}.	从 {1} 出发，全程 {0}，停留 # 处，获得 {2}。	src/core/after/replay.js:72	plural; # = n; {0} = road; {1} = first; {2} = marks; English: "{0} on the road, from {1}, with # stop and {2}." (one), "{0} on the road, from {1}, with # stops and {2}." (other); Note: {2} is the stamps counted.
-p6d198#other	ok	{0} on the road, from {1} to {2}, with # stops and {3}.	从 {1} 到 {2}，全程 {0}，停留 # 处，获得 {3}。	src/core/after/replay.js:73	plural; # = n; {0} = road; {1} = first; {2} = last; {3} = marks; English: "{0} on the road, from {1} to {2}, with # stop and {3}." (one), "{0} on the road, from {1} to {2}, with # stops and {3}." (other); Note: {3} is the stamps counted.
-118y86m	ok	Stopped	停留中	src/core/after/replay.js:94	Note: where the replay is: at a stop with no name.
-17826bm	ok	At {0}	停留在 {0}	src/core/after/replay.js:94	{0} = stay.name
-1q5u96o	ok	Driving	驾驶中	src/core/after/replay.js:95	
-1t1k02g	ok	Walking	步行中	src/core/after/replay.js:95	
-bzqb1u	ok	Walking from {0}	离开 {0}，步行中	src/core/after/replay.js:95	{0} = prev.name
-d6w22	ok	Driving from {0}	离开 {0}，驾驶中	src/core/after/replay.js:95	{0} = prev.name
-1i4bl4d	ok	Not started yet	尚未开始	src/core/after/replay.js:96	
-1ceq85s	ok	On the way	在路上	src/core/after/replay.js:97	
-tzwrpj	ok	After {0}	离开 {0} 后	src/core/after/replay.js:97	{0} = prev.name
-1rgnrl8	ok	A stop	停留点	src/core/after/replay.js:113	
-1ml0xuv	ok	{0} · arrived · stamp	{0} · 已到达 · 纪念章	src/core/after/replay.js:115	{0} = name
-4wysut	ok	{0} · arrived	{0} · 已到达	src/core/after/replay.js:115	{0} = name
-1q312rk	ok	{0} (partly unseen)	{0}（部分未记录）	src/core/after/replay.js:116	{0} = span(e.to - e.at)
-esglmt	ok	{0} · {1} · stamp	{0} · {1} · 纪念章	src/core/after/replay.js:117	{0} = name; {1} = long
-1m2lans	ok	Walked {0} · {1} (partly unseen)	步行 {0} · {1}（部分未记录）	src/core/after/replay.js:121	{0} = far; {1} = long
-2xd7wx	ok	Walked {0} · {1}	步行 {0} · {1}	src/core/after/replay.js:121	{0} = far; {1} = long
-pwuo0g	ok	Drove {0} · {1} (partly unseen)	驾车 {0} · {1}（部分未记录）	src/core/after/replay.js:122	{0} = far; {1} = long
-s3mlgp	ok	Drove {0} · {1}	驾车 {0} · {1}	src/core/after/replay.js:122	{0} = far; {1} = long
-rqx5bo	ok	I adjusted my personality	我调整了自己的性格	src/core/after/replay.js:126	Note: Shiori's card, in her first person.
-1szxw8q	ok	a card	一张卡片	src/core/after/replay.js:127	Note: read by a screen reader for a card with nothing else to read: "Shiori: a card".
-ngwtmh	ok	Shiori: {0}	Shiori：{0}	src/core/after/replay.js:127	{0} = words ? cut(String(words), 120) : t`a card`; Note: read by a screen reader; {0} is what she said or showed.
-1ot96wv	ok	You said: {0}	你（语音）：{0}	src/core/after/replay.js:129	{0} = cut(e.text, 120); Note: what you said aloud, beside "You: {0}" for what you typed.
-zxi5vs	ok	You: {0}	你：{0}	src/core/after/replay.js:129	{0} = cut(e.text, 120)
-d4j0a5	ok	Photo {0}	照片 {0}	src/core/after/replay.js:130	{0} = e.path.split('/').pop()
+rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	“辅助”和“主要”角色都没有设置模型。请在设置 → 模型中添加。	src/core/after/recap.js:193	
+1hy1f74	ok	No model could write it.	所有模型都没能写出回顾。	src/core/after/recap.js:194	Note: "it" is the recap (振り返り / 回顾).
+h5o9ec	ok	Check Settings → Models, then try again.	请检查设置 → 模型，然后再试一次。	src/core/after/recap.js:194	
+1ocmp3v	ok	Try again in a while.	请稍后再试。	src/core/after/recap.js:196	
+11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	没有设置用来写回顾的模型。请在设置 → 模型中添加。	src/core/after/recap.js:212	
+tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	模型返回的回顾是空的。请重试，或在设置 → 模型中，把另一个模型移到“辅助”角色的第一位。	src/core/after/recap.js:256	
+1sob3wf	ok	1 hour a second	每秒 1 小时	src/core/after/replay.js:23	Note: a playback speed: one hour of the trip a second.
+6jq1bh	ok	1 minute a second	每秒 1 分钟	src/core/after/replay.js:23	
+7013qq	ok	10 minutes a second	每秒 10 分钟	src/core/after/replay.js:23	
+1xgi8k0	ok	less than a minute	不到 1 分钟	src/core/after/replay.js:26	
+kv5an6#other	ok	No route was recorded. # stops and {0}.	没有记录到路线，共停留 # 处，获得 {0}。	src/core/after/replay.js:71	plural; # = n; {0} = marks; English: "No route was recorded. # stop and {0}." (one), "No route was recorded. # stops and {0}." (other); Note: {0} is the stamps counted, "# 枚纪念章" (see # stamps).
+1pigqmy#other	ok	{0} on the road, with # stops and {1}.	全程 {0}，停留 # 处，获得 {1}。	src/core/after/replay.js:73	plural; # = n; {0} = road; {1} = marks; English: "{0} on the road, with # stop and {1}." (one), "{0} on the road, with # stops and {1}." (other); Note: {1} is the stamps counted.
+aad9xo#other	ok	{0} on the road, from {1}, with # stops and {2}.	从 {1} 出发，全程 {0}，停留 # 处，获得 {2}。	src/core/after/replay.js:74	plural; # = n; {0} = road; {1} = first; {2} = marks; English: "{0} on the road, from {1}, with # stop and {2}." (one), "{0} on the road, from {1}, with # stops and {2}." (other); Note: {2} is the stamps counted.
+p6d198#other	ok	{0} on the road, from {1} to {2}, with # stops and {3}.	从 {1} 到 {2}，全程 {0}，停留 # 处，获得 {3}。	src/core/after/replay.js:75	plural; # = n; {0} = road; {1} = first; {2} = last; {3} = marks; English: "{0} on the road, from {1} to {2}, with # stop and {3}." (one), "{0} on the road, from {1} to {2}, with # stops and {3}." (other); Note: {3} is the stamps counted.
+118y86m	ok	Stopped	停留中	src/core/after/replay.js:86	Note: where the replay is: at a stop with no name.
+17826bm	ok	At {0}	停留在 {0}	src/core/after/replay.js:86	{0} = stay.name
+1q5u96o	ok	Driving	驾驶中	src/core/after/replay.js:87	
+1t1k02g	ok	Walking	步行中	src/core/after/replay.js:87	
+bzqb1u	ok	Walking from {0}	离开 {0}，步行中	src/core/after/replay.js:87	{0} = left
+d6w22	ok	Driving from {0}	离开 {0}，驾驶中	src/core/after/replay.js:87	{0} = left
+1ceq85s	ok	On the way	在路上	src/core/after/replay.js:88	
+1i4bl4d	ok	Not started yet	尚未开始	src/core/after/replay.js:88	
+tzwrpj	ok	After {0}	离开 {0} 后	src/core/after/replay.js:88	{0} = left
+1rgnrl8	ok	A stop	停留点	src/core/after/replay.js:104	
+1ml0xuv	ok	{0} · arrived · stamp	{0} · 已到达 · 纪念章	src/core/after/replay.js:106	{0} = name
+4wysut	ok	{0} · arrived	{0} · 已到达	src/core/after/replay.js:106	{0} = name
+1q312rk	ok	{0} (partly unseen)	{0}（部分未记录）	src/core/after/replay.js:107	{0} = span(e.to - e.at)
+esglmt	ok	{0} · {1} · stamp	{0} · {1} · 纪念章	src/core/after/replay.js:108	{0} = name; {1} = long
+1m2lans	ok	Walked {0} · {1} (partly unseen)	步行 {0} · {1}（部分未记录）	src/core/after/replay.js:112	{0} = far; {1} = long
+2xd7wx	ok	Walked {0} · {1}	步行 {0} · {1}	src/core/after/replay.js:112	{0} = far; {1} = long
+pwuo0g	ok	Drove {0} · {1} (partly unseen)	驾车 {0} · {1}（部分未记录）	src/core/after/replay.js:113	{0} = far; {1} = long
+s3mlgp	ok	Drove {0} · {1}	驾车 {0} · {1}	src/core/after/replay.js:113	{0} = far; {1} = long
+1kwlju3	ok	Went on · {0} unseen	移动（{0}未记录）	src/core/after/replay.js:116	{0} = span(e.to - e.at); Note: beside 驾车 {0} and 步行 {0}: how they went (a flight, a taxi, on foot) isn't known, and 移动 says none of them. The time stands with 未记录: after a "·" it would read as how long they travelled.
+rqx5bo	ok	I adjusted my personality	我调整了自己的性格	src/core/after/replay.js:119	Note: Shiori's card, in her first person.
+1szxw8q	ok	a card	一张卡片	src/core/after/replay.js:120	Note: read by a screen reader for a card with nothing else to read: "Shiori: a card".
+ngwtmh	ok	Shiori: {0}	Shiori：{0}	src/core/after/replay.js:120	{0} = words ? cut(String(words), 120) : t`a card`; Note: read by a screen reader; {0} is what she said or showed.
+1ot96wv	ok	You said: {0}	你（语音）：{0}	src/core/after/replay.js:122	{0} = cut(e.text, 120); Note: what you said aloud, beside "You: {0}" for what you typed.
+zxi5vs	ok	You: {0}	你：{0}	src/core/after/replay.js:122	{0} = cut(e.text, 120)
+d4j0a5	ok	Photo {0}	照片 {0}	src/core/after/replay.js:123	{0} = e.path.split('/').pop()
 1e9ja08#other	ok	# stamps	# 枚纪念章	src/core/after/stamps.js:80	plural; # = n; English: "# stamp" (one), "# stamps" (other); Note: 枚 is the measure word for badges and stamps.
 1ra42vm	ok	Today's model calls, voices and live talk cost {0} of the {1} a day you set. She can go on tomorrow, or you can raise it in Settings → Models → Spend per day.	今天调用模型、声音和实时语音已花费 {0}，达到了你设定的每日上限 {1}。她明天可以继续，你也可以在设置 → 模型 → 每日花费中调高上限。	src/core/agent/budgets.js:138	{0} = money(over.spent); {1} = money(over.perDay); Note: "model calls, voices and live talk": the same words as the Spending line (调用模型、声音和实时语音).
 bo3wjk	ok	Shiori stopped: today's budget is spent	Shiori 已停止：今天的花费已达上限	src/core/agent/budgets.js:138	
@@ -553,46 +554,46 @@ guullf	ok	Tap the screen so Shiori can speak	轻点屏幕，让 Shiori 能说话
 1h2ina6	ok	Shiori couldn't speak aloud	Shiori 无法朗读	src/core/agent/loop.js:225	
 1mfe42u	ok	No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.	设置 → 模型 → 朗读中的声音都无法使用，原因见“记录”。她说的话在对话里。	src/core/agent/loop.js:225	
 19tfckg	ok	This browser plays sound only after a tap. Her words are in the conversation.	这个浏览器要轻点一下才能播放声音。她说的话在对话里。	src/core/agent/loop.js:226	
-vjxaph	ok	Your turn	轮到你了	src/core/agent/loop.js:920	
-19793n8	ok	Shiori skipped a wake	Shiori 跳过了一次唤醒	src/core/agent/loop.js:1637	
-n7ewdg	ok	Shiori couldn't tidy up the conversation	Shiori 无法整理对话	src/core/agent/loop.js:2044	
-oeaxaa	ok	She will try again later.	她稍后会再试。	src/core/agent/loop.js:2044	
-x10s30	ok	Shiori couldn't summarize the conversation	Shiori 无法总结对话	src/core/agent/loop.js:2282	
-1ds0zov	ok	Reminder	提醒	src/core/agent/loop.js:2516	
-1szzjml	ok	Shiori's answer	Shiori 的回答	src/core/agent/loop.js:2516	
-h9wcnp	ok	Prepared by Shiori	Shiori 预先准备的讲解	src/core/agent/loop.js:2516	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
-11trkwd	ok	Say it	朗读	src/core/agent/loop.js:2523	
-e7liir	ok	Something for Shiori wasn't saved	给 Shiori 的内容没能保存	src/core/agent/loop.js:2731	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Topic first, as the Chinese reads it: what was meant for Shiori, then 没能保存 (as 没能打开那段对话).
-nxpady	ok	The message went without it.	消息已发出，但不含这张照片。	src/core/agent/loop.js:2758	
-sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2758	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
-ssozn1	ok	A photo wasn't sent to Shiori	有一张照片没有发给 Shiori	src/core/agent/loop.js:2758	
-311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 刚才的事还没做完，你回来后她会接着做。	src/core/agent/loop.js:2858	
-1juejlk	ok	Shiori stopped: she got stuck	Shiori 已停止：她卡住了	src/core/agent/loop.js:3310	
-275uhj	ok	Ask her to go on, or ask again in other words.	可以让她继续，或者换个说法再问。	src/core/agent/loop.js:3310	Note: "Ask" is the verb (让, 问), not the glossary's Ask, Safari's 询问 choice.
-1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什么也没对你说就结束了。	src/core/agent/loop.js:3357	
-2bgbpn	ok	Shiori didn't answer	Shiori 没有回答	src/core/agent/loop.js:3361	
-12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	这个模型只接受 {0} 格式的照片，但这个浏览器无法生成。可以在设置 → 模型中换一个模型。	src/core/agent/loop.js:3517	{0} = names
-plw9ns	ok	a PDF without a name	一份没有名称的 PDF	src/core/agent/loop.js:3586	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
-pw7lmw#other	ok	She goes on without them until the conversation is next summarized or started fresh.	在下次总结对话或重新开始之前，Shiori 会略过该 PDF，继续对话。	src/core/agent/loop.js:3587	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 该 PDF names the PDFs of the sentence before.
-z09dhs	ok	The models refused a request that held {0}.	模型拒绝了包含 {0} 的请求。	src/core/agent/loop.js:3587	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
-ib7y1w	ok	To show her a page, send it as a photo.	如果想让她看其中某一页，请把那一页以照片形式发送。	src/core/agent/loop.js:3588	
-qz6v7v#other	ok	Shiori's models refused a request with PDFs in it	Shiori 的模型拒绝了含 PDF 的请求	src/core/agent/loop.js:3589	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
-1uhz9dg	ok	Shiori couldn't send the photo	Shiori 无法发送照片	src/core/agent/loop.js:3596	
-1r1dhd7	ok	Shiori can't hear you yet	Shiori 还听不到你	src/core/agent/loop.js:4538	
-8wd0xv	ok	Listening stopped	聆听已停止	src/core/agent/loop.js:4807	
-43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:5074	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-1kuidu6#other	ok	at most # pixels on a side	每边最多 # 像素	src/core/agent/loop.js:5075	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
-1u7e776#other	ok	at most # photos at a time	一次最多 # 张照片	src/core/agent/loop.js:5076	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
-5a8qix	ok	only {0}	仅限 {0}	src/core/agent/loop.js:5077	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
-1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片（它的要求：{0}），也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:5078	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
-8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片，也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:5079	
-vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	对话太长，整理之前她的模型处理不了。请在设置 → 模型中检查模型，或稍后再试。	src/core/agent/loop.js:5089	
-16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:5097	
-1sxm1ou	ok	Something went wrong: {0}	出了点问题：{0}	src/core/agent/loop.js:5097	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	插件 {0} 唤醒她的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:5107	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
-1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:5108	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
-1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你添加的文件唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:5109	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
-pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被唤醒的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:5110	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
+vjxaph	ok	Your turn	轮到你了	src/core/agent/loop.js:921	
+19793n8	ok	Shiori skipped a wake	Shiori 跳过了一次唤醒	src/core/agent/loop.js:1638	
+n7ewdg	ok	Shiori couldn't tidy up the conversation	Shiori 无法整理对话	src/core/agent/loop.js:2050	
+oeaxaa	ok	She will try again later.	她稍后会再试。	src/core/agent/loop.js:2050	
+x10s30	ok	Shiori couldn't summarize the conversation	Shiori 无法总结对话	src/core/agent/loop.js:2289	
+1ds0zov	ok	Reminder	提醒	src/core/agent/loop.js:2523	
+1szzjml	ok	Shiori's answer	Shiori 的回答	src/core/agent/loop.js:2523	
+h9wcnp	ok	Prepared by Shiori	Shiori 预先准备的讲解	src/core/agent/loop.js:2523	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
+11trkwd	ok	Say it	朗读	src/core/agent/loop.js:2530	
+e7liir	ok	Something for Shiori wasn't saved	给 Shiori 的内容没能保存	src/core/agent/loop.js:2738	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Topic first, as the Chinese reads it: what was meant for Shiori, then 没能保存 (as 没能打开那段对话).
+nxpady	ok	The message went without it.	消息已发出，但不含这张照片。	src/core/agent/loop.js:2765	
+sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2765	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
+ssozn1	ok	A photo wasn't sent to Shiori	有一张照片没有发给 Shiori	src/core/agent/loop.js:2765	
+311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 刚才的事还没做完，你回来后她会接着做。	src/core/agent/loop.js:2865	
+1juejlk	ok	Shiori stopped: she got stuck	Shiori 已停止：她卡住了	src/core/agent/loop.js:3317	
+275uhj	ok	Ask her to go on, or ask again in other words.	可以让她继续，或者换个说法再问。	src/core/agent/loop.js:3317	Note: "Ask" is the verb (让, 问), not the glossary's Ask, Safari's 询问 choice.
+1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什么也没对你说就结束了。	src/core/agent/loop.js:3364	
+2bgbpn	ok	Shiori didn't answer	Shiori 没有回答	src/core/agent/loop.js:3368	
+12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	这个模型只接受 {0} 格式的照片，但这个浏览器无法生成。可以在设置 → 模型中换一个模型。	src/core/agent/loop.js:3524	{0} = names
+plw9ns	ok	a PDF without a name	一份没有名称的 PDF	src/core/agent/loop.js:3593	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
+pw7lmw#other	ok	She goes on without them until the conversation is next summarized or started fresh.	在下次总结对话或重新开始之前，Shiori 会略过该 PDF，继续对话。	src/core/agent/loop.js:3594	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 该 PDF names the PDFs of the sentence before.
+z09dhs	ok	The models refused a request that held {0}.	模型拒绝了包含 {0} 的请求。	src/core/agent/loop.js:3594	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
+ib7y1w	ok	To show her a page, send it as a photo.	如果想让她看其中某一页，请把那一页以照片形式发送。	src/core/agent/loop.js:3595	
+qz6v7v#other	ok	Shiori's models refused a request with PDFs in it	Shiori 的模型拒绝了含 PDF 的请求	src/core/agent/loop.js:3596	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
+1uhz9dg	ok	Shiori couldn't send the photo	Shiori 无法发送照片	src/core/agent/loop.js:3603	
+1r1dhd7	ok	Shiori can't hear you yet	Shiori 还听不到你	src/core/agent/loop.js:4545	
+8wd0xv	ok	Listening stopped	聆听已停止	src/core/agent/loop.js:4814	
+43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:5081	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+1kuidu6#other	ok	at most # pixels on a side	每边最多 # 像素	src/core/agent/loop.js:5082	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
+1u7e776#other	ok	at most # photos at a time	一次最多 # 张照片	src/core/agent/loop.js:5083	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
+5a8qix	ok	only {0}	仅限 {0}	src/core/agent/loop.js:5084	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
+1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片（它的要求：{0}），也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:5085	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
+8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片，也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:5086	
+vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	对话太长，整理之前她的模型处理不了。请在设置 → 模型中检查模型，或稍后再试。	src/core/agent/loop.js:5096	
+16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:5104	
+1sxm1ou	ok	Something went wrong: {0}	出了点问题：{0}	src/core/agent/loop.js:5104	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	插件 {0} 唤醒她的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:5114	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
+1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:5115	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
+1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你添加的文件唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:5116	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
+pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被唤醒的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:5117	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
 1ptx7ob	ok	The message held a key, so it is not shown.	这条消息含有密钥，所以不显示。	src/core/agent/net.js:175	
 1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	无法检查这条消息是否含有密钥，所以不显示。	src/core/agent/net.js:176	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
 157dl17	ok	Shiori wants to adjust her personality	Shiori 想调整自己的性格	src/core/agent/personalities.js:137	
@@ -1142,17 +1143,17 @@ a8awk7	ok	Free web search for web_search, and a reader of pages other readers ca
 1yvqge7	ok	Read pages that don't let web apps read them, and search the web, for Shiori's fetch and web_search tools, as Settings → Tools chooses.	读取不允许网页应用读取的网页，并进行网页搜索，供 Shiori 的 fetch 和 web_search 工具按设置 → 工具中的选择使用。	src/ui/credits.js:96	
 l5jx6y	ok	Shiori's art: designed for annai with AI image generation, then traced into vector art.	Shiori 的形象：用 AI 图像生成为 annai 设计，再描摹成矢量图。	src/ui/credits.js:114	
 gb19et	ok	Message to Shiori	发消息给 Shiori	src/ui/dock.js:56	
-1vatbdb	ok	Send	发送	src/ui/dock.js:91	
-12d978v	ok	Your message is back in the box.	消息已放回输入框。	src/ui/dock.js:161	Note: a sentence of a card, when the line typed in the box could not be saved or sent and is back in it: the storage card's first, or its second after "Your files didn't reach Shiori." when files went with the line, and the first of the body on the card a hand-over of files shows for another failure; 输入框 for the type box.
-abxwjc	ok	Your files didn't reach Shiori	文件没能交给 Shiori	src/ui/dock.js:161	Note: built on 交给, as the + says.
-1m2zofh	ok	Type	输入	src/ui/dock.js:184	Note: The dock's keyboard button: it opens the box to type in (a verb).
-1dcb0v0	ok	The photo wasn't added	未能添加照片	src/ui/dock.js:226	
-1nyg58x	ok	Take the photo again.	请重新拍摄。	src/ui/dock.js:226	
-gotq3d	ok	Keeping the photo…	正在保存照片…	src/ui/dock.js:236	Note: the dock's line while the camera button's photo is written to the device, a second or two; as "Keeping {0} of {1}…" says it for the box's files.
-1dni2yt	ok	Stop Shiori	让 Shiori 停下	src/ui/dock.js:357	
-ky4lc5	ok	Stop	停止	src/ui/dock.js:357	
-snj02s	ok	In {0} ›	{0} 的对话 ›	src/ui/dock.js:379	{0} = scopeTitle(typeof title === 'string' ? { ...rec, title } : rec)
-1s6dmy6	ok	Camera	相机	src/ui/dock.js:396	
+1vatbdb	ok	Send	发送	src/ui/dock.js:95	
+12d978v	ok	Your message is back in the box.	消息已放回输入框。	src/ui/dock.js:165	Note: a sentence of a card, when the line typed in the box could not be saved or sent and is back in it: the storage card's first, or its second after "Your files didn't reach Shiori." when files went with the line, and the first of the body on the card a hand-over of files shows for another failure; 输入框 for the type box.
+abxwjc	ok	Your files didn't reach Shiori	文件没能交给 Shiori	src/ui/dock.js:165	Note: built on 交给, as the + says.
+1m2zofh	ok	Type	输入	src/ui/dock.js:190	Note: The dock's keyboard button: it opens the box to type in (a verb).
+1dcb0v0	ok	The photo wasn't added	未能添加照片	src/ui/dock.js:232	
+1nyg58x	ok	Take the photo again.	请重新拍摄。	src/ui/dock.js:232	
+gotq3d	ok	Keeping the photo…	正在保存照片…	src/ui/dock.js:242	Note: the dock's line while the camera button's photo is written to the device, a second or two; as "Keeping {0} of {1}…" says it for the box's files.
+1dni2yt	ok	Stop Shiori	让 Shiori 停下	src/ui/dock.js:363	
+ky4lc5	ok	Stop	停止	src/ui/dock.js:363	
+snj02s	ok	In {0} ›	{0} 的对话 ›	src/ui/dock.js:385	{0} = scopeTitle(typeof title === 'string' ? { ...rec, title } : rec)
+1s6dmy6	ok	Camera	相机	src/ui/dock.js:402	
 1rm0t76	ok	{0} isn't valid JSON.	“{0}”不是有效的 JSON。	src/ui/dom.js:156	{0} = label; Note: {0} is a field's label.
 1a791in	ok	{0} has to be an object: { … }.	“{0}”必须是对象：{ … }。	src/ui/dom.js:158	{0} = label; Note: {0} is a field's label.
 1gkm7i5	ok	Saving…	正在保存…	src/ui/dom.js:268	
@@ -2371,15 +2372,15 @@ wl73p3	ok	The route: {0}	路线：{0}	src/ui/screens/replay.js:76	{0} = r.words
 10ftdrc	ok	Photo {0}, {1}	照片 {0}，{1}	src/ui/screens/replay.js:109	{0} = e.path.split('/').pop(); {1} = timeIn(e.at, r.tz)
 1el9a17	ok	Open full size	放大查看	src/ui/screens/replay.js:110	
 bk85tv	ok	Play	播放	src/ui/screens/replay.js:124	
-1kq44x8	ok	{0}, {1}	{0}，{1}	src/ui/screens/replay.js:158	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
-1ixl81m#other	ok	# stamps so far	已集 # 枚纪念章	src/ui/screens/replay.js:164	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
-1bjla9w	ok	The timeline below lists each place in order.	下方时间线按顺序列出了每个地点。	src/ui/screens/replay.js:176	
-z5puy8	ok	At this moment	此时	src/ui/screens/replay.js:177	
-hg5a8z	ok	Time in the trip	旅途时间	src/ui/screens/replay.js:180	
-2w2xwg	ok	Speed	速度	src/ui/screens/replay.js:181	
-7xq6tu	ok	The trip in order	旅行经过	src/ui/screens/replay.js:182	Note: A screen reader's name for the timeline's section.
-djv8ja	ok	Timeline	时间线	src/ui/screens/replay.js:182	
-j4z771	ok	Pause	暂停	src/ui/screens/replay.js:183	
+1kq44x8	ok	{0}, {1}	{0}，{1}	src/ui/screens/replay.js:157	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
+1ixl81m#other	ok	# stamps so far	已集 # 枚纪念章	src/ui/screens/replay.js:163	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
+1bjla9w	ok	The timeline below lists each place in order.	下方时间线按顺序列出了每个地点。	src/ui/screens/replay.js:175	
+z5puy8	ok	At this moment	此时	src/ui/screens/replay.js:176	
+hg5a8z	ok	Time in the trip	旅途时间	src/ui/screens/replay.js:179	
+2w2xwg	ok	Speed	速度	src/ui/screens/replay.js:180	
+7xq6tu	ok	The trip in order	旅行经过	src/ui/screens/replay.js:181	Note: A screen reader's name for the timeline's section.
+djv8ja	ok	Timeline	时间线	src/ui/screens/replay.js:181	
+j4z771	ok	Pause	暂停	src/ui/screens/replay.js:182	
 qxxy9e	ok	Its tools	工具	src/ui/screens/sees.js:12	
 vvrw23	ok	Its setup: instructions	初始配置：指令	src/ui/screens/sees.js:12	
 yxdp3q	ok	Its instructions	指令	src/ui/screens/sees.js:12	
@@ -2632,35 +2633,35 @@ e34nbi	ok	Started fresh	已重新开始	src/ui/screens/talk.js:637	Note: the div
 1o41up	ok	A budget ended her turn	达到上限，她的这一轮结束了	src/ui/screens/talk.js:649	
 1p4yyw7	ok	Her turn ended	她的这一轮结束了	src/ui/screens/talk.js:649	
 1m7l4ua	ok	Nothing yet. Tap Shiori or Type below to talk.	还没有内容。轻点下方的 Shiori 或“输入”开始对话。	src/ui/screens/talk.js:665	Note: "Type" is the dock's button: its words must match it.
-9n0jbs	ok	Earlier lines	显示更早的内容	src/ui/screens/talk.js:776	Note: a button at the top of the conversation: it brings the 400 lines before those on show. 内容, not 对话, which is annai's word for a whole conversation.
-1pm5i13	ok	Back to Trips	返回“旅行”	src/ui/screens/talk.js:781	Note: The Trips screen, quoted so it reads apart from 返回旅行 (Back to trip).
-16zeyyr	ok	Next: {0} {1}	接下来：{0} {1}	src/ui/screens/talk.js:834	{0} = r.time; {1} = name
-puj2r7	ok	Next: {0} {1} {2}	接下来：{0} {1} {2}	src/ui/screens/talk.js:834	{0} = day(r.day, true); {1} = r.time; {2} = name
-1frlw7l	ok	Undo the dates Shiori set	撤销 Shiori 设置的日期	src/ui/screens/talk.js:892	
-1l3merh	ok	Shiori set the dates	Shiori 设置了日期	src/ui/screens/talk.js:911	
-159f82q	ok	Undone	已撤销	src/ui/screens/talk.js:913	
-1v37fcy	ok	Undo what Shiori did with these files	撤销 Shiori 对这些文件的操作	src/ui/screens/talk.js:1007	Note: the Undo button's label; 撤销 as Undo.
-1nl0tpx	ok	Conversation menu	对话菜单	src/ui/screens/talk.js:1071	
-7flpxf	ok	Summarizing…	正在总结…	src/ui/screens/talk.js:1138	
-12707g	ok	She couldn't summarize it. A card says why.	她没能完成总结，原因见卡片。	src/ui/screens/talk.js:1140	
-u82uid	ok	Shiori is working. Try again in a moment.	Shiori 正在忙，请稍后再试。	src/ui/screens/talk.js:1140	
-va2k72	ok	There is not enough yet to summarize.	内容还太少，无法总结。	src/ui/screens/talk.js:1140	
-mienoe	ok	Summarize now	立即总结	src/ui/screens/talk.js:1143	
-10sfmur	ok	Starting fresh…	正在重新开始…	src/ui/screens/talk.js:1145	
-va77q0	ok	Start fresh?	要重新开始吗？	src/ui/screens/talk.js:1158	
-19x7ues	ok	Shiori will start over from here, without the earlier lines in mind. They all stay in the conversation, for you to read, and she can still look them up: nothing is deleted. A live voice session restarts too.	Shiori 会从这里重新开始，不再记着之前的内容。之前的每句话都会留在对话里，你可以随时查看，她也仍能查到。不会删除任何内容。实时语音会话也会重新开始。	src/ui/screens/talk.js:1159	
-czdqlz	ok	Start fresh	重新开始	src/ui/screens/talk.js:1160	
-1h9wwbn	ok	She couldn't start fresh: {0}	她没能重新开始：{0}	src/ui/screens/talk.js:1170	{0} = messageOf(e)
-1thzla3	ok	Already fresh: nothing has been said since.	已经重新开始过了，之后还没有新的对话。	src/ui/screens/talk.js:1173	
-3fntk0	ok	Started fresh.	已重新开始。	src/ui/screens/talk.js:1173	
-mg70bg	ok	The conversation is still opening. Try again in a moment.	对话还在加载，请稍后再试。	src/ui/screens/talk.js:1173	
-p5pj7b	ok	There is nothing to start fresh from yet.	还没有可以重新开始的内容。	src/ui/screens/talk.js:1173	
-1ggbtyi	ok	Summarize now: Shiori sums up the earlier conversation now, to keep it short. Every line stays here, and she can still look them up.	立即总结：Shiori 现在就把之前的对话总结一下，让对话保持简短。每句话都还留在这里，她也随时能查到。	src/ui/screens/talk.js:1197	
-18xqtne	ok	Start fresh: Shiori puts the earlier lines out of mind and starts over from here. Every line stays here, above a divider.	重新开始：Shiori 不再记着之前的内容，从这里重新开始。之前的每句话都会留在分隔线上方。	src/ui/screens/talk.js:1198	
-15ve7m7	ok	What each half sees	Koe 和 Kokoro 各自看到的内容	src/ui/screens/talk.js:1199	
-1u5l4hx	ok	Details: the trip's name and dates, Export, Archive and Remove.	详情：旅行的名称和日期、导出、归档和移除。	src/ui/screens/talk.js:1210	
-o7tevg	ok	Details: the chat's name and dates, Export, Archive and Remove.	详情：对话的名称和日期、导出、归档和移除。	src/ui/screens/talk.js:1210	
-16pl3gf	ok	Undone. Her old personality applies at her next wake.	已撤销。下次唤醒时，她会恢复原来的性格。	src/ui/screens/talk.js:1226	
+9n0jbs	ok	Earlier lines	显示更早的内容	src/ui/screens/talk.js:757	Note: a button at the top of the conversation: it brings the 400 lines before those on show. 内容, not 对话, which is annai's word for a whole conversation.
+1pm5i13	ok	Back to Trips	返回“旅行”	src/ui/screens/talk.js:762	Note: The Trips screen, quoted so it reads apart from 返回旅行 (Back to trip).
+16zeyyr	ok	Next: {0} {1}	接下来：{0} {1}	src/ui/screens/talk.js:815	{0} = r.time; {1} = name
+puj2r7	ok	Next: {0} {1} {2}	接下来：{0} {1} {2}	src/ui/screens/talk.js:815	{0} = day(r.day, true); {1} = r.time; {2} = name
+1frlw7l	ok	Undo the dates Shiori set	撤销 Shiori 设置的日期	src/ui/screens/talk.js:873	
+1l3merh	ok	Shiori set the dates	Shiori 设置了日期	src/ui/screens/talk.js:892	
+159f82q	ok	Undone	已撤销	src/ui/screens/talk.js:894	
+1v37fcy	ok	Undo what Shiori did with these files	撤销 Shiori 对这些文件的操作	src/ui/screens/talk.js:988	Note: the Undo button's label; 撤销 as Undo.
+1nl0tpx	ok	Conversation menu	对话菜单	src/ui/screens/talk.js:1052	
+7flpxf	ok	Summarizing…	正在总结…	src/ui/screens/talk.js:1119	
+12707g	ok	She couldn't summarize it. A card says why.	她没能完成总结，原因见卡片。	src/ui/screens/talk.js:1121	
+u82uid	ok	Shiori is working. Try again in a moment.	Shiori 正在忙，请稍后再试。	src/ui/screens/talk.js:1121	
+va2k72	ok	There is not enough yet to summarize.	内容还太少，无法总结。	src/ui/screens/talk.js:1121	
+mienoe	ok	Summarize now	立即总结	src/ui/screens/talk.js:1124	
+10sfmur	ok	Starting fresh…	正在重新开始…	src/ui/screens/talk.js:1126	
+va77q0	ok	Start fresh?	要重新开始吗？	src/ui/screens/talk.js:1139	
+19x7ues	ok	Shiori will start over from here, without the earlier lines in mind. They all stay in the conversation, for you to read, and she can still look them up: nothing is deleted. A live voice session restarts too.	Shiori 会从这里重新开始，不再记着之前的内容。之前的每句话都会留在对话里，你可以随时查看，她也仍能查到。不会删除任何内容。实时语音会话也会重新开始。	src/ui/screens/talk.js:1140	
+czdqlz	ok	Start fresh	重新开始	src/ui/screens/talk.js:1141	
+1h9wwbn	ok	She couldn't start fresh: {0}	她没能重新开始：{0}	src/ui/screens/talk.js:1151	{0} = messageOf(e)
+1thzla3	ok	Already fresh: nothing has been said since.	已经重新开始过了，之后还没有新的对话。	src/ui/screens/talk.js:1154	
+3fntk0	ok	Started fresh.	已重新开始。	src/ui/screens/talk.js:1154	
+mg70bg	ok	The conversation is still opening. Try again in a moment.	对话还在加载，请稍后再试。	src/ui/screens/talk.js:1154	
+p5pj7b	ok	There is nothing to start fresh from yet.	还没有可以重新开始的内容。	src/ui/screens/talk.js:1154	
+1ggbtyi	ok	Summarize now: Shiori sums up the earlier conversation now, to keep it short. Every line stays here, and she can still look them up.	立即总结：Shiori 现在就把之前的对话总结一下，让对话保持简短。每句话都还留在这里，她也随时能查到。	src/ui/screens/talk.js:1178	
+18xqtne	ok	Start fresh: Shiori puts the earlier lines out of mind and starts over from here. Every line stays here, above a divider.	重新开始：Shiori 不再记着之前的内容，从这里重新开始。之前的每句话都会留在分隔线上方。	src/ui/screens/talk.js:1179	
+15ve7m7	ok	What each half sees	Koe 和 Kokoro 各自看到的内容	src/ui/screens/talk.js:1180	
+1u5l4hx	ok	Details: the trip's name and dates, Export, Archive and Remove.	详情：旅行的名称和日期、导出、归档和移除。	src/ui/screens/talk.js:1191	
+o7tevg	ok	Details: the chat's name and dates, Export, Archive and Remove.	详情：对话的名称和日期、导出、归档和移除。	src/ui/screens/talk.js:1191	
+16pl3gf	ok	Undone. Her old personality applies at her next wake.	已撤销。下次唤醒时，她会恢复原来的性格。	src/ui/screens/talk.js:1207	
 11gkctr	ok	Places	地点	src/ui/screens/tools.js:12	context: tool group
 13mxqrp	ok	Talk	对话	src/ui/screens/tools.js:12	context: tool group; Note: the tools Shiori talks with (speak, show, ask).
 16crtql	ok	Go	出行	src/ui/screens/tools.js:12	context: tool group; Note: the tools for getting somewhere (routes, maps).

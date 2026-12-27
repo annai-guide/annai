@@ -412,22 +412,27 @@ function describe(c) {
   return { id: c.sha, at: c.at, ...(device ? { device } : {}), ...(label ? { label } : {}) };
 }
 
+/**
+ * A page of a branch's commits, newest first, each with the one it was made on (parent; null for a branch's first); none in an empty
+ * repository, or where there is no such branch. @param {F} g @param {string} branch @param {number} limit @param {number} [page]
+ * @returns {Promise<(Commit & { parent: string | null })[]>}
+ */
+async function commitsOn(g, branch, limit, page = 1) {
+  const res = await call(g, 'GET', `/commits?sha=${encodeURIComponent(branch)}&limit=${limit}&page=${page}&stat=false&verification=false&files=false`);
+  if (res.status === 409 || res.status === 404) return [];
+  if (!res.ok) throw await failure(g, res);
+  const commits = await g.read(res, 'json', g.host);
+  if (!Array.isArray(commits)) throw unreadable(g);
+  return commits.map((c) => ({ sha: String(c?.sha ?? ''), message: String(c?.commit?.message ?? ''), at: Date.parse(String(c?.commit?.author?.date ?? c?.created ?? '')) || 0, parent: c?.parents?.[0]?.sha ?? null }));
+}
+
 /** The backups on a branch, newest first: up to want of them, among its last few hundred commits. @param {F} g @param {string} branch @param {number} want */
 async function backupsOn(g, branch, want) {
   /** @type {ReturnType<typeof describe>[]} */
   const out = [];
   for (let page = 1; page <= COMMIT_PAGES && out.length < want; page++) {
-    const res = await call(g, 'GET', `/commits?sha=${encodeURIComponent(branch)}&limit=${COMMITS_PAGE}&page=${page}&stat=false&verification=false&files=false`);
-    if (res.status === 409 || res.status === 404) return out; // an empty repository, or no such branch
-    if (!res.ok) throw await failure(g, res);
-    const commits = await g.read(res, 'json', g.host);
-    if (!Array.isArray(commits)) throw unreadable(g);
-    for (const c of commits) {
-      const message = String(c?.commit?.message ?? '');
-      if (isObject(c) && typeof c.sha === 'string' && HEX.test(c.sha) && BACKUP.test(message)) {
-        out.push(describe({ sha: c.sha, message, at: Date.parse(String(c.commit?.author?.date ?? c.created ?? '')) || 0 }));
-      }
-    }
+    const commits = await commitsOn(g, branch, COMMITS_PAGE, page);
+    out.push(...commits.filter((c) => HEX.test(c.sha) && BACKUP.test(c.message)).map(describe));
     if (commits.length < COMMITS_PAGE) break;
   }
   return out.slice(0, want);
@@ -570,7 +575,7 @@ async function put(g, archive, { base = null, maxUpload = Infinity, onProgress =
    * Sends ops as one commit (the backup when last), in halves when the request is too large for
    * the server or a proxy in front of it, or never gets an answer while the server still answers
    * and the branch hasn't moved; one file alone has no halves, and goes no second time.
-   * @param {Op[]} ops @param {boolean} last @returns {Promise<{ sha: string, at: number }>}
+   * @param {Op[]} ops @param {boolean} last @returns {Promise<{ id: string, at: number }>}
    */
   const send = async (ops, last) => {
     /** @type {any[]} */
@@ -589,17 +594,19 @@ async function put(g, archive, { base = null, maxUpload = Infinity, onProgress =
       if (((await headOf(g, branch))?.sha ?? null) !== expected) throw unreachable(g);
     }
     if (res?.status === 201) {
-      // The answer repeats the files sent, in base64.
-      const sent = ops.reduce((n, op) => n + op.size, 0);
-      const made = await g.read(res, 'json', g.host, { max: Math.ceil((sent * 4) / 3) + 1024 * 1024 });
-      const c = isObject(made) ? made.commit : null;
-      // The server commits on the branch as it is when the request gets there. On another commit than the one annai built on, another
-      // device's changes are in the tree with this one's, and this is no backup: a file it deleted would be missing from it.
-      if (Array.isArray(c?.parents) && (c.parents[0]?.sha ?? null) !== expected) throw changed();
-      expected = shaOf(g, c?.sha);
+      // The answer repeats every file sent, in base64, with the commit behind them: annai lets it go as it begins, and asks for the branch's
+      // newest commit instead, a small answer. (Where a page has no stream to let go of, it comes down unread.)
+      res.body?.cancel().catch(() => {});
+      const [c] = await commitsOn(g, branch, 1);
+      // The commit is on the branch, after the one annai built on: made on that one, the newest is this one, with nothing between. Otherwise
+      // another device's commit landed under it (its changes are in the tree with this one's, and this is no backup: a file it deleted would
+      // be missing) or on top of it. The device is told by the message, should someone have put another commit in this one's place by force.
+      const made = c && describe(c);
+      if (!made || c.parent !== expected || made.device !== g.device.id) throw changed();
+      expected = shaOf(g, made.id);
       done += ops.filter((op) => op.operation !== 'delete').length;
       onProgress({ phase: 'uploading', done, total });
-      return { sha: expected, at: Date.parse(String(c?.author?.date ?? c?.committer?.date ?? '')) || Date.now() };
+      return made;
     }
     if (res === null || (res.status === 413 && !(await overQuota(g, res)))) {
       if (ops.length > 1) {
@@ -630,10 +637,9 @@ async function put(g, archive, { base = null, maxUpload = Infinity, onProgress =
     throw await failure(g, res);
   };
   const parts = pack(first, changes.concat(gone.filter((d) => !first.includes(d))), manifest, part);
-  /** @type {{ sha: string, at: number }} */
-  let made = { sha: '', at: 0 };
+  let made = { id: '', at: 0 };
   for (const [i, ops] of parts.entries()) made = await send(ops, i === parts.length - 1);
-  return { id: made.sha, at: made.at, uploaded: bytes, files: total };
+  return { id: made.id, at: made.at, uploaded: bytes, files: total };
 }
 
 /**
