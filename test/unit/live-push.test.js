@@ -271,7 +271,7 @@ test('a reminder said in a catch-up counts as said: its notification arriving la
   k.sensors.visible(true); // the catch-up says both
   await k.settle();
   assert.equal(k.agent.wakes.at(-1)?.kind, 'catch-up');
-  assert.deepEqual(await saidOf(k), [`${k.trip}|${w.id}`, `${k.trip}|${v.id}`]);
+  assert.deepEqual((await saidOf(k)).sort(), [`${k.trip}|${w.id}`, `${k.trip}|${v.id}`].sort()); // the watches are read by their ids, made at random
   const later = await arrives(k.live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, stale: true, t: at('10:20:10') }]);
   assert.deepEqual(later, [`${k.trip}|${w.id}`]);
 });
