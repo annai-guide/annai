@@ -109,7 +109,7 @@ export function startAutoBackup({ backups, store, env, onHold, timings = TIMINGS
     for (const t of await backups.list()) {
       if (stopped) return;
       const type = backups.typeOf(t.type);
-      if (!type) continue;
+      if (!type || backups.stoppedLately(t.id)) continue;
       const { changed, lastChangeAt } = await changedSince(store, t.last?.seqs ?? null, now());
       const due = dueNow(t, type.stores, { ...env(), now: now(), changed, lastChangeAt }, timings);
       if (due.run) await backups.backUp(t.id, { reason: 'auto', maxUpload: due.maxUpload }).catch(() => {});

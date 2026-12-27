@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createTrip, removeTrip, SYS } from '../../src/core/scopes.js';
 import { logEvent } from '../../src/core/events.js';
 import { TIMINGS, dueNow, changedSince, holdKey, startAutoBackup } from '../../src/core/backup-auto.js';
-import { memoryPlace, device, placeOn } from './backup-kit.js';
+import { memoryPlace, device, placeOn, until } from './backup-kit.js';
 
 const H = 3_600_000;
 /** A place as dueNow sees it. @param {Record<string, any>} [o] @returns {any} */
@@ -169,6 +169,47 @@ test("a backup too large to send without asking is asked about once: one card, a
     connection = 'wifi';
     await auto.tick();
     assert.deepEqual([cards.length, tried, shared.kept.length], [2, 4, 2]);
+  } finally {
+    auto.stop();
+  }
+});
+
+test("after the traveller's Stop no automatic backup starts there for an hour; Back up now works at once, and a restore that goes first is no Stop of theirs", async () => {
+  const shared = memoryPlace();
+  const d = await device(shared);
+  const id = await placeOn(d);
+  await d.backups.check(id);
+  let release = shared.pause();
+  const auto = startAutoBackup({
+    backups: d.backups, store: d.store, timings: { ...TIMINGS, tickMs: 24 * H }, now: () => Date.now() + TIMINGS.quietMs + 1000,
+    env: () => ({ visible: true, connection: 'wifi' }), onHold: () => {},
+  });
+  const change = (/** @type {string} */ words) => d.ws.write(d.trip, '/notes/x.md', words, { author: 'user' });
+  try {
+    await until(() => shared.waiting() === 1);
+    d.backups.stop(id);
+    await auto.tick();
+    release();
+    await auto.tick();
+    assert.equal(shared.kept.length, 0, 'not the same upload again a minute later');
+    d.later(H - 1000);
+    await auto.tick();
+    assert.equal(shared.kept.length, 0);
+    await d.backups.backUp(id);
+    assert.equal(shared.kept.length, 1, 'Back up now works at once');
+    d.later(2000);
+    await change('after the hour');
+    await auto.tick();
+    assert.equal(shared.kept.length, 2);
+    await change('more');
+    release = shared.pause();
+    const running = auto.tick();
+    await until(() => shared.waiting() === 2);
+    await d.backups.download(id, 'b1');
+    await running;
+    release();
+    await auto.tick();
+    assert.equal(shared.kept.length, 3, 'the backup a restore went before goes on at the next look');
   } finally {
     auto.stop();
   }

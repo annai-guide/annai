@@ -145,6 +145,8 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
   const listeners = new Set();
   /** @type {Map<string, Progress & { stop: AbortController, reason: 'auto' | 'user' | 'download' }>} */
   const running = new Map();
+  /** When the traveller last stopped a backup to a place (stoppedLately), in memory alone. @type {Map<string, number>} */
+  const stoppedAt = new Map();
   /** @type {Promise<unknown>} */
   let queue = Promise.resolve();
 
@@ -600,10 +602,18 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       emit();
     },
 
-    /** Stops the backup or download running for a place. @param {string} id */
+    /** Stops the backup or download running for a place, on the traveller's word. @param {string} id */
     stop(id) {
-      running.get(id)?.stop.abort();
+      const p = running.get(id);
+      if (p && p.reason !== 'download') stoppedAt.set(id, now());
+      p?.stop.abort();
     },
+
+    /**
+     * Whether the traveller stopped a backup to this place within the last hour: no automatic one starts there then, or what they stopped would go
+     * again within a minute, over their data. An hour, as the offline pack's download waits after a Stop of theirs (spec §11.5). @param {string} id
+     */
+    stoppedLately: (id) => now() - (stoppedAt.get(id) ?? -Infinity) < 3_600_000,
 
     /** What runs now: a backup (automatic or the user's) or a download, by place. */
     running: () => [...running].map(([id, p]) => ({ id, reason: p.reason, phase: p.phase })),
