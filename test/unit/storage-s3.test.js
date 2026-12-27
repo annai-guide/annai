@@ -80,6 +80,20 @@ test('a bucket takes backups as files in its folder, lists them newest first, an
   }
 });
 
+test('Stop reaches the request under way: the upload and the download carry it', async () => {
+  const s3 = await startS3({ buckets: ['trips'] });
+  try {
+    const { type, sent } = s3type();
+    const stop = new AbortController();
+    const name = named(Date.UTC(2026, 9, 16, 10), 'phone0000a');
+    await type.put(ctx(s3), { blob: new Blob(['x']), name, manifest: {} }, { ...opts, signal: stop.signal });
+    await type.get(ctx(s3), name, { ...opts, signal: stop.signal });
+    assert.deepEqual(sent.map((s) => [s.init.method, s.init.signal === stop.signal]), [['PUT', true], ['GET', true]]);
+  } finally {
+    await s3.stop();
+  }
+});
+
 test('what a bucket refuses comes back in plain words, with what to do', async () => {
   const s3 = await startS3({ buckets: ['trips'] });
   try {

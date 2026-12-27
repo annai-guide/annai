@@ -70,6 +70,20 @@ test('a WebDAV folder (made when missing) takes backups as files, lists them new
   }
 });
 
+test('Stop reaches the request under way: the upload and the download carry it', async () => {
+  const dav = await startWebDAV({ folders: ['/dav/', '/dav/annai/'] });
+  try {
+    const { type, sent } = davType();
+    const stop = new AbortController();
+    const name = named(Date.UTC(2026, 9, 16, 10), 'phone0000a');
+    await type.put(ctx(dav), { blob: new Blob(['x']), name, manifest: {} }, { ...opts, signal: stop.signal });
+    await type.get(ctx(dav), name, { ...opts, signal: stop.signal });
+    assert.deepEqual(sent.map((s) => [s.init.method, s.init.signal === stop.signal]), [['PUT', true], ['GET', true]]);
+  } finally {
+    await dav.stop();
+  }
+});
+
 test('a folder that was removed is made again at the next backup', async () => {
   const dav = await startWebDAV({ folders: ['/dav/'] });
   try {

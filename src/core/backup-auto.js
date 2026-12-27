@@ -75,7 +75,8 @@ export function dueNow(t, stores, env, timings = TIMINGS) {
   // Where the browser can't say whether it is on Wi-Fi, the place's own limit (the user's), or annai's.
   const limit = free || t.askAbove === null ? Infinity : t.askAbove ?? timings.askAbove;
   // Asked once, and nothing is built meanwhile, whatever changes: only their OK, Wi-Fi or a higher limit lets it go.
-  if (h?.kind === 'large' && h.bytes > limit) /* en */ return no('waiting for your OK');
+  // One whose plugin said no size (0) is over any limit there is.
+  if (h?.kind === 'large' && (h.bytes || Infinity) > limit) /* en */ return no('waiting for your OK');
   if (env.connection === 'cellular' && !t.mobileData) /* en */ return no('waiting for Wi-Fi');
   if (!env.changed) /* en */ return no('nothing changed');
   if (env.lastChangeAt !== null && env.now - env.lastChangeAt < timings.quietMs) /* en */ return no('changes still coming');

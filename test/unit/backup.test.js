@@ -510,6 +510,20 @@ test('a cancel that lands while the place is being read stops the download befor
   assert.deepEqual(phone.backups.running(), []);
 });
 
+test('a preview the traveller leaves ends at once, whatever its place still waits on', async () => {
+  const place = memoryPlace({ peek: true });
+  const phone = await device(place);
+  const id = await placeOn(phone);
+  await phone.backups.backUp(id);
+  let waiting = false;
+  place.type.peek = () => new Promise(() => { waiting = true; });
+  const leave = new AbortController();
+  const look = phone.backups.peek(id, 'b1', { signal: leave.signal });
+  await until(() => waiting);
+  leave.abort();
+  await assert.rejects(look, { name: 'AbortError' });
+});
+
 test('a cancel that lands as the download ends is a cancel: the backup is thrown away, and the trace tells of no download', async () => {
   const place = memoryPlace();
   const phone = await device(place);

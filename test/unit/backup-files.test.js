@@ -4,7 +4,7 @@ import { peekArchive, NeedsPassphraseError } from '../../src/core/archive.js';
 import { SYS } from '../../src/core/scopes.js';
 import { backupFileName, parseBackupFileName, TargetError } from '../../src/core/storage-types.js';
 import { deviceId } from '../../src/core/backup-targets.js';
-import { memoryFilePlace, device, everything } from './backup-kit.js';
+import { memoryFilePlace, device, everything, until } from './backup-kit.js';
 
 /** Backups made a moment apart get names that sort apart. */
 const later = () => new Promise((resolve) => setTimeout(resolve, 5));
@@ -126,6 +126,22 @@ test("keeps the last few of this device's backups; another device's are never de
   const errors = await phone.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['backup.error'] }));
   assert.deepEqual([errors.at(-1)?.data.kind, errors.at(-1)?.data.message], ['prune', 'The server said no.']);
   assert.ok((await phone.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['backup.prune'] }))).length >= 2);
+  assert.equal((await phone.backups.get(a))?.hold, null);
+});
+
+test("a clean-up that a Stop or a restore ends at once is no error: the backup counts, and the older ones wait for the next", async () => {
+  const place = memoryFilePlace();
+  const phone = await device(place);
+  const a = await filePlaceOn(phone, { keep: 1 });
+  await phone.backups.backUp(a);
+  await later();
+  let waiting = false;
+  place.type.delete = () => new Promise(() => { waiting = true; });
+  const run = phone.backups.backUp(a);
+  await until(() => waiting);
+  phone.backups.stop(a);
+  assert.ok((await run).id);
+  assert.deepEqual(await phone.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['backup.error'] })), []);
   assert.equal((await phone.backups.get(a))?.hold, null);
 });
 

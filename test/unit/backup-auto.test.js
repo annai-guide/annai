@@ -58,6 +58,9 @@ test('dueNow: daily or after changes, on Wi-Fi, with annai open, and only when s
   assert.equal(why(dueNow(place({ hold: large }), 'tree', env())), 'run Infinity');
   assert.equal(why(dueNow(place({ hold: large, mobileData: true }), 'tree', env({ connection: 'unknown' }))), 'run Infinity');
   assert.equal(why(dueNow(place({ hold: large, askAbove: 9e7 }), 'tree', env({ connection: 'unknown' }))), 'run 90000000', 'a limit raised far enough is an OK');
+  // A plugin that refuses without saying the size waits for them too, not a card and an archive every minute; on Wi-Fi it goes.
+  const unsized = { ...large, bytes: 0 };
+  assert.deepEqual([why(dueNow(place({ hold: unsized }), 'tree', env({ connection: 'unknown' }))), why(dueNow(place({ hold: unsized }), 'tree', env()))], ['waiting for your OK', 'run Infinity']);
   assert.equal(why(dueNow(place({ hold: large, askAbove: null }), 'tree', env({ connection: 'unknown' }))), 'run Infinity');
   assert.equal(holdKey(place()), null);
   assert.equal(holdKey(place({ hold: { kind: 'newer', remote: { id: 'b9', at: 0 } } })), 'bt-1 newer b9');

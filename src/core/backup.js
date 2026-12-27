@@ -335,6 +335,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
         await log('backup.prune', { target: rec.id, type: rec.type, backup: b.id });
       }
     } catch (e) {
+      if (signal.aborted) return; // a Stop, or a restore that goes first: nothing failed, and the next backup cleans up
       await log('backup.error', { target: rec.id, type: rec.type, kind: 'prune', message: (await clean(e)).message });
     }
   }
