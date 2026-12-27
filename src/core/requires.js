@@ -1,7 +1,7 @@
 import { PluginError, TAKEN, TURN_ON, takenShown, turnOnShown } from './registry.js';
 import { t } from './l10n.js';
 import { sentences } from './intl.js';
-import { officialPlugins, download, officialName, fetchTranslations } from './llm/official.js';
+import { officialPlugins, download, officialName, pluginName, fetchTranslations } from './llm/official.js';
 import { SYS_PLUGINS } from './scopes.js';
 import { OFFICIAL_IDS } from './official-names.js';
 
@@ -146,7 +146,14 @@ export async function installRequirements(host, requires, env, { who, id, instal
     }
     // annai's own come with their words in the screens' language, before they start (never a reason to stop).
     await fetchTranslations(host, { fetch: env.fetch, base: env.base, ids: [...got.map(([e]) => e.id), id] });
-    for (const x of [...requires.map((r) => r.id).filter((x) => x !== id), ...(install ? [id] : [])]) await running(host, x, { tap: env.tap, fresh: fresh.includes(x) });
+    for (const x of [...requires.map((r) => r.id).filter((x) => x !== id), ...(install ? [id] : [])]) {
+      await running(host, x, { tap: env.tap, fresh: fresh.includes(x) }).catch(async (e) => {
+        // Shown beside the name of the plugin that needs it, so a requirement's failed start says whose it is.
+        const s = (await host.installed())[x];
+        if (x !== id && e instanceof PluginError && e.shown) e.shown = sentences(t`${await pluginName(host, s, x, s?.name ?? x)} didn't start`, e.shown);
+        throw e;
+      });
+    }
   } catch (e) {
     for (const x of fresh.reverse()) await host.uninstall(x, { actor: 'system' }).catch(() => {});
     for (const [x, files] of was) {
