@@ -215,7 +215,7 @@ test('markdown: paragraphs, lists, headings, code; inline bold, italic, code and
   assert.deepEqual(parseMarkdown('Hi **there**\n\n- one\n- *two*\n\n1. a\n2. b\n\n## Head\n\n```\nx <b>\n```'), [
     { t: 'p', c: [{ t: 'text', v: 'Hi ' }, { t: 'b', c: [{ t: 'text', v: 'there' }] }] },
     { t: 'ul', items: [[{ t: 'text', v: 'one' }], [{ t: 'i', c: [{ t: 'text', v: 'two' }] }]] },
-    { t: 'ol', start: 1, items: [[{ t: 'text', v: 'a' }], [{ t: 'text', v: 'b' }]] },
+    { t: 'ol', values: [1, 2], items: [[{ t: 'text', v: 'a' }], [{ t: 'text', v: 'b' }]] },
     { t: 'h', c: [{ t: 'text', v: 'Head' }] },
     { t: 'pre', v: 'x <b>' },
   ]);

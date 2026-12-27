@@ -4,8 +4,8 @@ import { ADDRESS_ENDS } from './address-ends.js';
  * annai's own small Markdown reader (spec §15): model output becomes data, never HTML. Paragraphs, headings, lists, code blocks; bold, italic, code
  * and links to http(s) addresses; a link to anything else by its name (a phone or mail link with its number or address). Anything else, HTML included, is text. Drawn by src/ui/markdown.js; read as plain words by plainWords.
  * @typedef {{ t: 'text', v: string } | { t: 'b', c: Inline[] } | { t: 'i', c: Inline[] } | { t: 'code', c: string } | { t: 'a', href: string, c: Inline[] }} Inline
- * @typedef {{ t: 'p', c: Inline[] } | { t: 'h', c: Inline[] } | { t: 'ul', items: Inline[][] } | { t: 'ol', start: number, items: Inline[][] } | { t: 'pre', v: string }} Block
- *   start: the first item's number as written, so steps that a blank line or a sub-bullet parts go on counting
+ * @typedef {{ t: 'p', c: Inline[] } | { t: 'h', c: Inline[] } | { t: 'ul', items: Inline[][] } | { t: 'ol', values: number[], items: Inline[][] } | { t: 'pre', v: string }} Block
+ *   values: each item's number as drawn: the one written, or, where all are written the same, counting up from it
  */
 
 export const MD_MAX = 20_000;
@@ -139,10 +139,20 @@ export function parseMarkdown(src) {
       i++;
     } else if (/^\s*[-*]\s/.test(line) || /^\s*\d+[.)]\s/.test(line)) {
       const ordered = /^\s*\d+[.)]\s/.test(line);
-      const re = ordered ? /^\s*\d+[.)]\s+/ : /^\s*[-*]\s+/;
+      const re = ordered ? /^\s*(\d+)[.)]\s+/ : /^\s*[-*]\s+/;
       const items = [];
-      for (; i < lines.length && re.test(lines[i]); i++) items.push(parseInline(lines[i].replace(re, '')));
-      blocks.push(ordered ? { t: 'ol', start: parseInt(line, 10), items } : { t: 'ul', items });
+      /** @type {number[]} */
+      const written = [];
+      // A blank line doesn't end a numbered list, so "1." written each time counts up across them.
+      for (; i < lines.length && (re.test(lines[i]) || (ordered && !lines[i].trim())); i++) {
+        const m = re.exec(lines[i]);
+        if (!m) continue;
+        items.push(parseInline(lines[i].slice(m[0].length)));
+        written.push(Number(m[1]));
+      }
+      // Each item keeps the number written (a sub-step's 1 and 2 are not the steps after it); only a list whose numbers are all the same counts up from it.
+      const values = written.every((v) => v === written[0]) ? written.map((v, k) => v + k) : written;
+      blocks.push(ordered ? { t: 'ol', values, items } : { t: 'ul', items });
     } else {
       const para = [];
       for (; i < lines.length && lines[i].trim() && !/^(```|#{1,6}\s|\s*[-*]\s|\s*\d+[.)]\s)/.test(lines[i]); i++) para.push(lines[i]);

@@ -25,9 +25,18 @@ async function drawn(entries) {
   return { list: screen.querySelector('.convo'), answered, sent };
 }
 
-test("a card's steps keep their numbers where a blank line or a sub-bullet parts them", async () => {
-  const { list } = await drawn([{ type: 'out.show', data: { id: 'c1', card: { text: '1. Take the JR line\n\n2. Walk 5 min\n   - exit 2\n3. Buy tickets' } } }]);
-  assert.deepEqual(list.querySelectorAll('ol').map((/** @type {any} */ o) => [o.getAttribute('start'), o.textContent]), [['1', 'Take the JR line'], ['2', 'Walk 5 min'], ['3', 'Buy tickets']]);
+/** Each numbered list a card's text draws, as each item's number and words. @param {string} text */
+const numbered = async (text) => {
+  const { list } = await drawn([{ type: 'out.show', data: { id: 'c1', card: { text } } }]);
+  return list.querySelectorAll('ol').map((/** @type {any} */ o) => o.children.map((/** @type {any} */ li) => `${li.getAttribute('value')} ${li.textContent}`));
+};
+
+test("a card's steps keep the numbers she wrote, where a blank line, a sub-bullet or a numbered sub-step parts them", async () => {
+  assert.deepEqual(await numbered('1. Take the JR line\n\n2. Walk 5 min\n   - exit 2\n3. Buy tickets'), [['1 Take the JR line', '2 Walk 5 min'], ['3 Buy tickets']]);
+  assert.deepEqual(await numbered('1. Day 1\n   1. the station\n   2. the temple\n2. Day 2'), [['1 Day 1', '1 the station', '2 the temple', '2 Day 2']]);
+  // "1." written each time counts up, blank lines between or not; a lone number stands as written.
+  assert.deepEqual(await numbered('1. Pack\n\n1. Check out\n1. Catch the bus'), [['1 Pack', '2 Check out', '3 Catch the bus']]);
+  assert.deepEqual(await numbered('12. The pier'), [['12 The pier']]);
 });
 
 test('the marks in a line of hers that no voice says are drawn, and in her recap; the words of one said aloud stay as said', async () => {

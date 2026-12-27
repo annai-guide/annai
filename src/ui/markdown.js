@@ -42,6 +42,6 @@ export function renderMarkdown(src, attrs = {}) {
     if (b.t === 'p') return h('p', { dir }, ...inlineNodes(b.c));
     if (b.t === 'h') return h('p', { class: 'md-h', dir }, ...inlineNodes(b.c));
     if (b.t === 'pre') return h('pre', { class: 'mono', text: b.v });
-    return h(b.t, { dir, start: b.t === 'ol' ? b.start : null }, ...b.items.map((it) => h('li', {}, ...inlineNodes(it))));
+    return h(b.t, { dir }, ...b.items.map((it, i) => h('li', { value: b.t === 'ol' ? b.values[i] : null }, ...inlineNodes(it))));
   }));
 }
