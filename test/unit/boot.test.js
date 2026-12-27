@@ -101,6 +101,9 @@ test("a phone whose browser blocks the site's storage starts in its own language
   const { run, html } = await booted(t, async (url) => { asked.push(url); return new Response('{}'); }, { blocked: true });
   await run;
   assert.deepEqual([asked, html.lang], [['/l10n/ja.json'], 'ja-JP']);
+  // The screens' own copy of the rule agrees: what the next start opens in.
+  const { nextScreens } = await import('../../src/ui/languages.js');
+  assert.equal(nextScreens(), 'ja');
 });
 
 test('boot.js takes a choice kept on the device from the shipped and the unfinished languages, and leaves the card to main.js when the words fail', async () => {
