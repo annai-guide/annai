@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { peekArchive, NeedsPassphraseError } from '../../src/core/archive.js';
 import { SYS } from '../../src/core/scopes.js';
+import { logEvent } from '../../src/core/events.js';
 import { backupFileName, parseBackupFileName, TargetError } from '../../src/core/storage-types.js';
 import { deviceId } from '../../src/core/backup-targets.js';
 import { memoryFilePlace, device, everything, until } from './backup-kit.js';
@@ -188,13 +189,32 @@ test('the backup just made is never the one deleted, whatever a clock that ran a
     const id = await filePlaceOn(phone, { keep });
     const ahead = backupFileName({ at: Date.now() + 86_400_000, label: 'iPhone', device: await deviceId(phone.ws), encrypted: false });
     place.files.set(ahead, new Blob(['made while the clock ran a day ahead']));
-    const first = await phone.backups.backUp(id, { over: true });
+    await logEvent(phone.store, SYS, { type: 'backup', data: { backup: ahead } }); // annai made it, and its log says so
+    const first =await phone.backups.backUp(id, { over: true });
     assert.deepEqual([...place.files.keys()].sort(), (keep === 1 ? [first.id] : [first.id, ahead]).sort(), `keep ${keep}`);
     await later();
     const second = await phone.backups.backUp(id, { over: true });
     assert.ok(place.files.has(second.id));
     assert.equal(place.files.size, keep);
   }
+});
+
+test('a backup whose log entry the phone refused is still the last confirmed one: it stays after the next', async () => {
+  const place = memoryFilePlace();
+  let refuse = false;
+  const phone = await device(place, 'iPhone', undefined, () => true, (store) => ({ ...store, tx: /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => store.tx(stores, mode, (t) => fn({ ...t, appendEvent: (/** @type {string} */ scope, /** @type {any} */ ev) => {
+    if (refuse && ev.type === 'backup') throw new Error('the phone refused the write');
+    return t.appendEvent(scope, ev);
+  } }))) }));
+  const id = await filePlaceOn(phone, { keep: 2 });
+  await phone.backups.backUp(id);
+  await later();
+  refuse = true;
+  const unlogged = (await phone.backups.backUp(id)).id;
+  refuse = false;
+  await later();
+  const next = (await phone.backups.backUp(id)).id;
+  assert.deepEqual([...place.files.keys()].sort(), [unlogged, next].sort());
 });
 
 test('a whole file over the limit waits for the user, before anything is sent', async () => {

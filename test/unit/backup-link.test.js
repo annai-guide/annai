@@ -599,6 +599,15 @@ test('a half file a broken upload left at the place is no backup: it never costs
     uploads('arrives');
     const after = (await backUp()).id;
     assert.deepEqual(names(), [good[2], next, after].sort());
+    // A deletion the same bad link loses leaves the half file for the next clean-up, which still knows it for one.
+    uploads('half');
+    await assert.rejects(backUp());
+    p.link.rule = (_, what) => (what.startsWith('DELETE') ? 'lost' : 'arrives');
+    const kept = (await backUp()).id;
+    assert.equal(names().length, 5);
+    uploads('arrives');
+    const last = (await backUp()).id;
+    assert.deepEqual(names(), [after, kept, last].sort(), 'whole ones only, as many as are kept');
   } finally {
     await p.server.stop();
   }

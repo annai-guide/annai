@@ -123,8 +123,9 @@ function asText(bytes) {
 /**
  * One request to the repository's API. A wait GitHub asks for is sat out (up to MAX_WAIT), then
  * the request goes again; a longer one ends the backup with TargetError "rate". One that gets no answer
- * goes once more: a file, a tree and a commit are named by what is in them, and put sees a branch that the
- * first one had already set. Not an empty repository's first file, which a second one would find there.
+ * goes once more: a file and a tree are named by what is in them, a commit's name holds its time too, so a
+ * second one is only left unused, and put sees a branch that the first one had already set. Not an empty
+ * repository's first file, which a second one would find there.
  * @param {G} g @param {string} method @param {string} path after /repos/<owner>/<name>
  * @param {{ body?: any, raw?: boolean }} [o] @returns {Promise<Response>}
  */

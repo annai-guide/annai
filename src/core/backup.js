@@ -318,19 +318,23 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
 
   /**
    * Keeps the last few backups this device made at a whole-file place, deleting older ones;
-   * another device's are never touched. One of this device's own that is newer than its last confirmed backup was never confirmed (rclone
-   * 1.71's WebDAV keeps the half of a broken upload and lists it as a whole file, 2026-12-26): it doesn't count, and goes too. A failure here
-   * is logged, and the backup still counts.
+   * another device's are never touched. A server may keep what came of a broken upload and list it as a whole file (rclone 1.71's WebDAV does,
+   * 2026-12-26). annai's log confirms every backup a place accepted, under the id the place lists: one of this device's own that is newer than
+   * the log's first such entry and in none was never confirmed. It doesn't count, and is deleted, at every clean-up until it is gone. A failure
+   * here is logged, and the backup still counts.
    * @param {Place} rec as it was before the backup just made @param {string} me @param {RemoteBackup[]} there what the place listed before the
    *   one just made, which is the newest whatever a clock that was wrong dated another @param {AbortSignal} signal
    */
   async function keepLast(rec, me, there, signal) {
     if (typeof typeOf(rec.type)?.delete !== 'function') return;
     try {
+      // Of every place, one removed since among them (an id is a file's name). rec.last too, whose entry the phone may have refused.
+      const entries = await store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['backup'] }));
+      const confirmed = new Set([...entries.map((e) => e.data?.backup), rec.last?.id]);
+      const since = entries[0]?.ts ?? Infinity;
+      const never = (/** @type {RemoteBackup} */ x) => x.at > since && !confirmed.has(x.id);
       const mine = there.filter((x) => x.device === me).sort((x, y) => y.at - x.at);
-      // Where the place lists no backup this device has confirmed, they all count.
-      const sure = Math.max(0, mine.findIndex((x) => x.id === rec.last?.id));
-      for (const b of [...mine.slice(0, sure), ...mine.slice(sure + Math.max(1, rec.keep ?? 3) - 1)]) {
+      for (const b of [...mine.filter(never), ...mine.filter((x) => !never(x)).slice(Math.max(1, rec.keep ?? 3) - 1)]) {
         await call(rec, 'delete', (t, c) => /** @type {NonNullable<StorageType['delete']>} */ (t.delete)(c, b.id), signal);
         await log('backup.prune', { target: rec.id, type: rec.type, backup: b.id });
       }
