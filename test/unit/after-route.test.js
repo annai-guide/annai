@@ -117,6 +117,16 @@ test('one wrong position, left within a minute for one back at the stop, cuts it
   assert.deepEqual([stops(59), stops(60)], [1, 2]);
 });
 
+test('a stop goes on from the one point they stayed at on the way in: ever longer visits a few streets apart are not one stop to the last', () => {
+  /** A visit m meters east of the first, from one minute to another. @param {number} m @param {number} from @param {number} to */
+  const visit = (m, from, to) => ({ ...off(CAMBRIA, m, 0), at: from * MIN, until: to * MIN });
+  const stops = (/** @type {any[]} */ ...points) => legsOf(points).filter((l) => l.kind === 'stay').map((l) => [Math.round(meters(CAMBRIA, /** @type {any} */ (l))), l.from / MIN, l.to / MIN]);
+  // A shrine, a garden, lunch, and the night's hotel, 150 m apart: lunch lies within 200 m of the garden, the hotel doesn't.
+  assert.deepEqual(stops(visit(0, 0, 15), visit(150, 17, 47), visit(300, 49, 109), visit(450, 111, 711)), [[300, 0, 109], [450, 111, 711]]);
+  // Twelve minutes in the car, then two hours at a table 170 m on, the car reached from 60 m before it: one stop, at the table.
+  assert.deepEqual(stops(visit(-60, 0, 0), visit(0, 1, 13), visit(170, 15, 135)), [[170, 0, 135]]);
+});
+
 test('the way on leaves when annai last saw them at the stop, and they stay there on the map until then', () => {
   const came = { ...MONTEREY, at: at('09:00'), until: at('09:50') };
   const points = [came, { ...off(MONTEREY, 800, 0), at: at('09:55') }];

@@ -119,15 +119,16 @@ export function legsOf(points) {
     if (till(points[j]) - points[i].at >= STAY_MIN * MIN) {
       /** How long point k waited for the next; the run's last, until annai last saw them there. @param {number} k */
       const wait = (k) => (k < j ? points[k + 1].at : till(points[j])) - points[k].at;
-      let best = i;
-      for (let k = i + 1; k <= j; k++) if (wait(k) > wait(best)) best = k;
-      // A stop is measured from where they stayed, not from the way in: it goes on while the next lie within STAY_M of there.
-      while (goesOn(best)) {
-        j++;
-        if (wait(j - 1) > wait(best)) best = j - 1;
-        if (wait(j) > wait(best)) best = j;
-      }
-      runs.push({ i, j, best });
+      /** The point of the run they stayed at longest. */
+      const longest = () => {
+        let b = i;
+        for (let k = i + 1; k <= j; k++) if (wait(k) > wait(b)) b = k;
+        return b;
+      };
+      // A stop is measured from where they stayed, not from the way in, and from that one point: were it to move on to each longer wait, a shrine, a lunch and the
+      // night's hotel a few streets on would be one stop.
+      for (const from = longest(); goesOn(from);) j++;
+      runs.push({ i, j, best: longest() });
       i = j + 1;
     } else i++;
   }
