@@ -1,4 +1,4 @@
-import { Agent, GATHER, annais, isTheirs, isForUser, lineOf, checkAsk, CAPS, capped, soundStuck, asWritten, inView, LABELS } from './loop.js';
+import { Agent, GATHER, PAST_BUDGETS, annais, isTheirs, isForUser, lineOf, checkAsk, CAPS, capped, soundStuck, asWritten, inView, LABELS } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
 import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, noteText, wrapNote, theirs, conversationLines, sentWords, answerIn, ANNAI_NOTES } from './blocks.js';
 import { linesOf, reaches } from './transcript.js';
@@ -72,8 +72,6 @@ const onCard = (cards, options) => Array.isArray(options) && options.length > 0 
 /** How long Koe rests after its whole list failed, at least: its list's rest on the bench (by its role), so a call of Koe's meanwhile (a note of Kokoro's was queued, say) asks none of its models. */
 export const KOE_REST_MS = 60_000;
 const KOKORO_ONLY = ['personality', 'restart'];
-/** The user's own wakes, past the budgets. */
-const THEIRS = ['user', 'choice', 'file', 'live'];
 /**
  * The longest Kokoro's turn for a typed line waits for Koe's first words to it, in seconds (real-fix2 item 1a): in 2026-11-10's real-model
  * runs Koe's first line came 2.0 s after a typed line at the median, within 3.0 s for 95% and within 3.5 s for 159 of 162 (Sonnet or Haiku
@@ -209,8 +207,8 @@ export class Halves {
   #unseen = 0;
   /** Whether Koe has said or shown anything since Kokoro was last woken: a chat Koe's first words to a typed line (#hold). */
   #koeSpoke = false;
-  /** @type {string[]} what Kokoro told Koe for the user that Koe hasn't passed on since */
-  #unsaid = [];
+  /** Kokoro told Koe something for the user that Koe hasn't passed on since. */
+  #unsaid = false;
   /** Kokoro's notes with no words for the user that Koe never passed on: each goes to Koe once more, with the user's next words (§7.1). @type {Wake[]} */
   #retell = [];
   /**
@@ -286,7 +284,7 @@ export class Halves {
           // Kokoro's note for a stretch of non-stop sound (its sleep) is Koe's alone, nothing the user is owed.
           const stretch = this.#ofStretch({ from: w.from, why: String(w.why ?? ''), wake: w.turn, forUser: w.forUser ?? '' });
           const owed = isForUser(w) && !stretch;
-          if (owed && !w.retold && w.why !== 'card') this.#unsaid.push(w.text); // a card reached the user, whatever became of the word about it
+          if (owed && !w.retold && w.why !== 'card') this.#unsaid = true; // a card reached the user, whatever became of the word about it
           this.#koeOpen();
           // A route that fails (the session's open threw, by no cause known now: a refused read doesn't fail it; live.js #go took the note out of its list, and #now
           // never had it in one) shows Kokoro's words for the user, as Agent.wakeFailed shows a wake's reminders, then tells the failure: no later session gets the
@@ -325,8 +323,8 @@ export class Halves {
         mark: (type) => (type === 'grounded' && this.#direct() ? { direct: true } : this.#split && MARKED.has(type) ? { half: 'kokoro', ...(type === 'error' && this.#works() && !this.#direct() ? { aside: true } : {}) } : {}),
         logged: async (e, r) => {
           if (e.type === 'note' && e.data?.why === 'stopped') this.#stopped.seq = e.seq;
-          // A line of the user's, whichever half wrote it (annai's card writes its answers through this one): a Stop no longer holds.
-          if (e.type === 'msg.user' || (e.type === 'heard' && !e.data?.dismissed)) this.#stopped.on = this.#stopHeld = false;
+          // A line of the user's, whichever half wrote it (annai's card writes its answers through this one), or the recap they tap to hear: a Stop no longer holds.
+          if (e.type === 'msg.user' || e.type === 'recap.asked' || (e.type === 'heard' && !e.data?.dismissed)) this.#stopped.on = this.#stopHeld = false;
           // From the turn's first wake line only: one it joins later (meanwhile) carries only what joined.
           const reasons = e.type === 'wake' && !e.data?.meanwhile ? e.data?.reasons ?? [] : [];
           if (reasons.length && reasons.every((/** @type {any} */ x) => x.kind === 'cue' && String(x.text).startsWith(NONSTOP_AT))) this.#nonstop.add(e.data.id);
@@ -535,7 +533,7 @@ export class Halves {
    * @param {string} [scope] where they go, read as they come: a switch moves the open conversation while the first is being written, and each goes where it belongs
    */
   #leftUnsaid(notes, here = false, scope = this.kokoro.target ?? ME) {
-    if (scope === (this.kokoro.target ?? ME)) this.#unsaid = []; // shown: passed on, as #backstop's
+    if (scope === (this.kokoro.target ?? ME)) this.#unsaid = false; // shown: passed on, as #backstop's
     const shown = (async () => {
       for (const w of notes) {
         try {
@@ -768,12 +766,13 @@ export class Halves {
     if (this.#told.state === state) return;
     const was = this.#told;
     this.#told = { scope, state }; // before the write, so a refresh meanwhile doesn't write it twice
-    const owed = state !== 'koe-up' ? this.#unsaid.splice(0) : [];
-    const unsaid = owed.length ? /* en */ " What you last told Koe didn't reach the user." : '';
+    const owed = state !== 'koe-up' && this.#unsaid;
+    if (owed) this.#unsaid = false;
+    const unsaid = owed ? /* en */ " What you last told Koe didn't reach the user." : '';
     await this.kokoro.log({ type: 'halves', actor: 'system', data: { state }, texts: [['text', `${BLOCKS[state]}${unsaid}`]] }).catch((e) => {
       // refused: the next refresh writes it, with what it owed
       if (this.#told.scope === scope && this.#told.state === state) this.#told = was;
-      this.#unsaid.unshift(...owed);
+      this.#unsaid ||= owed;
       throw e;
     });
   }
@@ -1133,8 +1132,10 @@ export class Halves {
       await this.#refresh();
       // Her add-on: now or never, in view.
       if (w.fleeting && !this.#visible()) return;
+      // The recap asked aloud: the ask is written for Kokoro, whoever takes it, so that what comes of it is no old news (Transcript.told), and what a Stop held goes on (logged).
+      if (w.aloud && this.#split) await this.kokoro.log({ type: 'recap.asked', actor: 'user', data: {} }, { scope }).catch(() => {}); // refused by a full phone, the recap is asked for all the same
       if (!this.#works() || KOKORO_ONLY.includes(w.kind) || w.fleeting) return void (await this.kokoro.wake(w));
-      if (!w.aloud && !THEIRS.includes(w.kind) && !(await this.kokoro.admit(w, (x) => this.wake(x)))) return;
+      if (!PAST_BUDGETS.includes(w.kind) && !(await this.kokoro.admit(w, (x) => this.wake(x)))) return;
       // Another conversation opened in the route (its refresh, its budgets' read): Kokoro writes it into its own, its reminders shown now.
       if (scope !== (this.kokoro.target ?? ME)) return void (await this.kokoro.wake(w));
       this.#koeOpen();
@@ -1327,7 +1328,7 @@ export class Halves {
     try {
       this.live.close('fresh', { forget: true }); // its owed notes, a connecting session's too, are shown (left) before anything here waits: read below
       this.#leftUnsaid(this.koe.takeOwed()); // Koe · Classic's, before its turn is stopped
-      this.#unsaid = [];
+      this.#unsaid = false;
       this.#retell = [];
       await Promise.all([this.koe.holdStill(), this.kokoro.holdStill()]);
       if (this.kokoro.switching || this.koe.switching) return 'opening'; // what waited stays, for the conversation it was in
@@ -1634,7 +1635,7 @@ export class Halves {
       this.kokoro.endCard();
       this.#cards = this.#cards.filter((c) => !c.choice.includes(String(words.text ?? '').trim())); // they have answered it: no word about it is asked (asked, Koe · Live put the question again after 3 of 8 taps)
     }
-    if (reaches(e)) this.#unsaid = []; // Koe reached the user (never by a cut line): what it was told is passed on
+    if (reaches(e)) this.#unsaid = false; // Koe reached the user (never by a cut line): what it was told is passed on
     if (e.type === 'heard' && !e.data?.dismissed) this.#heardNow();
     if (typed) this.#input.at = Date.now(); // the quiet counts from the written line: one written late (its photos' copies, annai just started) goes to her only after this
     // Koe didn't answer something at the user's own level (the second-drive design, section 2): Kokoro hears now, not at the review. Lyrics, quieter, cost no call;
@@ -1695,7 +1696,7 @@ export class Halves {
    * @returns {Promise<boolean>} a note was given the user here
    */
   async #backstop(notes) {
-    this.#unsaid = [];
+    this.#unsaid = false;
     let gave = false;
     for (const w of notes) {
       try {

@@ -2,7 +2,7 @@ import { claimLine, quote, conversationLines, sentWords, USER_LINES } from './bl
 import { ME, TODO_FILE, newId, fileEnd } from '../scopes.js';
 import { readAppSettings } from '../settings.js';
 import { languageSettings, strayLanguage } from '../languages.js';
-import { AllFailedError, estimateTokens, CHARS_PER_TOKEN, candidates, chatCandidates, firstWordsMs, whyOf, whyWords, levelOf, fileWords, askedBy } from '../llm/fallback.js';
+import { AllFailedError, estimateTokens, CHARS_PER_TOKEN, candidates, chatCandidates, firstWordsMs, whyOf, whyWords, levelOf, fileWords, askedBy, linkFailed } from '../llm/fallback.js';
 import { ProviderError } from '../llm/contract.js';
 import { modelOf, modelNames, providerOf, updateModel, KOE_REALTIME } from '../llm/config.js';
 import { NotFoundError } from '../workspace.js';
@@ -47,7 +47,7 @@ import { safeHref } from '../markdown.js';
  * role, runs the tool calls in order (sleep last), appends the results and calls again, until she
  * sleeps, calls no tool, or something stops her. She reaches the user only through output tools
  * (§7.1); everything else she writes stays in the trace.
- * @typedef {'user' | 'choice' | 'plugin' | 'file' | 'restart' | 'personality' | 'heard' | 'trigger' | 'catch-up' | 'live' | 'recap' | 'note' | 'cue' | 'halves' | 'move'} WakeKind
+ * @typedef {'user' | 'plugin' | 'file' | 'restart' | 'personality' | 'heard' | 'trigger' | 'catch-up' | 'live' | 'recap' | 'note' | 'cue' | 'halves' | 'move'} WakeKind
  *   trigger and catch-up: live mode's watches fired (spec §11.3, §11.4); live: the user turned live mode on; recap: the user asked to hear the trip's recap (spec §13);
  *   note, cue, halves: from the other half, or Halves (the Koe and Kokoro design); move: annai's line for a move (open_trip) with no files, no one's act (the reader takes a kept cue as Try again's)
  * @typedef {{ watch: string, text: string, cue?: boolean, answer?: boolean, sent?: number, plan?: import('../live/plan-watches.js').PlanSay, prepared?: { path: string, title: string } }} Reminder  a watch's fallback (spec §11.3), owed until she tells the user;
@@ -92,7 +92,7 @@ import { safeHref } from '../markdown.js';
  *   what a turn's requests keep from its first step to its end (the keep-reasoning design §3): the system text (rebuilt only from a new snapshot,
  *   after housekeeping), the tools and provider tools, the reasoning level, the half's rule for its messages, and where the previous turn began;
  *   wake: the turn's wake, whose window (Transcript.windowFrom) the step request and the warm summary read
- * @typedef {{ owner: 'tap' | 'turn' | 'after', by: number, mark: number, timer?: ReturnType<typeof setTimeout>, scope: string, session: { stop(): void, kind?: string } | null }} Ear
+ * @typedef {{ owner: 'tap' | 'turn' | 'after', by: number, mark: number, timer?: ReturnType<typeof setTimeout>, scope: string, session: { stop(): void, kind?: string } | null, letGo: () => void }} Ear
  *   a microphone open (spec §10.4). owner: whose it is: a tap's (a line begun in it is for her, #route; it outlives her turn's end), her turn's (her own listening's, from its open,
  *   or a tap's once she took a line from it), or the window after she spoke's; by: its one end, given as it opens, as a tap claims it or as her turn's becomes the window (#openEarNow,
  *   #after), which nothing said or judged moves (#armEar); mark: new as it opens and at each tap's claim (#marks); timer: that close; scope: its conversation (#route)
@@ -211,8 +211,6 @@ export const isForUser = (w) => w.kind === 'note' && w.from === 'kokoro' && !NOT
 const LISTEN_S = 8;
 /** Whether annai is on screen: out of view nothing listens. */
 export const inView = () => globalThis.document?.visibilityState !== 'hidden';
-/** How long a streamed transcript must stand still to count as stopped, at least (review M3's rule): live.js ends a live turn on it. */
-export const STALL_MIN_MS = 3000;
 /**
  * annai's card acts on a heard no, or ends on a kept line, this long after its words or verdict arrive, and again after each line said meanwhile
  * (confirmSpeech): a tap on its buttons in that time still answers it (the builder's limitation 23, fixed this way on 2026-11-10), and the words
@@ -316,16 +314,18 @@ export const WRITE_TRIES = 3;
 
 
 /**
- * A wake the user started: what they typed, sent or said (heard words reach a wake only when not dismissed as chatter),
- * a choice they tapped, or their Try again. @param {Wake} w
+ * A wake the user started: what they typed, tapped, sent or said (heard words reach a wake only when not dismissed as chatter),
+ * or their Try again. @param {Wake} w
  */
-export const isTheirs = (w) => w.kind === 'user' || w.kind === 'choice' || (w.kind === 'heard' && w.gate !== 'chatter') || Boolean(w.again);
+export const isTheirs = (w) => w.kind === 'user' || (w.kind === 'heard' && w.gate !== 'chatter') || Boolean(w.again);
 /** A wake the user is owed an answer to: a word heard in the window after she spoke may be no one's, and claims nothing. @param {Wake} w */
 const owesAnswer = (w) => isTheirs(w) && !w.window;
+/** The wakes no budget holds or drops (admit): the user's own lines and taps, and what goes on between the two halves or takes up a turn. Every other is annai's own, or a plugin's. */
+export const PAST_BUDGETS = ['user', 'file', 'live', 'recap', 'personality', 'restart', 'note', 'cue', 'halves', 'move'];
 /** A wake annai started by itself, no line or act of the user's: GPS turned on, a reminder or watch firing, a catch-up, a plugin's. @param {{ kind: string }} w */
 const byAnnai = (w) => w.kind === 'live' || w.kind === 'trigger' || w.kind === 'catch-up' || w.kind === 'plugin';
 /** A turn annai started, with no line of the user's in it, by the kinds of its wakes (Agent.kinds). @param {string[]} kinds */
-export const annais = (kinds) => kinds.some((kind) => byAnnai({ kind })) && !kinds.some((k) => ['user', 'choice', 'heard'].includes(k));
+export const annais = (kinds) => kinds.some((kind) => byAnnai({ kind })) && !kinds.some((k) => ['user', 'heard'].includes(k));
 /**
  * What a wake tells a model: its words, and that annai showed the user its reminder already, when it did (#remindWaiting, #keepWakes, admit's held copy), else
  * for a watch's wake with a reminder owed, that she says it now (SAY_IT; not Koe-down's wake, whose words name none). The one
@@ -551,7 +551,7 @@ export class Agent {
   #toldDeaf = false;
   /** The user stopped her during this step: nothing more is said until she has listened. */
   #cut = false;
-  /** Chatter sent her back to sleep during this step: a later speak in the reply isn't said (spec §10.4). */
+  /** A call of this step ended her turn (endTurn: her window passed in silence or nothing could listen, or it was Koe's wait where Kokoro tells the user itself): no window opens after it. */
   #wentToSleep = false;
   /** The speak whose words play as the reply streams in; a later speak in the reply plays after this one has listened. */
   #streaming = '';
@@ -1295,8 +1295,8 @@ export class Agent {
 
   /**
    * A line of the user's already queued (written or, through a tap's microphone, heard while she worked) is never taken apart: the wait or question ends,
-   * and the turn takes the line whole, as it takes any wake. A queued tap is her question's answer (it came before the question's wait existed, and has no
-   * photos or files), never annai's card's (confirm has its own look).
+   * and the turn takes the line whole, as it takes any wake. A queued tap is the answer of her question that is up (it came before the question's wait existed, and has no
+   * photos or files), never of one still to be put (ask looks as a wait does), nor annai's card's (confirm has its own look).
    * @param {'ask' | 'wait'} kind @returns {Got | null}
    */
   #earlier(kind) {
@@ -1546,7 +1546,7 @@ export class Agent {
   }
 
   /**
-   * A wake that isn't the user typing: a plugin, a new file, a choice tapped later (spec §6.1).
+   * A wake that isn't the user typing: a plugin, a new file (spec §6.1).
    * Quiet hours hold one that isn't the user's; a per-hour limit can drop it (§6.6).
    * @param {Wake} w
    * @returns {Promise<void>} settles once a wake for a conversation that isn't open at the call is written; at once for any other (one that lands after a
@@ -1565,7 +1565,7 @@ export class Agent {
       this.hold(w.fallbacks, scope);
       w = { ...w, held: true };
     }
-    if (['user', 'choice', 'restart', 'file', 'live', 'recap', 'note', 'cue', 'halves', 'move'].includes(w.kind)) {
+    if (PAST_BUDGETS.includes(w.kind)) {
       this.enqueue(w);
       return Promise.resolve();
     }
@@ -1971,7 +1971,7 @@ export class Agent {
   #take() {
     const all = this.#queue.filter((w) => w.scope === this.scope);
     this.#queue = this.#queue.filter((w) => w.scope !== this.scope);
-    const theirs = (/** @type {Wake} */ w) => w.kind === 'user' || w.kind === 'choice' || w.kind === 'heard';
+    const theirs = (/** @type {Wake} */ w) => w.kind === 'user' || w.kind === 'heard';
     return [...all.filter(theirs), ...all.filter((w) => !theirs(w))];
   }
 
@@ -2040,6 +2040,7 @@ export class Agent {
       await this.compact('warm');
     } catch (e) {
       if (e instanceof ProviderError && e.kind === 'cancelled') return; // the user left or stopped her: nothing failed
+      if (e instanceof AllFailedError && e.attempts.some((a) => linkFailed(a.outcome, a.said))) return; // a dead spot: nobody asked for this, and the next cold turn does it
       await this.#notice({ tone: 'info', title: t`Shiori couldn't tidy up the conversation`, body: sentences(await this.#words(e, 'main'), t`She will try again later.`) });
     } finally {
       this.#busy = false;
@@ -2649,8 +2650,6 @@ export class Agent {
     /* en */
     if (w.kind === 'user') return 'the user wrote';
     /* en */
-    if (w.kind === 'choice') return 'the user tapped a choice';
-    /* en */
     if (w.kind === 'heard') return 'the user spoke';
     /* en */
     if (w.kind === 'plugin') return `the plugin ${w.plugin ?? ''}: ${w.text}`;
@@ -2670,7 +2669,7 @@ export class Agent {
         kind: w.kind, text: told(w), ...(w.plugin ? { plugin: w.plugin } : {}), ...(w.files?.length ? { files: w.files } : {}), ...(w.titles?.length ? { titles: w.titles } : {}),
         ...(w.handover ? { handover: w.handover } : {}), ...(w.recap ? { recap: w.recap } : {}), ...(w.fleeting ? { fleeting: true } : {}), ...(w.again ? { again: true } : {}),
       });
-      const theirs = (/** @type {Wake} */ w) => w.kind === 'user' || w.kind === 'choice' || w.kind === 'heard';
+      const theirs = (/** @type {Wake} */ w) => w.kind === 'user' || w.kind === 'heard';
       // Her recap is her line, shown where it is written: below the user's line it came with (a move's arrival).
       const below = wakes.some((w) => theirs(w) && !w.logged) ? wakes.filter((w) => w.recap) : [];
       const first = wakes.filter((w) => !below.includes(w));
@@ -2689,7 +2688,7 @@ export class Agent {
           w.logged = true;
           continue;
         }
-        if (w.kind !== 'user' && w.kind !== 'choice') continue;
+        if (w.kind !== 'user') continue;
         const { images, blobs } = w.photos?.length ? await this.#userPhotos(w.photos, trip) : { images: [], blobs: [] };
         const handed = { ...(w.handed?.length ? { handed: w.handed } : {}), ...(w.handover ? { handover: w.handover } : {}), ...(w.fromScope ? { from: w.fromScope } : {}) };
         await log({ type: 'msg.user', actor: 'user', data: { wake: wakeId, ...this.#lineAs(w, trip ?? ME), ...(meanwhile ? { meanwhile: true } : {}), ...(images.length ? { images } : {}), ...(w.claim ? { claim: w.claim } : {}), ...(w.chose ? { chose: true } : {}), ...handed }, texts: [['text', w.text]], blobs });
@@ -2774,21 +2773,22 @@ export class Agent {
     this.#addOn = wakes.every((w) => w.fleeting);
     this.#running = null;
     this.#work = null; // each turn its own work: a stopped turn's "Working on …" does not show under the next turn's setup
+    this.#facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: wakes.some((w) => w.window), until: Math.max(0, ...wakes.map((w) => w.window ?? 0)), wrote: false, answeredAt: null, kinds: wakes.map((w) => w.kind), toldAt: 0 };
+    this.#turning = true;
     try {
       await this.#workOutVoice(wakes);
       this.#heardBy = null;
-      this.#facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: wakes.some((w) => w.window), until: Math.max(0, ...wakes.map((w) => w.window ?? 0)), wrote: false, answeredAt: null, kinds: wakes.map((w) => w.kind), toldAt: 0 };
       // Shiori became two halves, or one again.
       if (this.transcript.half !== this.#rules()) await this.#serially(() => this.reread());
       // Calls a turn left open (the phone refused their results, or an open's repair) get them before this turn's first line, so its requests hold
       // what comes after them (spec §6.7). Refused, the turn stops as at its first write.
       await this.#serially(() => repair(this.store, this.scope, this.transcript, this.#mark('tool.result')));
     } catch (e) {
+      this.#turning = this.#addOn = false;
       await this.#showOwed(wakes, abort); // a read the phone fails before the steps: what the turn owes is shown all the same
       throw e;
     }
     let ok = false;
-    this.#turning = true;
     try {
       ok = await this.#steps(wakes, wakeId, abort).catch(async (e) => {
         await this.#showOwed(wakes, abort);
@@ -3272,7 +3272,7 @@ export class Agent {
         const awake = c.name === 'sleep' ? (goesOn ? AWAKE : this.#asked ? ANSWERED : '') : '';
         // Held only while her turn goes on: a held note, or her own words with the voice off, her sleep then ended reached no one. Behind Koe her card goes up
         // itself, so it is held as her words and cards are with the voice off.
-        const unsent = broke && (direct() ? ['speak', 'show', 'ask'].includes(c.name) : c.name === 'tell_koe' || (c.name === 'show' && this.#behindKoe)) && (!sleeping || goesOn);
+        const unsent = broke && (direct() ? ['speak', 'show', 'ask'] : this.#behindKoe ? [...NOTES, 'show'] : ['tell_koe']).includes(c.name) && (!sleeping || goesOn);
         this.#running = { last: !ordered.slice(i + 1).some((/** @type {any} */ x) => x.name !== 'sleep'), talks: TALKS.includes(c.name) };
         const output = await this.#runCall(c, tools, { wakeId, signal: abort.signal, model, sleeping, providerOff: via.off, more, asks, last: i === ordered.length - 1, reads, awake, unsent });
         this.#running = null;
@@ -3689,7 +3689,7 @@ export class Agent {
    * Runs one tool call and records it: tool.call, then tool.result with any photo or document it
    * returned kept as blobs the event names (spec §4.9).
    * @param {any} c @param {LoopTool[]} tools @param {{ wakeId: string, signal: AbortSignal, model: any, sleeping: boolean, providerOff?: string[], more?: boolean, asks?: boolean, last?: boolean, live?: boolean, reads?: Map<string, Promise<import('./reading.js').Reading>>, awake?: string, unsent?: boolean }} o
-   *   awake: a sleep that doesn't run, with the words that say why (a call of its reply failed, or her question came back); unsent: a tell_koe (or, voice off, her words to the user) after a failed call, which isn't sent
+   *   awake: a sleep that doesn't run, with the words that say why (a call of its reply failed, or her question came back); unsent: a note to Koe (or, voice off, her words to the user) after a failed call, which isn't sent
    */
   async #runCall(c, tools, o) {
     const bad = unreadable(c.name, c.input);
@@ -3702,8 +3702,8 @@ export class Agent {
     /** @type {import('./tools.js').ToolOutput} */
     let output;
     let ms = 0;
-    // Kokoro's output tools while Koe talks (plan decision 15).
-    const gated = tool && !off && !bad && !o.signal.aborted && this.#half.gate ? await this.#half.gate({ id: c.id, name: c.name, input, wake: o.wakeId }) : null;
+    // Kokoro's output tools while Koe talks (plan decision 15). One held after a failed call (unsent) is no note either.
+    const gated = tool && !off && !bad && !o.unsent && !o.signal.aborted && this.#half.gate ? await this.#half.gate({ id: c.id, name: c.name, input, wake: o.wakeId }) : null;
     const toldBefore = this.#facts.told;
     if (c.name === 'tell_koe' || c.name === 'tell_kokoro' || gated?.told) this.#facts.told = true;
     const unrun = o.signal.aborted; // cut before it started: it never ran
@@ -3718,7 +3718,7 @@ export class Agent {
       output = said ? { ...bad, content: `${bad.content} They heard "${said}", so go on from there.` } : bad;
     }
     else if (o.awake) output = { content: o.awake };
-    else if (o.unsent) output = { content: c.name === 'tell_koe' ? UNSENT : UNSHOWN, isError: true };
+    else if (o.unsent) output = { content: c.name === 'tell_koe' || (c.name !== 'show' && this.#behindKoe) ? UNSENT : UNSHOWN, isError: true };
     else {
       const scope = this.scope;
       const call = {
@@ -4044,12 +4044,12 @@ export class Agent {
           // Checked here, since a model may send anything: the screen shows these as buttons.
           const ok = checkAsk(i);
           if ('error' in ok) return { content: ok.error, isError: true };
-          // A line of theirs already queued (typed, or heard through a tap's microphone while she worked) ends the question before it is put: it is neither shown nor said, and
-          // she is told so (`unput`, `unputSaid`: not put, where the others are for a question that was up when theirs came; #earlier).
-          const early = call.live ? null : this.#earlier('ask');
+          // A line of theirs already queued (typed, tapped on an older card, or heard through a tap's microphone while she worked) ends the question before it is put: it is neither shown nor
+          // said, and she is told so (`unput`, `unputSaid`: not put, where the others are for a question that was up when theirs came; #earlier). Looked for as a wait's: a tap answers only a question they saw.
+          const early = call.live ? null : this.#earlier('wait');
           if (early) {
             this.#asked = true; // what comes back is hers to read, as below
-            return this.#answerAsk(early.earlier ? { earlier: early.earlier === 'asked' ? 'unput' : 'unputSaid' } : early, call); // a tap that came first is its answer
+            return this.#answerAsk({ earlier: early.earlier === 'wrote' ? 'unput' : 'unputSaid' }, call);
           }
           const aloud = !call.live && call.voice && this.voice && !this.#aloudOnly && this.#half.voice();
           if (aloud) this.#saying = call.id; // as speak's
@@ -4061,11 +4061,7 @@ export class Agent {
             if (aloud && call.signal.aborted) return { content: STOPPED, isError: true };
             this.#asked = true; // what comes back is hers to read: a sleep in this reply doesn't end the turn before she has
             if (aloud) return await this.#askAloud(i.question, call);
-            const got = await this.#waitFor(call, 'ask', 0);
-            if (got.stopped) return { content: STOPPED, isError: true };
-            /* en */
-            if (got.note) return `${got.note === 'koe' ? 'Koe' : 'Kokoro'}: see the note below. Your question is closed, its buttons too: ask it again if it still matters.`;
-            return this.#answerAsk(got, call); // tapped, typed, or said (a tap held voice on and opened the microphone for it), as her question aloud is answered
+            return this.#answerAsk(await this.#waitFor(call, 'ask', 0), call); // tapped, typed, or said (a tap held voice on and opened the microphone for it), as her question aloud is answered
           } finally {
             if (this.#askRun === call.id) this.#askRun = null;
           }
@@ -4285,14 +4281,13 @@ export class Agent {
   }
 
   /**
-   * A later speak in a reply after the user stopped her, or after chatter sent her back to sleep, isn't
-   * said and doesn't listen (spec §10.4); it shows as a bubble. A speak that had begun to play is said up to the stop.
+   * A later speak in a reply after the user stopped her isn't said and doesn't listen (spec §10.4);
+   * it shows as a bubble. A speak that had begun to play is said up to the stop.
    * @param {string} id @returns {string} the result, or '' when it is said
    */
   #unsaid(id) {
-    if (this.#utterances.has(id) || (!this.#cut && !this.#wentToSleep)) return '';
     /* en */
-    return `Not said aloud: ${this.#wentToSleep ? 'you went back to sleep' : 'the user stopped you'}. It was shown on screen.`;
+    return this.#cut && !this.#utterances.has(id) ? 'Not said aloud: the user stopped you. It was shown on screen.' : '';
   }
 
   /**
@@ -4321,10 +4316,7 @@ export class Agent {
     if (call.signal.aborted) return spokenText(spoken);
     // Cut (a tap, voice going off, a note's cut-in), the turn going on: the reminders it owed show, silently (U160).
     if (spoken.cut) this.#owedCut?.();
-    if (spoken.failed) {
-      await this.#notice(notAloud(spoken.failed, voice.stuck));
-      return unspoken(spoken.failed);
-    }
+    if (spoken.failed) return this.#notSaid(spoken.failed);
     if (spoken.cut && this.#noteCut) {
       // Cut in for a note, which follows: the turn goes on without listening.
       this.#noteCut = false;
@@ -4363,24 +4355,33 @@ export class Agent {
     if (call.signal.aborted) return { content: STOPPED, isError: true };
     if (spoken.cut) this.#noteCut = false; // the question stands, written whole and counted: a cut-in's flag is spent, so a later tap isn't read as a note's
     /** @type {Got} */
-    let got = spoken.failed ? {} : await this.#listenFor(call, 'ask', LISTEN_S);
+    let got = {};
+    const before = spoken.failed ? await this.#notSaid(spoken.failed) : '';
+    if (!before) got = await this.#listenFor(call, 'ask', LISTEN_S);
     if (!(got.heard || got.text !== undefined || got.chosen !== undefined || got.stopped || got.earlier)) {
       if (this.#ear) this.#closeEar(); // her voice failed, or no microphone: a tap's closes, and it waits by hand
       got = await this.#waitFor(call, 'ask', 0);
     }
-    return this.#answerAsk(got, call);
+    return this.#answerAsk(got, call, before);
+  }
+
+  /** Her line or her question couldn't sound: a card tells the user why, and these words tell her. @param {'no-voice' | 'blocked'} failed */
+  async #notSaid(failed) {
+    await this.#notice(notAloud(failed, Boolean(this.voice?.stuck)));
+    return unspoken(failed);
   }
 
   /**
    * What her question got, as its result. Their answer (a tap, typing, speech) is a line of theirs she owes a reply to, as one that joins her turn is: owed
    * until she reaches them again (spec §7.1). Her question put something up, so what says so is this count, not that nothing has reached them since her
    * turn began. A word said into a wait or after her line may be no one's (owesAnswer), so those are not; a typed one is theirs wherever it came (#answer).
-   * @param {Got} got @param {any} call
+   * @param {Got} got @param {any} call @param {string} [before] why it couldn't be said
    */
-  async #answerAsk(got, call) {
-    const result = await this.#answer('', got, call, '');
+  async #answerAsk(got, call, before = '') {
+    const result = await this.#answer(before, got, call, '');
     if (got.chosen !== undefined || got.heard) this.#facts.answeredAt = this.#reached;
-    return result;
+    /* en */
+    return got.note ? `${result} Your question is closed, its buttons too: ask it again if it still matters.` : result;
   }
 
   /**
@@ -4499,8 +4500,9 @@ export class Agent {
     // Half-duplex (spec §10.4): none opens by itself over her words that streamed in ahead of their call (a wait before her speak in one reply); it opens as they end. A tap has
     // stopped them, and waits for nothing.
     if (owner !== 'tap') for (const u of this.#utterances.values()) await u.done;
-    const run = this.#earLock.then(() => this.#openEarNow(owner, end, scope, tap, stops));
-    this.#earLock = run.catch(() => {});
+    // An open that fails before its own catch (a store read) is answered as one that couldn't listen: whoever waits for it goes on.
+    const run = this.#earLock.then(() => this.#openEarNow(owner, end, scope, tap, stops)).catch(() => /* en */ "annai couldn't start listening.");
+    this.#earLock = run;
     return run;
   }
 
@@ -4541,18 +4543,20 @@ export class Agent {
     // Its end passed while it waited (voice back on late, a slow read of how to listen): nothing opens, so the audio session never flickers to play-and-record.
     if (end() <= Date.now()) return /* en */ 'Listening stopped.';
     /** @type {Ear} */
-    const ear = { owner, by: end(), mark: ++this.#marks, scope: this.#target ?? ME, session: null };
+    const ear = { owner, by: end(), mark: ++this.#marks, scope: this.#target ?? ME, session: null, letGo: () => {} };
+    /** @type {Promise<null>} */
+    const over = new Promise((r) => { ear.letGo = () => r(null); });
     this.#ear = ear;
     try {
       const session = await voice.open({
-        ...how, scope: this.scope,
+        ...how, scope: this.scope, gone: over,
         onSegment: (h) => this.#heard(h, ear),
         onSpeech: () => this.#speechStarted(),
         onQuiet: () => this.#speechStopped(),
         onError: (e) => this.#earFailed(e),
       });
-      if (this.#ear !== ear) {
-        session.stop(); // closed while it opened (voice off, a Stop): nothing listens
+      if (!session || this.#ear !== ear) {
+        session?.stop(); // closed while it opened (voice off, a Stop): nothing listens
         voice.session('playback'); // the open set play-and-record after that close did playback: the session goes back (opens run one after another, so no newer ear is open)
         return voice.on ? /* en */ 'Listening stopped.' : /* en */ 'voice mode is off.';
       }
@@ -4587,6 +4591,7 @@ export class Agent {
     clearTimeout(ear?.timer);
     this.#ear = null;
     ear?.session?.stop(); // speech going on becomes a segment first, with its own start
+    ear?.letGo(); // one still starting is over now, whether or not the phone's question is ever answered
     if (this.#speaking) {
       this.#spoke(false);
       this.poke();
@@ -4721,8 +4726,8 @@ export class Agent {
       else this.#setState('listening');
     }
     if (verdict === 'chatter') {
-      // Chatter: recorded, and she sleeps on (spec §10.4).
-      if (this.#busy) this.#chatter.push(h);
+      // Chatter: recorded, and she sleeps on (spec §10.4). A turn writes it between its steps, or as it ends; no other work of hers (tidying up, say) keeps it for one, which may be another conversation's.
+      if (this.#turning) this.#chatter.push(h);
       else await this.#logHeard(h, { dismissed: true, gate: 'chatter' });
       return;
     }
@@ -4867,10 +4872,9 @@ export class Agent {
   #tapListen() {
     this.tapOpening = true;
     const mine = (this.#tapping = {});
-    if (!this.#ear && !this.#pending) this.#setState('opening');
-    // An open that fails before its own catch (a store read) is answered as one that couldn't listen: no "One moment…" or tapOpening is left.
-    this.#openEar('tap', () => Date.now() + LISTEN_S * this.secondMs, mine).catch(() => /* en */ "annai couldn't start listening.").then(async (deaf) => {
-      this.tapOpening = false;
+    if (!this.#ear?.session && !this.#pending) this.#setState('opening');
+    this.#openEar('tap', () => Date.now() + LISTEN_S * this.secondMs, mine).then(async (deaf) => {
+      this.tapOpening = Boolean(this.#tapping && this.#tapping !== mine);
       // A newer tap took its place while it opened, or her words began (a Stop ends the open itself, as 'Listening stopped.'): a newer tap's open joins this microphone, or opens its own. Nothing closes here.
       if (this.#tapping !== mine) return void this.#emit('state', this.state);
       this.#tapping = null;
@@ -4962,6 +4966,7 @@ export class Agent {
     } else if (!this.#ear && this.#voiceNow) this.voice?.session('playback'); // after speaking (spec §10.1)
     await this.#writeChatter(wakeId);
     if (ok && this.#half.voice()) await this.#writeDown(wakeId, undefined, { counts: true });
+    await this.#writeChatter(wakeId); // judged while the words were written down
   }
 
   /**

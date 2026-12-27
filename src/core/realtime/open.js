@@ -18,11 +18,11 @@ import { thrownWords } from '../errors.js';
  * @typedef {import('../llm/contract.js').LiveSetup} LiveSetup
  * @typedef {Omit<LiveDriver, 'close'> & { closed: Promise<{ code: number, reason: string, kind: ErrorKind | null }>, on(fn: (e: LiveEvent) => void): () => void,
  *   close(why?: string): void, hush(): void, bytes: { in: number, out: number }, tunables: Record<string, any>,
- *   audioIn: LiveSetup['audioIn'], audioOut: LiveSetup['audioOut'], heardLive: boolean, made: boolean, readonly behind: boolean }} LiveSession
+ *   audioIn: LiveSetup['audioIn'], audioOut: LiveSetup['audioOut'], made: boolean, readonly behind: boolean }} LiveSession
  *   closed: kind null when annai closed it once ready ('cancelled' before), but 'type-missing' when annai closed it because its protocol went out of use (its
  *   plugin stopped, or another plugin took its type name); tunables: what it opened with; audioIn, audioOut: 16-bit PCM at their rates;
  *   behind: an edge of theirs has no answer yet, or what has gone out may still be on its way up, so no answer to it can be expected; hush: a tap stopped her, so nothing of hers is owed until the next input;
- *   heardLive: its tunable heardLive, its transcript of the user streaming in while they speak; made: its type says when each of her turns is all made
+ *   made: its type says when each of her turns is all made
  */
 
 /** How long a session may take to be ready. */
@@ -399,7 +399,6 @@ export function openLive(c) {
     tunables: c.tunables,
     audioIn: setup.audioIn,
     audioOut: setup.audioOut,
-    heardLive: c.tunables.heardLive === true,
     made: type.made === true,
     on(/** @type {(e: LiveEvent) => void} */ fn) {
       listeners.add(fn);

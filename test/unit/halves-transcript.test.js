@@ -1035,3 +1035,16 @@ test('a line of theirs that joined his work since he last told something is said
     assert.deepEqual([live.more, again.more], [want, want], what);
   }
 });
+
+// "Hear Shiori tell it" is written for Kokoro as `recap.asked` (SAID): an open reads it back, or what Koe passes on for it would be old news after a reload.
+test('the recap they asked to hear is read back at an open: all told before it, nothing is told after it', async () => {
+  const store = createMemoryStore();
+  const { log } = both(store);
+  const told = async () => (await Transcript.load(store, SCOPE, { half: 'kokoro' })).told;
+  const line = await log({ type: 'msg.user', actor: 'user', data: { wake: 'k1', split: true }, texts: [['text', 'Is Nepenthe open?']] });
+  await modelTrace(store, SCOPE).turn(/** @type {any} */ ({ ...turnInfo(TALK_TAG, 'k1'), endLogged: true, context: { from: 1, to: line.seq } }), '', '', [/** @type {any} */ ({ type: 'tool_call', id: 'c1', name: 'tell_koe', input: {} })]);
+  await log({ type: 'note', actor: 'shiori', data: { id: 'n1', from: 'kokoro', mode: 'append', why: 'tool' }, texts: [['text', 'It is open till ten.']] });
+  assert.equal(await told(), true);
+  await log({ type: 'recap.asked', actor: 'user', data: {} });
+  assert.equal(await told(), false);
+});

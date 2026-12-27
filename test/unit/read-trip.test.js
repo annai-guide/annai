@@ -3662,7 +3662,7 @@ test("one Shiori, voice on: a line typed while she still says her question close
   assert.deepEqual(await answers(k), [], 'not written as the answer: it follows');
 });
 
-test("one Shiori, voice off: a tap queued while her call ran (a card's button, answered after it closed) answers her next question (wait-takes)", async (t) => {
+test("one Shiori, voice off: a tap queued while her call ran (a card's button, answered after it closed) is no answer to the question she asks next, which nobody saw: it follows as their line (wait-takes; 2026-12-26)", async (t) => {
   useClock(t);
   const h = firstHeld();
   const k = await gateKit([call('ask', LUNCH), sleep, sleep], { hold: h.hold });
@@ -3671,7 +3671,10 @@ test("one Shiori, voice off: a tap queued while her call ran (a card's button, a
   k.agent.send('Dinner', { chose: true }); // a tap, sent while her call ran
   h.go();
   await idleAtOnce(k);
-  assert.deepEqual(await resultsOf(k, 'ask'), ['The user chose: Dinner']);
+  const asked = await resultsOf(k, 'ask');
+  assert.equal(asked.length, 1);
+  assert.match(String(asked[0]), /^Your question was not put, neither shown nor said/);
+  assert.deepEqual(await answers(k), [], 'not written as the answer');
   assert.deepEqual(await bubbles(k), ['Plan our day', 'Dinner']);
 });
 

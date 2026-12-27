@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, until, hear, idleAtOnce } from './agent-kit.js';
 import { useClock } from './clock.js';
+import { createTrip } from '../../src/core/scopes.js';
+import { WRITE_DOWN } from '../../src/core/voice/voice.js';
 
 const choose = (/** @type {'A' | 'B'} */ letter) => ({ toolCalls: [{ name: 'decide', input: { option: letter } }] });
 const speakOnly = (/** @type {string} */ text) => ({ toolCalls: [{ name: 'speak', input: { text } }] });
@@ -77,6 +79,44 @@ test('chatter while she thinks is written in at her next step, and wakes nothing
   assert.deepEqual(mainRequests(k)[2].messages.at(-1).parts.slice(-2), [{ type: 'text', text: '[heard, not meant for you]' }, { type: 'text', text: 'did you lock the car' }]);
   const chatter = (await k.events(['heard']))[1];
   assert.deepEqual([chatter.data.dismissed, chatter.data.meanwhile], [true, true]);
+});
+
+for (const when of ["while her turn's end writes down what it heard", 'while the next turn still waits for what they type']) test(`chatter judged ${when} is written in the conversation it was said in, not in the one opened next`, async (t) => {
+  useClock(t);
+  const atEnd = /turn's end/.test(when);
+  /** @type {() => void} */
+  let release = () => {};
+  const held = new Promise((r) => { release = () => r(undefined); });
+  let writing = 0;
+  const k = await agentKit([[speakOnly('Want tacos?'), { toolCalls: [{ name: 'sleep', input: {} }] }, { text: 'yes the first one' }, { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, say('Hello.')]], {
+    models: [{ input: ['text', 'image', 'audio'] }], voice: { decide: [choose('A'), choose('B')], gateHears: true, speechIn: ['send-audio'] },
+    hold: async (/** @type {any} */ c) => { if (c.request.system === WRITE_DOWN && ++writing === 1 && atEnd) await held; },
+  });
+  const other = await createTrip(k.ws, { title: 'Kyoto' });
+  k.agent.send('Lunch?');
+  await until(() => k.agent.state.name === 'listening', 20_000);
+  await hear(k, 'first-one');
+  await until(() => writing === 1 && (atEnd || !k.agent.busy), 20_000);
+  if (!atEnd) {
+    k.agent.typing(true);
+    k.agent.send('And');
+    await until(() => k.agent.busy);
+  }
+  assert.ok(k.platform.mic.isOpen(), 'the window after she spoke is open');
+  await hear(k, 'gas-station');
+  await until(() => { if (!atEnd) k.agent.typing(true); return gateRequests(k).length === 2; }, 20_000);
+  await new Promise((r) => setTimeout(r, 10));
+  if (!atEnd) assert.equal(k.agent.turning, false, 'no turn has begun');
+  if (atEnd) {
+    release();
+    await idleAtOnce(k, 60_000);
+  }
+  await k.agent.open(other);
+  k.agent.typing(false);
+  k.agent.send('Hi');
+  await idleAtOnce(k, 60_000);
+  const heard = async (/** @type {string} */ scope) => (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(scope, { types: ['heard'] }))).map((/** @type {any} */ e) => Boolean(e.data.dismissed));
+  assert.deepEqual([await heard(k.trip), await heard(other)], [[false, true], []]);
 });
 
 test('chatter during an ask is written in, and the buttons keep waiting (spec §10.4)', async (t) => {

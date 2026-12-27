@@ -1894,3 +1894,27 @@ test("Koe · Chat: a tap while only Kokoro works, a line 2 s in wakes Koe, then 
   goKokoro();
   await idleAtOnce(k, 60_000);
 });
+
+test('"Hear Shiori tell it" after a Stop of Kokoro\'s work: what a chat Koe passes on for it is taken up, as after a line of theirs', async (t) => {
+  useClock(t);
+  const { TELL_RECAP } = await import('../../src/core/after/recap.js');
+  const { STOP_HELD } = await import('../../src/core/agent/halves.js');
+  const passes = (/** @type {string} */ text) => calls(['speak', { text: 'One moment.' }], ['tell_kokoro', { text }]);
+  const k = await agentKit([[{ delayMs: 4000, ...calls(['tell_koe', { text: 'Nepenthe is open till 10.' }]) }, calls(['tell_koe', { text: 'We drove the coast.' }])]], {
+    koe: { type: { rules: [
+      { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Kokoro says so.' }]) },
+      { match: 'trip.s recap', reply: passes('Tell the recap.') },
+      { match: 'the user wrote', reply: passes('Is Nepenthe open?') },
+    ] } },
+    voice: { mode: 'on', speechIn: ['m-hear'] },
+  });
+  k.agent.send('Is Nepenthe open?');
+  await until(() => (k.sent['model-0'] ?? []).length === 1, 20_000);
+  k.agent.stopKokoro();
+  await idleAtOnce(k, 60_000);
+  await k.agent.wake({ kind: 'recap', aloud: true, text: TELL_RECAP });
+  await idleAtOnce(k, 60_000);
+  const results = (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'tell_kokoro').map((/** @type {any} */ e) => e.data.content);
+  assert.ok(!results.includes(STOP_HELD), JSON.stringify(results));
+  assert.equal(k.sent['model-0'].length, 2, 'Kokoro is asked for the recap');
+});

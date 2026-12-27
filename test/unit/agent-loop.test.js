@@ -555,9 +555,15 @@ test("the sign's Stop while she's thinking stops her turn, and a new one starts 
 test("one Shiori, voice on: a tap while she thinks listens and her turn goes on: nothing is stopped, her work stays in the sign, and what is said joins her turn", async (t) => {
   useClock(t);
   const k = await agentKit([[{ delayMs: 3000, ...say('Let me look.') }, say('Somewhere vegetarian, then: Big Sur Bakery.'), say('Done.')]], { voice: { speechIn: ['m-hear'], hears: ['somewhere vegetarian please'] } });
+  const open = k.platform.mic.open;
+  k.platform.mic.open = async (/** @type {any} */ o) => {
+    await new Promise((r) => setTimeout(r, k.agent.secondMs)); // the phone takes a second to give it
+    return open(o);
+  };
   k.agent.send('Where should we eat?');
   await until(() => k.requests.length === 1);
   assert.equal(k.agent.tap(), 'listening', 'a tap while she thinks talks');
+  await new Promise((r) => setTimeout(r, k.agent.secondMs / 5)); // a pause: its microphone is asked for, and not given yet
   assert.equal(k.agent.tap(), 'listening', 'a second tap while its microphone opens does nothing new');
   await until(() => k.platform.mic.isOpen());
   assert.equal(k.platform.log.filter((/** @type {string} */ l) => l.startsWith('mic open')).length, 1, 'one tap and its second: one microphone');
@@ -657,6 +663,7 @@ test("one Shiori, voice on: a line said through a tap's microphone while she wor
   assert.ok(k.requests.length >= 2, 'her next call came without a further answer');
   assert.ok(JSON.stringify(k.requests.at(-1)).includes('actually make it somewhere vegetarian'), 'and read the heard line');
   await idleAtOnce(k, 60_000);
+  assert.match((await k.events(['tool.result'])).find((/** @type {any} */ e) => e.data.name === 'ask').data.content, /the user spoke before it could be/);
 });
 
 // The check's B6 (a), as design check 4's route D reads it: a tap's microphone while she works ends 8 s from the tap, and a line heard in it moves nothing, so a long task does not hold the
@@ -1960,6 +1967,35 @@ test('a turn cut by opening another conversation leaves a line in the one left, 
   await k.agent.open(B);
   assert.equal((await eventsIn(k, B, ['paused'])).length, 0);
   assert.equal((await eventsIn(k, A, ['paused'])).length, 1);
+});
+
+test("another conversation opened while her turn still sets up its voice cuts that turn as any: a reminder it owes shows at once, and a line of theirs leaves the paused line", async (t) => {
+  useClock(t);
+  for (const what of ['a reminder', 'a line']) {
+    const k = await agentKit([[say('Your train leaves soon.')]], { voice: {} });
+    const A = k.trip;
+    const B = await createTrip(k.ws, { title: 'Kyoto' });
+    const refresh = k.voice.refresh.bind(k.voice);
+    /** @type {() => void} */
+    let release = () => {};
+    let setting = false;
+    k.voice.refresh = async () => {
+      setting = true;
+      await new Promise((r) => { release = () => r(undefined); });
+      return refresh();
+    };
+    if (what === 'a line') k.agent.send('When does it leave?');
+    else await k.agent.wake({ kind: 'trigger', text: 'Train in 20 minutes', fallbacks: [{ watch: 'train', text: 'Train at 10:40' }] });
+    await until(() => setting);
+    assert.deepEqual(k.agent.kinds, [what === 'a line' ? 'user' : 'trigger'], what); // the turn's own, from its start
+    const opened = k.agent.open(B);
+    k.voice.refresh = refresh;
+    release();
+    await opened;
+    await idleAtOnce(k);
+    assert.equal(k.requests.length, 0, what);
+    assert.deepEqual([(await eventsIn(k, A, ['reminder'])).length, (await eventsIn(k, A, ['paused'])).length], what === 'a line' ? [0, 1] : [1, 0], what);
+  }
 });
 
 test("a turn cut by opening another conversation while a tool of hers runs is taken up too, with the paused line; her own Stop there is still a stop (the re-review: R3)", async (t) => {

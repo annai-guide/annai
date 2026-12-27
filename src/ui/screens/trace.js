@@ -15,7 +15,7 @@ const STAMP = /** @type {Intl.DateTimeFormatOptions} */ ({ year: 'numeric', mont
 /** What each kind of entry is, for the Kind filter, by its name in a link (#/trace?kind=Plugins). */
 const KINDS = /** @type {Record<string, string[] | null>} */ ({
   Everything: null,
-  Conversation: ['wake', 'msg.user', 'msg.held', 'heard', 'heard.text', 'out.speak', 'out.show', 'out.ask', 'grounded', 'paused', 'trip.grant', 'conversation.moved'],
+  Conversation: ['wake', 'msg.user', 'msg.held', 'heard', 'heard.text', 'out.speak', 'out.show', 'out.ask', 'grounded', 'paused', 'trip.grant', 'conversation.moved', 'recap.asked'],
   // What Shiori's two halves tell each other, and the blocks annai gives Kokoro (the Koe and Kokoro design).
   Halves: ['note', 'halves'],
   Tools: ['tool.call', 'tool.result', 'trip.read'],
@@ -147,7 +147,7 @@ export function traceStored(e, { names } = {}) {
   };
   /** @type {unknown[]} */
   let kept = [];
-  if (e.type === 'wake') kept = (d.reasons ?? []).filter((/** @type {any} */ r) => r.kind !== 'user' && r.kind !== 'choice').map((/** @type {any} */ r) => r.text);
+  if (e.type === 'wake') kept = (d.reasons ?? []).filter((/** @type {any} */ r) => r.kind !== 'user').map((/** @type {any} */ r) => r.text);
   else if (e.type === 'note' || e.type === 'halves' || e.type === 'trigger.fired') kept = [cut(d.text)];
   else if (e.type === 'tool.result') kept = [d.content ? cut(d.content) : ''];
   else if (e.type === 'reading') kept = [d.text ? cut(d.text) : ''];
@@ -199,8 +199,8 @@ export function traceSummary(e, { costs: perWake, names = (n) => n } = {}) {
   const line = (...parts) => parts.filter((x) => x !== null && x !== undefined && x !== '' && x !== false).join(' · ');
   if (e.type.startsWith('file.')) return d.path ?? '';
   if (e.type === 'wake') {
-    // The model's own wake reasons are kept in English; the user's two are the screens' words; a turn's take-up of a hand-over (loop.js join) has none.
-    const why = d.meanwhile && 'handover' in d ? t`takes up the files handed over` : (d.reasons ?? []).map((/** @type {any} */ r) => (r.kind === 'user' ? t`the user wrote` : r.kind === 'choice' ? t`the user tapped a choice` : r.text)).join('; ');
+    // The model's own wake reasons are kept in English; the user's own is the screens' words; a turn's take-up of a hand-over (loop.js join) has none.
+    const why = d.meanwhile && 'handover' in d ? t`takes up the files handed over` : (d.reasons ?? []).map((/** @type {any} */ r) => (r.kind === 'user' ? t`the user wrote` : r.text)).join('; ');
     const c = perWake?.get(d.id);
     return `${halfOf(d)}${c !== undefined ? `${why} · ${formatCost(c)}` : why}`;
   }

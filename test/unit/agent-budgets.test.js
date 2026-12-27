@@ -185,6 +185,20 @@ test('quiet hours hold wakes that are not the user’s, but the user is always h
   assert.equal(k.requests.length, 1);
 });
 
+test("\"Let Shiori merge\" is the user's own tap: quiet hours don't hold it and an hour's wakes don't skip it, with one Shiori or two halves", async (t) => {
+  useClock(t);
+  for (const koe of [undefined, { type: [done] }]) for (const budgets of [{ quietHours: { from: '22:00', to: '07:00' } }, { wakesPerHour: 1 }]) {
+    const k = await agentKit([[done]], { ...(koe ? { koe } : {}), agent: { now: () => at('2026-11-26T23:00:00Z') } });
+    await updateAppSettings(k.ws, { shiori: { budgets } });
+    if (budgets.wakesPerHour) k.agent.wake({ kind: 'plugin', plugin: 'tides', text: 'Low tide.' });
+    await idleAtOnce(k);
+    const before = k.requests.length;
+    k.agent.wake({ kind: 'personality', text: 'A new version of the "shiori" personality is out. Merge it into the current one.' });
+    await idleAtOnce(k);
+    assert.deepEqual([k.requests.length - before, k.notices.filter((/** @type {any} */ n) => /skipped/.test(n.title))], [1, []], JSON.stringify([Boolean(koe), budgets]));
+  }
+});
+
 test('costs: per wake and for the whole trip', async (t) => {
   useClock(t);
   const k = await agentKit([[{ ...done, usage: { input: 1000, output: 0 } }]]);
@@ -498,4 +512,14 @@ test("a tap that comes as words, with two halves: Koe passes it on, and Kokoro's
   assert.match(JSON.stringify(k.sent['model-koe'][0]), /\[the user chose\] \\"Please prepare Fri, Apr 2 for us\.\\"/);
   assert.equal(kokoroOf(k).length, 61);
   assert.deepEqual(stepCard(k), []);
+});
+
+// The halves read the same list (Halves.wake): the recap they tap to hear goes to Koe at once, quiet hours or not.
+test("\"Hear Shiori tell it\" is the user's own tap with two halves too: quiet hours don't hold it, and Koe is asked at once", async (t) => {
+  useClock(t);
+  const k = await agentKit([[done]], { koe: { type: [done] }, agent: { now: () => at('2026-11-26T23:00:00Z') } });
+  await updateAppSettings(k.ws, { shiori: { budgets: { quietHours: { from: '22:00', to: '07:00' } } } });
+  await k.agent.wake({ kind: 'recap', aloud: true, text: 'Tell the recap of this trip, aloud.' });
+  await idleAtOnce(k);
+  assert.deepEqual([k.sent['model-koe']?.length, k.notices.filter((/** @type {any} */ n) => /skipped/.test(n.title))], [1, []]);
 });

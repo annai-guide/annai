@@ -82,6 +82,22 @@ test("a tell_koe written after a failed call of the same reply: with voice off t
   }
 });
 
+test('voice on, his speak or his question after a failed call of the same reply is held as a tell_koe is: Koe gets no note of it, only what he says once he has seen the error', async (t) => {
+  useClock(t);
+  for (const [tool, input] of /** @type {[string, any][]} */ ([['speak', { text: 'Filed.' }], ['ask', { question: 'Filed. Add it to the plan?', options: ['Yes', 'No'] }]])) {
+    const k = await slowKit([[calls(BAD, [tool, input]), calls(['speak', { text: "It isn't filed." }])]], { koe: { type: KOE }, voice: { mode: 'on', speechIn: ['m-hear'] } });
+    k.agent.send('File my booking.');
+    await idleAtOnce(k);
+    assert.match((await results(k, 'kokoro', tool))[0], /^Not sent to Koe: a call before it/);
+    assert.deepEqual((await k.events(['note'])).filter((e) => e.data.from === 'kokoro').map((e) => e.data.text), ["It isn't filed."], tool);
+  }
+  // A card held the same way was never for Koe: it reads that it wasn't shown.
+  const k = await slowKit([[calls(BAD, ['show', { card: { title: 'Nepenthe', text: 'Open till 10.' } }]), calls(['speak', { text: "It isn't filed." }])]], { koe: { type: KOE }, voice: { mode: 'on', speechIn: ['m-hear'] } });
+  k.agent.send('File my booking.');
+  await idleAtOnce(k);
+  assert.match((await results(k, 'kokoro', 'show'))[0], /^Not shown: a call before it/);
+});
+
 test("voice off, Koe's note landing after Kokoro's turn began is no new line: a reply that answered without sleep is not asked for again", async (t) => {
   useClock(t);
   for (const first of [goesOn(['speak', { text: ANSWER }]), goesOn(['show', { card: { title: 'Nepenthe', text: 'Open till 10.' } }])]) {
