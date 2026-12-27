@@ -106,6 +106,7 @@ test("a package that needs one of annai's own, tapped on a link that answers not
   install.on.click().then(() => { over = true; });
   await turns();
   assert.deepEqual([install.disabled, cancel.disabled], [true, true], 'no Cancel once it installs: the package would go in after it');
+  for (const end = performance.now() + 5000; !asked.length && performance.now() < end;) await turns(); // the clock runs on once the catalog is asked, however loaded the machine
   t.mock.timers.tick(QUIET_MS);
   await turns();
   assert.deepEqual([over, asked], [true, ['/catalog/plugins.json']]);
