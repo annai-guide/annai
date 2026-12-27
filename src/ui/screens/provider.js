@@ -18,8 +18,6 @@ import { toolSwitches, setToolSwitch } from '../../core/agent/tools.js';
 import { shownWithoutSecrets } from '../../core/agent/net.js';
 import { ProviderError } from '../../core/llm/contract.js';
 
-export { messageOf };
-
 /**
  * A model's prices in a line: tokens, minutes of speech, or characters; those in force at `at`, and a change that is coming, with its date.
  * @param {import('../../core/llm/cost.js').Prices | null} prices @param {number} [at]
@@ -204,8 +202,12 @@ export async function renderProvider(ctx, id) {
       h('p', { class: 'sub', text: t`Their values are kept like your API key: type them again after restoring a backup without keys.` }),
       h('div', { class: 'acts' }, save, saving,
         hasKey ? twoStep(t`Remove key`, t`Tap again to remove the key`, async () => {
-          await asking(status, () => ctx.llm.reconnect(id, () => setKey(ctx.store, id, null)));
-          await ctx.llm.unbench(id);
+          try {
+            await asking(status, () => ctx.llm.reconnect(id, () => setKey(ctx.store, id, null)));
+            await ctx.llm.unbench(id);
+          } catch (e) {
+            return showError(status, e);
+          }
           ctx.notices.toast(t`Key removed`);
           ctx.render();
         }, { onArm: warnKey }) : null),
@@ -224,7 +226,7 @@ export async function renderProvider(ctx, id) {
           // Where the plugin stays, nothing of its code is to end: a restart would be unannounced.
           await (going.plugin ? ending(ctx, rec.plugin, work) : work());
         } catch (e) {
-          showError(status, e);
+          showError(removing, e); // here, at the page's foot, where the tap was: the connection's own line is far above it
         }
       }, { onArm: () => warnKept(ctx, removeWarn, { provider: id }) })),
       removeWarn, // under the button, so arming it doesn't move it

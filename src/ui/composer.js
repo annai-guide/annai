@@ -118,7 +118,7 @@ export function createComposer(ctx, o = {}) {
   const status = h('p', { class: 'keeping', role: 'status' });
   const chips = h('span', { class: 'chip-list' });
   const offers = h('span', { class: 'suggestions' });
-  const el = h('div', { class: 'chips', hidden: true }, chips, offers, status);
+  const el = h('div', { class: 'chips', hidden: true }, chips, offers);
   let typed = false;
   /** @param {number} i */
   const drop = (i) => {
@@ -168,19 +168,19 @@ export function createComposer(ctx, o = {}) {
   });
   return {
     el, plus, attach,
+    /** The dock's line, beside the box: how far the keeping of the box's files is. */
+    status,
     items: () => [...list],
-    suggestions: () => [...suggestions],
     /** Words in the box hide the suggestions, and none show them again. @param {boolean} words */
     typing(words) {
       if (typed === words) return;
       typed = words;
       draw();
     },
-    clear() {
-      list = [];
-      suggestions = [];
-      typed = false;
-      status.textContent = '';
+    /** These were handed over: their chips go, and one that came meanwhile stays. @param {Attachment[]} items */
+    sent(items) {
+      list = list.filter((a) => !items.includes(a));
+      if (!list.length) suggestions = [];
       draw();
     },
     /** While the files are being kept: the chips stay, can't be removed, and say how far it is. @param {number | null} done @param {number} [total] */
@@ -207,8 +207,6 @@ export function createComposer(ctx, o = {}) {
 
 /** Whether annai's own dock is there to ask Shiori in (a plugin's dock has no box with chips, so no button asks). @param {any} ctx */
 export const canAsk = (ctx) => typeof ctx.dock?.attach === 'function';
-
-export { openOrTell };
 
 /**
  * Ask Shiori about this (goal 7): the file goes in the box as a chip, the box opens, and the Conversation shows. A trip's file opens

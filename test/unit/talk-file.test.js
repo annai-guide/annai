@@ -66,7 +66,7 @@ const broke = [];
 Object.assign(env, {
   Node, NodeFilter: { SHOW_TEXT: 4 }, reportError: (/** @type {unknown} */ e) => broke.push(e), location: { href: 'https://annai.example.test/', hash: '#/talk' }, addEventListener() {}, removeEventListener() {}, requestAnimationFrame: () => 0,
   ResizeObserver: class { observe() {} disconnect() {} }, MutationObserver: class { observe() {} disconnect() {} }, scrollTo() {}, innerHeight: 800, scrollY: 0,
-  document: { createElement: (/** @type {string} */ t) => new El(t), createTextNode: (/** @type {string} */ text) => ({ text }), createElementNS: (/** @type {string} */ _ns, /** @type {string} */ t) => new El(t), addEventListener() {}, removeEventListener() {}, documentElement: { scrollHeight: 800 }, visibilityState: 'visible', createTreeWalker: () => ({ nextNode: () => null }) },
+  document: { createElement: (/** @type {string} */ t) => new El(t), createTextNode: (/** @type {string} */ text) => ({ text }), createElementNS: (/** @type {string} */ _ns, /** @type {string} */ t) => new El(t), querySelector: () => null, addEventListener() {}, removeEventListener() {}, documentElement: { scrollHeight: 800 }, visibilityState: 'visible', createTreeWalker: () => ({ nextNode: () => null }) },
 });
 after(() => {
   for (const [k, v] of Object.entries(was)) if (v === undefined) delete env[k]; else env[k] = v;

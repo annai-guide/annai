@@ -345,8 +345,6 @@ test('Enter while an IME is composing neither sends nor adds a line, Ctrl+Enter 
     input.dispatchEvent(a);
     const b = new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, isComposing: true, bubbles: true, cancelable: true });
     input.dispatchEvent(b);
-    // The form's own submit while composing.
-    input.form?.requestSubmit();
     return a.defaultPrevented && b.defaultPrevented;
   });
   expect(prevented).toBe(true);
@@ -368,6 +366,53 @@ test('Enter while an IME is composing neither sends nor adds a line, Ctrl+Enter 
   await box(page).press('Control+Enter');
   await atConversation(page);
   await expect(page.locator('.convo .you').first()).toContainText('にほん');
+});
+
+// An iPhone leaves the last word underlined through a tap on Send (Safari gives a tapped button no focus): the tap is deliberate, and sends the box as it
+// stands. The events are made here as such a keyboard sends them, the word put back by its end after the box was emptied; a real iPhone is the user's check.
+test('a tap on Send while a word is still underlined sends it all, once, and what the keyboard ends after it leaves nothing in the box', async ({ page }) => {
+  await inConversation(page);
+  await typeButton(page).click();
+  await box(page).fill('駅まであるいて');
+  await page.evaluate(() => {
+    const input = /** @type {HTMLTextAreaElement} */ (document.getElementById('dock-text'));
+    input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    input.form?.requestSubmit(/** @type {HTMLElement} */ (document.querySelector('.send-arrow'))); // the tap, the box keeping its focus
+    input.value = 'あるいて';
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromComposition', data: 'あるいて' }));
+    input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'あるいて' }));
+  });
+  await atConversation(page);
+  await expect(page.locator('.convo .you')).toHaveCount(1);
+  await expect(page.locator('.convo .you')).toContainText('駅まであるいて');
+  await expect(box(page)).toBeHidden();
+  await typeButton(page).click();
+  await expect(box(page)).toHaveValue('');
+});
+
+test('the same with a word the browser itself composes: a real tap on Send sends it once and whole', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium lets a test compose as a keyboard does');
+  await inConversation(page);
+  await typeButton(page).click();
+  await box(page).pressSequentially('駅まで');
+  const keyboard = await page.context().newCDPSession(page);
+  await keyboard.send('Input.imeSetComposition', { text: 'あるいて', selectionStart: 4, selectionEnd: 4 });
+  await expect(box(page)).toHaveValue('駅まであるいて');
+  // As an iPhone's Safari, which gives a tapped button no focus: the box keeps it, its word still underlined.
+  await page.locator('.send-arrow').evaluate((el) => el.addEventListener('mousedown', (e) => e.preventDefault()));
+  // The row is about that word only while the browser still composes it as the box is sent: it says so itself.
+  await box(page).evaluate((el) => {
+    let composing = true;
+    el.addEventListener('compositionend', () => { composing = false; });
+    document.addEventListener('submit', () => { /** @type {any} */ (window).sentComposing = composing; }, { capture: true });
+  });
+  await page.getByRole('button', { name: 'Send', exact: true }).tap();
+  expect(await page.evaluate(() => /** @type {any} */ (window).sentComposing)).toBe(true);
+  await atConversation(page);
+  await expect(page.locator('.convo .you')).toHaveCount(1);
+  await expect(page.locator('.convo .you')).toContainText('駅まであるいて');
+  await typeButton(page).click();
+  await expect(box(page)).toHaveValue('');
 });
 
 // Fix pass 2, item 7: focus after a send goes to the keyboard button, never into the hidden box.

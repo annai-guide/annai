@@ -76,7 +76,7 @@ test('a return goes to the plugin that expected it, once, within 15 minutes; the
   assert.deepEqual(a.cards, []);
 });
 
-test("a ?code= nobody expected, or one past 15 minutes, goes to no plugin, is removed, and is said on a card; a plugin's failure, or its absence, is said on a card", async () => {
+test("a ?code= nobody expected, or one past 15 minutes, goes to no plugin, is removed, and is said on a card; a link's tracking marks go without a word; a plugin's failure, or its absence, is said on a card", async () => {
   const storage = memoryStorage();
   assert.equal(returnFor('?code=abc', { storage }), null, 'no one expected it');
   assert.equal(returnFor('', { storage }), null);
@@ -102,6 +102,14 @@ test("a ?code= nobody expected, or one past 15 minutes, goes to no plugin, is re
   assert.equal(await a.start('?', storage), false);
   assert.deepEqual(a.addresses, ['/#/trips', '/#/trips'], 'no query: the address is left alone; an empty one goes, saying nothing');
   assert.equal(a.cards.length, 1);
+  // A link that an app added its own marks to is no sign-in: the marks go, saying nothing. A refused sign-in's words are one, and so is one with a state alone.
+  const link = app(async () => { asked++; });
+  assert.equal(await link.start('?fbclid=IwAR0&utm_source=chat', storage), false);
+  assert.deepEqual([link.addresses, link.cards], [['/#/trips'], []]);
+  assert.equal(await link.start('?error=access_denied', storage), false);
+  assert.equal(link.cards.length, 1);
+  assert.equal(await link.start('?state=xyz', storage), false);
+  assert.equal(link.cards.length, 2);
 
   // The plugin's own words, on a card titled by its name.
   const refused = app(async () => { throw new Error("Acme didn't take the code."); });

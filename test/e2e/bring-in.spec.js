@@ -494,6 +494,64 @@ test("the camera's photo that can't be kept shows its card, and nothing goes to 
   expect(held).toEqual(['(a photo)', '']);
 });
 
+/** What is kept under /files/ waits to be written until `release()`, as a photo does on a phone that writes it anew for a second or two. @param {import('@playwright/test').Page} page */
+const slowKeep = (page) => page.evaluate(async () => {
+  const { Workspace } = await import(/** @type {string} */ ('/src/core/workspace.js'));
+  const { write } = Workspace.prototype;
+  const held = new Promise((go) => { /** @type {any} */ (window).release = go; });
+  Workspace.prototype.write = async function (/** @type {string} */ scope, /** @type {string} */ path, /** @type {any[]} */ ...rest) {
+    if (path.startsWith('/files/')) await held;
+    return write.call(this, scope, path, ...rest);
+  };
+});
+const release = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(() => /** @type {any} */ (window).release());
+
+test("the camera's photo is said in the dock while it is kept, then its conversation shows; one who went elsewhere meanwhile stays there", async ({ page }) => {
+  await openApp(page);
+  const trip = await startTrip(page, 'Thanksgiving');
+  const says = page.locator('nav.dock').getByText('Keeping the photo…');
+  // The lines of the dock that say what is kept stay in the page while empty: a screen reader may not speak one that appears with its words.
+  await expect(page.locator('nav.dock .keeping')).toHaveCount(2);
+  for (const line of await page.locator('nav.dock .keeping').all()) await expect(line).toHaveCSS('display', 'block');
+  for (const away of [false, true]) {
+    await goToHash(page, `#/trip/${encodeURIComponent(trip)}`);
+    await slowKeep(page);
+    await page.locator('#dock-camera').setInputFiles({ name: 'gate.png', mimeType: 'image/png', buffer: PNG });
+    await expect(says).toBeVisible();
+    if (away) {
+      await goToHash(page, '#/settings');
+      await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
+    }
+    await release(page);
+    await expect(says).toBeHidden();
+    await expect.poll(async () => (await userLines(page, trip)).length).toBe(away ? 2 : 1);
+    if (away) await expect(page).toHaveURL(/#\/settings$/);
+    else await expect(page).toHaveURL(/\/talk$/);
+  }
+});
+
+test('files sent from the box: a field typed in elsewhere while they are kept keeps its focus as they are in', async ({ page }) => {
+  await openApp(page);
+  const trip = await startTrip(page, 'Thanksgiving');
+  await goToHash(page, `#/trip/${encodeURIComponent(trip)}/talk`);
+  await slowKeep(page);
+  await page.getByRole('button', { name: 'Type', exact: true }).click();
+  await page.getByLabel('Give Shiori photos or files').setInputFiles([{ name: 'one.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 one') }]);
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('nav.dock').getByText('Keeping 1 of 1…')).toBeVisible();
+  // The trip's Details, where the dock's row stays: a screen without it couldn't have its focus taken.
+  await goToHash(page, `#/trip/${encodeURIComponent(trip)}`);
+  const name = page.getByLabel('Name', { exact: true });
+  await name.fill('Harvest');
+  await expect(name).toBeFocused();
+  await release(page);
+  await expect.poll(async () => (await userLines(page, trip)).length).toBe(1);
+  await expect(page.getByLabel('Message to Shiori')).toBeHidden();
+  await expect(name).toBeFocused();
+  await page.keyboard.type('s');
+  await expect(name).toHaveValue('Harvests');
+});
+
 /** A share of one PDF and one photo, on the share screen: the photo is the one that fails in the tests below, so what is left to add is a photo. @param {import('@playwright/test').Page} page */
 async function sharedPdfAndPhoto(page) {
   await page.evaluate(async (png) => {

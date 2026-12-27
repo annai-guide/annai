@@ -2209,6 +2209,21 @@ test("a line that lands in a trip while home draws again, after its card read th
   await expect(card).toContainText('backed up 2 minutes ago, changed since');
 });
 
+test('home drawn again by itself under a press (annai comes back to the front) waits for it to end: the row pressed opens its conversation', async ({ page }) => {
+  await openApp(page, '#/settings');
+  const ids = await seed(page, { chats: { Ramen: 5 } });
+  await page.goto('/#/trips');
+  const at = /** @type {{ x: number, y: number, width: number, height: number }} */ (await row(page, 'Ramen').boundingBox());
+  await page.evaluate(() => { /** @type {HTMLElement} */ (document.querySelector('.timeline')).dataset.pressed = 'yes'; });
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(1000); // longer than a draw of home takes here
+  await expect(page.locator('.timeline[data-pressed]')).toHaveCount(1);
+  await page.mouse.up();
+  await expect(page).toHaveURL(new RegExp(`#/trip/${ids.Ramen}/talk$`));
+});
+
 for (const size of PHONES) {
   test(`a card that came below an opened one, then the box's cap lifted on another screen: the sign goes, the card in view there (${size.join(' x ')})`, async ({ page }) => {
     await openedLongCard(page, size);

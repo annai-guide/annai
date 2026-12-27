@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, startTrip, writeRecords, writeEvent, goToHash, atConversation, goHome } from './helpers.js';
+import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, startTrip, writeRecords, writeEvent, goToHash, atConversation, goHome, FIRST_DRAW } from './helpers.js';
 
 // "do you think we should have some way to let the user compact or clear the transcript / session manually?" (the user, 2026-10-23):
 // a menu on the Conversation screen, Summarize now and Start fresh (spec §6.5, §16.2).
@@ -79,7 +79,7 @@ test('Summarize now: with too little said it says so; after a few exchanges it s
     await say(page, 'Fourth', 4);
     await page.getByRole('button', { name: 'Conversation menu', exact: true }).click();
     await page.getByRole('button', { name: 'Summarize now' }).click();
-    await expect(page.locator('.convo .system-line', { hasText: 'Earlier conversation summarized.' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.convo .system-line', { hasText: 'Earlier conversation summed up.' })).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('.convo .you:not(.quiet) p')).toHaveText(['First', 'Second', 'Third', 'Fourth']);
     await expect(page.locator('.convo .fresh-divider')).toHaveCount(0);
     // Her next request: the summary, then only the last exchange word for word (spec §6.5).
@@ -203,6 +203,24 @@ test('a trip with plan rows shows "Next: 13:00 Lunch", which opens the Itinerary
   await writeRecords(page, id, { write: { '/plan/tea.json': { id: 'tea', title: 'Tea', fixed: true, start: { at: soon.toISOString().replace(/\.\d+Z$/, 'Z'), tz: 'UTC' } } } });
   await goToHash(page, `#/trip/${id}/talk`);
   await expect(next).toHaveText(new RegExp(`^Next: (\\w+, \\w+ \\d+ )?${hm} Tea$`)); // a day only when UTC's date isn't the phone's
+});
+
+// Drawn again, the conversation stays where it is read; Start fresh is the user's own act at its end, and goes there.
+test('Start fresh from the middle of a long conversation shows its divider, at the end', async ({ page }) => {
+  await openApp(page);
+  const id = await startTrip(page, 'Big Sur');
+  for (let i = 0; i < 40; i++) await writeEvent(page, id, { type: 'out.speak', data: { id: `s${i}`, text: `Line ${i} of a long conversation, long enough to fill the screen.` } });
+  await goToHash(page, `#/trip/${id}/talk`);
+  await page.reload(); // so she has read the lines written beside her
+  await expect(page.locator('.convo > li')).toHaveCount(40, FIRST_DRAW);
+  await expect(page.locator('.convo > li').last()).toBeInViewport(); // after the conversation's own first scroll to its end
+  await page.evaluate(() => { dispatchEvent(new Event('wheel')); scrollTo(0, 400); });
+  await expect(page.locator('.convo > li').last()).not.toBeInViewport();
+  await page.getByRole('button', { name: 'Conversation menu', exact: true }).click();
+  await page.getByRole('button', { name: 'Start fresh' }).click();
+  await page.getByRole('dialog', { name: 'Start fresh?' }).getByRole('button', { name: 'Start fresh' }).click();
+  await expect(page.locator('.convo .fresh-divider')).toHaveText('Started fresh');
+  await expect(page.locator('.convo .fresh-divider')).toBeInViewport();
 });
 
 test('the header stays in view as the conversation scrolls', async ({ page }) => {

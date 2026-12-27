@@ -16,10 +16,15 @@ class PageNode {
   append(...cs) {
     for (const c of cs) {
       const n = c instanceof PageNode ? c : new PageText(String(c));
+      if (n.parentNode) n.parentNode.childNodes = n.parentNode.childNodes.filter((/** @type {any} */ x) => x !== n); // a node is in one place
       n.parentNode = this;
       this.childNodes.push(n);
     }
   }
+  /** @param {any} n */
+  prepend(n) { this.insertBefore(n, this.childNodes[0]); }
+  /** @param {any} n */
+  after(n) { this.parentNode.insertBefore(n, this.parentNode.childNodes[this.parentNode.childNodes.indexOf(this) + 1]); }
   /** @param {...any} cs */
   replaceChildren(...cs) {
     this.childNodes = [];
@@ -33,6 +38,7 @@ class PageNode {
   }
   /** @param {any} n @param {any} before the child it goes in front of; null: the end */
   insertBefore(n, before) {
+    if (n === before) return n; // where it is: a browser leaves it there
     if (n.parentNode) n.parentNode.childNodes = n.parentNode.childNodes.filter((/** @type {any} */ x) => x !== n);
     n.parentNode = this;
     const at = this.childNodes.indexOf(before);
@@ -75,7 +81,7 @@ export class PageElement extends PageNode {
     this.classList = {
       add: (/** @type {string[]} */ ...c) => { this.className = [...new Set([...names(), ...c])].join(' '); },
       remove: (/** @type {string[]} */ ...c) => { this.className = names().filter((x) => !c.includes(x)).join(' '); },
-      toggle: () => {},
+      toggle: (/** @type {string} */ c, on = !names().includes(c)) => { this.classList[on ? 'add' : 'remove'](c); },
       contains: (/** @type {string} */ c) => names().includes(c),
     };
   }
@@ -84,8 +90,12 @@ export class PageElement extends PageNode {
   get childElementCount() { return this.children.length; }
   get firstChild() { return this.childNodes[0] ?? null; }
   get firstElementChild() { return this.children[0] ?? null; }
+  get nextElementSibling() { const all = this.parentNode?.children ?? []; return all[all.indexOf(this) + 1] ?? null; }
   /** @param {string} k @param {unknown} v */
-  setAttribute(k, v) { this.attrs[k] = String(v); }
+  setAttribute(k, v) {
+    this.attrs[k] = String(v);
+    if (k === 'hidden' || k === 'disabled') this[k] = true;
+  }
   /** @param {string} k */
   getAttribute(k) { return this.attrs[k] ?? null; }
   /** @param {string} k */
