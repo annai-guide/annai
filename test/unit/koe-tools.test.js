@@ -6,6 +6,7 @@ import { readConfig, saveModel } from '../../src/core/llm/config.js';
 import { lightChange, BIGGER } from '../../src/core/koe/tools.js';
 import { FILE_BOOKING } from '../../src/core/bookings.js';
 import { selfTools } from '../../src/core/agent/self-tools.js';
+import { useClock } from './clock.js';
 
 const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
 /** Kokoro's timers, as live mode's would be. @type {any[]} */
@@ -92,7 +93,8 @@ test('light changes: a note, a reminder, a flexible item moved, one new flexible
   assert.equal(BIGGER, "That's a bigger change: ask Kokoro with tell_kokoro.");
 });
 
-test("a refused change isn't made, and Koe hears to ask Kokoro", async () => {
+test("a refused change isn't made, and Koe hears to ask Kokoro", async (t) => {
+  useClock(t);
   const k = await agentKit([[sleep]], { koe: { type: [{ toolCalls: [{ name: 'write', input: { path: '/trip/bookings/b.json', content: { id: 'b' } } }, { name: 'write', input: { path: '/trip/notes/n.md', content: 'Sunset at 18:40' } }, { name: 'sleep', input: {} }] }] } });
   k.agent.send('Note the sunset, and book the inn');
   await idleAtOnce(k);
