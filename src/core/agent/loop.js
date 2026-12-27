@@ -1809,6 +1809,7 @@ export class Agent {
       this.voice.speaker.stop();
       for (const u of this.#utterances.values()) u.stop();
     }
+    this.#queue = this.#queue.filter((w) => !w.aloud); // a recap that waits for its turn goes too: she would begin to tell it right after the Stop (the button tells it again)
     if (this.#busy) this.interrupt(); // a turn still gathering stops too (#stopGathered); first, so the microphone's close below finds no question to wait for
     this.#setState(this.online() ? 'sleeping' : 'offline'); // at once, for a turn winding down too: the dock never says Listening or Waiting for your OK after a Stop; first, so the close below finds nothing to say
     this.#closeEar();

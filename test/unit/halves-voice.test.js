@@ -709,6 +709,37 @@ for (const [how, mode, asked, voices] of /** @type {[string, 'on' | 'off', boole
   assert.deepEqual([k.said, micOpens(k)], [[RECAP], 0]);
 });
 
+// A Stop drops the recap that waits for its turn: she would begin to tell it right after. What they typed meanwhile still goes, as before, and the button tells it again.
+for (const one of [true, false]) test(`"Hear Shiori tell it" with voice off, then the sign's Stop while ${one ? 'one Shiori' : 'Koe'} still answers: nothing of it is said, a line typed meanwhile is answered, and a second tap tells it`, async (t) => {
+  useClock(t);
+  const { TELL_RECAP } = await import('../../src/core/after/recap.js');
+  const half = one ? 'model-0' : 'model-koe';
+  const tap = () => k.agent.wake({ kind: 'recap', aloud: true, text: TELL_RECAP });
+  const RECAP = 'We drove the coast, and the fog lifted at ten.';
+  const looks = { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] };
+  const script = [looks, looks, calls(['speak', { text: 'Tomorrow is Sunday.' }]), calls(['speak', { text: RECAP }])];
+  /** @type {any} */
+  let k = null;
+  let out = 0;
+  k = await agentKit([one ? script : [sleep]], {
+    ...(one ? { halves: true } : { koe: { type: script } }), voice: { mode: 'off', speechIn: ['m-hear'] },
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId !== half || ++out > 2) return;
+      if (out === 1) await tap(); // it waits for the end of this turn, which has no voice
+      else k.agent.send('And tomorrow?'); // this one waits too, and the Stop comes before the next step takes it
+      await new Promise((r) => setTimeout(r, 5));
+      if (out === 2) k.agent.stop();
+    },
+  });
+  k.agent.send('What time is it?');
+  await idleAtOnce(k);
+  const answered = async () => (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text);
+  assert.deepEqual([k.said, await answered()], [[], ['Tomorrow is Sunday.']]);
+  await tap();
+  await idleAtOnce(k);
+  assert.deepEqual(k.said, [RECAP]);
+});
+
 test('"Hear Shiori tell it" after Kokoro has told something: what Koe passes on for it is taken up, on the page it was told on, never "nothing to add"', async (t) => {
   useClock(t);
   const { TELL_RECAP } = await import('../../src/core/after/recap.js');
