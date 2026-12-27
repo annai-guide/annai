@@ -1148,12 +1148,14 @@ export class Live {
   }
 
   /**
-   * When annai last ran, by the newer of the open conversation's log and the play's, and the last point kept in the play (spec §11.4, after a restart).
+   * When annai last ran, by the newest time in the open conversation's log and the play's, and the last point kept in the play (spec §11.4, after a restart).
    */
   async #lastSeen() {
     const trip = this.#trip;
     const last = (/** @type {string} */ scope, types = {}) => this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { ...types, reverse: true, limit: 1 }));
-    const seen = [...await last(this.#scope()), ...await last(trip ?? ME)].map((e) => e.ts);
+    // A `stood` is stamped when the last fix came, which may be before the line written before it: so the last of the other lines is read beside the last `stood`.
+    const both = async (/** @type {string} */ scope) => [...await last(scope, { notTypes: ['stood'] }), ...await last(scope, { types: ['stood'] })];
+    const seen = [...await both(this.#scope()), ...await both(trip ?? ME)].map((e) => e.ts);
     // Where they were, never where a file's maker was.
     const [point] = trip ? await this.store.tx(['events'], 'readonly', async (t) => t.listEvents(trip, { types: ['location'], reverse: true, limit: 1, after: await fileEnd(t, trip) })) : [];
     const from = point ? fixOf({ ...point.data, at: point.ts }, point.ts) : null;

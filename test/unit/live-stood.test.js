@@ -358,6 +358,32 @@ test('another conversation takes the play while they stand there: nothing of it 
   assert.deepEqual([await of(a), await of(b)], [['location', 'stood'], []]);
 });
 
+test('"annai was closed for" counts from the newest thing by time: the line before a `stood` stamped earlier, or a `stood` itself', async () => {
+  const since = async (/** @type {Kit} */ k, /** @type {number} */ t) => {
+    k.live.dispose(); // the page is gone: nothing comes due until the next one
+    await k.to(t);
+    k.agent.wakes.length = 0;
+    await k.restart();
+    await k.fix(t + 5000, RIVER_INN);
+    return k.agent.wakes.map((/** @type {any} */ w) => /annai was [a-z ]+ for [^)]*\(since [^)]*/.exec(w.text)?.[0]).filter(Boolean);
+  };
+  const tea = (/** @type {Kit} */ k, /** @type {string} */ hm) => k.live.setWatch(k.trip, { when: { type: 'time', at: `2026-11-27T${hm}:00-08:00` }, fallback: 'Tea.' });
+  // The phone quiet on the table, a word typed at 12:40, then locked: the lock's `stood` is of 12:00.
+  const quiet = await atLunch();
+  await quiet.fix(at('12:00:20'), RIVER_INN);
+  await tea(quiet, '12:47');
+  await quiet.to(at('12:40'));
+  await logEvent(quiet.store, quiet.trip, { type: 'msg.user', actor: 'user', data: { text: 'What now?' } }, at('12:40'));
+  await lock(quiet, at('12:45'));
+  assert.deepEqual(await since(quiet, at('12:50')), ['annai was closed for 10 min (since 12:40']);
+  // The page dies on screen: the `stood` of ten minutes after the point is the newest.
+  const died = await atLunch();
+  died.ws.now = () => died.clock.now(); // the watch's file is written on the day too
+  await tea(died, '12:20');
+  await died.stay(RIVER_INN, at('12:00'), at('12:11'), 10);
+  assert.deepEqual(await since(died, at('12:25')), ['annai was closed for 15 min (since 12:10']);
+});
+
 /** The phone has no room for entries of a type, from now on. @param {Kit} k @param {string} type */
 function noRoomFor(k, type) {
   const tx = k.store.tx.bind(k.store);
