@@ -68,6 +68,7 @@ test('a server is checked before it is added; nothing is kept when it fails, and
   try {
     const k = await kit();
     await assert.rejects(k.servers.add({ name: 'trail', url: s.url, token: 'wrong-token-00000' }), /refused annai's key/);
+    for (const url of [s.url, `${s.url}?key=an-old-key-12345678`]) await assert.rejects(k.servers.add({ name: 'trail', url }), /didn't let annai in\. If its address has a key in it, that key may be wrong/);
     await assert.rejects(k.servers.add({ name: 'Trail!', url: s.url }), /lowercase letters, digits and dashes/);
     await assert.rejects(k.servers.add({ name: 'trail', url: 'ftp://x' }), /must start with https:\/\//);
     await assert.rejects(k.servers.add({ name: 'trail', url: s.url, headers: 'no colon here' }), /one line: Name: value/);

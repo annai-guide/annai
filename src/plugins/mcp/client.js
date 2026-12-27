@@ -233,8 +233,9 @@ export class McpClient {
    * @param {any} body @param {number | null} id @param {{ fetch: Fetch, signal?: AbortSignal }} o @param {boolean} [init]
    */
   async #post(body, id, { fetch, signal }, init = false) {
+    const auth = await this.auth();
     /** @type {Record<string, string>} */
-    const headers = { 'Content-Type': 'application/json', Accept: /* en */ 'application/json, text/event-stream', ...(await this.auth()) };
+    const headers = { 'Content-Type': 'application/json', Accept: /* en */ 'application/json, text/event-stream', ...auth };
     if (this.#version) headers['MCP-Protocol-Version'] = this.#version;
     if (this.#session) headers['Mcp-Session-Id'] = this.#session;
     /** @type {Response} */
@@ -264,6 +265,11 @@ export class McpClient {
             : t`The MCP server ${this.server} doesn't take requests from annai's address: it checks the Origin they come from. Add annai's address to the origins it allows.`, 403);
       }
       res.body?.cancel().catch(() => {});
+      // No token and no headers went, so there is none to check: one sentence for a server whose key is in its address and for one that wants a sign-in.
+      if (!Object.keys(auth).length) {
+        throw new McpError('auth', /* en */ `The MCP server ${this.server} didn't let annai in. If its address has a key in it, that key may be wrong or no longer work. If not, the server may want you to sign in with an account, which annai can't do: annai works with servers that need no key, or that take a token or headers.`,
+          t`The MCP server ${this.server} didn't let annai in. If its address has a key in it, that key may be wrong or no longer work. If not, the server may want you to sign in with an account, which annai can't do: annai works with servers that need no key, or that take a token or headers.`, res.status);
+      }
       throw new McpError('auth', /* en */ `The MCP server ${this.server} refused annai's key. Check its token or headers in Settings → Tools → MCP servers.`,
         t`The MCP server ${this.server} refused annai's key. Check its token or headers in Settings → Tools → MCP servers.`, res.status);
     }

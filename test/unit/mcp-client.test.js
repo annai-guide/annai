@@ -53,6 +53,17 @@ test('what goes wrong is a plain McpError in words: a refused token, an unknown 
   await assert.rejects(client('https://mcp.example/mcp').listTools({ fetch: old }), /speaks MCP 2024-11-05/);
 });
 
+test("a server that lets nobody in without a key, or an account (401 or 403), given no token or headers, isn't told as one that refused them: one sentence, true whether its address holds a key or not", async () => {
+  const words = "The MCP server trail didn't let annai in. If its address has a key in it, that key may be wrong or no longer work. If not, the server may want you to sign in with an account, which annai can't do: annai works with servers that need no key, or that take a token or headers.";
+  for (const status of [401, 403]) {
+    const closed = async () => new Response('{"error":"invalid_token"}', { status, headers: { 'WWW-Authenticate': 'Bearer' } });
+    for (const url of ['https://mcp.example/mcp', 'https://mcp.example/mcp?key=abc123def456', 'https://mcp.example/s/abc123def456ghi789/mcp']) {
+      await assert.rejects(client(url, '').listTools({ fetch: closed }), (e) => e instanceof McpError && e.kind === 'auth' && e.status === status && e.message === words && e.shown === words, url);
+    }
+    await assert.rejects(client('https://mcp.example/mcp').listTools({ fetch: closed }), (e) => e instanceof McpError && e.kind === 'auth' && /refused annai's key/.test(e.message), 'one given a token is told to check it');
+  }
+});
+
 test("8c-4: an SSE answer is read no further than 8 MB: more is the server's error, and the rest is never read", async () => {
   let sent = 0;
   const endless = async () => new Response(new ReadableStream({
