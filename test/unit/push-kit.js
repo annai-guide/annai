@@ -21,9 +21,7 @@ export function fakeSource(service) {
     /** @type {any} */
     sub: null,
     made: 0,
-    /** @type {{ title: string, body: string, tag: string, data: any }[]} what the page showed itself */
-    shown: [],
-    show: async (/** @type {string} */ title, /** @type {{ body: string, tag: string, data: any }} */ o) => { s.shown.push({ title, ...o }); },
+    show: async () => {},
     supported: () => /** @type {const} */ ('yes'),
     permission: () => s.allowed,
     ask: async () => s.allowed,
