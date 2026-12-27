@@ -45,7 +45,8 @@ export function shownCard(d, o) {
 }
 
 /**
- * @param {any} card @param {{ ctx: any, onChoice?: (option: string) => void, say?: (text: string) => Record<string, any>, ours?: boolean }} o
+ * @param {any} card @param {{ ctx: any, onChoice?: (option: string) => unknown, say?: (text: string) => Record<string, any>, ours?: boolean }} o
+ *   onChoice: a tap on one of the choices, which lets go of them all; one that wasn't sent answers false (or a promise of it), and they come back;
  *   say: the attributes that mark someone's words (their language, their direction), for every piece of the card that is the model's words;
  *   ours: the title is annai's, in the screens' language
  */
@@ -77,13 +78,22 @@ export function renderCard(card, { ctx, onChoice, say = () => ({}), ours = false
     const scope = image.root === 'trip' ? ctx.agent?.trip : 'me';
     if (scope) {
       ctx.ws.read(scope, image.path).then((/** @type {any} */ got) => {
-        if (got && got.entry.type.startsWith('image/')) img.src = URL.createObjectURL(new Blob([got.bytes], { type: got.entry.type }));
+        if (!got || !got.entry.type.startsWith('image/')) return;
+        const url = URL.createObjectURL(new Blob([got.bytes], { type: got.entry.type }));
+        for (const end of ['load', 'error']) img.addEventListener(end, () => URL.revokeObjectURL(url), { once: true }); // read by then: the picture keeps what it drew
+        img.src = url;
       }).catch(() => {});
       parts.push(img);
     }
   }
   if (Array.isArray(card.choice) && card.choice.length) {
-    parts.push(h('div', { class: 'acts' }, ...card.choice.slice(0, 6).map((/** @type {any} */ c) => h('button', { ...say(String(c)), class: 'btn', type: 'button', onclick: () => onChoice?.(String(c)) }, String(c)))));
+    /** @type {HTMLButtonElement[]} */
+    const buttons = card.choice.slice(0, 6).map((/** @type {any} */ c) => h('button', { ...say(String(c)), class: 'btn', type: 'button', onclick: async () => {
+      // A second tap would be another line.
+      for (const b of buttons) b.disabled = true;
+      if ((await onChoice?.(String(c))) === false) for (const b of buttons) b.disabled = false;
+    } }, String(c)));
+    parts.push(h('div', { class: 'acts' }, ...buttons));
   }
   if (typeof card.type === 'string') parts.push(h('p', { class: 'sub', text: t`This card's kind (${card.type}) comes from a plugin that isn't on.` }));
   return h('div', { class: 'card' }, ...parts);

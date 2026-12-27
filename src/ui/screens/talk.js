@@ -494,7 +494,7 @@ export async function renderTalk(ctx, route) {
     if (e.type === 'out.speak') {
       const said = String(texts.text ?? '');
       const line = /** @type {import('../line-kind.js').Line} */ (lineKind({ type: e.type, data: d }, { names }));
-      if (!d.voice) return h('li', { class: lineClass(line, 'shiori') }, h('span', { class: 'who', text: t`Shiori` }), h('p', { ...hers(said, { before }) }, ...linkedAddresses(said)), lineLabel(line));
+      if (!d.voice) return h('li', { class: lineClass(line, 'shiori') }, h('span', { class: 'who', text: t`Shiori` }), h('p', { ...hers(said, { before }) }, ...inlineMarkdown(said)), lineLabel(line));
       // Said aloud: its words show like any of hers, marked by the label; with "Show what she says" off, they fold away until asked (spec §2 principle 4, §16.1).
       if (showWords) return h('li', { class: lineClass(line, 'shiori said') }, h('span', { class: 'who', text: t`Shiori` }), h('p', { ...hers(said, { before }) }, ...linkedAddresses(said)), lineLabel(line));
       const words = h('p', { ...hers(said, { before }), hidden: true }, ...linkedAddresses(said));
@@ -566,7 +566,7 @@ export async function renderTalk(ctx, route) {
     if (e.type === 'wake') {
       // What Shiori said of a trip before, written into the trip she started or opened for a hand-over: her line, in her words.
       const recap = (d.reasons ?? []).find((/** @type {any} */ r) => typeof r?.recap === 'string' && r.recap);
-      if (recap) return h('li', { class: 'shiori' }, h('span', { class: 'who', text: t`Shiori` }), h('p', { ...hers(recap.recap) }, ...linkedAddresses(recap.recap)));
+      if (recap) return h('li', { class: 'shiori' }, h('span', { class: 'who', text: t`Shiori` }), h('p', { ...hers(recap.recap) }, ...inlineMarkdown(recap.recap)));
       // Kokoro's wakes are its own: the conversation is Koe's. A watch's wake says a lot, for Shiori: the line is cut.
       if (d.half === 'kokoro') return null;
       const others = (d.reasons ?? []).filter((/** @type {any} */ r) => !NOT_WOKE.includes(r.kind));

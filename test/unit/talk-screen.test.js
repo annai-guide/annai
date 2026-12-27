@@ -2,10 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { standInPage } from './page-kit.js';
-import { liveKit } from './live-kit.js';
+import { liveKit, at, LA } from './live-kit.js';
 
 standInPage('#/talk');
 const { renderTalk } = await import('../../src/ui/screens/talk.js');
+const { renderDrive } = await import('../../src/ui/screens/drive.js');
+const { renderTrips } = await import('../../src/ui/screens/trips.js');
+const { renderCard } = await import('../../src/ui/cards.js');
 const { MOVED_MS } = await import('../../src/ui/notices.js');
 
 /** The Conversation of a trip whose log holds these entries, drawn, and what its buttons answered. @param {{ type: string, data: any }[]} entries */
@@ -14,11 +17,72 @@ async function drawn(entries) {
   for (const e of entries) await k.store.tx(['events'], 'readwrite', (t) => t.appendEvent(k.trip, { ts: Date.now(), actor: 'shiori', ...e }));
   /** @type {any[]} */
   const answered = [];
-  const agent = { trip: k.trip, target: k.trip, scope: k.trip, opening: Promise.resolve(), on: () => () => {}, answer: (/** @type {any[]} */ ...a) => { answered.push(a); }, send() {} };
+  /** @type {any[]} */
+  const sent = [];
+  const agent = { trip: k.trip, target: k.trip, scope: k.trip, opening: Promise.resolve(), on: () => () => {}, answer: (/** @type {any[]} */ ...a) => { answered.push(a); }, send: (/** @type {any[]} */ ...a) => { sent.push(a); } };
   const screen = await renderTalk({ ws: k.ws, store: k.store, live: k.live, registry: k.registry, agent, notices: { toast() {}, card() {} }, plugins: null, llm: null, dock: {} });
   k.live.dispose();
-  return { list: screen.querySelector('.convo'), answered };
+  return { list: screen.querySelector('.convo'), answered, sent };
 }
+
+test("a card's steps keep their numbers where a blank line or a sub-bullet parts them", async () => {
+  const { list } = await drawn([{ type: 'out.show', data: { id: 'c1', card: { text: '1. Take the JR line\n\n2. Walk 5 min\n   - exit 2\n3. Buy tickets' } } }]);
+  assert.deepEqual(list.querySelectorAll('ol').map((/** @type {any} */ o) => [o.getAttribute('start'), o.textContent]), [['1', 'Take the JR line'], ['2', 'Walk 5 min'], ['3', 'Buy tickets']]);
+});
+
+test('the marks in a line of hers that no voice says are drawn, and in her recap; the words of one said aloud stay as said', async () => {
+  const words = '**Fushimi Inari** is open: [its hours](https://inari.example/hours)';
+  const { list } = await drawn([
+    { type: 'out.speak', data: { text: words } },
+    { type: 'out.speak', data: { text: words, voice: true } },
+    { type: 'wake', data: { reasons: [{ kind: 'move', recap: words }] } },
+  ]);
+  const said = list.querySelectorAll('li').map((/** @type {any} */ li) => [li.querySelector('strong')?.textContent ?? null, li.querySelector('p').textContent]);
+  const read = ['Fushimi Inari', 'Fushimi Inari is open: its hours (inari.example)'];
+  assert.deepEqual([said[0], said[2]], [read, read]);
+  assert.equal(said[1][0], null);
+  assert.match(said[1][1], /^\*\*Fushimi Inari\*\* is open: \[its hours\]/);
+});
+
+test("the same line shows no marks on Driving's latest card, nor on home's card of a trip ahead", async () => {
+  const k = await liveKit({ start: at('08:30', '2026-11-20') });
+  const say = (/** @type {any} */ data) => k.store.tx(['events'], 'readwrite', (t) => t.appendEvent(k.trip, { ts: Date.now(), actor: 'shiori', type: 'out.speak', data }));
+  const live = { play: k.trip, tripsRead: Promise.resolve(), onChange: () => () => {}, passed: () => new Set(), now: () => at('08:30', '2026-11-20'), clock: k.clock, timeZone: () => LA };
+  const ctx = { store: k.store, ws: k.ws, live, agent: { trip: k.trip, opening: Promise.resolve(), on: () => () => {} }, render() {}, notices: { card() {} } };
+  for (const [data, want] of /** @type {[any, RegExp][]} */ ([
+    [{ text: '**Fushimi Inari** is open.' }, /Fushimi Inari is open\./],
+    [{ text: 'Say **stop** to stop.', voice: true }, /Say \*\*stop\*\* to stop\./],
+  ])) {
+    await say(data);
+    const drive = await renderDrive(ctx);
+    for (let i = 0; i < 50 && !want.test(drive.textContent); i++) await new Promise((r) => setImmediate(r));
+    assert.match(drive.textContent, want);
+    assert.match((await renderTrips(ctx)).querySelector('.her-last').textContent, new RegExp(`^${want.source}$`));
+  }
+  k.live.dispose();
+});
+
+test("a tap on a card's choice lets go of its buttons: a second tap is no second line", async () => {
+  const { list, sent } = await drawn([{ type: 'out.show', data: { id: 'c1', card: { title: 'Where next?', choice: ['Kyoto', 'Nara'] } } }]);
+  const buttons = list.querySelectorAll('button');
+  await buttons[0].tap();
+  assert.deepEqual(buttons.map((/** @type {any} */ b) => b.disabled), [true, true]);
+  assert.deepEqual(sent, [['Kyoto', { chose: true }]]);
+});
+
+test("a card's photo lets its memory go once it has loaded, or couldn't be drawn", async (t) => {
+  const revoked = t.mock.method(URL, 'revokeObjectURL', () => {});
+  for (const end of ['load', 'error']) {
+    const ctx = { agent: { trip: 't' }, ws: { read: async () => ({ entry: { type: 'image/webp' }, bytes: new Uint8Array([1]) }) } };
+    const img = /** @type {any} */ (renderCard({ image: '/trip/photos/a.webp' }, { ctx })).querySelector('img');
+    await new Promise((r) => setImmediate(r));
+    assert.match(img.src, /^blob:/);
+    assert.equal(revoked.mock.callCount(), 0, 'not before the picture has read it');
+    for (const fn of img.listeners[end] ?? []) fn({});
+    assert.deepEqual(revoked.mock.calls.map((c) => c.arguments[0]), [img.src], end);
+    revoked.mock.resetCalls();
+  }
+});
 
 test("annai's own question ignores taps as it comes, as its cards at the top do, then takes one; Shiori's takes one at once", async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });

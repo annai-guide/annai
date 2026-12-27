@@ -4,7 +4,8 @@ import { ADDRESS_ENDS } from './address-ends.js';
  * annai's own small Markdown reader (spec §15): model output becomes data, never HTML. Paragraphs, headings, lists, code blocks; bold, italic, code
  * and links to http(s) addresses; a link to anything else by its name (a phone or mail link with its number or address). Anything else, HTML included, is text. Drawn by src/ui/markdown.js; read as plain words by plainWords.
  * @typedef {{ t: 'text', v: string } | { t: 'b', c: Inline[] } | { t: 'i', c: Inline[] } | { t: 'code', c: string } | { t: 'a', href: string, c: Inline[] }} Inline
- * @typedef {{ t: 'p', c: Inline[] } | { t: 'h', c: Inline[] } | { t: 'ul', items: Inline[][] } | { t: 'ol', items: Inline[][] } | { t: 'pre', v: string }} Block
+ * @typedef {{ t: 'p', c: Inline[] } | { t: 'h', c: Inline[] } | { t: 'ul', items: Inline[][] } | { t: 'ol', start: number, items: Inline[][] } | { t: 'pre', v: string }} Block
+ *   start: the first item's number as written, so steps that a blank line or a sub-bullet parts go on counting
  */
 
 export const MD_MAX = 20_000;
@@ -112,7 +113,7 @@ export function parseInline(s, inLink = false) {
   return out;
 }
 
-/** A line of hers as said, bare addresses alone links (HERS): a model's words, so a link shows what it opens. @param {string} s @returns {Inline[]} */
+/** A line of hers said aloud, as said, bare addresses alone links (HERS): a model's words, so a link shows what it opens. @param {string} s @returns {Inline[]} */
 export function addressLinks(s) {
   const text = (/** @type {string} */ v) => /** @type {Inline} */ ({ t: 'text', v });
   return s.split(HERS).map((part, i) => (i % 2 && safeHref(part) ? { t: /** @type {const} */ ('a'), href: part, c: [text(part)] } : text(part))).filter((x) => x.t !== 'text' || x.v);
@@ -141,7 +142,7 @@ export function parseMarkdown(src) {
       const re = ordered ? /^\s*\d+[.)]\s+/ : /^\s*[-*]\s+/;
       const items = [];
       for (; i < lines.length && re.test(lines[i]); i++) items.push(parseInline(lines[i].replace(re, '')));
-      blocks.push(ordered ? { t: 'ol', items } : { t: 'ul', items });
+      blocks.push(ordered ? { t: 'ol', start: parseInt(line, 10), items } : { t: 'ul', items });
     } else {
       const para = [];
       for (; i < lines.length && lines[i].trim() && !/^(```|#{1,6}\s|\s*[-*]\s|\s*\d+[.)]\s)/.test(lines[i]); i++) para.push(lines[i]);
@@ -173,8 +174,7 @@ function addressWords(address) {
  * A model's Markdown as plain words, for what draws no link and no mark: the card annai shows Kokoro's words in, and the voice (loop.js remind). The drawer's
  * reading, as words, one line at a time (every rule of the inline reader is within a line): a link by its name, one named by its address (a bare one) by
  * addressWords; no marks of bold, italic, code, a heading or a bullet; a star the parser pairs with nothing stays as written (a star before a code's digits or `#`
- * always does); a number as written (the block reader keeps none, a blank line or a nested bullet
- * would restart a count); a fenced block as written; no blank line and no fence line. @param {string} src
+ * always does); a number as written; a fenced block as written; no blank line and no fence line. @param {string} src
  */
 export function plainWords(src) {
   /** @param {Inline[]} c @returns {string} */

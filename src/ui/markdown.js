@@ -6,10 +6,10 @@ import { parseInline, parseMarkdown, addressLinks, leadsTo, safeHref } from '../
  * @typedef {import('../core/markdown.js').Inline} Inline
  */
 
-/** A line's words, their links, bold, italic and code drawn, never blocks: a model's words in a line annai draws (a reminder). @param {string} src */
+/** A line's words, their links, bold, italic and code drawn, never blocks: a model's words in a line annai draws (a reminder, a line of hers no voice said). @param {string} src */
 export const inlineMarkdown = (src) => inlineNodes(parseInline(src));
 
-/** Her words as said, addresses alone tappable, as a card's links. @param {string} src */
+/** Words of hers said aloud, as said, addresses alone tappable, as a card's links. @param {string} src */
 export const linkedAddresses = (src) => inlineNodes(addressLinks(src));
 
 /**
@@ -42,6 +42,6 @@ export function renderMarkdown(src, attrs = {}) {
     if (b.t === 'p') return h('p', { dir }, ...inlineNodes(b.c));
     if (b.t === 'h') return h('p', { class: 'md-h', dir }, ...inlineNodes(b.c));
     if (b.t === 'pre') return h('pre', { class: 'mono', text: b.v });
-    return h(b.t, { dir }, ...b.items.map((it) => h('li', {}, ...inlineNodes(it))));
+    return h(b.t, { dir, start: b.t === 'ol' ? b.start : null }, ...b.items.map((it) => h('li', {}, ...inlineNodes(it))));
   }));
 }
