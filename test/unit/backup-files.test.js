@@ -476,6 +476,6 @@ test('a whole file cut by the phone going offline waits like any other failure, 
     on = true;
     await assert.rejects(phone.backups.backUp(id));
     const hold = /** @type {any} */ ((await phone.backups.get(id))?.hold);
-    assert.deepEqual([hold.retryAt - phone.now(), hold.offline], [minutes * 60_000, undefined]);
+    assert.equal(hold.retryAt - phone.now(), minutes * 60_000);
   }
 });

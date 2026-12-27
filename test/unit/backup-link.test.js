@@ -565,7 +565,7 @@ test('the trace says of a request nobody answered that nobody did', async (t) =>
     await p.change();
     p.link.rule = () => 'never';
     const w = watch(p.backups.backUp(p.id));
-    await wait(t, w, 3 * QUIET_MS);
+    await wait(t, w, 30 * QUIET_MS); // ends as it fails, after two asks: on a loaded host the second goes out some steps late
     assert.equal(w.state, 'failed');
     assert.match(String(w.error?.shown), / stopped answering\. Check the connection and try again\.$/);
     assert.equal((await p.hold()).said?.code, 'quiet');

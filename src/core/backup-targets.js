@@ -12,12 +12,12 @@ import { NotFoundError, notJSON, readJSONIn } from './workspace.js';
  * @typedef {{ id: string, at: number, device?: string, label?: string, encrypted?: boolean }} RemoteBackup
  *   a backup at a place: its id there, when it was made, and the device that made it, when known
  * @typedef {{ kind: 'newer', remote: RemoteBackup, seen?: boolean, known?: Record<string, number> } | { kind: 'large', bytes: number, at: number }
- *   | { kind: 'error', message: string, at: number, count: number, retryAt: number, needsYou: boolean, said?: import('./backup.js').Said | null, offline?: boolean,
+ *   | { kind: 'error', message: string, at: number, count: number, retryAt: number, needsYou: boolean, said?: import('./backup.js').Said | null,
  *   shown?: string, lang?: string }} Hold
  *   why automatic backups to a place wait: a backup there this device hasn't taken in; an upload too
  *   large to make without asking; or a failure, tried again at retryAt (needsYou: only the user can fix it). A failure's message
  *   is the log's English, or a place's or plugin's own words; said: what one of annai's own was, which the screens' words are
- *   made from (backup.js holdWords); offline: it was asked for while this device was offline, and is due once it's back. shown and lang: a
+ *   made from (backup.js holdWords). shown and lang: a
  *   plugin's own words in the screens' language when it failed (lang), shown only on screens in that language.
  *   seen: the user found the newer backup themselves, testing the place on its screen; known: as LastBackup's, what
  *   "Back up over it" covers

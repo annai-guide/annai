@@ -50,10 +50,10 @@ export function backupWords(s, place) {
   if (s.code === 'newer') return t`There is a newer backup at ${name}.`;
   if (s.code === 'late') return sentences(t`An earlier backup from this device arrived at ${name} while this one was on its way, so this one didn't go.`, t`annai tries again later.`);
   if (s.code !== 'offline') return null;
-  if (s.noun === 'phone') return t`This phone is offline, so annai couldn't reach this place.`;
-  if (s.noun === 'iPad') return t`This iPad is offline, so annai couldn't reach this place.`;
-  if (s.noun === 'computer') return t`This computer is offline, so annai couldn't reach this place.`;
-  return t`This device is offline, so annai couldn't reach this place.`;
+  if (s.noun === 'phone') return t`This phone was offline, so annai couldn't reach this place.`;
+  if (s.noun === 'iPad') return t`This iPad was offline, so annai couldn't reach this place.`;
+  if (s.noun === 'computer') return t`This computer was offline, so annai couldn't reach this place.`;
+  return t`This device was offline, so annai couldn't reach this place.`;
 }
 
 /**
@@ -78,12 +78,11 @@ export async function kindNames(registry, plugins, type) {
 /**
  * Why backups to a place stopped, as a screen says it: from what the hold keeps where annai wrote it; a plugin's own words when they were
  * kept in the screens' language (a backup can bring the hold to a device in another); else the words as they were written.
- * @param {{ message: string, said?: Said | null, offline?: boolean, shown?: string, lang?: string }} h
+ * @param {{ message: string, said?: Said | null, shown?: string, lang?: string }} h
  * @param {string} [place] the place's name as the screens show it (Backups' list and get)
  */
 export function holdWords(h, place) {
-  const why = (h.said ? backupWords(h.said, place) : null) ?? (h.shown && h.lang === lang() ? h.shown : h.message);
-  return h.offline ? sentences(why, t`annai tries again once it's back online.`) : why;
+  return (h.said ? backupWords(h.said, place) : null) ?? (h.shown && h.lang === lang() ? h.shown : h.message);
 }
 
 /** @returns {DOMException} */
@@ -143,7 +142,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
   const listeners = new Set();
   /** @type {Map<string, Progress & { stop: AbortController, reason: 'auto' | 'user' | 'download' }>} */
   const running = new Map();
-  /** When the traveller last stopped a backup to a place (stoppedLately), in memory alone. @type {Map<string, number>} */
+  /** When the traveller last stopped a backup to a place, or one failed whose wait the phone had no room to keep (stoppedLately), in memory alone. @type {Map<string, number>} */
   const stoppedAt = new Map();
   /** @type {Promise<unknown>} */
   let queue = Promise.resolve();
@@ -278,11 +277,12 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     else {
       const count = (rec.hold?.kind === 'error' ? rec.hold.count : 0) + 1;
       const { said, shown } = /** @type {any} */ (e);
-      h = { kind: 'error', message: e.message, said: said ?? null, ...(e.retryAt && !online() ? { offline: true } : {}), at, count, retryAt: e.retryAt ?? at + retryDelay(count), needsYou: NEEDS_YOU.has(e.kind),
+      h = { kind: 'error', message: e.message, said: said ?? null, at, count, retryAt: e.retryAt ?? at + retryDelay(count), needsYou: NEEDS_YOU.has(e.kind),
         // A place's plugin's own words (annai's own say what they were), kept with their language: a screen in another shows its English.
         ...(!said && typeof shown === 'string' && shown !== e.message ? { shown, lang: lang() } : {}) };
     }
-    await setTarget(ws, rec.id, { hold: h }).catch(() => {});
+    // On a phone too full to keep the wait, it is kept in memory: with none, the whole backup would go again at each look, a minute later.
+    await setTarget(ws, rec.id, { hold: h }).catch(() => { stoppedAt.set(rec.id, at); });
     if (h.kind === 'newer') await log('backup.newer', { target: rec.id, type: rec.type, remote: h.remote });
     else await log('backup.error', { target: rec.id, type: rec.type, kind: e.kind, message: e.message, ...(h.kind === 'large' ? { bytes: h.bytes } : {}) });
     return e;
@@ -607,8 +607,8 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     },
 
     /**
-     * Whether the traveller stopped a backup to this place within the last hour: no automatic one starts there then, or what they stopped would go
-     * again within a minute, over their data. An hour, as the offline pack's download waits after a Stop of theirs (spec §11.5). @param {string} id
+     * Whether the traveller stopped a backup to this place within the last hour, or one failed on a phone too full to keep its wait: no automatic one
+     * starts there then, or it would go again within a minute, over their data. An hour, as the offline pack's download waits after a Stop of theirs (spec §11.5). @param {string} id
      */
     stoppedLately: (id) => now() - (stoppedAt.get(id) ?? -Infinity) < 3_600_000,
 

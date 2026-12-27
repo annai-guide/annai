@@ -360,7 +360,7 @@ test("M6 fix: a backup place's bug counts against the plugin that registered its
 });
 
 // The emulator pass (m9 #35): Back up now in airplane mode blamed the server's browser access (CORS), and waited 15 minutes.
-test("a backup that fails while this phone is offline says it is offline, not that the place may block web apps, and tries again once it's back", async () => {
+test("a backup that fails while this phone is offline says it was offline, not that the place may block web apps, and tries again once it's back", async () => {
   let online = true;
   const place = memoryPlace();
   const d = await device(place, 'iPhone', undefined, () => online);
@@ -370,14 +370,15 @@ test("a backup that fails while this phone is offline says it is offline, not th
   place.failNext(new TypeError('Failed to fetch'));
   await assert.rejects(d.backups.backUp(id), /offline/);
   // Save and test says it too.
-  await assert.rejects(d.backups.check(id), (/** @type {any} */ e) => e.shown === "This phone is offline, so annai couldn't reach this place." && e.message === 'This phone is offline.');
+  await assert.rejects(d.backups.check(id), (/** @type {any} */ e) => e.shown === "This phone was offline, so annai couldn't reach this place." && e.message === 'This phone is offline.');
   const rec = (await d.backups.list()).find((t) => t.id === id);
   assert.equal(rec?.hold?.kind, 'error');
   const hold = /** @type {any} */ (rec?.hold);
   // Kept as data, its words made where it is shown (localization L5f); the log and the hold keep English.
-  assert.equal(holdWords(hold), "This phone is offline, so annai couldn't reach this place. annai tries again once it's back online.");
+  // True of a try that is over, whatever the phone is by the time it is read; it promises no time.
+  assert.equal(holdWords(hold), "This phone was offline, so annai couldn't reach this place.");
   assert.equal(hold.message, 'This phone is offline.');
-  assert.deepEqual([hold.said, hold.offline], [{ code: 'offline', noun: 'phone' }, true]);
+  assert.deepEqual(hold.said, { code: 'offline', noun: 'phone' });
   assert.equal(hold.needsYou, false);
   assert.equal(hold.retryAt, d.now(), 'no 15-minute wait: due again as soon as the connection is');
   // However often they ask for one offline, it stays due.

@@ -645,12 +645,11 @@ al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	{0}�
 1cm4kmv	ok	This backup would upload {0}.	このバックアップでは{0}をアップロードします。	src/core/backup.js:49	{0} = size(s.bytes ?? 0)
 3t4mx2	ok	There is a newer backup at {0}.	{0}に新しいバックアップがあります。	src/core/backup.js:50	{0} = name
 1o94t94	ok	An earlier backup from this device arrived at {0} while this one was on its way, so this one didn't go.	送信中に、この端末の以前のバックアップが{0}に届いたため、今回のバックアップは完了しませんでした。	src/core/backup.js:51	{0} = name
-1r146xn	ok	This phone is offline, so annai couldn't reach this place.	この端末はオフラインのため、このバックアップ先に接続できませんでした。	src/core/backup.js:53	
-1skrtkx	ok	This iPad is offline, so annai couldn't reach this place.	このiPadはオフラインのため、このバックアップ先に接続できませんでした。	src/core/backup.js:54	
-1ymfft0	ok	This computer is offline, so annai couldn't reach this place.	このパソコンはオフラインのため、このバックアップ先に接続できませんでした。	src/core/backup.js:55	Note: a computer is パソコン wherever annai names the device.
-bbv043	ok	This device is offline, so annai couldn't reach this place.	この端末はオフラインのため、このバックアップ先に接続できませんでした。	src/core/backup.js:56	
-1oqcoyx	ok	annai tries again once it's back online.	オンラインに戻ったら、自動的に再試行します。	src/core/backup.js:86	
-16b3dai	ok	That backup place was removed.	そのバックアップ先は削除されました。	src/core/backup.js:190	
+1nyo846	ok	This phone was offline, so annai couldn't reach this place.	この端末はオフラインだったため、このバックアップ先に接続できませんでした。	src/core/backup.js:53	
+1hup9ss	ok	This iPad was offline, so annai couldn't reach this place.	このiPadはオフラインだったため、このバックアップ先に接続できませんでした。	src/core/backup.js:54	
+1nmp8kr	ok	This computer was offline, so annai couldn't reach this place.	このパソコンはオフラインだったため、このバックアップ先に接続できませんでした。	src/core/backup.js:55	Note: a computer is パソコン wherever annai names the device.
+1ifacum	ok	This device was offline, so annai couldn't reach this place.	この端末はオフラインだったため、このバックアップ先に接続できませんでした。	src/core/backup.js:56	
+16b3dai	ok	That backup place was removed.	そのバックアップ先は削除されました。	src/core/backup.js:189	
 mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	この種類のバックアップ先のプラグインを起動できませんでした。もう一度お試しください。	src/core/backup.js:419	
 lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	メガバイト単位の数値を入力してください。空欄にすると上限なしになります。	src/core/backup.js:436	
 1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	ユーザー名とパスワードは、アドレスではなくそれぞれの欄に入力してください。	src/core/backup.js:447	

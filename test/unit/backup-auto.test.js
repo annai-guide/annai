@@ -377,6 +377,39 @@ test("what they change at a place while the look uploads to another holds: turne
 
 // The emulator pass (m9 #5): a simulated trip writes its log by the simulation's clock, days ahead, and
 // automatic backups waited for "changes still coming" until that date.
+test('on a phone too full to keep anything, a backup that went up without being kept as one goes again after an hour, not at each look', async () => {
+  for (const [kind, shared] of /** @type {const} */ ([['a whole file', memoryFilePlace()], ['a git place', memoryPlace()]])) {
+    const d = await device(shared);
+    let full = false;
+    const { store } = /** @type {any} */ (d); // the backups' store and the workspace's
+    const tx = store.tx.bind(store);
+    store.tx = (/** @type {any} */ names, /** @type {string} */ mode, /** @type {any} */ fn) => (full && mode === 'readwrite' ? Promise.reject(new DOMException('full', 'QuotaExceededError')) : tx(names, mode, fn));
+    const id = kind === 'a git place' ? await placeOn(d) : await d.backups.add(shared.type.type);
+    await d.backups.check(id);
+    let sent = 0;
+    const { put } = shared.type;
+    shared.type.put = async (/** @type {any[]} */ ...a) => { sent++; return /** @type {any} */ (put)(...a); };
+    full = true;
+    let looks = 0;
+    const auto = startAutoBackup({
+      backups: d.backups, store: d.store, timings: { ...TIMINGS, tickMs: 24 * H }, now: () => d.now() + TIMINGS.quietMs + 1000,
+      env: () => ({ visible: true, connection: 'unknown' }), onHold: () => {},
+    });
+    try {
+      for (; looks < 10; looks++) {
+        await auto.tick();
+        d.later(60_000);
+      }
+      assert.equal(sent, 1, kind);
+      d.later(H);
+      await auto.tick();
+      assert.equal(sent, 2, `${kind}, an hour later`);
+    } finally {
+      auto.stop();
+    }
+  }
+});
+
 test('changedSince: a log entry dated in the future counts as a change, never as a recent one', async () => {
   const d = await device(memoryPlace());
   const seqs = await seqsNow(d.store);

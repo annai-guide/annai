@@ -645,12 +645,11 @@ al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	請�
 1cm4kmv	ok	This backup would upload {0}.	此次備份將上傳 {0}。	src/core/backup.js:49	{0} = size(s.bytes ?? 0)
 3t4mx2	ok	There is a newer backup at {0}.	{0} 上有較新的備份。	src/core/backup.js:50	{0} = name
 1o94t94	ok	An earlier backup from this device arrived at {0} while this one was on its way, so this one didn't go.	本次備份傳送途中，這台裝置先前的一次備份傳到了 {0}，所以本次沒有完成。	src/core/backup.js:51	{0} = name
-1r146xn	ok	This phone is offline, so annai couldn't reach this place.	這支手機已離線，無法連線到這個備份位置。	src/core/backup.js:53	
-1skrtkx	ok	This iPad is offline, so annai couldn't reach this place.	這台 iPad 已離線，無法連線到這個備份位置。	src/core/backup.js:54	
-1ymfft0	ok	This computer is offline, so annai couldn't reach this place.	這台電腦已離線，無法連線到這個備份位置。	src/core/backup.js:55	
-bbv043	ok	This device is offline, so annai couldn't reach this place.	這台裝置已離線，無法連線到這個備份位置。	src/core/backup.js:56	
-1oqcoyx	ok	annai tries again once it's back online.	恢復連網後會自動重試。	src/core/backup.js:86	
-16b3dai	ok	That backup place was removed.	該備份位置已被移除。	src/core/backup.js:190	
+1nyo846	ok	This phone was offline, so annai couldn't reach this place.	當時這支手機處於離線狀態，無法連線到這個備份位置。	src/core/backup.js:53	
+1hup9ss	ok	This iPad was offline, so annai couldn't reach this place.	當時這台 iPad 處於離線狀態，無法連線到這個備份位置。	src/core/backup.js:54	
+1nmp8kr	ok	This computer was offline, so annai couldn't reach this place.	當時這台電腦處於離線狀態，無法連線到這個備份位置。	src/core/backup.js:55	
+1ifacum	ok	This device was offline, so annai couldn't reach this place.	當時這台裝置處於離線狀態，無法連線到這個備份位置。	src/core/backup.js:56	
+16b3dai	ok	That backup place was removed.	該備份位置已被移除。	src/core/backup.js:189	
 mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	無法啟動這類備份位置的外掛程式。請重試。	src/core/backup.js:419	
 lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	請輸入以 MB 為單位的數字，留空則不限。	src/core/backup.js:436	
 1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	請把使用者名稱和密碼填在各自的欄位中，不要寫進網址裡。	src/core/backup.js:447	
