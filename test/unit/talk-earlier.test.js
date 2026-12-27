@@ -21,9 +21,13 @@ let shown = null;
 let frames = [];
 /** Where a line stands before the page scrolls: under the head, 50 px each; a photo that has loaded makes its line taller. @param {any} li */
 const TOP = 100;
+/** The height the cost line above the list takes once it has its words; 0 in the tests that aren't about it. */
+let costTall = 0;
 const tall = (/** @type {any} */ li) => li.tall ?? 50;
 const lines = () => shown?.querySelector('.convo')?.children.filter((/** @type {any} */ li) => !li.hidden) ?? [];
-const height = () => TOP + lines().reduce((/** @type {number} */ sum, /** @type {any} */ li) => sum + tall(li), 0);
+const cost = () => shown?.children.find((/** @type {any} */ x) => x.className === 'sub');
+const head = () => TOP + (cost()?.textContent ? costTall : 0);
+const height = () => head() + lines().reduce((/** @type {number} */ sum, /** @type {any} */ li) => sum + tall(li), 0);
 const toY = (/** @type {number} */ y) => { page.scrollY = Math.max(0, Math.min(y, height() - page.innerHeight)); };
 Object.defineProperty(page.document.documentElement, 'scrollHeight', { get: height });
 Object.defineProperty(PageElement.prototype, 'isConnected', { configurable: true, get() { return shown?.contains(this) ?? false; } });
@@ -31,16 +35,22 @@ PageElement.prototype.getBoundingClientRect = function box() {
   const all = lines();
   const i = all.indexOf(this);
   if (i < 0) return { top: 0, bottom: 0, left: 0, right: 0, height: 0, width: 0 };
-  const top = TOP - page.scrollY + all.slice(0, i).reduce((/** @type {number} */ sum, /** @type {any} */ li) => sum + tall(li), 0);
+  const top = head() - page.scrollY + all.slice(0, i).reduce((/** @type {number} */ sum, /** @type {any} */ li) => sum + tall(li), 0);
   return { top, bottom: top + tall(this), left: 0, right: 0, height: tall(this), width: 0 };
 };
-/** @type {any[]} */
+/** The size observers, with what each watches: a change calls back only those that watch what changed, as a browser does. @type {{ fn: () => void, seen: any[] }[]} */
 let watching = [];
+const resized = (/** @type {any} */ el) => { for (const w of watching) if (w.seen.includes(el)) w.fn(); };
+const list = () => shown.querySelector('.convo');
 Object.assign(page, {
   scrollTo: (/** @type {number} */ _x, /** @type {number} */ y) => toY(y),
   scrollBy: (/** @type {number} */ _x, /** @type {number} */ by) => toY(page.scrollY + by),
   requestAnimationFrame: (/** @type {() => void} */ fn) => frames.push(fn),
-  ResizeObserver: class { constructor(/** @type {() => void} */ fn) { watching.push(fn); } observe() {} disconnect() {} },
+  ResizeObserver: class {
+    constructor(/** @type {() => void} */ fn) { watching.push(this.rec = { fn, seen: [] }); }
+    observe(/** @type {any} */ el) { this.rec.seen.push(el); }
+    disconnect() { this.rec.seen = []; }
+  },
 });
 page.document.querySelector = (/** @type {string} */ s) => shown?.querySelector(s) ?? null;
 const frame = () => { for (const fn of frames.splice(0)) fn(); };
@@ -48,6 +58,7 @@ const frame = () => { for (const fn of frames.splice(0)) fn(); };
 beforeEach(() => {
   shown = null;
   page.scrollY = 0;
+  costTall = 0;
   [frames, watching] = [[], []];
 });
 
@@ -189,13 +200,37 @@ test('what they were reading stays where it is under their eyes as older lines c
   assert.equal(top(), was);
   // A photo in an older line loads: the list grows above what they read.
   lines()[3].tall = 350;
-  for (const fn of watching) fn();
+  resized(list());
   assert.equal(top(), was);
   // A tap on an iPhone's status bar goes to the top with no event of the page's: nothing takes them back down.
   toY(0);
   lines()[5].tall = 350;
-  for (const fn of watching) fn();
+  resized(list());
   assert.equal(page.scrollY, 0);
+});
+
+test('the line they read stays where it is as the cost line above the list takes its height, however late the spend is read', async () => {
+  const c = await conversation(exchanges(450));
+  await c.draw(true);
+  toY(0);
+  // The spend read is held, its transaction run: the line above the list has no words yet.
+  let letGo = () => {};
+  const held = new Promise((r) => { letGo = () => r(undefined); });
+  const tx = c.store.tx.bind(c.store);
+  /** @type {any} */ (c.store).tx = (/** @type {any} */ names, /** @type {any} */ mode, /** @type {any} */ fn) => {
+    let spend = false;
+    const run = tx(names, mode, (/** @type {any} */ t) => fn(new Proxy(t, { get: (o, k) => (k === 'listEvents' ? (/** @type {string} */ s, /** @type {any} */ q) => { spend ||= Boolean(q.types?.includes('model.turn')); return o.listEvents(s, q); } : typeof o[k] === 'function' ? o[k].bind(o) : o[k]) })));
+    return run.then(async (/** @type {any} */ x) => { if (spend) await held; return x; });
+  };
+  costTall = 22;
+  await c.earlier().tap();
+  const top = () => lines().find((/** @type {any} */ li) => li.querySelector('p').textContent === 'you 250').getBoundingClientRect().top;
+  const was = top();
+  letGo();
+  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+  assert.ok(cost().textContent, 'the spend is read by now');
+  resized(cost());
+  assert.equal(top(), was);
 });
 
 test("a tap on an iPhone's status bar leaves the end, though the page hears of no event: nothing throws them back down", async () => {
@@ -205,7 +240,7 @@ test("a tap on an iPhone's status bar leaves the end, though the page hears of n
   const grow = (px) => {
     lines().at(-1).tall = px;
     toY(page.scrollY);
-    for (const fn of watching) fn();
+    resized(list());
   };
   const atEnd = () => height() - page.innerHeight;
   grow(350); // a photo at the end loads

@@ -691,6 +691,7 @@ async function drawTalk(ctx, offs, route) {
   }
   const grows = new ResizeObserver(() => keep?.());
   grows.observe(list);
+  grows.observe(cost); // above the list: it takes its height only when the spend is read, after the screen is drawn
   offs.push(() => grows.disconnect());
   let built = false;
   offs.push(await follow(agent, scope, {
