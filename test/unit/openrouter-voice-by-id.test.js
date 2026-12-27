@@ -296,6 +296,13 @@ test("A voice added by id before this build (no voice of its own: the ability's 
   assert.equal(or.said.at(-1).voice, 'nadine');
 });
 
+test("a voice's sample the phone won't play is not the microphone's fault: its own words, where a microphone's refusal keeps the microphone's (sound-start 15.7)", async () => {
+  const k = await hostKit();
+  const refused = new DOMException('The page may not play sound now.', 'NotAllowedError');
+  assert.equal(await speechProblem(k.store, refused, true), 'The page may not play sound now.');
+  assert.match(await speechProblem(k.store, refused), /microphone/);
+});
+
 test("A refused sample's words: the provider's reason as plain text (outside text, quoted, never read), its keys blanked before it is cut at 120 characters, its spaces and controls one space, its full stop the sentence's, and none when the keys can't be read (the status line then says it couldn't check the words); a voice's 404 says what to check (model id, base URL, Voice); any other failure, the kind's words as before", async () => {
   const k = await hostKit();
   await k.store.tx(['secrets'], 'readwrite', (t) => t.putSecret('llm:ep-1', KEY));
