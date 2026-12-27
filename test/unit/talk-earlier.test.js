@@ -172,6 +172,25 @@ test('by voice, heard words written later, a note not shown, an Undo and a pause
   ]).flat());
   await c.draw(true);
   assert.deepEqual(c.said(), words(250, 450));
+  assert.equal(shown.querySelectorAll('.halves-note').length, 0); // annai's ask for a word about a card is no note of theirs
+});
+
+test('a note of one half to the other is a line with the halves shown, but not the ask for a word about a card', async () => {
+  const c = await conversation(exchanges(1));
+  await c.draw(true);
+  await c.tell('note', { from: 'koe', why: 'relay', text: 'for Kokoro' });
+  await c.tell('note', { from: 'kokoro', why: 'card', text: 'say something about the card' });
+  assert.equal(shown.querySelectorAll('.halves-note').length, 1);
+});
+
+test("the result of the look-up that asked ends her question's buttons", async () => {
+  const c = await conversation(exchanges(1));
+  await c.draw(true);
+  await c.tell('out.ask', { id: 'q1', wake: 'w', question: 'Which?', options: ['A', 'B'] });
+  const off = () => shown.querySelectorAll('button').filter((/** @type {any} */ b) => b.textContent === 'A' || b.textContent === 'B').map((/** @type {any} */ b) => Boolean(b.disabled));
+  assert.deepEqual(off(), [false, false]);
+  await c.tell('tool.result', { id: 'q1' });
+  assert.deepEqual(off(), [true, true]);
 });
 
 test('a dating older than the newest 400 lines has no place among them, and comes with its page', async () => {
@@ -517,13 +536,14 @@ test('Start fresh goes to its divider, and scrolls no screen they went to while 
     await page.document.body.querySelector('dialog').querySelectorAll('button')[1].tap(); // yes
     await settle();
     if (left) shown = new PageElement('main');
-    let scrolls = 0;
+    /** @type {number[]} where it scrolls to */
+    const scrolls = [];
     const to = page.scrollTo;
-    page.scrollTo = () => { scrolls++; };
+    page.scrollTo = (/** @type {number} */ _x, /** @type {number} */ y) => { scrolls.push(y); };
     done();
     await tap;
     page.scrollTo = to;
-    assert.equal(scrolls, left ? 0 : 1, left ? 'they left' : 'they stayed');
+    assert.deepEqual(scrolls, left ? [] : [height()], left ? 'they left' : 'they stayed');
   }
 });
 

@@ -57,7 +57,7 @@ test('the marks in a line of hers that no voice says are drawn, and in her recap
   assert.deepEqual([said[3], said[4]], [['Kyoto', 'Shall I book Kyoto?'], [null, 'Read **Testville**?']]);
 });
 
-test("a line no voice said shows its marks as words nowhere on Driving's latest card and home's card of a trip ahead; one said aloud keeps them there", async () => {
+test("a line no voice said shows its marks as words nowhere on Driving's latest card and home's card of a trip ahead; one said aloud keeps them there; and a choice on Driving whose send fails can be tapped again", async () => {
   const k = await liveKit({ start: at('08:30', '2026-11-20') });
   const say = (/** @type {any} */ data) => k.store.tx(['events'], 'readwrite', (t) => t.appendEvent(k.trip, { ts: Date.now(), actor: 'shiori', type: 'out.speak', data }));
   const live = { play: k.trip, tripsRead: Promise.resolve(), onChange: () => () => {}, passed: () => new Set(), now: () => at('08:30', '2026-11-20'), clock: k.clock, timeZone: () => LA };
@@ -161,7 +161,7 @@ test('a line read out says its links by their names, without where they lead', a
     ['out.show', { id: 'c1', card: { title: 'Dinner', text: `${link} です。` } }, /Dinner 今夜の店 です。$/],
     ['reminder', { watch: 'w1', text: `${link} へ。` }, /今夜の店 へ。$/],
     ['out.speak', { text: 'Menu: https://\u65e5\u672c.example/' }, /Menu: https:\/\/\u65e5\u672c\.example\/$/],
-    ['out.ask', { id: 'q1', question: 'Book **今夜の店**?' }, /Book 今夜の店\?$/],
+    ['out.ask', { id: 'q1', question: `Book **${link}**?` }, /Book 今夜の店\?$/],
   ])) {
     hear?.(await k.store.tx(['events'], 'readwrite', (t) => t.appendEvent(k.trip, { ts: Date.now(), actor: 'shiori', type, data })));
     for (let i = 0; i < 50 && !want.test(announce.textContent); i++) await new Promise((r) => setImmediate(r));
