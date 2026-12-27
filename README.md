@@ -126,6 +126,8 @@ memories afterwards.
 ## Backups
 
 - Back up everything automatically to a private GitHub repository, a private repository on a Forgejo or Gitea server (your own, or Codeberg), a private GitLab project (gitlab.com, or your own server), an S3-compatible bucket (AWS, Cloudflare R2, Backblaze B2 …) or a WebDAV folder: after changes or once a day, while annai is open (each place's page says which connections it uses and what waits for your OK). On GitHub, Forgejo and Gitea each backup is one commit of your files, unencrypted, and only what changed is uploaded; GitLab (in the project's package registry), a bucket or a folder keeps each backup as one file, encrypted if you like. GitLab must be at the root of its address, not in a subfolder (`example.com/gitlab`), and a GitLab server that keeps its files in object storage must have `proxy_download` on for packages.
+- With GPS on, automatic backups wait until you have stopped for two minutes; Back up now works at any time.
+- GitLab, a bucket and WebDAV take a backup as one file: if the link breaks, sending or restoring starts over. GitHub, Forgejo and Gitea keep most of what arrived.
 - Restore any backup onto a new or wiped phone from Settings → Automatic backups.
 - A newer backup from your other phone is never overwritten: annai pauses, and offers to import it as a copy.
 - Two devices hand a trip over through a backup place; they don't sync: the other device imports the newer backup as a copy (Add or Replace for each trip), and its next backup builds on it. What both change between hand-overs isn't merged ([docs/limitations.md](docs/limitations.md)).
