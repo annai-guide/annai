@@ -63,12 +63,12 @@ export const RECAP_SYSTEM = /* en */ 'You write the recap of a trip for the trav
  * (after-recap.test.js holds the two together). Photos go as Shiori's own photos do, with no metadata; the list of them goes whether the model takes photos or not.
  */
 export const RECAP_SENDS = Object.freeze([
-  t`This conversation's name and dates, and the travel party: names, ages, interests and who drives.`,
+  t`This conversation's name, dates and time zone, and the travel party: names, ages, interests and who drives.`,
   t`Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.`,
   t`How far you drove or walked between, the stamps, and the itinerary.`,
   t`Shiori's cards and your words from those days, typed or spoken, each shortened.`,
   t`This conversation's notes and memory, and your profile.`,
-  t`Each photo's file name, when it was taken, and where, by name or rounded to about 100 m.`,
+  t`Each photo's file name and size, when it was taken, and where, by name or rounded to about 100 m.`,
   t`Up to ${RECAP_PHOTOS} photos, if the model takes photos.`,
 ]);
 

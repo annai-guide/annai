@@ -291,12 +291,12 @@ test('all that goes to the model is on the list the Recap screen shows, and noth
   const parts = k.requests.at(-1).messages[0].parts;
   /** Each line of the list, by its words, with what it is about in the request. @type {[RegExp, (RegExp | string)[]][]} */
   const about = [
-    [/name and dates.*travel party: names, ages, interests and who drives/, ['# Big Sur\n', 'Dates: 2026-11-27 to 2026-11-28.', 'Travel party: Alex, driver; Sam, age 12, likes tide pools.']],
+    [/name, dates and time zone.*travel party: names, ages, interests and who drives/, ['# Big Sur\n', 'Dates: 2026-11-27 to 2026-11-28.', 'in America/Los_Angeles.', 'Travel party: Alex, driver; Sam, age 12, likes tide pools.']],
     [/Where you stayed and for how long/, ['\n## The way\n', '\n## Days\n']],
     [/How far you drove or walked.*the stamps, and the itinerary/, ['\n## Stamps (places visited)\n', '\n## The plan\n']],
     [/Shiori's cards and your words/, ['\n## What was said and shown\n']],
     [/notes and memory, and your profile/, ["\n## The traveler's profile\n", '\n## Notes\n', '\n## Trip memory\n']],
-    [/file name, when it was taken, and where, by name or rounded to about 100 m/, ['\n## Photos\n', /2026-11-27 13:00\t\/trip\/files\/IMG_4321\.jpg\tnear 36\.123, -121\.543\t/]],
+    [/file name and size, when it was taken, and where, by name or rounded to about 100 m/, ['\n## Photos\n', /2026-11-27 13:00\t\/trip\/files\/IMG_4321\.jpg\tnear 36\.123, -121\.543\t/, /\t3000×1000\n/]],
     [/^Up to 6 photos/, []],
   ];
   assert.equal(RECAP_SENDS.length, about.length);
