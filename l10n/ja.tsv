@@ -457,25 +457,25 @@ storage-webdav:1hxwq6b	ok	Works: annai can keep its backups in {0}.	正常に動
 1v76pcd	ok	annai is open in another tab	annaiは別のタブで開いています	src/app/main.js:94	
 cohfbh	ok	Only one copy of annai runs at a time, so your trips stay consistent.	旅のデータが食い違わないよう、annaiは一度に1つのタブでしか動きません。	src/app/main.js:95	
 u0vojx	ok	Use it here	ここで使う	src/app/main.js:96	
-fki4un	ok	Notifications	通知	src/app/main.js:287	
-1clzv4	ok	Settings → Models changed	「設定 → モデル」が変わりました	src/app/main.js:290	
-1ak3i8g	ok	annai now sets up providers: one address and one key for all a provider offers. Your endpoints ({0}) and their keys were removed. Add them again in Settings → Models.	プロバイダー単位で設定するようになりました。1つのアドレスと1つのキーで、そのプロバイダーの機能をすべて使えます。これまでのエンドポイント（{0}）とそのキーは削除されました。「設定 → モデル」で追加し直してください。	src/app/main.js:291	{0} = list(moved.names, 'plain')
-whpd9d	ok	Open Models	モデルを開く	src/app/main.js:292	
-10renyj	ok	Plugins	プラグイン	src/app/main.js:303	
-1sp21de	ok	A new version of the {0} personality	性格「{0}」の新しいバージョン	src/app/main.js:412	{0} = o.name
-1yoe82	ok	Yours has your own edits, so it was kept as it is.	編集済みのため、今のまま残しています。	src/app/main.js:413	
-1n8cxuc	ok	Compare	比較	src/app/main.js:415	
-rzp4o3	ok	Keep mine	今のままにする	src/app/main.js:416	
-1j662as	ok	Let Shiori merge	Shioriに統合してもらう	src/app/main.js:417	
-x0ig66	ok	Something went wrong	問題が起きました	src/app/main.js:473	
-1oy79dy	ok	annai kept running. The details are in Trace.	annaiは動作を続けています。詳細は「記録」にあります。	src/app/main.js:474	
-c5yzsu	ok	annai kept running, but couldn't write down what happened, so it isn't in Trace either. If it keeps happening, close annai and open it again.	annaiは動作を続けていますが、何が起きたかを書き残せなかったため、「記録」にも残っていません。繰り返し起きる場合は、annaiを閉じて開き直してください。	src/app/main.js:474	
-11n1kcg	ok	Open Trace	記録を開く	src/app/main.js:475	
-gt9ssw	ok	annai couldn't start	annaiを起動できませんでした	src/app/main.js:500	
-1cddt5b	draft	Your browser blocks storage for this site, and annai keeps your trips there. Allow cookies in the browser's settings, then try again.	ブラウザがこのサイトのデータ保存をブロックしています。annaiは旅をブラウザ内に保存するため、このままでは使えません。ブラウザの設定でCookieを許可してから、もう一度お試しください。	src/app/main.js:501	
-1vecqk6	ok	There's no room left	空き容量が足りません	src/app/main.js:502	Note: a card's title, and the start screen's words: the phone (or annai's share of it) has no room left, for a save, a removal or a read alike. 空き容量 as the glossary's word for storage space.
-6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	繰り返し起きる場合は、ブラウザがデータの保存をブロックしている可能性があります（プライベートウインドウなど）。	src/app/main.js:503	
-982hh6	ok	Try again	再試行	src/app/main.js:504	
+fki4un	ok	Notifications	通知	src/app/main.js:290	
+1clzv4	ok	Settings → Models changed	「設定 → モデル」が変わりました	src/app/main.js:293	
+1ak3i8g	ok	annai now sets up providers: one address and one key for all a provider offers. Your endpoints ({0}) and their keys were removed. Add them again in Settings → Models.	プロバイダー単位で設定するようになりました。1つのアドレスと1つのキーで、そのプロバイダーの機能をすべて使えます。これまでのエンドポイント（{0}）とそのキーは削除されました。「設定 → モデル」で追加し直してください。	src/app/main.js:294	{0} = list(moved.names, 'plain')
+whpd9d	ok	Open Models	モデルを開く	src/app/main.js:295	
+10renyj	ok	Plugins	プラグイン	src/app/main.js:306	
+1sp21de	ok	A new version of the {0} personality	性格「{0}」の新しいバージョン	src/app/main.js:415	{0} = o.name
+1yoe82	ok	Yours has your own edits, so it was kept as it is.	編集済みのため、今のまま残しています。	src/app/main.js:416	
+1n8cxuc	ok	Compare	比較	src/app/main.js:418	
+rzp4o3	ok	Keep mine	今のままにする	src/app/main.js:419	
+1j662as	ok	Let Shiori merge	Shioriに統合してもらう	src/app/main.js:420	
+x0ig66	ok	Something went wrong	問題が起きました	src/app/main.js:476	
+1oy79dy	ok	annai kept running. The details are in Trace.	annaiは動作を続けています。詳細は「記録」にあります。	src/app/main.js:477	
+c5yzsu	ok	annai kept running, but couldn't write down what happened, so it isn't in Trace either. If it keeps happening, close annai and open it again.	annaiは動作を続けていますが、何が起きたかを書き残せなかったため、「記録」にも残っていません。繰り返し起きる場合は、annaiを閉じて開き直してください。	src/app/main.js:477	
+11n1kcg	ok	Open Trace	記録を開く	src/app/main.js:478	
+gt9ssw	ok	annai couldn't start	annaiを起動できませんでした	src/app/main.js:503	
+1cddt5b	draft	Your browser blocks storage for this site, and annai keeps your trips there. Allow cookies in the browser's settings, then try again.	ブラウザがこのサイトのデータ保存をブロックしています。annaiは旅をブラウザ内に保存するため、このままでは使えません。ブラウザの設定でCookieを許可してから、もう一度お試しください。	src/app/main.js:504	
+1vecqk6	ok	There's no room left	空き容量が足りません	src/app/main.js:505	Note: a card's title, and the start screen's words: the phone (or annai's share of it) has no room left, for a save, a removal or a read alike. 空き容量 as the glossary's word for storage space.
+6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	繰り返し起きる場合は、ブラウザがデータの保存をブロックしている可能性があります（プライベートウインドウなど）。	src/app/main.js:506	
+982hh6	ok	Try again	再試行	src/app/main.js:507	
 1u3dm1p	ok	This address holds a name or password before an @. Leave it out.	このアドレスには、@の前にユーザー名かパスワードが含まれています。その部分を削除してください。	src/core/address.js:68	
 1ls5zpx	draft	This conversation's name, dates and time zone, and the travel party: names, ages, interests and who drives.	この会話の名前、日付、タイムゾーンと、旅のメンバー（名前、年齢、興味、運転する人）。	src/core/after/recap.js:67	
 1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	滞在した場所と滞在時間（場所は名前で。名前がなければ約100 m単位に丸めた位置で）。GPSの軌跡そのものは送りません。	src/core/after/recap.js:68	Note: a stay is any stop in the record, so 滞在した, not 泊まった (overnight).
@@ -527,15 +527,15 @@ d4j0a5	ok	Photo {0}	写真：{0}	src/core/after/replay.js:130	{0} = e.path.split
 bo3wjk	ok	Shiori stopped: today's budget is spent	Shioriが止まりました：今日の利用額が上限に達しました	src/core/agent/budgets.js:138	
 1o4yqf3	ok	She took the {0} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.	1回の起動で進められる上限の{0}ステップに達しました（「設定 → Shiori → Shioriが自分から動く頻度」）。続けてほしいときは、Shioriに頼んでください。	src/core/agent/budgets.js:142	{0} = num(over.steps); Note: ja names no subject (the card's title says Shiori stopped); the setting's path as the screens name it.; Note: "Ask her" is a request (頼んで), not the glossary's Ask (Safari's permission choice, 確認).
 67wvld	ok	Shiori stopped: step limit	Shioriが止まりました：ステップ数が上限に達しました	src/core/agent/budgets.js:142	
-8ex9ib	ok	Thinking…	考え中…	src/core/agent/halves.js:494	
-1vskjkw	ok	Live is resting; Koe · Chat is answering	ライブは休止中のため、Koe · チャットが答えています	src/core/agent/halves.js:737	
-yvabm6	ok	Koe's live voice couldn't start	Koeのライブ音声を開始できませんでした	src/core/agent/halves.js:839	
-13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	しばらくはShioriが直接答えます。理由は「記録」の「モデル」で確認できます。Koeは数分後に自動的に再試行します。	src/core/agent/halves.js:845	Note: Models is the Trace's Kind filter, as it is named there.
-bzrasi	ok	Shiori answers as one half for now	しばらくはShioriが一人で答えます	src/core/agent/halves.js:1094	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
-o0lfar	ok	annai couldn't pass your message to Koe: {0}	メッセージをKoeに渡せませんでした：{0}	src/core/agent/halves.js:1094	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-9vjc08	ok	Tap to try again.	タップしてもう一度お試しください。	src/core/agent/halves.js:1275	
-13548dd	ok	That conversation didn't open	その会話を開けませんでした	src/core/agent/halves.js:1509	Note: a card when a conversation fails to open (+, the type box, the camera, Ask Shiori about this, Open on annai's card); 会話 as the glossary's Conversation.
-1mjdfzn	ok	Shiori can't reach her model	Shioriがモデルに接続できません	src/core/agent/halves.js:1708	
+8ex9ib	ok	Thinking…	考え中…	src/core/agent/halves.js:499	
+1vskjkw	ok	Live is resting; Koe · Chat is answering	ライブは休止中のため、Koe · チャットが答えています	src/core/agent/halves.js:742	
+yvabm6	ok	Koe's live voice couldn't start	Koeのライブ音声を開始できませんでした	src/core/agent/halves.js:844	
+13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	しばらくはShioriが直接答えます。理由は「記録」の「モデル」で確認できます。Koeは数分後に自動的に再試行します。	src/core/agent/halves.js:850	Note: Models is the Trace's Kind filter, as it is named there.
+bzrasi	ok	Shiori answers as one half for now	しばらくはShioriが一人で答えます	src/core/agent/halves.js:1099	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
+o0lfar	ok	annai couldn't pass your message to Koe: {0}	メッセージをKoeに渡せませんでした：{0}	src/core/agent/halves.js:1099	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+9vjc08	ok	Tap to try again.	タップしてもう一度お試しください。	src/core/agent/halves.js:1282	
+13548dd	ok	That conversation didn't open	その会話を開けませんでした	src/core/agent/halves.js:1516	Note: a card when a conversation fails to open (+, the type box, the camera, Ask Shiori about this, Open on annai's card); 会話 as the glossary's Conversation.
+1mjdfzn	ok	Shiori can't reach her model	Shioriがモデルに接続できません	src/core/agent/halves.js:1715	
 15junxn	ok	One moment…	準備中…	src/core/agent/loop.js:174	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	タップして話す	src/core/agent/loop.js:174	
 1ldobgc	ok	Tap to interrupt	タップして中断	src/core/agent/loop.js:174	
@@ -554,45 +554,45 @@ guullf	ok	Tap the screen so Shiori can speak	Shioriが話せるように画面�
 1mfe42u	ok	No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.	「設定 → モデル → 読み上げ」の声がどれも使えませんでした。理由は「記録」にあります。Shioriの言葉は会話に残っています。	src/core/agent/loop.js:225	
 19tfckg	ok	This browser plays sound only after a tap. Her words are in the conversation.	このブラウザでは、タップしないと音が出ません。Shioriの言葉は会話に残っています。	src/core/agent/loop.js:226	
 vjxaph	ok	Your turn	返事待ち	src/core/agent/loop.js:920	
-19793n8	ok	Shiori skipped a wake	Shioriは起動を見送りました	src/core/agent/loop.js:1637	
-n7ewdg	ok	Shiori couldn't tidy up the conversation	Shioriは会話を整理できませんでした	src/core/agent/loop.js:2044	
-oeaxaa	ok	She will try again later.	あとで自動的に再試行します。	src/core/agent/loop.js:2044	
-x10s30	ok	Shiori couldn't summarize the conversation	Shioriは会話を要約できませんでした	src/core/agent/loop.js:2282	
-1ds0zov	ok	Reminder	リマインダー	src/core/agent/loop.js:2516	
-1szzjml	ok	Shiori's answer	Shioriの答え	src/core/agent/loop.js:2516	
-h9wcnp	ok	Prepared by Shiori	Shioriが用意した案内	src/core/agent/loop.js:2516	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
-11trkwd	ok	Say it	読み上げる	src/core/agent/loop.js:2523	
-e7liir	ok	Something for Shiori wasn't saved	Shiori宛ての内容を保存できませんでした	src/core/agent/loop.js:2731	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. 宛て as for a message addressed to her; 保存 as the other cards' save.
-nxpady	ok	The message went without it.	メッセージは写真なしで送られました。	src/core/agent/loop.js:2758	
-sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2758	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
-ssozn1	ok	A photo wasn't sent to Shiori	写真をShioriに送れませんでした	src/core/agent/loop.js:2758	
-311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shioriは作業の途中でした。戻ったら続きから再開します。	src/core/agent/loop.js:2858	
-1juejlk	ok	Shiori stopped: she got stuck	Shioriが止まりました：先へ進めなくなりました	src/core/agent/loop.js:3310	
-275uhj	ok	Ask her to go on, or ask again in other words.	続けるように頼むか、言い方を変えてもう一度聞いてみてください。	src/core/agent/loop.js:3310	Note: "Ask" is asking Shiori (頼む, 聞く), not the glossary's Ask (Safari's permission choice, 確認).
-1nvuxc8	ok	Her model finished without saying anything to you.	Shioriのモデルが、何も返事をしないまま終了しました。	src/core/agent/loop.js:3357	Note: "Her" is Shiori's in ja.
-2bgbpn	ok	Shiori didn't answer	Shioriから返事がありませんでした	src/core/agent/loop.js:3361	
-12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	このモデルが受け付ける写真の形式は{0}だけですが、このブラウザでは作成できません。「設定 → モデル」で別のモデルを試してください。	src/core/agent/loop.js:3517	{0} = names
-plw9ns	ok	a PDF without a name	名前のないPDF	src/core/agent/loop.js:3586	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
-pw7lmw#other	ok	She goes on without them until the conversation is next summarized or started fresh.	会話を次に要約するか新しく始めるまで、ShioriはそのPDFなしで続けます。	src/core/agent/loop.js:3587	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (ja has no plural): そのPDF names the PDFs of the sentence before.
-z09dhs	ok	The models refused a request that held {0}.	{0}を含むリクエストを、モデルが受け付けませんでした。	src/core/agent/loop.js:3587	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
-ib7y1w	ok	To show her a page, send it as a photo.	見てほしいページがあれば、そのページを写真で送ってください。	src/core/agent/loop.js:3588	
-qz6v7v#other	ok	Shiori's models refused a request with PDFs in it	ShioriのモデルがPDFを含むリクエストを受け付けませんでした	src/core/agent/loop.js:3589	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
-1uhz9dg	ok	Shiori couldn't send the photo	Shioriは写真を送れませんでした	src/core/agent/loop.js:3596	
-1r1dhd7	ok	Shiori can't hear you yet	Shioriはまだ声を聞き取れません	src/core/agent/loop.js:4538	
-8wd0xv	ok	Listening stopped	聞き取りが止まりました	src/core/agent/loop.js:4807	
-43klog	ok	at most {0} MB	最大{0} MB	src/core/agent/loop.js:5074	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-1kuidu6#other	ok	at most # pixels on a side	一辺#ピクセルまで	src/core/agent/loop.js:5075	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
-1u7e776#other	ok	at most # photos at a time	一度に#枚まで	src/core/agent/loop.js:5076	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
-5a8qix	ok	only {0}	{0}のみ	src/core/agent/loop.js:5077	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
-1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	モデルが写真を受け付けず（受け付けるのは{0}）、受け付けられる形のコピーも作れませんでした。「設定 → 写真 → Shioriに送る写真」で写真を小さくするか、「設定 → モデル」で別のモデルを試してください。	src/core/agent/loop.js:5078	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
-8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	モデルが写真を受け付けず、受け付けられる形のコピーも作れませんでした。「設定 → 写真 → Shioriに送る写真」で写真を小さくするか、「設定 → モデル」で別のモデルを試してください。	src/core/agent/loop.js:5079	
-vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	会話が長すぎて、整理するまではShioriのモデルで扱えません。「設定 → モデル」でモデルを確認するか、しばらくしてからもう一度お試しください。	src/core/agent/loop.js:5089	
-16ny0z2	ok	Shiori stopped	Shioriが止まりました	src/core/agent/loop.js:5097	
-1sxm1ou	ok	Something went wrong: {0}	問題が起きました：{0}	src/core/agent/loop.js:5097	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	プラグイン「{0}」が、設定した上限（1時間に#回）を超えてShioriを起動しようとしました。	src/core/agent/loop.js:5107	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
-1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	リマインダーか見守り中の出来事が、設定した上限（1時間に#回）を超えてShioriを起動しようとしました（{0}）。	src/core/agent/loop.js:5108	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
-1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	追加したファイルが、設定した上限（1時間に#回）を超えてShioriを起動しようとしました（{0}）。	src/core/agent/loop.js:5109	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
-pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	何かが、設定した上限（1時間に#回）を超えてShioriを起動しようとしました。	src/core/agent/loop.js:5110	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
+19793n8	ok	Shiori skipped a wake	Shioriは起動を見送りました	src/core/agent/loop.js:1639	
+n7ewdg	ok	Shiori couldn't tidy up the conversation	Shioriは会話を整理できませんでした	src/core/agent/loop.js:2046	
+oeaxaa	ok	She will try again later.	あとで自動的に再試行します。	src/core/agent/loop.js:2046	
+x10s30	ok	Shiori couldn't summarize the conversation	Shioriは会話を要約できませんでした	src/core/agent/loop.js:2284	
+1ds0zov	ok	Reminder	リマインダー	src/core/agent/loop.js:2518	
+1szzjml	ok	Shiori's answer	Shioriの答え	src/core/agent/loop.js:2518	
+h9wcnp	ok	Prepared by Shiori	Shioriが用意した案内	src/core/agent/loop.js:2518	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
+11trkwd	ok	Say it	読み上げる	src/core/agent/loop.js:2525	
+e7liir	ok	Something for Shiori wasn't saved	Shiori宛ての内容を保存できませんでした	src/core/agent/loop.js:2733	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. 宛て as for a message addressed to her; 保存 as the other cards' save.
+nxpady	ok	The message went without it.	メッセージは写真なしで送られました。	src/core/agent/loop.js:2760	
+sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2760	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
+ssozn1	ok	A photo wasn't sent to Shiori	写真をShioriに送れませんでした	src/core/agent/loop.js:2760	
+311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shioriは作業の途中でした。戻ったら続きから再開します。	src/core/agent/loop.js:2860	
+1juejlk	ok	Shiori stopped: she got stuck	Shioriが止まりました：先へ進めなくなりました	src/core/agent/loop.js:3312	
+275uhj	ok	Ask her to go on, or ask again in other words.	続けるように頼むか、言い方を変えてもう一度聞いてみてください。	src/core/agent/loop.js:3312	Note: "Ask" is asking Shiori (頼む, 聞く), not the glossary's Ask (Safari's permission choice, 確認).
+1nvuxc8	ok	Her model finished without saying anything to you.	Shioriのモデルが、何も返事をしないまま終了しました。	src/core/agent/loop.js:3359	Note: "Her" is Shiori's in ja.
+2bgbpn	ok	Shiori didn't answer	Shioriから返事がありませんでした	src/core/agent/loop.js:3363	
+12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	このモデルが受け付ける写真の形式は{0}だけですが、このブラウザでは作成できません。「設定 → モデル」で別のモデルを試してください。	src/core/agent/loop.js:3519	{0} = names
+plw9ns	ok	a PDF without a name	名前のないPDF	src/core/agent/loop.js:3588	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
+pw7lmw#other	ok	She goes on without them until the conversation is next summarized or started fresh.	会話を次に要約するか新しく始めるまで、ShioriはそのPDFなしで続けます。	src/core/agent/loop.js:3589	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (ja has no plural): そのPDF names the PDFs of the sentence before.
+z09dhs	ok	The models refused a request that held {0}.	{0}を含むリクエストを、モデルが受け付けませんでした。	src/core/agent/loop.js:3589	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
+ib7y1w	ok	To show her a page, send it as a photo.	見てほしいページがあれば、そのページを写真で送ってください。	src/core/agent/loop.js:3590	
+qz6v7v#other	ok	Shiori's models refused a request with PDFs in it	ShioriのモデルがPDFを含むリクエストを受け付けませんでした	src/core/agent/loop.js:3591	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
+1uhz9dg	ok	Shiori couldn't send the photo	Shioriは写真を送れませんでした	src/core/agent/loop.js:3598	
+1r1dhd7	ok	Shiori can't hear you yet	Shioriはまだ声を聞き取れません	src/core/agent/loop.js:4540	
+8wd0xv	ok	Listening stopped	聞き取りが止まりました	src/core/agent/loop.js:4809	
+43klog	ok	at most {0} MB	最大{0} MB	src/core/agent/loop.js:5076	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+1kuidu6#other	ok	at most # pixels on a side	一辺#ピクセルまで	src/core/agent/loop.js:5077	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
+1u7e776#other	ok	at most # photos at a time	一度に#枚まで	src/core/agent/loop.js:5078	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
+5a8qix	ok	only {0}	{0}のみ	src/core/agent/loop.js:5079	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
+1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	モデルが写真を受け付けず（受け付けるのは{0}）、受け付けられる形のコピーも作れませんでした。「設定 → 写真 → Shioriに送る写真」で写真を小さくするか、「設定 → モデル」で別のモデルを試してください。	src/core/agent/loop.js:5080	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
+8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	モデルが写真を受け付けず、受け付けられる形のコピーも作れませんでした。「設定 → 写真 → Shioriに送る写真」で写真を小さくするか、「設定 → モデル」で別のモデルを試してください。	src/core/agent/loop.js:5081	
+vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	会話が長すぎて、整理するまではShioriのモデルで扱えません。「設定 → モデル」でモデルを確認するか、しばらくしてからもう一度お試しください。	src/core/agent/loop.js:5091	
+16ny0z2	ok	Shiori stopped	Shioriが止まりました	src/core/agent/loop.js:5099	
+1sxm1ou	ok	Something went wrong: {0}	問題が起きました：{0}	src/core/agent/loop.js:5099	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	プラグイン「{0}」が、設定した上限（1時間に#回）を超えてShioriを起動しようとしました。	src/core/agent/loop.js:5109	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
+1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	リマインダーか見守り中の出来事が、設定した上限（1時間に#回）を超えてShioriを起動しようとしました（{0}）。	src/core/agent/loop.js:5110	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
+1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	追加したファイルが、設定した上限（1時間に#回）を超えてShioriを起動しようとしました（{0}）。	src/core/agent/loop.js:5111	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
+pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	何かが、設定した上限（1時間に#回）を超えてShioriを起動しようとしました。	src/core/agent/loop.js:5112	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
 1ptx7ob	ok	The message held a key, so it is not shown.	メッセージにキーが含まれていたため、表示しません。	src/core/agent/net.js:175	
 1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	メッセージにキーが含まれていないか確認できなかったため、表示しません。	src/core/agent/net.js:176	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
 157dl17	ok	Shiori wants to adjust her personality	Shioriが性格の調整を提案しています	src/core/agent/personalities.js:137	
@@ -701,7 +701,7 @@ bgn4sv	ok	Shiori answers in the language you speak to her	Shioriは話しかけ�
 1qt7a9v	ok	Shiori answers in	Shioriが答える言語	src/core/languages.js:573	Note: A label for a menu of languages, so a noun: "the language Shiori answers in".
 k4u05v	ok	The language you speak to her	話しかけた言語に合わせる	src/core/languages.js:574	
 cc69cl	ok	None picked: annai uses the browser’s language.	未選択の場合は、ブラウザの言語を使います。	src/core/languages.js:575	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
-1dyfzsg	ok	A simulation is already running.	シミュレーションはすでに実行中です。	src/core/live/live.js:336	
+1dyfzsg	ok	A simulation is already running.	シミュレーションはすでに実行中です。	src/core/live/live.js:351	
 157qf8n	ok	Flight {0} departs {1}, {2}	フライト{0}（{1}発、{2}）	src/core/live/plan-watches.js:381	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
 1tvx4k9	ok	Flight {0} departs {1}	フライト{0}（{1}発）	src/core/live/plan-watches.js:381	{0} = w.flight; {1} = time
 1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}、{2}）	src/core/live/plan-watches.js:382	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
@@ -917,17 +917,17 @@ masbkh	ok	A skill with this id is installed already. Remove it first.	同じID�
 1863007	ok	It is being removed.	削除中です。	src/core/plugins.js:482	
 12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	設定ではなくMCPサーバーを保存しています。サーバーはそれぞれの画面で削除してください。	src/core/plugins.js:651	
 1k8fwg2#other	ok	It didn't finish within # seconds.	#秒以内に完了しませんでした。	src/core/plugins.js:874	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
-u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知がオンになりました。annaiを閉じているときは、リマインダーがこのように届きます。	src/core/push/mirror.js:73	
-1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知が再びオンになりました。annaiを閉じているときは、リマインダーがこのように届きます。	src/core/push/mirror.js:74	
-dcq7bh	ok	annai has a reminder for you. Open annai to see it.	リマインダーがあります。annaiを開いて確認してください。	src/core/push/mirror.js:81	Note: a notification for a reminder the phone couldn't read.
-105rlv8	ok	Started {0} min ago: {1}.	{0}分前に開始：{1}。	src/core/push/mirror.js:82	{0} = '{0}'; {1} = '{1}'; Note: a notification; the service worker puts the minutes for {0} and the plan item for {1}.
-xjrph	ok	Now: {0}.	いまから：{0}。	src/core/push/mirror.js:82	{0} = '{1}'; Note: a notification; the service worker puts the plan item for {0}.
-j6onej	ok	annai tries again by itself.	自動的に再試行します。	src/core/push/mirror.js:88	
-bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知はオンになっていません。問題が解決したら、もう一度「通知をオンにする」をタップしてください。	src/core/push/mirror.js:140	Note: the button's own words, Turn on notifications.
-luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知はオンになっていません。ネットワーク接続を確認してから、もう一度「通知をオンにする」をタップしてください。	src/core/push/mirror.js:140	Note: the button's own words, Turn on notifications.
-1sqfmh1	ok	Turn notifications on first.	先に通知をオンにしてください。	src/core/push/mirror.js:362	
-1hoeukd	ok	A test: reminders reach this phone through the relay.	テスト通知です。リマインダーは中継を通してこの端末に届きます。	src/core/push/mirror.js:366	
-1gmsel8	ok	Notifications are off	通知がオフになっています	src/core/push/mirror.js:512	
+u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知がオンになりました。annaiを閉じているときは、リマインダーがこのように届きます。	src/core/push/mirror.js:74	
+1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知が再びオンになりました。annaiを閉じているときは、リマインダーがこのように届きます。	src/core/push/mirror.js:75	
+dcq7bh	ok	annai has a reminder for you. Open annai to see it.	リマインダーがあります。annaiを開いて確認してください。	src/core/push/mirror.js:82	Note: a notification for a reminder the phone couldn't read.
+105rlv8	ok	Started {0} min ago: {1}.	{0}分前に開始：{1}。	src/core/push/mirror.js:83	{0} = '{0}'; {1} = '{1}'; Note: a notification; the service worker puts the minutes for {0} and the plan item for {1}.
+xjrph	ok	Now: {0}.	いまから：{0}。	src/core/push/mirror.js:83	{0} = '{1}'; Note: a notification; the service worker puts the plan item for {0}.
+j6onej	ok	annai tries again by itself.	自動的に再試行します。	src/core/push/mirror.js:89	
+bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知はオンになっていません。問題が解決したら、もう一度「通知をオンにする」をタップしてください。	src/core/push/mirror.js:141	Note: the button's own words, Turn on notifications.
+luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知はオンになっていません。ネットワーク接続を確認してから、もう一度「通知をオンにする」をタップしてください。	src/core/push/mirror.js:141	Note: the button's own words, Turn on notifications.
+1sqfmh1	ok	Turn notifications on first.	先に通知をオンにしてください。	src/core/push/mirror.js:363	
+1hoeukd	ok	A test: reminders reach this phone through the relay.	テスト通知です。リマインダーは中継を通してこの端末に届きます。	src/core/push/mirror.js:367	
+1gmsel8	ok	Notifications are off	通知がオフになっています	src/core/push/mirror.js:537	
 4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中継のアドレスは https:// で始めてください（http:// はテスト用のlocalhostのみ）。	src/core/push/relay-client.js:18	
 1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	この端末はオフラインです。接続が戻ったら、リマインダーを中継に送ります。	src/core/push/relay-client.js:26	
 z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annaiのオフライン用サービスがまだ動いていません。少ししてからもう一度お試しください。	src/core/push/relay-client.js:27	
@@ -1605,7 +1605,7 @@ jvtji4	ok	Its speech in and speech out models went behind the free entries.	聞�
 1llun41	ok	The provider	プロバイダー	src/ui/provider-setup.js:264	Note: "The provider" stands where a provider's name is unknown.
 1c4feqt	ok	This browser can't run annai's offline service, which shows notifications.	このブラウザでは、通知を表示するannaiのオフラインサービスを動かせません。	src/ui/push.js:19	
 1vug986	ok	The phone's push subscription has no keys. Turn notifications off and on again.	この端末のプッシュ登録にキーがありません。通知をいったんオフにして、もう一度オンにしてください。	src/ui/push.js:33	
-17sbtk9	ok	The relay's key isn't one annai can use.	プッシュ中継のキーは、annaiでは使えません。	src/ui/push.js:81	
+17sbtk9	ok	The relay's key isn't one annai can use.	プッシュ中継のキーは、annaiでは使えません。	src/ui/push.js:85	
 xp81tw	ok	annai {0}	annai {0}	src/ui/screens/about.js:39	{0} = v
 cx3u06	ok	annai {0} · build not known yet: annai's offline service is still starting	annai {0} · ビルドはまだ不明です（オフラインサービスが起動中です）	src/ui/screens/about.js:41	{0} = v
 kgnamw	ok	annai {0} · build {1}	annai {0} · ビルド{1}	src/ui/screens/about.js:41	{0} = v; {1} = build
@@ -2096,7 +2096,7 @@ u3pgdz	ok	annai encrypts every reminder on this phone, and makes each the same s
 1jsdzhi	ok	It learns this phone's push address (at Apple, Google or Mozilla, whose service delivers it), when each reminder is due, and how many are waiting. Like any server, it sees the internet address the phone connects from.	中継に伝わるのは、この端末のプッシュ通知用のアドレス（配信を担うApple、Google、Mozillaのもの）、各リマインダーの予定時刻、送信待ちの件数です。また、ほかのサーバーと同様に、端末の接続元のIPアドレスも見えます。	src/ui/screens/notifications.js:164	
 3lfrho	ok	Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.	場所のリマインダー（到着、出発、近く）は中継には送られません。旅程の「そろそろ出発」のリマインダーは、時刻とともに中継へ送られます。この時刻はannaiが最後に確認したときの現在地から計算するため、旅程も知っている人には、そのときおよそどれくらい離れていたかが分かります。中継は旅程を知りません。	src/ui/screens/notifications.js:165	
 1cg5akv	ok	Each reminder is deleted at the relay once it is sent, or when you cancel it, turn notifications off, or remove its trip.	リマインダーは、送信された時点で中継から削除されます。取り消したとき、通知をオフにしたとき、その旅を削除したときも削除されます。	src/ui/screens/notifications.js:166	
-1iz3xsa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off: you never get it twice.	annaiを画面に開いているときは、annaiがその場でリマインダーを伝え、中継からの通知は取り消されます。二重に届くことはありません。	src/ui/screens/notifications.js:167	
+zpatxa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off. If you lock the phone or switch to another app before it has, the reminder comes as a notification at once.	annaiを画面に開いているときは、annaiがその場でリマインダーを伝え、中継からの通知は取り消されます。伝える前に画面をロックしたり、ほかのアプリに切り替えたりすると、リマインダーはすぐに通知で届きます。	src/ui/screens/notifications.js:167	
 qkddms	ok	Every request to the relay is in Trace, under System · This device.	中継へのリクエストはすべて、「記録」の「システム · この端末」で確認できます。	src/ui/screens/notifications.js:168	Note: "This device" is the system scope's title, made by core (scopes.js); kept here as its drafts will say it.
 tctj7k	ok	Open a trip to see its itinerary.	旅を開くと、旅程が表示されます。	src/ui/screens/plan.js:40	
 ow5t4g	ok	No time yet ({0})	時刻未定（{0}）	src/ui/screens/plan.js:70	{0} = num(untimed.length)

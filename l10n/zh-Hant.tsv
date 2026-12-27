@@ -457,25 +457,25 @@ storage-webdav:1hxwq6b	ok	Works: annai can keep its backups in {0}.	測試通過
 1v76pcd	ok	annai is open in another tab	annai 已在另一個分頁中開啟	src/app/main.js:94	
 cohfbh	ok	Only one copy of annai runs at a time, so your trips stay consistent.	同一時間只能執行一個 annai，以確保旅行資料一致。	src/app/main.js:95	
 u0vojx	ok	Use it here	在這裡使用	src/app/main.js:96	
-fki4un	ok	Notifications	通知	src/app/main.js:287	
-1clzv4	ok	Settings → Models changed	設定 → 模型有變動	src/app/main.js:290	
-1ak3i8g	ok	annai now sets up providers: one address and one key for all a provider offers. Your endpoints ({0}) and their keys were removed. Add them again in Settings → Models.	annai 現在改以供應商來設定：一個供應商只需一個網址和一個金鑰，即可使用它提供的所有功能。你原本的端點（{0}）及其金鑰已移除，請在設定 → 模型中再新增一次。	src/app/main.js:291	{0} = list(moved.names, 'plain')
-whpd9d	ok	Open Models	前往模型設定	src/app/main.js:292	
-10renyj	ok	Plugins	外掛程式	src/app/main.js:303	
-1sp21de	ok	A new version of the {0} personality	性格「{0}」有新版本	src/app/main.js:412	{0} = o.name
-1yoe82	ok	Yours has your own edits, so it was kept as it is.	你的版本裡有你自己的修改，所以已保留原樣。	src/app/main.js:413	
-1n8cxuc	ok	Compare	比較	src/app/main.js:415	
-rzp4o3	ok	Keep mine	保留我的	src/app/main.js:416	
-1j662as	ok	Let Shiori merge	讓 Shiori 合併	src/app/main.js:417	
-x0ig66	ok	Something went wrong	出了點問題	src/app/main.js:473	
-1oy79dy	ok	annai kept running. The details are in Trace.	annai 仍在執行，詳情見「記錄」。	src/app/main.js:474	
-c5yzsu	ok	annai kept running, but couldn't write down what happened, so it isn't in Trace either. If it keeps happening, close annai and open it again.	annai 仍在執行，但沒能記下發生了什麼，所以「記錄」裡也沒有。如果反覆出現，請關閉 annai 再重新開啟。	src/app/main.js:474	
-11n1kcg	ok	Open Trace	開啟記錄	src/app/main.js:475	
-gt9ssw	ok	annai couldn't start	annai 無法啟動	src/app/main.js:500	
-1cddt5b	draft	Your browser blocks storage for this site, and annai keeps your trips there. Allow cookies in the browser's settings, then try again.	瀏覽器阻止了這個網站儲存資料，而 annai 的旅行都存在瀏覽器裡。請在瀏覽器設定中允許 Cookie，然後再試一次。	src/app/main.js:501	
-1vecqk6	ok	There's no room left	儲存空間不足	src/app/main.js:502	Note: a card's title, and the start screen's words: the phone (or annai's share of it) has no room left, for a save, a removal or a read alike; 儲存空間 as the glossary's Storage.
-6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	如果反覆出現，可能是瀏覽器阻止了儲存（例如在無痕視窗中）。	src/app/main.js:503	
-982hh6	ok	Try again	重試	src/app/main.js:504	
+fki4un	ok	Notifications	通知	src/app/main.js:290	
+1clzv4	ok	Settings → Models changed	設定 → 模型有變動	src/app/main.js:293	
+1ak3i8g	ok	annai now sets up providers: one address and one key for all a provider offers. Your endpoints ({0}) and their keys were removed. Add them again in Settings → Models.	annai 現在改以供應商來設定：一個供應商只需一個網址和一個金鑰，即可使用它提供的所有功能。你原本的端點（{0}）及其金鑰已移除，請在設定 → 模型中再新增一次。	src/app/main.js:294	{0} = list(moved.names, 'plain')
+whpd9d	ok	Open Models	前往模型設定	src/app/main.js:295	
+10renyj	ok	Plugins	外掛程式	src/app/main.js:306	
+1sp21de	ok	A new version of the {0} personality	性格「{0}」有新版本	src/app/main.js:415	{0} = o.name
+1yoe82	ok	Yours has your own edits, so it was kept as it is.	你的版本裡有你自己的修改，所以已保留原樣。	src/app/main.js:416	
+1n8cxuc	ok	Compare	比較	src/app/main.js:418	
+rzp4o3	ok	Keep mine	保留我的	src/app/main.js:419	
+1j662as	ok	Let Shiori merge	讓 Shiori 合併	src/app/main.js:420	
+x0ig66	ok	Something went wrong	出了點問題	src/app/main.js:476	
+1oy79dy	ok	annai kept running. The details are in Trace.	annai 仍在執行，詳情見「記錄」。	src/app/main.js:477	
+c5yzsu	ok	annai kept running, but couldn't write down what happened, so it isn't in Trace either. If it keeps happening, close annai and open it again.	annai 仍在執行，但沒能記下發生了什麼，所以「記錄」裡也沒有。如果反覆出現，請關閉 annai 再重新開啟。	src/app/main.js:477	
+11n1kcg	ok	Open Trace	開啟記錄	src/app/main.js:478	
+gt9ssw	ok	annai couldn't start	annai 無法啟動	src/app/main.js:503	
+1cddt5b	draft	Your browser blocks storage for this site, and annai keeps your trips there. Allow cookies in the browser's settings, then try again.	瀏覽器阻止了這個網站儲存資料，而 annai 的旅行都存在瀏覽器裡。請在瀏覽器設定中允許 Cookie，然後再試一次。	src/app/main.js:504	
+1vecqk6	ok	There's no room left	儲存空間不足	src/app/main.js:505	Note: a card's title, and the start screen's words: the phone (or annai's share of it) has no room left, for a save, a removal or a read alike; 儲存空間 as the glossary's Storage.
+6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	如果反覆出現，可能是瀏覽器阻止了儲存（例如在無痕視窗中）。	src/app/main.js:506	
+982hh6	ok	Try again	重試	src/app/main.js:507	
 1u3dm1p	ok	This address holds a name or password before an @. Leave it out.	這個網址的 @ 前面含有使用者名稱或密碼，請將它刪除。	src/core/address.js:68	
 1ls5zpx	draft	This conversation's name, dates and time zone, and the travel party: names, ages, interests and who drives.	這段對話的名稱、日期和時區，以及同行的人：姓名、年齡、興趣，以及由誰開車。	src/core/after/recap.js:67	
 1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	停留過的地點和停留時間，以地名表示；沒有地名的地點以座標表示，只精確到約 100 公尺。絕不傳送 GPS 軌跡本身。	src/core/after/recap.js:68	
@@ -527,15 +527,15 @@ d4j0a5	ok	Photo {0}	照片 {0}	src/core/after/replay.js:130	{0} = e.path.split('
 bo3wjk	ok	Shiori stopped: today's budget is spent	Shiori 已停止：今天的花費已達上限	src/core/agent/budgets.js:138	
 1o4yqf3	ok	She took the {0} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.	這次喚醒最多可以做 {0} 步（設定 → Shiori → 她主動行動的頻率），她已經做完了。想讓她繼續，告訴她就好。	src/core/agent/budgets.js:142	{0} = num(over.steps); Note: "Ask her to go on" is the verb (告訴她), not the glossary's Ask, Safari's 詢問 choice; the setting's path as the screens name it.
 67wvld	ok	Shiori stopped: step limit	Shiori 已停止：步數已達上限	src/core/agent/budgets.js:142	
-8ex9ib	ok	Thinking…	思考中…	src/core/agent/halves.js:494	
-1vskjkw	ok	Live is resting; Koe · Chat is answering	即時語音暫停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:737	
-yvabm6	ok	Koe's live voice couldn't start	Koe 的即時語音無法啟動	src/core/agent/halves.js:839	Note: "live voice" is the glossary's Live voice (即時語音), not a voice she speaks with (聲音).
-13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暫時由 Shiori 直接回答。原因請見「記錄」中的「模型」；Koe 幾分鐘後會自動重試。	src/core/agent/halves.js:845	Note: Models is the Trace's Kind filter, as it is named there.
-bzrasi	ok	Shiori answers as one half for now	Shiori 暫時獨自回答	src/core/agent/halves.js:1094	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
-o0lfar	ok	annai couldn't pass your message to Koe: {0}	無法把訊息轉給 Koe：{0}	src/core/agent/halves.js:1094	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-9vjc08	ok	Tap to try again.	請點一下重試。	src/core/agent/halves.js:1275	
-13548dd	ok	That conversation didn't open	無法開啟那段對話	src/core/agent/halves.js:1509	Note: Taiwan wording: 開啟 for open, 對話 as the glossary's Conversation.
-1mjdfzn	ok	Shiori can't reach her model	Shiori 無法連線到模型	src/core/agent/halves.js:1708	
+8ex9ib	ok	Thinking…	思考中…	src/core/agent/halves.js:499	
+1vskjkw	ok	Live is resting; Koe · Chat is answering	即時語音暫停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:742	
+yvabm6	ok	Koe's live voice couldn't start	Koe 的即時語音無法啟動	src/core/agent/halves.js:844	Note: "live voice" is the glossary's Live voice (即時語音), not a voice she speaks with (聲音).
+13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暫時由 Shiori 直接回答。原因請見「記錄」中的「模型」；Koe 幾分鐘後會自動重試。	src/core/agent/halves.js:850	Note: Models is the Trace's Kind filter, as it is named there.
+bzrasi	ok	Shiori answers as one half for now	Shiori 暫時獨自回答	src/core/agent/halves.js:1099	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
+o0lfar	ok	annai couldn't pass your message to Koe: {0}	無法把訊息轉給 Koe：{0}	src/core/agent/halves.js:1099	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+9vjc08	ok	Tap to try again.	請點一下重試。	src/core/agent/halves.js:1282	
+13548dd	ok	That conversation didn't open	無法開啟那段對話	src/core/agent/halves.js:1516	Note: Taiwan wording: 開啟 for open, 對話 as the glossary's Conversation.
+1mjdfzn	ok	Shiori can't reach her model	Shiori 無法連線到模型	src/core/agent/halves.js:1715	
 15junxn	ok	One moment…	請稍候…	src/core/agent/loop.js:174	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	點一下說話	src/core/agent/loop.js:174	
 1ldobgc	ok	Tap to interrupt	點一下打斷	src/core/agent/loop.js:174	
@@ -554,45 +554,45 @@ guullf	ok	Tap the screen so Shiori can speak	點一下螢幕，讓 Shiori 能說
 1mfe42u	ok	No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.	設定 → 模型 → 朗讀中的聲音都無法使用，原因見「記錄」。她說的話在對話裡。	src/core/agent/loop.js:225	
 19tfckg	ok	This browser plays sound only after a tap. Her words are in the conversation.	這個瀏覽器要點一下才能播放聲音。她說的話在對話裡。	src/core/agent/loop.js:226	
 vjxaph	ok	Your turn	輪到你了	src/core/agent/loop.js:920	
-19793n8	ok	Shiori skipped a wake	Shiori 跳過了一次喚醒	src/core/agent/loop.js:1637	
-n7ewdg	ok	Shiori couldn't tidy up the conversation	Shiori 無法整理對話	src/core/agent/loop.js:2044	
-oeaxaa	ok	She will try again later.	她稍後會再試。	src/core/agent/loop.js:2044	
-x10s30	ok	Shiori couldn't summarize the conversation	Shiori 無法總結對話	src/core/agent/loop.js:2282	
-1ds0zov	ok	Reminder	提醒	src/core/agent/loop.js:2516	
-1szzjml	ok	Shiori's answer	Shiori 的回答	src/core/agent/loop.js:2516	
-h9wcnp	ok	Prepared by Shiori	Shiori 預先準備的導覽	src/core/agent/loop.js:2516	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
-11trkwd	ok	Say it	朗讀	src/core/agent/loop.js:2523	
-e7liir	ok	Something for Shiori wasn't saved	給 Shiori 的內容未能儲存	src/core/agent/loop.js:2731	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Taiwan wording: topic first, then 未能儲存 (as the rows for a file that was not kept or saved say it).
-nxpady	ok	The message went without it.	訊息已送出，但不含這張照片。	src/core/agent/loop.js:2758	
-sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2758	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
-ssozn1	ok	A photo wasn't sent to Shiori	有一張照片沒有傳給 Shiori	src/core/agent/loop.js:2758	
-311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 剛才的事還沒做完，你回來後她會接著做。	src/core/agent/loop.js:2858	
-1juejlk	ok	Shiori stopped: she got stuck	Shiori 已停止：她卡住了	src/core/agent/loop.js:3310	
-275uhj	ok	Ask her to go on, or ask again in other words.	可以請她繼續，或換個說法再問。	src/core/agent/loop.js:3310	Note: "Ask" is the verb (請, 問), not the glossary's Ask, Safari's 詢問 choice.
-1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什麼也沒對你說就結束了。	src/core/agent/loop.js:3357	
-2bgbpn	ok	Shiori didn't answer	Shiori 沒有回答	src/core/agent/loop.js:3361	
-12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	這個模型只接受 {0} 格式的照片，但這個瀏覽器無法產生。可以在設定 → 模型中換一個模型。	src/core/agent/loop.js:3517	{0} = names
-plw9ns	ok	a PDF without a name	一份沒有名稱的 PDF	src/core/agent/loop.js:3586	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
-pw7lmw#other	ok	She goes on without them until the conversation is next summarized or started fresh.	在下次總結對話或重新開始之前，Shiori 會略過該 PDF，繼續對話。	src/core/agent/loop.js:3587	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 該 PDF names the PDFs of the sentence before.
-z09dhs	ok	The models refused a request that held {0}.	模型拒絕了包含 {0} 的請求。	src/core/agent/loop.js:3587	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
-ib7y1w	ok	To show her a page, send it as a photo.	如果想讓她看其中某一頁，請把那一頁以照片形式傳送。	src/core/agent/loop.js:3588	
-qz6v7v#other	ok	Shiori's models refused a request with PDFs in it	Shiori 的模型拒絕了含 PDF 的請求	src/core/agent/loop.js:3589	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
-1uhz9dg	ok	Shiori couldn't send the photo	Shiori 無法傳送照片	src/core/agent/loop.js:3596	
-1r1dhd7	ok	Shiori can't hear you yet	Shiori 還聽不到你	src/core/agent/loop.js:4538	
-8wd0xv	ok	Listening stopped	聆聽已停止	src/core/agent/loop.js:4807	
-43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:5074	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-1kuidu6#other	ok	at most # pixels on a side	每邊最多 # 畫素	src/core/agent/loop.js:5075	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
-1u7e776#other	ok	at most # photos at a time	一次最多 # 張照片	src/core/agent/loop.js:5076	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
-5a8qix	ok	only {0}	僅限 {0}	src/core/agent/loop.js:5077	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
-1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片（它的要求：{0}），也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:5078	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
-8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片，也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:5079	
-vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	對話太長，整理之前她的模型處理不了。請在設定 → 模型中檢查模型，或稍後再試。	src/core/agent/loop.js:5089	
-16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:5097	
-1sxm1ou	ok	Something went wrong: {0}	出了點問題：{0}	src/core/agent/loop.js:5097	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	外掛程式 {0} 喚醒她的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5107	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
-1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5108	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
-1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你新增的檔案喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5109	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
-pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被喚醒的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5110	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
+19793n8	ok	Shiori skipped a wake	Shiori 跳過了一次喚醒	src/core/agent/loop.js:1639	
+n7ewdg	ok	Shiori couldn't tidy up the conversation	Shiori 無法整理對話	src/core/agent/loop.js:2046	
+oeaxaa	ok	She will try again later.	她稍後會再試。	src/core/agent/loop.js:2046	
+x10s30	ok	Shiori couldn't summarize the conversation	Shiori 無法總結對話	src/core/agent/loop.js:2284	
+1ds0zov	ok	Reminder	提醒	src/core/agent/loop.js:2518	
+1szzjml	ok	Shiori's answer	Shiori 的回答	src/core/agent/loop.js:2518	
+h9wcnp	ok	Prepared by Shiori	Shiori 預先準備的導覽	src/core/agent/loop.js:2518	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
+11trkwd	ok	Say it	朗讀	src/core/agent/loop.js:2525	
+e7liir	ok	Something for Shiori wasn't saved	給 Shiori 的內容未能儲存	src/core/agent/loop.js:2733	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Taiwan wording: topic first, then 未能儲存 (as the rows for a file that was not kept or saved say it).
+nxpady	ok	The message went without it.	訊息已送出，但不含這張照片。	src/core/agent/loop.js:2760	
+sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2760	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
+ssozn1	ok	A photo wasn't sent to Shiori	有一張照片沒有傳給 Shiori	src/core/agent/loop.js:2760	
+311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 剛才的事還沒做完，你回來後她會接著做。	src/core/agent/loop.js:2860	
+1juejlk	ok	Shiori stopped: she got stuck	Shiori 已停止：她卡住了	src/core/agent/loop.js:3312	
+275uhj	ok	Ask her to go on, or ask again in other words.	可以請她繼續，或換個說法再問。	src/core/agent/loop.js:3312	Note: "Ask" is the verb (請, 問), not the glossary's Ask, Safari's 詢問 choice.
+1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什麼也沒對你說就結束了。	src/core/agent/loop.js:3359	
+2bgbpn	ok	Shiori didn't answer	Shiori 沒有回答	src/core/agent/loop.js:3363	
+12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	這個模型只接受 {0} 格式的照片，但這個瀏覽器無法產生。可以在設定 → 模型中換一個模型。	src/core/agent/loop.js:3519	{0} = names
+plw9ns	ok	a PDF without a name	一份沒有名稱的 PDF	src/core/agent/loop.js:3588	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
+pw7lmw#other	ok	She goes on without them until the conversation is next summarized or started fresh.	在下次總結對話或重新開始之前，Shiori 會略過該 PDF，繼續對話。	src/core/agent/loop.js:3589	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 該 PDF names the PDFs of the sentence before.
+z09dhs	ok	The models refused a request that held {0}.	模型拒絕了包含 {0} 的請求。	src/core/agent/loop.js:3589	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
+ib7y1w	ok	To show her a page, send it as a photo.	如果想讓她看其中某一頁，請把那一頁以照片形式傳送。	src/core/agent/loop.js:3590	
+qz6v7v#other	ok	Shiori's models refused a request with PDFs in it	Shiori 的模型拒絕了含 PDF 的請求	src/core/agent/loop.js:3591	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
+1uhz9dg	ok	Shiori couldn't send the photo	Shiori 無法傳送照片	src/core/agent/loop.js:3598	
+1r1dhd7	ok	Shiori can't hear you yet	Shiori 還聽不到你	src/core/agent/loop.js:4540	
+8wd0xv	ok	Listening stopped	聆聽已停止	src/core/agent/loop.js:4809	
+43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:5076	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+1kuidu6#other	ok	at most # pixels on a side	每邊最多 # 畫素	src/core/agent/loop.js:5077	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
+1u7e776#other	ok	at most # photos at a time	一次最多 # 張照片	src/core/agent/loop.js:5078	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
+5a8qix	ok	only {0}	僅限 {0}	src/core/agent/loop.js:5079	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
+1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片（它的要求：{0}），也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:5080	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
+8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片，也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:5081	
+vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	對話太長，整理之前她的模型處理不了。請在設定 → 模型中檢查模型，或稍後再試。	src/core/agent/loop.js:5091	
+16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:5099	
+1sxm1ou	ok	Something went wrong: {0}	出了點問題：{0}	src/core/agent/loop.js:5099	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	外掛程式 {0} 喚醒她的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5109	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
+1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5110	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
+1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你新增的檔案喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5111	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
+pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被喚醒的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5112	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
 1ptx7ob	ok	The message held a key, so it is not shown.	這則訊息含有金鑰，所以不顯示。	src/core/agent/net.js:175	
 1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	無法檢查這則訊息是否含有金鑰，所以不顯示。	src/core/agent/net.js:176	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
 157dl17	ok	Shiori wants to adjust her personality	Shiori 想調整自己的性格	src/core/agent/personalities.js:137	
@@ -701,7 +701,7 @@ bgn4sv	ok	Shiori answers in the language you speak to her	Shiori 會用你對她
 1qt7a9v	ok	Shiori answers in	Shiori 的回答語言	src/core/languages.js:573	Note: A label, so a noun: "the language Shiori answers in".
 k4u05v	ok	The language you speak to her	你對她說的語言	src/core/languages.js:574	
 cc69cl	ok	None picked: annai uses the browser’s language.	未選擇時，annai 使用瀏覽器的語言。	src/core/languages.js:575	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
-1dyfzsg	ok	A simulation is already running.	已有模擬正在執行。	src/core/live/live.js:336	
+1dyfzsg	ok	A simulation is already running.	已有模擬正在執行。	src/core/live/live.js:351	
 157qf8n	ok	Flight {0} departs {1}, {2}	航班 {0} 於 {1} 起飛（{2}）	src/core/live/plan-watches.js:381	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
 1tvx4k9	ok	Flight {0} departs {1}	航班 {0} 於 {1} 起飛	src/core/live/plan-watches.js:381	{0} = w.flight; {1} = time
 1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}，{2}）	src/core/live/plan-watches.js:382	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
@@ -917,17 +917,17 @@ masbkh	ok	A skill with this id is installed already. Remove it first.	已安裝�
 1863007	ok	It is being removed.	正在移除。	src/core/plugins.js:482	Note: Remove → 移除, as annai's Remove buttons say.
 12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	儲存的是 MCP 伺服器，而不是設定。要移除伺服器，請前往該伺服器的頁面。	src/core/plugins.js:651	Note: Remove → 移除, as annai's Remove buttons say.
 1k8fwg2#other	ok	It didn't finish within # seconds.	# 秒內未完成。	src/core/plugins.js:874	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
-u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知已開啟。annai 關閉時，提醒會像這樣推播給你。	src/core/push/mirror.js:73	
-1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知已重新開啟：annai 關閉時，提醒會像這樣推播給你。	src/core/push/mirror.js:74	
-dcq7bh	ok	annai has a reminder for you. Open annai to see it.	你有一則提醒，開啟 annai 即可查看。	src/core/push/mirror.js:81	Note: a notification for a reminder the phone couldn't read.
-105rlv8	ok	Started {0} min ago: {1}.	{0} 分鐘前已開始：{1}。	src/core/push/mirror.js:82	{0} = '{0}'; {1} = '{1}'; Note: a notification; the service worker puts the minutes for {0} and the plan item for {1}.
-xjrph	ok	Now: {0}.	現在：{0}。	src/core/push/mirror.js:82	{0} = '{1}'; Note: a notification; the service worker puts the plan item for {0}.
-j6onej	ok	annai tries again by itself.	稍後會自動重試。	src/core/push/mirror.js:88	
-bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知未能開啟。問題解決後，請再點一下「開啟通知」。	src/core/push/mirror.js:140	Note: the button's own words, Turn on notifications.
-luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知未能開啟。請檢查網路連線，然後再點一下「開啟通知」。	src/core/push/mirror.js:140	Note: the button's own words, Turn on notifications.
-1sqfmh1	ok	Turn notifications on first.	請先開啟通知。	src/core/push/mirror.js:362	
-1hoeukd	ok	A test: reminders reach this phone through the relay.	測試：提醒會透過中繼送達這支手機。	src/core/push/mirror.js:366	
-1gmsel8	ok	Notifications are off	通知已關閉	src/core/push/mirror.js:512	
+u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知已開啟。annai 關閉時，提醒會像這樣推播給你。	src/core/push/mirror.js:74	
+1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知已重新開啟：annai 關閉時，提醒會像這樣推播給你。	src/core/push/mirror.js:75	
+dcq7bh	ok	annai has a reminder for you. Open annai to see it.	你有一則提醒，開啟 annai 即可查看。	src/core/push/mirror.js:82	Note: a notification for a reminder the phone couldn't read.
+105rlv8	ok	Started {0} min ago: {1}.	{0} 分鐘前已開始：{1}。	src/core/push/mirror.js:83	{0} = '{0}'; {1} = '{1}'; Note: a notification; the service worker puts the minutes for {0} and the plan item for {1}.
+xjrph	ok	Now: {0}.	現在：{0}。	src/core/push/mirror.js:83	{0} = '{1}'; Note: a notification; the service worker puts the plan item for {0}.
+j6onej	ok	annai tries again by itself.	稍後會自動重試。	src/core/push/mirror.js:89	
+bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知未能開啟。問題解決後，請再點一下「開啟通知」。	src/core/push/mirror.js:141	Note: the button's own words, Turn on notifications.
+luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知未能開啟。請檢查網路連線，然後再點一下「開啟通知」。	src/core/push/mirror.js:141	Note: the button's own words, Turn on notifications.
+1sqfmh1	ok	Turn notifications on first.	請先開啟通知。	src/core/push/mirror.js:363	
+1hoeukd	ok	A test: reminders reach this phone through the relay.	測試：提醒會透過中繼送達這支手機。	src/core/push/mirror.js:367	
+1gmsel8	ok	Notifications are off	通知已關閉	src/core/push/mirror.js:537	
 4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中繼網址必須以 https:// 開頭（http:// 僅限測試用的 localhost）。	src/core/push/relay-client.js:18	
 1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	手機目前沒有網路連線。恢復連線後，annai 會把提醒傳送到中繼。	src/core/push/relay-client.js:26	
 z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annai 的離線服務尚未啟動，請稍後再試。	src/core/push/relay-client.js:27	
@@ -1605,7 +1605,7 @@ jvtji4	ok	Its speech in and speech out models went behind the free entries.	它�
 1llun41	ok	The provider	供應商	src/ui/provider-setup.js:264	Note: "The provider" stands where a provider's name is unknown.
 1c4feqt	ok	This browser can't run annai's offline service, which shows notifications.	此瀏覽器無法執行 annai 用來顯示通知的離線服務。	src/ui/push.js:19	
 1vug986	ok	The phone's push subscription has no keys. Turn notifications off and on again.	手機的推播訂閱沒有金鑰。請關閉通知後再重新開啟。	src/ui/push.js:33	
-17sbtk9	ok	The relay's key isn't one annai can use.	annai 無法使用中繼的金鑰。	src/ui/push.js:81	
+17sbtk9	ok	The relay's key isn't one annai can use.	annai 無法使用中繼的金鑰。	src/ui/push.js:85	
 xp81tw	ok	annai {0}	annai {0}	src/ui/screens/about.js:39	{0} = v
 cx3u06	ok	annai {0} · build not known yet: annai's offline service is still starting	annai {0} · 建置版本暫時未知（離線服務仍在啟動）	src/ui/screens/about.js:41	{0} = v
 kgnamw	ok	annai {0} · build {1}	annai {0} · 建置 {1}	src/ui/screens/about.js:41	{0} = v; {1} = build
@@ -2096,7 +2096,7 @@ u3pgdz	ok	annai encrypts every reminder on this phone, and makes each the same s
 1jsdzhi	ok	It learns this phone's push address (at Apple, Google or Mozilla, whose service delivers it), when each reminder is due, and how many are waiting. Like any server, it sees the internet address the phone connects from.	它會知道這支手機的推播位址（由負責送達的 Apple、Google 或 Mozilla 提供）、每則提醒的傳送時間，以及有多少則在等待。和其他伺服器一樣，它也能看到手機連線時的 IP 位址。	src/ui/screens/notifications.js:164	
 3lfrho	ok	Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.	地點提醒（到達、離開、附近）不會傳送到中繼。行程中的「該出發了」提醒會連同時間一起傳送到中繼。這個時間是根據 annai 最後一次查看時你所在的位置算出來的，所以如果有人同時知道你的行程，就能大致推算出你當時離得多遠。中繼並不知道你的行程。	src/ui/screens/notifications.js:165	Note: "the relay doesn't" is that the relay doesn't know the plan, said whole so it isn't read as the relay failing to work it out.
 1cg5akv	ok	Each reminder is deleted at the relay once it is sent, or when you cancel it, turn notifications off, or remove its trip.	每則提醒傳送後，或在你取消提醒、關閉通知、移除所屬旅行時，都會從中繼刪除。	src/ui/screens/notifications.js:166	
-1iz3xsa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off: you never get it twice.	annai 在螢幕上開著時會直接說出提醒，並取消中繼傳送的那一則，所以不會重複收到。	src/ui/screens/notifications.js:167	
+zpatxa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off. If you lock the phone or switch to another app before it has, the reminder comes as a notification at once.	annai 在螢幕上開著時會直接說出提醒，並取消中繼傳送的那一則。如果還沒說出就鎖定了螢幕或切換到其他 App，提醒會馬上以通知的形式送達。	src/ui/screens/notifications.js:167	
 qkddms	ok	Every request to the relay is in Trace, under System · This device.	送往中繼的每個請求都可以在「記錄」的「系統 · 這台裝置」下查看。	src/ui/screens/notifications.js:168	Note: The Trace's own list name, "System · {0}" with the scope "This device" (這台裝置).
 tctj7k	ok	Open a trip to see its itinerary.	開啟旅行後就能查看行程。	src/ui/screens/plan.js:40	
 ow5t4g	ok	No time yet ({0})	未定時間（{0}）	src/ui/screens/plan.js:70	{0} = num(untimed.length)
