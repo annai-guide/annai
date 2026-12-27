@@ -981,7 +981,9 @@ test("what Koe passed on that he has told nothing of is named once they have sai
   /** They say it, and Koe passes it on. @param {string} text */
   const passed = (text) => [heard(text, text), note('koe', text)];
   const thanks = heard('t', 'okay, thanks');
-  const wake = (/** @type {string} */ id) => ({ type: 'wake', actor: 'system', data: { id, half: 'kokoro', reasons: [{ kind: 'user', text: 'x' }], handover: null } });
+  /** Typed while Koe is down: nobody passes it on (no `split`). @param {string} text */
+  const down = (text) => ({ type: 'msg.user', actor: 'user', data: {}, texts: [['text', text]] });
+  const wake =(/** @type {string} */ id) => ({ type: 'wake', actor: 'system', data: { id, half: 'kokoro', reasons: [{ kind: 'user', text: 'x' }], handover: null } });
   const speak = { type: 'out.speak', actor: 'shiori', data: { half: 'kokoro' }, texts: [['text', 'open']] };
   const end = (/** @type {string} */ w) => ({ type: 'turn.end', actor: 'system', data: { wake: w, half: 'kokoro', handover: null } });
   const moved = { type: 'conversation.moved', actor: 'system', data: { title: 'Kyoto' } };
@@ -1010,6 +1012,7 @@ test("what Koe passed on that he has told nothing of is named once they have sai
     ['nothing more said', [...asked, ...looks('w1')], []],
     ['set aside: said to someone else', [...asked, reply('w1', 'read'), { ...thanks, data: { ...thanks.data, dismissed: true } }, result('read')], []],
     ['typed, and Koe has passed nothing on', [typed('ramen?'), wake('w1'), reply('w1', 'read'), typed('thanks'), result('read')], []],
+    ['typed while Koe is down, then a thanks: his, with nobody to pass it on', [down('ramen?'), wake('w1'), reply('w1', 'read'), down('thanks'), result('read')], ['ramen?']],
     ['typed, passed on only once he was at work', [typed('ramen?'), wake('w1'), note('koe', 'ramen?'), reply('w1', 'read', 1), typed('thanks'), result('read')], ['ramen?']],
     ['a change of mind before he began', [...passed('eight'), ...passed('no, seven thirty'), wake('w1'), ...looks('w1')], ['eight']],
     ['a change of mind he has told, the older request passed on late, after a new question', [heard('e', 'eight'), typed('no, seven thirty'), wake('w1'), ...tells('w1'), end('w1'), heard('b', 'tram?'), note('koe', 'eight'), note('koe', 'tram?'), wake('w2'), ...looks('w2'), thanks], ['eight', 'tram?']],

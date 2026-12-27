@@ -1970,7 +1970,7 @@ export class Agent {
 
   /**
    * The queued wakes for the open conversation, the user's first. @param {boolean} [joins] for the turn under way: one that asks to be told aloud (the recap) stays queued where this turn
-   * has no voice, so the next turn, its own, tells it with one (#workOutVoice)
+   * has no voice, so the next turn is its own, with the voice where it can have one (#workOutVoice; Kokoro behind a live Koe tells it as text)
    */
   #take(joins = false) {
     const takes = (/** @type {Wake} */ w) => w.scope === this.scope && !(joins && w.aloud && !this.#voiceNow);
@@ -2128,7 +2128,7 @@ export class Agent {
     // Read at every request, so an edit shows at the next step: '' no file yet; null it couldn't be read; undefined no trip open.
     const todo = this.trip ? await this.ws.readText(this.trip, TODO_FILE).then((x) => x ?? '', () => null) : undefined;
     const block = nowBlock({ ...now, plan: await nextPlanItems(this.ws, this.trip, this.now(), { fallbackTz: now.timeZone, passed: now.passed }), ...(todo === undefined ? {} : { todo }), ...(koe ? { koe } : {}) });
-    const open = this.transcript.stillOpen; // behind Koe only: nobody passes one Shiori anything on
+    const open = this.transcript.stillOpen; // one Shiori's transcript lists none: she reads every line herself
     return open.length ? `${block}\n${OPEN(open)}` : block;
   }
 
