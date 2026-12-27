@@ -967,17 +967,28 @@ test.describe('with no service worker, so the words come by a plain fetch', () =
   test("a start whose words are never answered (a link that is up and brings nothing) opens annai in English after 20 s, with the card that says so; Try again gets them (sound-start 6.1)", async ({ page }) => {
     await page.clock.install(); // the page's own 20 s, moved on below
     await openApp(page);
-    // Japanese is chosen, in the settings and in the device's copy of them, set once: a start that lost the choice must show it.
-    await page.evaluate(async () => {
+    // Japanese is chosen, in the settings and in the device's copy of them, before the start under test: a start that lost the choice must show it. The settings are
+    // written past annai's own lock (another Workspace), and what annai still writes to them as it starts can take the choice out again: written till it stays.
+    const chosen = (/** @type {boolean} */ write) => page.evaluate(async (w) => {
       const at = (/** @type {string} */ p) => p;
       const { createIdbStore } = await import(at('/src/core/store-idb.js'));
       const { Workspace } = await import(at('/src/core/workspace.js'));
-      const { updateAppSettings } = await import(at('/src/core/settings.js'));
+      const { readAppSettings, updateAppSettings } = await import(at('/src/core/settings.js'));
       const store = await createIdbStore();
-      await updateAppSettings(new Workspace(store), { languages: { ui: 'ja' } });
+      const ws = new Workspace(store);
+      if (w) {
+        await updateAppSettings(ws, { languages: { ui: 'ja' } });
+        localStorage.setItem('annai.ui', 'ja');
+      }
+      const app = await readAppSettings(ws);
       store.close();
-      localStorage.setItem('annai.ui', 'ja');
-    });
+      return [app.languages?.ui, localStorage.getItem('annai.ui')];
+    }, write);
+    await expect(async () => {
+      await chosen(true);
+      await page.waitForTimeout(500);
+      expect(await chosen(false)).toEqual(['ja', 'ja']);
+    }).toPass({ timeout: 30_000 });
     let asked = 0;
     await page.route('**/l10n/ja.json', () => { asked++; });
     await page.reload({ waitUntil: 'commit' });
