@@ -512,9 +512,9 @@ tzwrpj	ok	After {0}	离开 {0} 后	src/core/after/replay.js:97	{0} = prev.name
 4wysut	ok	{0} · arrived	{0} · 已到达	src/core/after/replay.js:115	{0} = name
 1q312rk	ok	{0} (partly unseen)	{0}（部分未记录）	src/core/after/replay.js:116	{0} = span(e.to - e.at)
 esglmt	ok	{0} · {1} · stamp	{0} · {1} · 纪念章	src/core/after/replay.js:117	{0} = name; {1} = long
-1mng1sm	ok	Walked {0} · {1} (partly unseen: the phone was locked)	步行 {0} · {1}（手机锁屏期间有部分未记录）	src/core/after/replay.js:121	{0} = far; {1} = long
+1m2lans	ok	Walked {0} · {1} (partly unseen)	步行 {0} · {1}（部分未记录）	src/core/after/replay.js:121	{0} = far; {1} = long
 2xd7wx	ok	Walked {0} · {1}	步行 {0} · {1}	src/core/after/replay.js:121	{0} = far; {1} = long
-1lwm8i6	ok	Drove {0} · {1} (partly unseen: the phone was locked)	驾车 {0} · {1}（手机锁屏期间有部分未记录）	src/core/after/replay.js:122	{0} = far; {1} = long
+pwuo0g	ok	Drove {0} · {1} (partly unseen)	驾车 {0} · {1}（部分未记录）	src/core/after/replay.js:122	{0} = far; {1} = long
 s3mlgp	ok	Drove {0} · {1}	驾车 {0} · {1}	src/core/after/replay.js:122	{0} = far; {1} = long
 rqx5bo	ok	I adjusted my personality	我调整了自己的性格	src/core/after/replay.js:126	Note: Shiori's card, in her first person.
 1szxw8q	ok	a card	一张卡片	src/core/after/replay.js:127	Note: read by a screen reader for a card with nothing else to read: "Shiori: a card".

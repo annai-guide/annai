@@ -90,7 +90,7 @@ test('the Big Sur trip, simulated through the app, is replayed and recapped, and
     const timeline = page.getByRole('list', { name: 'Timeline' });
     for (const place of ['Bixby Creek Bridge', 'Nepenthe', 'McWay Falls', 'Hearst Castle', 'Cambria Pines Lodge']) await expect(timeline).toContainText(`${place} · `);
     await expect(timeline).toContainText('Shiori: Highway 1 today');
-    await expect(timeline).toContainText('partly unseen: the phone was locked');
+    await expect(timeline).toContainText(/(Drove|Walked) [\d.]+ mi · [^·(]+ \(partly unseen\)/); // the drive with the phone locked
     await expect(page.getByRole('img', { name: '5 stamps: Bixby Creek Bridge, Nepenthe, McWay Falls, Hearst Castle, Cambria Pines Lodge' }).first()).toBeVisible();
     await expect(page.getByRole('img', { name: /^The route: \d+(\.\d)? mi on the road, from Bixby Creek Bridge to Cambria Pines Lodge, with \d+ stops and 5 stamps\.$/ })).toBeVisible();
     // The sample's road is straight between its route points, so thinning keeps their corners: a dozen or so, not thousands.

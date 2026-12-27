@@ -118,8 +118,8 @@ export function entryLine(e, tz) {
   }
   if (e.kind === 'move') {
     const [far, long] = [distance(e.km), span(e.to - e.at)];
-    if (e.mode === 'walk') return { when: at, text: e.gap ? t`Walked ${far} · ${long} (partly unseen: the phone was locked)` : t`Walked ${far} · ${long}` };
-    return { when: at, text: e.gap ? t`Drove ${far} · ${long} (partly unseen: the phone was locked)` : t`Drove ${far} · ${long}` };
+    if (e.mode === 'walk') return { when: at, text: e.gap ? t`Walked ${far} · ${long} (partly unseen)` : t`Walked ${far} · ${long}` };
+    return { when: at, text: e.gap ? t`Drove ${far} · ${long} (partly unseen)` : t`Drove ${far} · ${long}` };
   }
   if (e.kind === 'card') {
     const c = e.card ?? {};

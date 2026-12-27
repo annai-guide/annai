@@ -154,7 +154,7 @@ test('a night followed by breakfast 350 m away, first opened there: the way to i
   await open(k, at('08:30', NEXT));
   await k.stay(off(RIVER_INN, 350, 0), at('08:30', NEXT) + 5000, at('09:10', NEXT), 10);
   await lock(k, at('09:10', NEXT) + 1000);
-  assert.deepEqual((await road(k)).slice(1), ['20:54–21:30 A stop · 35 min', 'Walked 0.2 mi · 11 hr (partly unseen: the phone was locked)', '08:30–09:09 A stop · 40 min']);
+  assert.deepEqual((await road(k)).slice(1), ['20:54–21:30 A stop · 35 min', 'Walked 0.2 mi · 11 hr (partly unseen)', '08:30–09:09 A stop · 40 min']);
 });
 
 test('a walk whose phone gives no speed reads as walked, and so does a slow stroll', async () => {

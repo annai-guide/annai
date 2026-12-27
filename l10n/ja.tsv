@@ -512,9 +512,9 @@ tzwrpj	ok	After {0}	{0}を出発後	src/core/after/replay.js:97	{0} = prev.name
 4wysut	ok	{0} · arrived	{0} · 到着	src/core/after/replay.js:115	{0} = name
 1q312rk	ok	{0} (partly unseen)	{0}（一部記録なし）	src/core/after/replay.js:116	{0} = span(e.to - e.at)
 esglmt	ok	{0} · {1} · stamp	{0} · {1} · スタンプ	src/core/after/replay.js:117	{0} = name; {1} = long
-1mng1sm	ok	Walked {0} · {1} (partly unseen: the phone was locked)	徒歩で{0} · {1}（画面ロック中のため一部記録なし）	src/core/after/replay.js:121	{0} = far; {1} = long
+1m2lans	ok	Walked {0} · {1} (partly unseen)	徒歩で{0} · {1}（一部記録なし）	src/core/after/replay.js:121	{0} = far; {1} = long
 2xd7wx	ok	Walked {0} · {1}	徒歩で{0} · {1}	src/core/after/replay.js:121	{0} = far; {1} = long
-1lwm8i6	ok	Drove {0} · {1} (partly unseen: the phone was locked)	車で{0} · {1}（画面ロック中のため一部記録なし）	src/core/after/replay.js:122	{0} = far; {1} = long
+pwuo0g	ok	Drove {0} · {1} (partly unseen)	車で{0} · {1}（一部記録なし）	src/core/after/replay.js:122	{0} = far; {1} = long
 s3mlgp	ok	Drove {0} · {1}	車で{0} · {1}	src/core/after/replay.js:122	{0} = far; {1} = long
 rqx5bo	ok	I adjusted my personality	性格を調整しました	src/core/after/replay.js:126	Note: Shiori's card, in her first person.
 1szxw8q	ok	a card	カード	src/core/after/replay.js:127	Note: read by a screen reader for a card with nothing else to read: "Shiori: a card".

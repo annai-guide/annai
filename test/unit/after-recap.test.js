@@ -42,7 +42,7 @@ test('the recap is written from the journey in words and lists, never the raw tr
   assert.match(text, /Times are local, in America\/Los_Angeles\./);
   assert.match(text, /Travel party: Alex, driver; Sam, age 12, likes tide pools\./);
   assert.match(text, /2026-11-27\t09:2\d\t09:5\d\tstayed\tBixby Creek Bridge\t\tyes/);
-  assert.match(text, /\tdrove \(partly unseen: the phone was locked or annai closed\)\t/);
+  assert.match(text, /\tdrove \(partly unseen\)\t/);
   assert.match(text, /stayed \(partly unseen\)\tHearst Castle/); // two points of it an hour and a half apart, nothing seen between
   assert.match(text, /2026-11-27 09:35\tShiori \(card\)\tBixby Creek Bridge: Built in 1932\./);
   assert.match(text, /2026-11-27 09:36\ttraveler\tSam wants to see the sea lions\./);
