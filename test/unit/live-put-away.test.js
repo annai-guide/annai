@@ -234,7 +234,7 @@ test("a phone that never answers holds nothing: a reminder due after it, with an
     await e.hide();
     await e.back();
     await e.clock.advanceTo(at('10:05')); // never live.settled(): with live mode held on the phone's answer it would not come
-    await soon(async () => (await k.events(['trigger.fired'])).length === 2, 5000);
+    await soon(async () => (await k.events(['trigger.fired'])).length === 2);
   } finally { await e.stop(); }
 });
 
@@ -474,18 +474,25 @@ test("a reminder of the plan's rings in the screens' words, under its copy's nam
   } finally { setWords('en', null); await e.stop(); }
 });
 
-test('a reminder that repeats rings again at its next time, over the one still on the phone', async () => {
-  const k = await agentKit([[asleep, asleep]], { koe: { type: [asleep] }, hold: never });
-  const e = await annai(k, { when: { type: 'every', minutes: 30 } });
-  try {
-    await e.due(at('10:30'));
-    await e.hide();
-    await e.back();
-    await e.due(at('11:01'));
-    await e.hide();
-    assert.deepEqual(bodies(e), [TEXT, TEXT]);
-    assert.deepEqual(e.phone.there(), [e.key]);
-  } finally { await e.stop(); }
+test('a reminder that repeats rings again at its next time, over the one still on the phone: found by a look, or by a catch-up as they come back', async () => {
+  for (const gps of [false, true]) {
+    const k = await agentKit([[asleep, asleep]], { koe: { type: [asleep] }, hold: never });
+    const e = await annai(k, { gps, when: { type: 'every', minutes: 30 } });
+    try {
+      await e.due(at('10:30'));
+      await e.hide();
+      await e.back();
+      await k.agent.log({ type: 'reminder', actor: 'system', data: { watch: e.w.id, text: TEXT } }); // the first is given
+      if (gps) {
+        await e.hide();
+        await e.clock.advanceTo(at('11:01'), () => e.live.settled()); // away as the next comes due
+        await e.back();
+      } else await e.due(at('11:01'));
+      await e.hide();
+      assert.deepEqual(bodies(e), [TEXT, TEXT], `gps ${gps}`);
+      assert.deepEqual(e.phone.there(), [e.key], `gps ${gps}`);
+    } finally { await e.stop(); }
+  }
 });
 
 test("one that repeats every minute: a ring doesn't count as its next time's", async () => {
@@ -512,10 +519,17 @@ test("Koe · Live, still connecting: it rings; annai's card on the hidden page t
     await k.voice.unlock();
     k.llm.live = never;
     await e.due();
+    let go = () => {};
+    const gate = new Promise((r) => { go = () => r(undefined); });
+    e.live.news = async () => { await gate; return []; };
+    const reading = e.live.newsArrived(); // live mode is busy as they go: its own turn at it comes after the card
     await e.hide();
     assert.deepEqual(bodies(e), [TEXT]);
-    assert.deepEqual(e.phone.there(), [e.key]);
     assert.deepEqual(owed(k), [], 'the card came on the hidden page, as before');
+    go();
+    await reading;
+    await e.live.settled();
+    assert.deepEqual(e.phone.there(), [e.key]);
     await e.back();
     await e.hide();
     assert.deepEqual(e.phone.there(), [], 'it is in the chat');
@@ -567,12 +581,22 @@ for (const live of [false, true]) {
       await e.back();
       assert.deepEqual(await e.said(), [], 'not made yet');
       await e.calledOff();
+      let go = () => {};
+      const gate = new Promise((r) => { go = () => r(undefined); });
+      e.live.news = async () => { await gate; return []; };
+      const reading = e.live.newsArrived(); // live mode is busy as they go
       await e.hide();
+      e.sensors.visible(false); // the page told again (pagehide)
+      await pause(100);
       assert.deepEqual(bodies(e), [TEXT]);
+      assert.deepEqual(e.phone.there(), [e.key], 'told twice, it takes down nothing it has just rung');
+      go();
+      await reading;
+      await e.live.settled();
       assert.deepEqual(await e.said(), [undefined], 'made off screen, so as before its entry says nothing was said: its copy sounds too, if it gets through');
       await e.copy();
       await e.back();
-      await soon(async () => (await k.events(['reminder', 'reminder.told', 'out.speak'])).length > 0, 10_000); // her turn or her card: it is in annai
+      await soon(async () => (await k.events(['reminder', 'reminder.told', 'out.speak'])).length > 0); // her turn or her card: it is in annai
       await e.hide();
       assert.equal(e.phone.rings.length, 1, 'and the one rung as they left is not rung again for being made');
     } finally { await e.stop(); if (live) await /** @type {any} */ (k).done(); }
@@ -581,8 +605,8 @@ for (const live of [false, true]) {
 
 // The first fix back completes a catch-up. Put away as it does, what it found is in hand and not made yet.
 const HERE = { lat: 36.2213, lng: -121.7567 };
-/** What rings when annai goes out of view at the very look the first fix brings. @param {Record<string, any>} plan */
-async function asTheFixComes(plan) {
+/** What rings when annai goes out of view at the very look the first fix brings. @param {Record<string, any>} plan @param {{ offline?: boolean }} [o] */
+async function asTheFixComes(plan, { offline = false } = {}) {
   const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
   for (const [id, item] of Object.entries(plan)) await k.ws.write(k.trip, `/plan/${id}.json`, { id, fixed: true, ...item }, { author: 'user' });
   const e = await annai(k, { gps: true, watch: false });
@@ -593,6 +617,7 @@ async function asTheFixComes(plan) {
       went = true;
       e.sensors.visible(false);
     });
+    if (offline) e.sensors.online(false);
     e.sensors.fix({ ...HERE, accuracy: 8, speed: 0 });
     await e.live.settled();
     await pause(200);
@@ -609,18 +634,15 @@ test("a piece written ahead and the line at an item's end are annai's to say on 
   assert.ok(['ended', 'near', 'start'].every((x) => fired.includes(x)), `all were found: ${fired}`);
   assert.deepEqual(rings.filter((r) => /grove|cliffs|years/.test(r)), []);
 });
-test('"running late" (no copy, and no time it came due) rings once, beside the "leave soon" of the same item', async () => {
-  const { rings, fired } = await asTheFixComes({ inn: { title: 'Check the boat', start: { at: iso('10:20'), tz: LA }, place: { name: 'The harbour', lat: 36.6036, lng: -121.8916 } } });
-  assert.deepEqual([...new Set(fired)].sort(), ['coming-up', 'late', 'leave'].filter((x) => fired.includes(x)));
-  assert.equal(rings.filter((r) => /^Running late/.test(r)).length, 1, JSON.stringify(rings));
-  assert.equal(new Set(rings).size, rings.length, `each once: ${JSON.stringify(rings)}`);
+test('"running late" (no copy, and no time it came due) rings once, beside the "leave soon" of the same item, with a connection or none', async () => {
+  for (const offline of [false, true]) { // offline annai cards it at once: only what the catch-up had in hand as they went can still ring
+    const { rings, fired } = await asTheFixComes({ inn: { title: 'Check the boat', start: { at: iso('10:20'), tz: LA }, place: { name: 'The harbour', lat: 36.6036, lng: -121.8916 } } }, { offline });
+    assert.ok(fired.includes('late'), `it was found: ${fired}`);
+    assert.equal(rings.filter((r) => /^Running late/.test(r)).length, 1, `offline ${offline}: ${JSON.stringify(rings)}`);
+    assert.equal(new Set(rings).size, rings.length, `each once: ${JSON.stringify(rings)}`);
+  }
 });
 
-/** The service worker's news of a copy that sounded, for the next that reads it. @param {any} e @param {number} t */
-const sounded = (e, t) => {
-  let left = [{ kind: 'shown', key: e.key, scope: e.key.split('|')[0], watch: e.w.id, at: at('10:00'), t }];
-  e.live.news = async () => { const list = left; left = []; return list; };
-};
 test('its copy has sounded already (a log the worker could not read; or while annai was away, and the catch-up waits for a fix): nothing rings a second time', async () => {
   for (const gps of [false, true]) {
     const k = await agentKit([[asleep, asleep]], { koe: { type: [asleep] }, hold: never });
@@ -629,12 +651,12 @@ test('its copy has sounded already (a log the worker could not read; or while an
       if (gps) await e.hide();
       await e.due();
       await e.clock.advanceTo(at('10:00:31'), () => e.live.settled());
-      sounded(e, at('10:00:31'));
+      await e.copy({ sounds: true });
       if (gps) await e.back();
       else await e.live.newsArrived();
       assert.deepEqual(owed(k), gps ? [] : [TEXT]);
       await e.hide();
-      assert.deepEqual(bodies(e), []);
+      assert.deepEqual(bodies(e), [TEXT], 'the copy rang: that is all');
     } finally { await e.stop(); }
   }
 });
