@@ -506,6 +506,29 @@ test('found by a catch-up, and the phone refuses to show it: annai still owes it
   } finally { await e.stop(); }
 });
 
+/** The service worker's news of a copy that sounded, for the next that reads it. @param {any} e @param {number} t */
+const sounded = (e, t) => {
+  let left = [{ kind: 'shown', key: e.key, scope: e.key.split('|')[0], watch: e.w.id, at: at('10:00'), t }];
+  e.live.news = async () => { const list = left; left = []; return list; };
+};
+test('its copy has sounded already (a log the worker could not read; or while annai was away, and the catch-up waits for a fix): nothing rings a second time', async () => {
+  for (const gps of [false, true]) {
+    const k = await agentKit([[asleep, asleep]], { koe: { type: [asleep] }, hold: never });
+    const e = await annai(k, { gps });
+    try {
+      if (gps) await e.hide();
+      await e.due();
+      await e.clock.advanceTo(at('10:00:31'), () => e.live.settled());
+      sounded(e, at('10:00:31'));
+      if (gps) await e.back();
+      else await e.live.newsArrived();
+      assert.deepEqual(owed(k), gps ? [] : [TEXT]);
+      await e.hide();
+      assert.deepEqual(bodies(e), []);
+    } finally { await e.stop(); }
+  }
+});
+
 // The notification's end.
 test('she says it when they look again: its notification goes, on an iPhone at the first look after its first 30 seconds (WebKit closes none before)', async () => {
   for (const engine of /** @type {const} */ (['chromium', 'webkit'])) {

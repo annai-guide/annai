@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { startModelServer, anthropicToolReply, writeRecords, filterTrace, goToHash } from './helpers.js';
-import { pushKit, fakeSubscription, notificationsOn, setUp, say, plus, sse, sleep } from './push-helpers.js';
+import { pushKit, fakeSubscription, notificationsOn, setUp, say, away, plus, sse, sleep } from './push-helpers.js';
 
 test('a reminder Shiori sets waits at the relay, encrypted, reaches the push service at its time, and opening it starts a catch-up wake (spec §11.6, §20 row 6)', async ({ page }) => {
   const start = Date.now();
@@ -81,6 +81,49 @@ test('with annai open, a reminder that comes due is said on the phone and called
     await expect.poll(async () => (await kit.waiting()).length, { timeout: 15_000 }).toBe(0);
     await kit.at(Date.parse(plus(start, 45_000)) + 60_000);
     expect(kit.pushed().filter((p) => !p.test)).toEqual([]);
+  } finally {
+    await kit.stop();
+    await llm.stop();
+  }
+});
+
+// Neither the default headless Chromium nor Playwright's WebKit shows a notification, so the page's registration keeps what it is asked to show; Chromium's own is in push-sw.spec.js.
+test("put away before Shiori has said a reminder that came due: annai's page has the phone show it, once; back on screen it goes when she has said it (spec §11.6)", async ({ page }) => {
+  const start = Date.now();
+  let answer = () => {};
+  const until = new Promise((r) => { answer = () => r(undefined); });
+  const llm = await startModelServer({
+    '/b/v1/messages': [
+      sse(anthropicToolReply([{ name: 'watch_set', input: { when: { type: 'time', at: plus(start, 45_000) }, fallback: 'Stretch.' } }, { name: 'speak', input: { text: 'I will remind you.' } }, sleep])),
+      { ...sse(anthropicToolReply([{ name: 'speak', input: { text: 'Time to stretch.' } }, sleep])), until },
+    ],
+  });
+  const kit = await pushKit();
+  try {
+    await page.addInitScript(() => {
+      const w = /** @type {any} */ (window);
+      Object.assign(w, { rang: 0, there: [] });
+      ServiceWorkerRegistration.prototype.showNotification = async (title, o) => {
+        w.rang++;
+        w.there.push({ title, ...o });
+      };
+      ServiceWorkerRegistration.prototype.getNotifications = async () => w.there.map((/** @type {any} */ n) => ({ ...n, close: () => { w.there = w.there.filter((/** @type {any} */ x) => x !== n); } }));
+    });
+    const phone = () => page.evaluate(() => ({ rang: /** @type {any} */ (window).rang, there: /** @type {any} */ (window).there.map((/** @type {any} */ n) => `${n.title}: ${n.body}`) }));
+    await fakeSubscription(page, kit.sub);
+    const trip = await setUp(page, llm.origin);
+    await notificationsOn(page, kit.relay.origin);
+    await goToHash(page, `#/trip/${encodeURIComponent(trip)}`); // a screen with the dock and its Type
+    await say(page, 'Remind me to stretch.');
+    await expect.poll(() => llm.bodies('/b/v1/messages').length, { timeout: 70_000 }).toBe(2); // it came due, and she is asked to say it
+    expect(await phone()).toEqual({ rang: 0, there: [] });
+    await away(page, true);
+    await expect.poll(phone).toEqual({ rang: 1, there: ['Big Sur: Stretch.'] });
+    await away(page, false);
+    await away(page, true);
+    await away(page, false);
+    answer();
+    await expect.poll(phone).toEqual({ rang: 1, there: [] });
   } finally {
     await kit.stop();
     await llm.stop();

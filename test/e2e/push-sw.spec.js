@@ -58,6 +58,51 @@ test('a push for a reminder reaches the service worker while annai is away: a no
   }
 });
 
+// What the log still owes as annai goes out of view its own page shows (live.js #handOver), under the name its copy at the relay has.
+test("put away before Shiori has said a reminder: annai's own notification, then the relay's quiet copy of it, leave one; it goes when annai is looked at", async ({ page, context }) => {
+  const due = plus(Date.now(), 20_000);
+  const llm = await startModelServer({
+    '/b/v1/messages': [
+      sse(anthropicToolReply([{ name: 'watch_set', input: { when: { type: 'time', at: due }, fallback: 'Call Grandma.' } }, { name: 'speak', input: { text: 'I will remind you.' } }, sleep])),
+      { ...sse(anthropicToolReply([sleep])), until: new Promise(() => {}) }, // she thinks on
+    ],
+  });
+  const kit = await pushKit();
+  try {
+    await context.grantPermissions(['notifications'], { origin: APP });
+    await fakeSubscription(page, kit.sub);
+    const trip = await setUp(page, llm.origin);
+    await notificationsOn(page, kit.relay.origin);
+    await goToHash(page, `#/trip/${encodeURIComponent(trip)}`); // a screen with the dock and its Type
+    await say(page, 'Remind me to call Grandma.');
+    await expect.poll(() => llm.bodies('/b/v1/messages').length, { timeout: 40_000 }).toBe(2);
+    const showing = () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => `${n.title}: ${n.body}${n.silent ? ' (quiet)' : ''}`));
+    await away(page, true);
+    await expect.poll(showing, { timeout: 30_000 }).toEqual(['Big Sur: Call Grandma.']);
+    const own = await page.evaluate(async () => {
+      const [n] = await (await navigator.serviceWorker.ready).getNotifications();
+      return { tag: n.tag, data: n.data };
+    });
+    expect(own.data).toMatchObject({ key: own.tag, scope: trip, owed: true });
+    // The copy the relay would have sent, had it not been called off.
+    const cdp = await context.newCDPSession(page);
+    const reg = new Promise((resolve) => cdp.on('ServiceWorker.workerRegistrationUpdated', (e) => {
+      const r = e.registrations.find((x) => x.scopeURL === `${APP}/` && !x.isDeleted);
+      if (r) resolve(r.registrationId);
+    }));
+    await cdp.send('ServiceWorker.enable');
+    await cdp.send('ServiceWorker.deliverPushMessage', {
+      origin: APP, registrationId: /** @type {string} */ (await reg), data: JSON.stringify({ v: 1, key: own.tag, title: 'Big Sur', body: 'Call Grandma.', at: Date.parse(due), scope: trip, watch: own.data.watch }),
+    });
+    await expect.poll(showing, { timeout: 30_000 }).toEqual(['Big Sur: Call Grandma. (quiet)']);
+    await away(page, false);
+    await expect.poll(showing, { timeout: 30_000 }).toEqual([]);
+  } finally {
+    await kit.stop();
+    await llm.stop();
+  }
+});
+
 // The emulator pass: a reminder annai had already given in its catch-up, held back by the phone, popped up 6 minutes later.
 test('a push for a reminder annai already gave comes quietly, and annai on screen closes it; one still waiting stays', async ({ page, context }) => {
   await context.grantPermissions(['notifications'], { origin: APP });

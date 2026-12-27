@@ -462,8 +462,8 @@ export class Live {
 
   /** The app went off screen, or came back (spec §11.1). @param {boolean} v */
   visible(v) {
-    if (!v && this.shown) this.#handOver(); // at once: the page may be frozen any moment
     this.#bg(() => this.#onVisible(v));
+    if (!v && this.shown) this.#handOver(); // now, not in its turn: the page may be frozen any moment
   }
 
   /** The connection came or went. @param {boolean} v */
@@ -1790,13 +1790,14 @@ export class Live {
 
   /**
    * What annai has in hand as it goes out of view, handed to the phone, with sound, a connection or none (spec §11.6): what the log owes (a ring doesn't settle it: annai still gives
-   * it when they look), and what a catch-up has found and not made (#endCatchUp), which counts as shown by the phone. Read and marked before the call returns, so a page that is told
-   * twice, or that goes away again at once, rings once; one the phone doesn't take is let go of again.
+   * it when they look), and what a catch-up has found and not made (#endCatchUp), which counts as shown by the phone. Not one the phone has sounded already, nor one of an archived
+   * trip or of one a simulation left, which remind of nothing. Read and marked before the call returns, so a page that is told twice, or that goes away again at once, rings once; one
+   * the phone doesn't take is let go of again.
    */
   #handOver() {
     if (this.#sim) return;
     const t = this.clock.now();
-    const owed = this.#ungiven().filter((x) => (x.scope === ME || this.#rows.has(x.scope)) && !this.#still.has(x.scope) && !this.#rang.has(x.key)); // an archived trip, or one a simulation left, reminds of nothing
+    const owed = this.#ungiven().filter((x) => !this.#rang.has(x.key) && !this.#notified.has(x.key) && (x.scope === ME || this.#rows.has(x.scope)) && !this.#still.has(x.scope));
     const found = (this.#catch?.fired ?? []).filter((x) => reminds(x.watch) && !atEnd(x.watch) && x.firing.at !== undefined && this.#shownFor(x) === undefined);
     for (const x of owed) this.#rang.add(x.key);
     for (const x of found) this.#notified.set(this.#keyOf(x.scope, x.watch), { t, at: x.firing.at });
