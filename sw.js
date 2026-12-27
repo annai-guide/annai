@@ -1,7 +1,7 @@
 /* annai service worker: offline app shell, installed plugin files, Android share target (spec §3). */
 const VERSION = '0.1.0';
 // A hash of the SHELL files, written by scripts/stamp.mjs: any change to them makes a new cache.
-const BUILD = '65fcede76357';
+const BUILD = '6e8f930c5991';
 const CACHE = `annai-shell-${VERSION}-${BUILD}`;
 const INBOX = 'annai-inbox';
 const PUSH_NEWS = 'annai-push';
@@ -739,9 +739,9 @@ async function showReminder(data) {
   // must show a notification (Safari drops the subscription after a few that don't; Chrome holds up the ones after it).
   const stale = ok && !m.test && (await saidAlready(String(m.scope ?? ''), m.key));
   // It takes the place of the one annai's page showed as it went out of view (live.js #handOver). Chrome does that by the name; Safari shows two of a name, so the first is closed
-  // (WebKit closes none in its first 30 s: then both stand).
+  // (WebKit closes none in its first 30 s: then both stand, till annai looks). own: annai's to give, so it closes the quiet one too, at a later look if need be (ui/push.js closeGiven).
   if (stale) for (const n of await sw.registration.getNotifications({ tag: String(info.key) }).catch(() => [])) n.close();
-  await sw.registration.showNotification(title, { body, tag: typeof info.key === 'string' ? info.key : 'annai-reminder', data: info, icon: '/assets/icons/icon-192.png', ...(stale ? { silent: true } : {}) });
+  await sw.registration.showNotification(title, { body, tag: typeof info.key === 'string' ? info.key : 'annai-reminder', data: info, icon: '/assets/icons/icon-192.png', ...(stale ? { silent: true, data: { ...info, own: true } } : {}) });
   await keepNews({ kind: 'shown', ...info, ...(stale ? { stale: true } : {}), t: Date.now() });
 }
 

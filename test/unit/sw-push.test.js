@@ -488,7 +488,8 @@ test("a copy that comes quietly takes the place of the one annai's page showed; 
     const sw = await swKit({ device: {}, ...o });
     await sw.fire('push', { data: { json: () => REMINDER } });
     assert.deepEqual(sw.closed, closes, what);
-    assert.deepEqual(sw.shown.map((n) => [n.tag, n.silent === true]), [[REMINDER.key, what !== 'it sounds']], what);
+    assert.deepEqual(sw.shown.map((n) => [n.tag, n.silent === true, n.data.own === true]), [[REMINDER.key, what !== 'it sounds', what !== 'it sounds']], `${what}; own: the page closes it once the reminder is given`);
+    assert.equal(sw.news()[0].own, undefined, 'the news is as it was');
   }
 });
 

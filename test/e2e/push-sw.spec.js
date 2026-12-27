@@ -83,7 +83,7 @@ test("put away before Shiori has said a reminder: annai's own notification, then
       const [n] = await (await navigator.serviceWorker.ready).getNotifications();
       return { tag: n.tag, data: n.data };
     });
-    expect(own.data).toMatchObject({ key: own.tag, scope: trip, owed: true });
+    expect(own.data).toMatchObject({ key: own.tag, scope: trip, own: true });
     // The copy the relay would have sent, had it not been called off.
     const cdp = await context.newCDPSession(page);
     const reg = new Promise((resolve) => cdp.on('ServiceWorker.workerRegistrationUpdated', (e) => {

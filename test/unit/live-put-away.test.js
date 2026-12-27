@@ -338,6 +338,22 @@ test('another conversation is being opened as annai goes out of view: it rings u
   } finally { await e.stop(); }
 });
 
+test('another conversation has just been opened, and Koe has yet to read it: what annai gave in the one left does not ring, under neither name', async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k);
+  try {
+    const other = await createTrip(k.ws, { title: 'Carmel' });
+    await e.due();
+    k.agent.koe.open = never;
+    k.agent.open(other).catch(() => {});
+    await until(() => k.agent.scope === other);
+    assert.equal(k.agent.koe.scope, k.trip);
+    assert.equal(k.agent.koe.transcript.owedReminders.length, 1, "Koe hasn't seen that annai showed it as they left");
+    await e.hide();
+    assert.deepEqual(bodies(e), []);
+  } finally { await e.stop(); }
+});
+
 test('an archived trip reminds of nothing, and a simulation of nothing real, in its run and after: nothing rings', async () => {
   const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
   const e = await annai(k);
@@ -506,6 +522,42 @@ test('found by a catch-up, and the phone refuses to show it: annai still owes it
   } finally { await e.stop(); }
 });
 
+// The first fix back completes a catch-up. Put away as it does, what it found is in hand and not made yet.
+const HERE = { lat: 36.2213, lng: -121.7567 };
+/** What rings when annai goes out of view at the very look the first fix brings. @param {Record<string, any>} plan */
+async function asTheFixComes(plan) {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  for (const [id, item] of Object.entries(plan)) await k.ws.write(k.trip, `/plan/${id}.json`, { id, fixed: true, ...item }, { author: 'user' });
+  const e = await annai(k, { gps: true, watch: false });
+  try {
+    let went = false;
+    e.live.onReminders(() => {
+      if (went) return;
+      went = true;
+      e.sensors.visible(false);
+    });
+    e.sensors.fix({ ...HERE, accuracy: 8, speed: 0 });
+    await e.live.settled();
+    await pause(200);
+    assert.ok(went);
+    return { rings: bodies(e), fired: (await k.events(['trigger.fired'])).map((/** @type {any} */ x) => x.data.event) };
+  } finally { await e.stop(); }
+}
+test("a piece written ahead and the line at an item's end are annai's to say on screen, never the phone's", async () => {
+  const { rings, fired } = await asTheFixComes({
+    lunch: { title: 'Lunch at the grove', start: { at: iso('09:00'), tz: LA }, end: { at: iso('09:50'), tz: LA }, place: { name: 'The grove', ...HERE } },
+    view: { title: 'The viewpoint', kind: 'spot', start: { at: iso('10:30'), tz: LA }, place: { name: 'The viewpoint', ...HERE }, piece: 'The cliffs here are older than they look.' },
+  });
+  assert.ok(fired.includes('ended') && fired.includes('near'), `both were found: ${fired}`);
+  assert.deepEqual(rings.filter((r) => /grove|cliffs/.test(r)), []);
+});
+test('"running late" (no copy, and no time it came due) rings once, beside the "leave soon" of the same item', async () => {
+  const { rings, fired } = await asTheFixComes({ inn: { title: 'Check the boat', start: { at: iso('10:20'), tz: LA }, place: { name: 'The harbour', lat: 36.6036, lng: -121.8916 } } });
+  assert.deepEqual([...new Set(fired)].sort(), ['coming-up', 'late', 'leave'].filter((x) => fired.includes(x)));
+  assert.equal(rings.filter((r) => /^Running late/.test(r)).length, 1, JSON.stringify(rings));
+  assert.equal(new Set(rings).size, rings.length, `each once: ${JSON.stringify(rings)}`);
+});
+
 /** The service worker's news of a copy that sounded, for the next that reads it. @param {any} e @param {number} t */
 const sounded = (e, t) => {
   let left = [{ kind: 'shown', key: e.key, scope: e.key.split('|')[0], watch: e.w.id, at: at('10:00'), t }];
@@ -552,6 +604,24 @@ test('she says it when they look again: its notification goes, on an iPhone at t
       assert.deepEqual(e.phone.there(), [], engine);
     } finally { await e.stop(); }
   }
+});
+
+test("on an iPhone the relay's quiet copy can stand beside it (WebKit replaces none by its name): both go once the reminder is given and they look", async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k, { engine: 'webkit' });
+  try {
+    await e.due();
+    await e.hide();
+    await e.phone.show('Big Sur', { body: TEXT, tag: e.key, silent: true, data: { key: e.key, scope: k.trip, watch: e.w.id, own: true } }); // as sw.js shows it
+    assert.deepEqual(e.phone.there(), [e.key, e.key]);
+    assert.equal(e.phone.rings.length, 1);
+    await e.clock.advanceTo(at('10:01'), () => e.live.settled());
+    await e.back();
+    assert.deepEqual(e.phone.there(), [e.key, e.key], 'still owed');
+    await k.agent.log({ type: 'reminder', actor: 'system', data: { watch: e.w.id, text: TEXT } });
+    await pause(50);
+    assert.deepEqual(e.phone.there(), []);
+  } finally { await e.stop(); }
 });
 
 test('the page dies after the ring: the next start shows it once, its notification goes, and nothing rings again', async () => {
@@ -618,13 +688,17 @@ test('the title is the trip\'s name, else "Reminder"; words as long as a page en
   try {
     const long = `Leave. ${'x'.repeat(600)}`;
     /** @type {any[]} */
-    const list = [{ key: 'me|w-1', scope: 'me', watch: 'w-1', body: long }, { key: 'gone|w-2', scope: 'gone', watch: 'w-2', body: 'Tea time.', owed: true }];
+    const list = [{ key: 'me|w-1', scope: 'me', watch: 'w-1', body: long }, { key: 'gone|w-2', scope: 'gone', watch: 'w-2', body: 'Tea time.', own: true }];
     assert.deepEqual(await e.mirror.handOver(list), ['me|w-1', 'gone|w-2']);
     assert.deepEqual(e.phone.rings.map((r) => [r.title, r.body, r.data]), [
       ['Reminder', long.slice(0, 500), { key: 'me|w-1', scope: 'me', watch: 'w-1' }],
-      ['Reminder', 'Tea time.', { key: 'gone|w-2', scope: 'gone', watch: 'w-2', owed: true }],
+      ['Reminder', 'Tea time.', { key: 'gone|w-2', scope: 'gone', watch: 'w-2', own: true }],
     ]);
     assert.deepEqual(await e.mirror.handOver([]), []);
+    const show = e.phone.show;
+    e.phone.show = async (/** @type {string} */ title, /** @type {any} */ o) => { if (o.tag === 'me|w-1') throw new TypeError('Not this one.'); return show(title, o); };
+    assert.deepEqual(await e.mirror.handOver(list), ['gone|w-2'], 'one the phone refuses stops no other');
+    e.phone.show = show;
     await k.ws.write(SYS_DEVICE, '/push.json', { on: false }, { author: 'system' });
     assert.deepEqual(await e.mirror.handOver(list), []);
   } finally { await e.stop(); }

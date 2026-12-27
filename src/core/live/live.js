@@ -49,8 +49,8 @@ import { thrownWords } from '../errors.js';
  *   item in the screens' words, which the service worker words (sw.js); says: a plan reminder's (saysOf); here: annai says it itself when its time comes while it is open
  *   (time watches, and the plan of the trip in play), so a sync just before it leaves it to annai; false for the plans of an open trip that isn't
  *   happening and of the next trip, which only the relay gives
- * @typedef {{ key: string, scope: string, watch: string, body: string, owed?: true }} InHand  a reminder annai has in hand as it goes out of view (#handOver), under its Mirrored's key, in the screens' words;
- *   owed: the log still owes it, so its notification closes once it is given
+ * @typedef {{ key: string, scope: string, watch: string, body: string, own?: true }} InHand  a reminder annai has in hand as it goes out of view (#handOver), under its Mirrored's key, in the screens' words;
+ *   own: the log still owes it, so annai gives it itself too, and its notification closes then
  * @typedef {{ kind: 'shown' | 'opened' | 'changed', key?: string, scope?: string, watch?: string, at?: number, title?: string, body?: string, test?: boolean, stale?: boolean, t?: number }} PushNews
  *   what the service worker saw: a notification shown or opened, or the subscription renewed; t, when
  */
@@ -242,7 +242,7 @@ export class Live {
    *   problem: live mode's own work failed (a log that can't be written), for a card: each kind is told once;
    *   close: closes the phone's notifications for these reminders, doubles a catch-up read;
    *   handOver: shows these as the phone's notifications, with sound (#handOver); the keys of those it showed;
-   *   closeGiven: closes handOver's notifications of owed reminders, but for these, owed yet;
+   *   closeGiven: closes the notifications of reminders that are annai's own to give, but for these, owed yet;
    *   keep: holds the drive's one record (#log) on this device, synchronously
    */
   constructor({ store, ws, registry, agent, clock = realClock(), timeZone = deviceZone, news = async () => [], problem = () => {}, close = () => {}, handOver = async () => [], closeGiven = () => {}, keep = { get: () => null, set: () => {} } }) {
@@ -1784,7 +1784,7 @@ export class Live {
   #ungiven() {
     const scope = this.agent.scope ?? ME;
     return (this.agent.owedReminders ?? []).filter((r) => !r.answer).map((r) => ({
-      key: named(scope, r.watch, this.#fired.get(this.#key(scope, r.watch))?.for), scope, watch: r.watch, body: plainReminder(r), owed: /** @type {const} */ (true),
+      key: named(scope, r.watch, this.#fired.get(this.#key(scope, r.watch))?.for), scope, watch: r.watch, body: plainReminder(r), own: /** @type {const} */ (true),
     }));
   }
 
@@ -1805,7 +1805,7 @@ export class Live {
     if (!list.length) return;
     const shown = this.handOver(list).catch((e) => { this.#fail(e); return /** @type {string[]} */ ([]); });
     this.#handing = Promise.all([this.#handing, shown.then((keys) => {
-      for (const { key, owed: made } of list) if (!keys.includes(key)) (made ? this.#rang : this.#notified).delete(key);
+      for (const { key, own } of list) if (!keys.includes(key)) (own ? this.#rang : this.#notified).delete(key);
     })]);
   }
 
