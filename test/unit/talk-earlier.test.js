@@ -297,6 +297,31 @@ test("the conversation's whole spend is read once a turn, not at each record of 
   assert.equal(reads(), once + 1);
 });
 
+test('Start fresh goes to its divider, and scrolls no screen they went to while it ran', async (t) => {
+  page.window = page; // a question of annai's looks for CloseWatcher there
+  t.after(() => { delete page.window; });
+  const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
+  for (const left of [false, true]) {
+    const c = await conversation(exchanges(30));
+    let done = () => {};
+    /** @type {any} */ (c.ctx.agent).startFresh = () => new Promise((r) => { done = () => r('done'); });
+    /** @type {any} */ (c.ctx).render = async () => {};
+    await c.draw(true);
+    const tap = shown.querySelectorAll('button').find((/** @type {any} */ b) => b.textContent === 'Start fresh').tap();
+    await settle();
+    await page.document.body.querySelector('dialog').querySelectorAll('button')[1].tap(); // yes
+    await settle();
+    if (left) shown = new PageElement('main');
+    let scrolls = 0;
+    const to = page.scrollTo;
+    page.scrollTo = () => { scrolls++; };
+    done();
+    await tap;
+    page.scrollTo = to;
+    assert.equal(scrolls, left ? 0 : 1, left ? 'they left' : 'they stayed');
+  }
+});
+
 test('a conversation whose screen never reaches the page stops listening', async () => {
   const c = await conversation(exchanges(2));
   await renderTalk({ ...c.ctx, moved: true }, { parts: ['talk'] });

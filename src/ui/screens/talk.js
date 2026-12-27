@@ -1170,7 +1170,8 @@ function tidyMenu(ctx, trip) {
         working(false);
         return void toggle.focus();
       }
-      scrollTo(0, document.documentElement.scrollHeight); // the divider comes at the end, and drawn again there the screen stays there
+      // The divider comes at the end, and drawn again there the screen stays there. One they left meanwhile scrolls no other screen.
+      if (toggle.isConnected) scrollTo(0, document.documentElement.scrollHeight);
       await ctx.render();
       /** @type {HTMLElement | null} */ (document.querySelector('.tidy-toggle'))?.focus(); // the new screen's, after the divider
     },
