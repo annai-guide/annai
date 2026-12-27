@@ -98,8 +98,11 @@ test('a drawing of at most so many points keeps those without which the dot woul
   assert.deepEqual(kept([p(0, 0, 0), p(1000, 0, 1, 10), p(8000, 200, 80), p(10_000, 0, 100)], 3), [0, 1, 3]);
   // 115 m too far north is more than 100 m east of the way, though a degree of longitude is the shorter one.
   assert.deepEqual(kept([p(0, 0, 0), p(100, 3000, 30), p(0, 7115, 70), p(0, 10_000, 100)], 3), [0, 2, 3]);
-  // Two that need each other go together: the first alone would put the dot 166 m off at the second.
+  // Two that need each other go together: the first alone would put the dot 166 m off at the second. So too where the first is the one hung on.
   assert.deepEqual(kept([p(0, 0, 0), p(1000, -99, 10), p(2000, 100, 20), p(4000, 0, 40)], 3), [0, 3]);
+  assert.deepEqual(kept([p(0, 0, 0), p(2000, 100, 20), p(3000, -99, 30), p(4000, 0, 40)], 3), [0, 3]);
+  // After a wait, the next points are measured from when they left: at the start until minute 50, then 10 km in ten minutes, so at 55 they are halfway, and the second point says 9,167 m.
+  assert.deepEqual(kept([p(0, 0, 0, 50), p(2500, 100, 52.5), p(9167, 0, 55), p(10_000, 0, 60)], 3), [0, 2, 3]);
   const pieces = [0, 1, 2].map((k) => [p(k * 30_000, 0, k * 60), p(k * 30_000 + 500, 90, k * 60 + 1), p(k * 30_000 + 1000, 0, k * 60 + 2)]);
   assert.deepEqual(thin(pieces, 4).map((s) => s.length), [2, 2, 2]);
 });

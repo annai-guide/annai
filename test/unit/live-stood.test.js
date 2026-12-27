@@ -196,6 +196,7 @@ test("a way annai saw nothing of has a row of its own: that they went on, and fo
   await night.stay(off(RIVER_INN, 30_000, 0), at('09:00', NEXT) + 3000, at('09:20', NEXT), 10);
   await lock(night, at('09:20', NEXT) + 1000);
   assert.deepEqual(await road(night), ['20:50–21:30 A stop · 40 min', '21:30–09:00 Went on · 11 hr, 30 min unseen', '09:00–09:19 A stop · 20 min']);
+  assert.match(recapText(await journey(night)), /^2026-11-27\t21:30\t2026-11-28 09:00\twent on /m, 'the day it ended on');
   // At home for eight minutes, then at the airport 30 km on.
   const k = await kit({ start: at('08:00') });
   await k.stay(off(RIVER_INN, 30_000, 0), at('08:00'), at('08:08'), 10);
@@ -217,7 +218,7 @@ test("the recap reads the same row, and a flight on the plan is named there once
   assert.match(text, /^2026-11-27\t0\t2\t1\t0\t0$/m, 'the day: no distance, two stops, a stamp');
 });
 
-test("no such row over a night at the inn or a day out from it, nor where the phone put them kilometers off for minutes, nor beside a way annai saw", async () => {
+test("no such row over a night at the inn or a day out from it with annai never opened, nor where the phone put them kilometers off for minutes", async () => {
   const k = await kit({ start: at('20:20') });
   await k.drive(BIXBY, RIVER_INN, at('20:25'), at('20:55'), 10);
   await k.stay(RIVER_INN, at('20:55'), at('21:30'), 10);
