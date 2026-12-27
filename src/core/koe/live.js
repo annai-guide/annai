@@ -232,9 +232,9 @@ export class LiveKoe {
    * Waiting for an answer: to a text turn's words, or the user's turn (null); '': what she says after a call she speaks after, which no input put in. Only a
    * turn of hers begun after the input went in answers it (#answers). strict: only a word, sound at its turn's end, or a card or question shown
    * answers (the user's turn, and annai's ask again); tools: tool calls came, and nothing else yet (the user's turn is then asked again at SILENT_S);
-   * more: what she says after a call she speaks after, answered aloud (#tool): nothing new goes in until it comes (#idle); cue: the text is annai's ask once more, so silence on it ends in annai saying them;
+   * more: what she says after a call she speaks after, answered aloud (#tool): nothing new goes in until it comes (#idle); theirs: what they say or send waits for it too (#looksUp), as that call was not tapped past; cue: the text is annai's ask once more, so silence on it ends in annai saying them;
    * fyi: the text tells her of what annai said itself (told), which asks for nothing, so silence on it is an answer (#silent); behind: the last step found it still going up.
-   * @type {{ timer: any, text: string | null, strict: boolean, tools: boolean, more?: boolean, cue?: boolean, fyi?: boolean, behind?: boolean } | null}
+   * @type {{ timer: any, text: string | null, strict: boolean, tools: boolean, more?: boolean, theirs?: boolean, cue?: boolean, fyi?: boolean, behind?: boolean } | null}
    */
   #due = null;
   /** The session LOOKS went into since she last asked Kokoro: it says so once for each question of hers, and again in a fresh session. @type {LiveSession | null} */
@@ -338,7 +338,7 @@ export class LiveKoe {
   #rotate = false;
   /**
    * Her tool calls running, whichever session made them (one her sleep left running is for a session that is gone): each stops when the traveller ends them (close). A look-up's holds the session
-   * it was made in (s), until a tap passes it (interrupt). @type {(AbortController & { s?: LiveSession })[]}
+   * it was made in (s), and a tap marks it passed (interrupt; #tool where the tap came before the call). @type {(AbortController & { s?: LiveSession, passed?: boolean })[]}
    */
   #calls = [];
   /** How many of her tool calls run. */
@@ -1013,7 +1013,7 @@ export class LiveKoe {
     this.#passed();
     this.#notes = this.#notes.filter((n) => !n.answered && (n.theirs || !this.#has(n))); // what she was saying it for is let go with her; a line of theirs she has not begun on stays
     this.#stopped = true;
-    for (const work of this.#calls) delete work.s; // a look-up they tapped past holds nothing of theirs again (#looksUp): #stopped alone lasted only to their next line
+    for (const work of this.#calls) work.passed = true; // a look-up they tapped past holds nothing of theirs again (#looksUp, #idle): #stopped alone lasted only to their next line
     this.#s?.hush(); // nothing of hers is owed now, so a quiet link after a tap is no dead one
     this.#holdForUser();
     // After the cards: a reply written first passes its note on, and with nothing sounding nobody heard it.
@@ -1133,7 +1133,7 @@ export class LiveKoe {
    * One input at a time): one that went in cut her before her first word, she answered that alone, and what she had looked up was never told (real Gemini 3.8 Live, 2026-12-22 and 23, a "Thanks." after "Let me check.": 10 of 13 where she kept quiet to it, 7 of 11 where she said "You're welcome."). A tap gives them the floor.
    */
   get #looksUp() {
-    return !this.#stopped && (this.#calls.some((c) => c.s === this.#s) || Boolean(this.#due?.more) || [this.#pending, ...this.#queue].some((t) => t?.more));
+    return !this.#stopped && (this.#calls.some((c) => c.s === this.#s && !c.passed) || Boolean(this.#due?.theirs) || [this.#pending, ...this.#queue].some((t) => t?.more));
   }
 
   /**
@@ -1623,7 +1623,7 @@ export class LiveKoe {
       this.#rescued = false;
       // All it has, as no provider says which, and none of it while a look-up of hers runs in it: what they say or send waits (#looksUp), but an urgent note or annai's reminder doesn't, and what she says to
       // that is no answer to what she looks up; a drop then has it go in again. Only while the call runs: between its answer and her first word an urgent note still takes the question's place (as on main).
-      if (!this.#calls.some((c) => c.s === this.#s)) for (const n of this.#notes) if (this.#has(n)) n.answered = true;
+      if (!this.#calls.some((c) => c.s === this.#s && !c.passed)) for (const n of this.#notes) if (this.#has(n)) n.answered = true;
     }
     if (e.type === 'heard') {
       // The 8 s run from when she heard them, on a slow link long after their last word, and nothing of theirs is on its way up then: a step that found it so before is over.
@@ -2104,7 +2104,7 @@ export class LiveKoe {
     // on its way before them (they go in only between her turns, #idle, or after a cut of each one, #now): a turn begun before the notes went in passes none.
     const flight = t.cut ? [] : [...this.#owed.sent];
     const asked = t.before ? [] : this.#notes.filter((n) => this.#has(n) && n.theirs); // what it does when done: theirs, all she has as she makes it, and nothing that went in after its turn began
-    const work = new AbortController();
+    const work = Object.assign(new AbortController(), { passed: this.#stopped }); // the tap may come before the call does (a slow link, a pause inside her turn)
     t.tools = true;
     // Her already_told for the user's own words, said or typed (real Gemini, 2026-12-22: a question asked again, an okay after a note): the tool says there is no new note, she is told at once
     // and judges once more. What she then says, or doesn't, is her answer: nothing is asked after SILENT_S, where a second silence would close the session and rest the model. What waits goes in after that (#idle).
@@ -2162,7 +2162,7 @@ export class LiveKoe {
       // What she says after the answer is due, as after any input (#silent, SILENT_S): nothing new goes in until it comes (#idle).
       if (!silent && this.state === 'open') {
         if (!this.#due) this.#answer('');
-        if (this.#due) this.#due.more = true;
+        if (this.#due) Object.assign(this.#due, { more: true, theirs: this.#due.theirs || !work.passed }); // one they tapped past holds annai's own, not theirs
       }
       // The user asked her to sleep, or Kokoro said so: it closes as the Stop does, once what she is saying has ended.
       if (e.name === 'sleep' && !out.isError) this.closeSoon('sleep');
@@ -2228,7 +2228,8 @@ export class LiveKoe {
     if (this.#rest()) this.#settled();
     // What goes in over a reply the tap cut (#hers) ends it (CUT_OFF).
     // An urgent answer first, and what she says after a call (its 8 s run in #silent): what waits goes in after it.
-    if (this.#hers() || this.#input?.active || this.#urgent || !this.#s || this.#closing || this.#due?.more) return;
+    // A look-up they tapped past holds nothing of theirs here (interrupt); what annai says by itself waits for it below.
+    if (this.#hers(true, null, this.#calls.some((c) => !c.passed)) || this.#input?.active || this.#urgent || !this.#s || this.#closing || this.#due?.more) return;
     // At a rest it moves first; with an answer due nothing waits for the move. Under sound that never stops (music, talk radio) an answer is due at every turn's end, so no
     // rest comes and it stays where it is: Kokoro's sleep closes it there (#sleepy), and Gemini's own close comes back as a drop does (#closed).
     if (this.#rotate && this.#rest() && !this.#hearFirst) return void this.#move('goaway'); // nor in the floor a tap gives them: their first word would meet no session
@@ -2245,6 +2246,7 @@ export class LiveKoe {
       const spoken = theirs.findIndex((n) => n.hear);
       if (theirs.length) return this.#line(theirs.slice(0, spoken < 0 ? undefined : spoken));
     }
+    if (this.#tools) return; // only a look-up they tapped past gets this far
     const kept = first ? o.waiting.slice(0, 1).filter((w) => !urgent || w === urgent) : [];
     const notes = waits.filter((n) => !urgent || n.wake === urgent);
     const cue = o.cue ? [CUE] : [];

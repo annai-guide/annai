@@ -281,6 +281,112 @@ for (const [second, more] of /** @type {[string, any][]} */ ([
   });
 }
 
+/** As `looking`, with their question's look-up held (it hangs until `release()`), and come. @param {any[]} turns @param {(k: any, calls: ReturnType<typeof heldCalls>) => Promise<void>} fn @param {any} [more] */
+function lookingLong(turns, fn, more = {}) {
+  /** @type {ReturnType<typeof heldCalls>} */
+  let calls;
+  return looking(turns, async (k) => {
+    await soon(async () => calls.came() === 1, 5000);
+    await fn(k, calls);
+    calls.release();
+  }, { ...more, before: (/** @type {any} */ k) => { calls = heldCalls(k); } });
+}
+const HUNG = { ...LOOKS, andThen: false };
+
+// A line of theirs that already waits for the look-up goes in once they tap past it, and what they say or send after it: kept, they all waited for a hung look-up to end.
+for (const second of /** @type {const} */ (['none', 'typed', 'spoken'])) {
+  test(`a line waits for a look-up that hangs and they tap past it: it goes in${second === 'none' ? ' once their floor is over' : `, and the ${second} one after it`}`, () => lookingLong([HUNG, NEVER, LUNCH], async (k) => {
+    await k.agent.send('Thanks.');
+    await wait(200);
+    assert.deepEqual(textsIn(k), [], 'it waits');
+    assert.equal(k.agent.tap(), 'cut');
+    if (second === 'typed') await k.agent.send('When is lunch?');
+    if (second === 'spoken') await says(k);
+    await soon(async () => textsIn(k).some((x) => x.includes('Thanks.')), 5000);
+    if (second === 'typed') assert.match(textsIn(k).at(-1) ?? '', /Thanks\.[\s\S]*When is lunch\?/);
+    await soon(async () => (await words(k)).includes(second === 'spoken' ? LUNCH.said : NEVER.said), 5000); // spoken: their words, then the line
+  }));
+}
+
+// Ended, it is still passed: what she is to say of it holds nothing of theirs, where she says nothing of it and its 8 seconds would have held the next line.
+for (const second of /** @type {const} */ (['typed', 'spoken'])) {
+  test(`a look-up they tapped past ends and she says nothing of it: the ${second} line after it goes in at once`, () => lookingLong([HUNG, NEVER, LUNCH], async (k, calls) => {
+    assert.equal(k.agent.tap(), 'cut');
+    await k.agent.send('Never mind.');
+    await soon(async () => (await words(k)).includes(NEVER.said), 10_000);
+    await wait(300);
+    calls.release();
+    await soon(async () => got(k, 'toolResponse').length === 1, 5000);
+    await wait(300);
+    if (second === 'typed') await k.agent.send('When is lunch?');
+    else await says(k);
+    await soon(async () => (await words(k)).includes(LUNCH.said), 3000);
+  }));
+}
+
+test('the look-up they tapped past ends while the answer to a newer line is due: the next line goes in at once, both are answered, and what she found is told after', () => lookingLong([
+  HUNG, NEVER, { ...LUNCH, delayMs: 2500 }, { said: 'Dinner is at seven.', audio: tone(0.2) },
+], async (k, calls) => {
+  assert.equal(k.agent.tap(), 'cut');
+  await k.agent.send('Never mind.');
+  await soon(async () => (await words(k)).includes(NEVER.said), 10_000);
+  await k.agent.send('When is lunch?');
+  calls.release();
+  await soon(async () => got(k, 'toolResponse').length === 1, 5000);
+  await k.agent.send('And dinner?');
+  await soon(async () => textsIn(k).some((x) => x.includes('And dinner?')), 1000);
+  await soon(async () => (await words(k)).includes(LUNCH.said), 10_000);
+  assert.ok((await words(k)).includes('Dinner is at seven.'));
+  await wait(500);
+  k.server.goOn({ said: ANSWER, audio: tone(0.5) }); // what she says of it, by herself
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+}));
+
+// The tap can come before her call does (a slow link, or a pause inside her turn): that look-up is passed from its start.
+test('they tap "Let me check." before its look-up has come, and it hangs: both lines after it go in', () => {
+  /** @type {ReturnType<typeof heldCalls>} */
+  let calls;
+  return looking([{ heard: ASK, said: 'Let me check.', audio: tone(1.5), tool: LIST, gap: { at: 48_000, ms: 4000 } }, NEVER, LUNCH], async (k) => {
+    await until(() => k.agent.live.view.name === 'speaking', 8000);
+    assert.equal(calls.came(), 0, 'the call has not come yet');
+    assert.equal(k.agent.tap(), 'cut');
+    await soon(async () => calls.came() === 1, 8000);
+    await k.agent.send('Never mind.');
+    await soon(async () => (await words(k)).includes(NEVER.said), 10_000);
+    await wait(300);
+    await k.agent.send('When is lunch?');
+    await soon(async () => (await words(k)).includes(LUNCH.said), 5000);
+    calls.release();
+  }, { spoken: false, before: (/** @type {any} */ k) => { calls = heldCalls(k); } });
+});
+
+// What annai says by itself goes on waiting for the look-up they tapped past, and for her words after it (live.js #idle).
+test("they tap past a look-up that hangs: a note of Kokoro's still waits for it, and for what she says after it", () => lookingLong([HUNG, { said: 'The station is open until ten.', audio: tone(0.3) }], async (k, calls) => {
+  assert.equal(k.agent.tap(), 'cut');
+  await tell(k);
+  await wait(2500); // past the floor a tap gives them
+  assert.equal(notesIn(k).length, 0, 'not while it runs');
+  calls.release();
+  await soon(async () => got(k, 'toolResponse').length === 1, 5000);
+  await wait(500);
+  assert.equal(notesIn(k).length, 0, 'nor before she has said what she found');
+  k.server.goOn({ said: ANSWER, audio: tone(0.5) });
+  await soon(async () => notesIn(k).length === 1, 10_000);
+}));
+
+// Her answer to their line marks it answered though a look-up they tapped past still runs (live.js #on): else a drop sent it again, and Kokoro waited for it.
+test('they tap past a look-up that hangs and she answers their line: a drop does not send it again, and nothing of theirs is owed', () => lookingLong([HUNG, NEVER, LUNCH], async (k) => {
+  assert.equal(k.agent.tap(), 'cut');
+  await k.agent.send('Never mind.');
+  await soon(async () => (await words(k)).includes(NEVER.said), 10_000);
+  await wait(500);
+  k.server.close(1001, 'Connection lost.');
+  await soon(async () => got(k, 'setup').length === 2, 10_000);
+  await wait(1500);
+  assert.equal(textsIn(k).filter((x) => x.includes('Never mind.')).length, 1);
+  assert.equal(k.agent.live.owesAnswer, false);
+}));
+
 test('the link drops with a "Thanks." waiting: the next session hears the question and it, as one turn, and answers once', () => looking([
   LOOKS, { ...FOUND, delayMs: 5000 }, { heard: `${ASK} Thanks.`, said: ANSWER, audio: tone(0.3) },
 ], async (k) => {
