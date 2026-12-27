@@ -1528,7 +1528,15 @@ export class LiveKoe {
       this.#stopped = false;
       this.#notIgnoring();
       this.#afterCap = this.#endedBy === 'cap' && Date.now() - this.#endedAt < AFTER_CAP_MS;
-      if (waits && this.#sounding) this.#stop(this.#sounding); // over her "Let me check.", where speaking cuts her: her voice stops, and she looks on
+      const over = waits ? this.#sounding : null;
+      if (over) { // over her "Let me check.", where speaking cuts her: her voice stops, and she looks on
+        this.#stop(over);
+        // A note in flight that this stopped short of whole (#stop's verdict, a tap's) stands on a card: what she says after the look-up would pass it on unheard. One heard whole waits for that.
+        if (!over.whole && this.#owed.sent.length) {
+          this.c.left?.(this.#owed.sent.splice(0), true);
+          this.#passed();
+        }
+      }
       if (!waits) {
         this.#answer(undefined); // the user talks again: no answer is waited for while they do
         this.#moveOn();
