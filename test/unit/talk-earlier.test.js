@@ -517,6 +517,25 @@ test('a card taller than the screen lands above a short conversation, which is d
   }
 });
 
+test('a browser tab, a card above a conversation that fitted: they drag 100 px as its toolbar goes, the scrolls sent before the resize; a photo that loads then moves nothing', async () => {
+  const c = await conversation(exchanges(6));
+  await c.draw(true);
+  const tallWas = page.innerHeight;
+  try {
+    TOP = 500; // the card, 400 px
+    page.innerHeight = tallWas + 50;
+    say('touchmove');
+    toY(100);
+    frame();
+    say('resize');
+    grow(150);
+    assert.equal(page.scrollY, 100);
+  } finally {
+    TOP = 100;
+    page.innerHeight = tallWas;
+  }
+});
+
 test('all of it fits, and the dock grows over its last line: the page is put at its end; the same growth on another screen moves nothing', async () => {
   for (const talk of [true, false]) {
     const c = await conversation(exchanges(6));

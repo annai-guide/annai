@@ -46,8 +46,8 @@ export function keepAtEnd(win = window) {
   });
   return {
     toEnd,
-    // Where it last stood, or below that: annai's own cards move the page down by their height, and while the app is behind another one no scroll is sent.
-    held: () => !zoomed() && (win.scrollY >= stood || seen()),
+    // Where it last stood, or below that: annai's own cards move a scrolled page down by their height, and while the app is behind another one no scroll is sent.
+    held: () => !zoomed() && ((stood > 0 ? win.scrollY >= stood : win.scrollY === stood) || seen()),
     keep(change, whole = false) {
       const was = !zoomed() && (whole ? ends() : seen()); // zoomed in, the window's own scroll says nothing of what the user is reading (Android keeps it at the end)
       change();

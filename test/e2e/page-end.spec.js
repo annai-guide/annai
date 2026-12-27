@@ -112,8 +112,9 @@ test('the words typed with a photo are read in the box while the photo is kept, 
 });
 
 test('all of it fits the screen again after it was longer: what takes its height at the end then is followed', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 1000 }); // the install banner of a browser tab fits too
   await conversation(page, 2);
-  await comes(page, 600);
+  await comes(page, 900);
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
   expect(await atItsEnd(page)).toBe(true);
   await page.evaluate(() => document.querySelector('.convo > li:last-child')?.remove()); // shorter: the browser takes the page back to its top, all of it in view
@@ -124,6 +125,7 @@ test('all of it fits the screen again after it was longer: what takes its height
 });
 
 test('all of it fits, and the box grows over her last line as they type: the line stays above the dock', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 1000 });
   await conversation(page, 2);
   const over = () => page.evaluate(() => /** @type {Element} */ (document.querySelector('nav.dock')).getBoundingClientRect().top - /** @type {Element} */ (document.querySelector('.convo > li:last-child')).getBoundingClientRect().bottom);
   // Her last line 80 px above the dock: all on screen, and nothing scrolls.
