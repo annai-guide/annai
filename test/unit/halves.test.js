@@ -2805,8 +2805,8 @@ test("a question she left out, passed on by Koe after her answer: her turn on th
   assert.ok(JSON.stringify(p.k.requests[1].messages).includes('Is there parking?'));
 });
 
-// The words of the line, as measured (2026-12-27: evidence/told): another wording is measured again.
-const OPEN = (/** @type {string[]} */ ...asks) => `[annai] They have had no answer yet to ${asks.map((x) => JSON.stringify(x)).join(' and ')}: tell what you found or did for it now, unless they took it back.`;
+// The words of the line, as measured (2026-12-27: evidence/told-fix1): another wording is measured again.
+const OPEN = (/** @type {string[]} */ ...asks) => `[annai] They have had no answer yet to ${asks.map((x) => JSON.stringify(x)).join(' and ')}: tell what you found or did for it now. If they took it back, say nothing of it.`;
 /** What annai puts after the now block in each of Kokoro's requests ('': nothing). @param {any} k */
 const lastLines = (k) => k.sent['model-0'].map((/** @type {any} */ r) => String(r.tail).split('</now>')[1].replace(/^\n/, ''));
 const looks = { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] };
