@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { liveKit, fakeAgent, at, iso, LA, MONTEREY, RIVER_INN, NEPENTHE } from './live-kit.js';
+import { liveKit, fakeAgent, fakeSensors, at, iso, LA, MONTEREY, RIVER_INN, NEPENTHE } from './live-kit.js';
 import { Live } from '../../src/core/live/live.js';
 import { createTrip, setTripStatus } from '../../src/core/scopes.js';
 import { ManualClock } from '../../src/core/live/clock.js';
@@ -183,6 +183,35 @@ test("a reminder whose notification the phone already showed has reached the use
   assert.equal(k.agent.wakes.length, 1);
   assert.deepEqual(k.agent.wakes[0].fallbacks.map((/** @type {any} */ f) => f.text), ['Stretch.']);
   again.dispose();
+});
+
+test("a notification the phone showed still counts when the page that read of it dies while its catch-up waits for a fix: the next start owes no fallback for it, and says when it was shown (sound-start 14.2)", async () => {
+  const k = await liveKit(); // GPS on: a catch-up waits for a fix
+  const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
+  await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Stretch.' });
+  await k.settle();
+  k.live.dispose();
+  /** @type {import('../../src/core/live/live.js').PushNews[]} */
+  const news = [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, at: at('10:00'), t: at('10:00:30') }];
+  /** annai starts at t, a page of its own. @param {number} t */
+  const page = async (t) => {
+    const agent = fakeAgent(k.trip);
+    const sensors = fakeSensors(k.registry);
+    const live = new Live({ store: k.store, ws: k.ws, registry: k.registry, agent, clock: new ManualClock(t), timeZone: () => LA, news: async () => news.splice(0) });
+    await live.start();
+    await live.settled();
+    return { agent, live, sensors };
+  };
+  const killed = await page(at('10:05'));
+  assert.deepEqual([news, killed.agent.wakes], [[], []], 'read, and still waiting for a fix');
+  killed.live.dispose();
+  const next = await page(at('10:06'));
+  next.sensors.fix({ lat: MONTEREY.lat, lng: MONTEREY.lng, accuracy: 8, speed: 0 });
+  await next.live.settled();
+  assert.equal(next.agent.wakes.length, 1);
+  assert.deepEqual(next.agent.wakes[0].fallbacks.map((/** @type {any} */ f) => f.text), ['Stretch.']);
+  assert.ok(next.agent.wakes[0].text.includes('(late by 6 min: annai was closed; its notification was shown at 10:00). Its reminder: "Tea time."'), next.agent.wakes[0].text);
+  next.live.dispose();
 });
 
 test('opened while annai is on screen: a catch-up wake at once; another trip\'s waits there; a removed trip\'s and test ones are dropped', async () => {

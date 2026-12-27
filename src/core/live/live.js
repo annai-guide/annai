@@ -1287,11 +1287,16 @@ export class Live {
     if (ids.size) await this.#recall(scope, ids);
   }
 
-  /** Each watch's last firing in a conversation, from its log; only those of ids, when given. @param {string} scope @param {Set<string>} [ids] */
+  /**
+   * Each watch's last firing in a conversation, from its log, and the last notification the phone showed of it (#hear): a page can die between reading that and
+   * making the reminder. Only those of ids, when given. @param {string} scope @param {Set<string>} [ids]
+   */
   async #recall(scope, ids) {
-    for (const e of await this.store.tx(['events'], 'readonly', async (t) => t.listEvents(scope, { types: ['trigger.fired'], after: await fileEnd(t, scope) }))) {
+    for (const e of await this.store.tx(['events'], 'readonly', async (t) => t.listEvents(scope, { types: ['trigger.fired', 'push.shown'], after: await fileEnd(t, scope) }))) {
       const id = e.data?.watch;
-      if (typeof id === 'string' && (!ids || ids.has(id))) this.#fired.set(this.#key(scope, id), { at: e.ts, place: e.data?.place ?? null, ...(typeof e.data?.for === 'number' ? { for: e.data.for } : {}), ...(Number.isFinite(e.data?.km) ? { km: e.data.km } : {}) });
+      if (typeof id !== 'string' || (ids && !ids.has(id))) continue;
+      if (e.type === 'push.shown') this.#notified.set(e.data.key, { t: e.data.at });
+      else this.#fired.set(this.#key(scope, id), { at: e.ts, place: e.data?.place ?? null, ...(typeof e.data?.for === 'number' ? { for: e.data.for } : {}), ...(Number.isFinite(e.data?.km) ? { km: e.data.km } : {}) });
     }
   }
 

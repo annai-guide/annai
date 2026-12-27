@@ -6,6 +6,8 @@ import { relayAddress, relayClient, RelayError } from '../../src/core/push/relay
 import { SYS_DEVICE, ME } from '../../src/core/scopes.js';
 import { toBase64Url } from '../../src/core/bytes.js';
 import { newVapidJwk } from '../../relay/src/vapid.js';
+import { RETRY_FOR } from '../../relay/src/relay.js';
+import { StorageFullError } from '../../src/core/errors.js';
 
 const MIN = 60_000;
 const TEA = { title: 'Tea at the inn', fixed: true, start: { at: iso('16:00'), tz: LA } };
@@ -588,7 +590,7 @@ test("a cancel at an old relay that can't be reached never holds up the new one,
     assert.equal(st.problem?.needsYou, false);
     k.sensors.visible(false); // off screen: nothing fires on the phone meanwhile
     await k.settle();
-    await k.to(at('10:45'));
+    await k.to(at('11:01')); // the relay tries one it couldn't send for an hour
     await k.mirror.sync();
     const file = await k.ws.readJSON(SYS_DEVICE, FILE);
     assert.deepEqual(file.cancels, [], 'past its time, the old reminder is not called off any more: it was sent, or never will be');
@@ -833,6 +835,111 @@ test("a held trip's plan reminders count toward the 150 waiting at the relay", a
   } finally {
     await k.stop();
   }
+});
+
+/** What /push.json says annai gave itself: the service worker shows a push for one of these quietly (sw.js, sw-push.test.js). @param {any} k @returns {Promise<string[]>} */
+const givenOf = async (k) => Object.keys((await k.ws.readJSON(SYS_DEVICE, FILE)).given);
+
+test("a reminder annai says with no connection is written down as given there and then: the relay's copy, which can't be called off, comes quietly when the signal returns, not as a second reminder (sound-start 14.1)", async () => {
+  const k = await pushKit({ live: false });
+  try {
+    await k.mirror.turnOn(RELAY);
+    const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
+    await k.flush();
+    k.net.online = false;
+    k.net.offline = true;
+    const asked = k.net.calls.length;
+    await k.to(at('10:00'));
+    assert.equal(k.agent.wakes.length, 1, 'annai says it itself');
+    await k.flush();
+    assert.deepEqual([await givenOf(k), k.net.calls.length], [[`${k.trip}|${w.id}`], asked], 'with no request made');
+    assert.match(String((await k.mirror.status()).problem?.message), /no connection/);
+    await k.deliver(at('10:01'));
+    assert.equal(k.pushed().at(-1).key, `${k.trip}|${w.id}`, 'the relay, never told, sent its copy');
+  } finally {
+    await k.stop();
+  }
+});
+
+test('with a connection it is written down before the relay is asked to call its copy off, so a link that hangs there leaves it known too; a phone too full to write it still calls the copy off', async () => {
+  const k = await pushKit({ live: false });
+  try {
+    await k.mirror.turnOn(RELAY);
+    const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
+    const v = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('11:00') }, fallback: 'Walk.' });
+    await k.flush();
+    /** @type {() => void} */
+    let open = () => {};
+    k.net.hold = new Promise((r) => { open = () => r(undefined); });
+    const from = k.net.calls.length;
+    await k.to(at('10:00') + 600);
+    for (let i = 0; i < 200 && k.net.calls.length === from; i++) await new Promise((r) => { setTimeout(r, 5); });
+    assert.equal(k.net.calls.at(-1)?.method, 'DELETE');
+    assert.deepEqual(await givenOf(k), [`${k.trip}|${w.id}`]);
+    k.net.hold = null;
+    open();
+    await k.flush();
+    // Full: every write of the mirror's file is refused.
+    const write = k.ws.write.bind(k.ws);
+    k.ws.write = /** @type {any} */ (async (/** @type {any[]} */ ...a) => {
+      if (a[1] === FILE) throw new StorageFullError();
+      return /** @type {any} */ (write)(...a);
+    });
+    await k.to(at('11:00'));
+    await k.flush();
+    k.ws.write = write;
+    assert.deepEqual((await k.waiting()).map((x) => x.sendAt), [], `${v.id} is called off all the same`);
+  } finally {
+    await k.stop();
+  }
+});
+
+test('"The phone turned annai\'s notifications off" goes once a sync finds them on again by itself, and stays while they are off (sound-start 14.3)', async () => {
+  const k = await pushKit({ live: false });
+  try {
+    await k.mirror.turnOn(RELAY);
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
+    await k.flush();
+    k.source.sub = null;
+    k.source.allowed = 'denied';
+    await k.mirror.sync();
+    await k.mirror.sync();
+    assert.equal((await k.mirror.status()).problem?.needsYou, true);
+    k.source.allowed = 'granted'; // allowed again in the phone's settings
+    await k.mirror.sync();
+    await k.flush();
+    assert.equal((await k.waiting()).filter((x) => x.endpoint === k.source.sub.endpoint).length, 1, 'the reminder waits again');
+    assert.equal((await k.mirror.status()).problem, null, 'and no line says that none reaches a closed annai');
+  } finally {
+    await k.stop();
+  }
+});
+
+test("a reminder annai said with no connection is called off for as long as the relay may still send its copy: the relay's own hour, one number held here (sound-start 14.4)", async () => {
+  const k = await pushKit({ live: false });
+  try {
+    await k.mirror.turnOn(RELAY);
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
+    await k.flush();
+    const pushed = k.pushed().length;
+    k.net.online = false;
+    k.net.offline = true;
+    await k.to(at('10:00'));
+    k.service.answer(...Array(5).fill(503)); // the push service is down: the relay tries at 10:00:30, 10:01, 10:02, 10:04 and 10:08, and next at 10:16
+    for (const t of ['10:00:30', '10:01', '10:02', '10:04', '10:08']) await k.deliver(at(t));
+    assert.equal((await k.waiting()).length, 1, 'it tries again');
+    await k.to(at('10:14'));
+    k.net.online = true;
+    k.net.offline = false;
+    await k.mirror.sync();
+    await k.flush();
+    assert.deepEqual(await k.waiting(), []);
+    await k.deliver(at('10:17'));
+    assert.equal(k.pushed().length, pushed, 'never sent');
+  } finally {
+    await k.stop();
+  }
+  assert.equal(LONG_SENT_MS, RETRY_FOR);
 });
 
 // Review R8: the reminders annai gave itself are written down by key, for the service worker; a removed trip's go.

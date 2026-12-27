@@ -64,8 +64,8 @@ export const NEAR_MS = 10 * 60_000;
 /** The test notification comes this long after the tap. */
 export const TEST_IN_MS = 15_000;
 const MIN = 60_000;
-/** A reminder this long past its send is not called off: it was sent. */
-export const LONG_SENT_MS = 10 * MIN;
+/** A reminder this long past its send is not called off: it was sent, or never will be. As long as the relay goes on trying one (relay/src/relay.js RETRY_FOR; a test holds the two equal). */
+export const LONG_SENT_MS = 60 * MIN;
 /** A reminder annai gave is written down this long: past it, a push service has dropped any copy it held (TTL_S). */
 const GIVEN_MS = 2 * 3_600_000;
 /** The mirror waits this long after live mode's news, so a burst of changes is one sync… */
@@ -422,25 +422,26 @@ export class PushMirror {
   async #sync() {
     if (this.#erased) return;
     this.#dirty = false;
-    if (!this.online()) {
-      // Nothing can reach the relay: the browser's online event brings the next sync.
-      const st = await this.#read();
-      if (st.on && st.problem?.said?.why !== NO_CONNECTION.why) {
-        st.problem = { message: /* en */ 'This device has no connection.', said: NO_CONNECTION, at: this.clock.now(), needsYou: false };
-        await this.#save(st, await this.#readTokens());
-        this.#tell();
-      }
-      return;
-    }
-    if (this.#retryTimer !== null) this.clock.clear(this.#retryTimer);
-    this.#retryTimer = null;
     const st = await this.#read();
     const tokens = await this.#readTokens();
+    // What the service worker reads first, and written before any request, with a connection or without: the relay's copy of a reminder annai gave itself
+    // may come while a request hangs, or as the signal returns, and is a second reminder, with sound, where this file doesn't say so.
     await this.#noteGiven(st);
     // The service worker's words follow the screens' language while notifications are on.
     if (st.on) st.words = pushWords();
     else delete st.words;
-    const before = st.problem; // a passing one from an earlier sync clears once this one goes well
+    if (!this.online()) {
+      // Nothing can reach the relay: the browser's online event brings the next sync.
+      const news = st.on && st.problem?.said?.why !== NO_CONNECTION.why;
+      if (news) st.problem = { message: /* en */ 'This device has no connection.', said: NO_CONNECTION, at: this.clock.now(), needsYou: false };
+      await this.#save(st, tokens);
+      if (news) this.#tell();
+      return;
+    }
+    if (this.#retryTimer !== null) this.clock.clear(this.#retryTimer);
+    this.#retryTimer = null;
+    await this.#save(st, tokens).catch(() => {}); // refused (a full phone), the save at the end tells it, after what is to be called off
+    const before = st.problem; // from an earlier sync: it clears once this one goes well
     let sent = 0;
     let calledOff = 0;
     /** @type {RelayError | null} */
@@ -465,7 +466,8 @@ export class PushMirror {
       calledOff = off.n;
       if (sub && send.length) sent = await this.#send(st, tokens, sub, send);
       if (off.failed) throw this.#offFailure(st, off.failed); // noted, and tried again later, after the sends
-      if (st.problem && st.problem === before && !before.needsYou) st.problem = null;
+      // One that needed the user too, once the phone's subscription is there: they allowed notifications again in the phone's settings, say, and all is sent.
+      if (before && st.problem === before && (sub || !before.needsYou)) st.problem = null;
       this.#retries = 0;
     } catch (e) {
       if (!(e instanceof RelayError)) throw e;
