@@ -121,7 +121,7 @@ const exchanges = (n) => Array.from({ length: n }, (_, i) => [
 /** The words of exchanges a to b. @param {number} a @param {number} b */
 const words = (a, b) => Array.from({ length: b - a }, (_, i) => [`you ${a + i}`, `she ${a + i}`]).flat();
 
-test('the newest 400 lines are drawn, whatever draws nothing between them; Earlier lines draws the 400 before them in front, down to the first', async () => {
+test('the newest 400 lines are drawn, though a talk of two halves writes more between them; Earlier lines draws the 400 before them in front, down to the first', async () => {
   const c = await conversation(exchanges(450));
   await c.draw(true);
   assert.deepEqual(c.said(), words(250, 450));
@@ -132,7 +132,33 @@ test('the newest 400 lines are drawn, whatever draws nothing between them; Earli
   assert.equal(Boolean(c.earlier()), false, 'nothing is older');
 });
 
-test('Earlier lines shows only while something is older: not over 400 lines, however much draws nothing', async () => {
+test('by voice, heard words written later, a note not shown, an Undo and a pause take none of the 400 places', async () => {
+  const c = await conversation(Array.from({ length: 450 }, (_, i) => [
+    { type: 'heard', data: { id: `h${i}`, text: '…' } },
+    { type: 'heard.text', data: { of: `h${i}`, text: `you ${i}` } },
+    { type: 'note', data: { why: 'card', text: 'x' } },
+    { type: 'handover.undo', data: {} },
+    { type: 'paused', data: {} },
+    { type: 'out.speak', data: { text: `she ${i}`, voice: true } },
+  ]).flat());
+  await c.draw(true);
+  assert.deepEqual(c.said(), words(250, 450));
+});
+
+test('a dating older than the newest 400 lines has no place among them, and comes with its page', async () => {
+  const c = await conversation([]);
+  await c.ws.patch(c.trip, '/trip.json', { start: '2027-05-01', end: '2027-05-02' }, { author: 'shiori' });
+  await c.put(exchanges(201));
+  await c.draw(true);
+  const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
+  await settle();
+  assert.equal(shown.querySelectorAll('.dates-line').length, 0);
+  await c.earlier().tap();
+  await settle();
+  assert.equal(shown.querySelectorAll('.dates-line').length, 1);
+});
+
+test('Earlier lines shows only while something is older: none at 400 lines, however much draws nothing, one at 402', async () => {
   for (const [n, there] of /** @type {[number, boolean][]} */ ([[200, false], [201, true]])) {
     const c = await conversation(exchanges(n));
     await c.draw(true);
@@ -202,7 +228,7 @@ test('what they were reading stays where it is under their eyes as older lines c
   lines()[3].tall = 350;
   resized(list());
   assert.equal(top(), was);
-  // A tap on an iPhone's status bar goes to the top with no event of the page's: nothing takes them back down.
+  // A tap on an iPhone's status bar goes to the top with no event of the page's: the line held lets go, and nothing takes them back down.
   toY(0);
   lines()[5].tall = 350;
   resized(list());
@@ -270,6 +296,51 @@ test('a redraw nobody asked for stays where the conversation is read, and at its
   assert.equal(page.scrollY, height() - page.innerHeight);
 });
 
+test('drawn again while they read in the middle, the line they read stays where it is, not the first of the list', async () => {
+  const c = await conversation(exchanges(30));
+  await c.draw(true);
+  toY(1000);
+  await c.draw(false);
+  const read = lines().find((/** @type {any} */ li) => li.getBoundingClientRect().bottom > 0);
+  const was = read.getBoundingClientRect().top;
+  lines()[2].tall = 350; // a line above the one read, below the first, takes its height
+  resized(list());
+  assert.equal(read.getBoundingClientRect().top, was);
+});
+
+test('her line while they read higher up moves nothing, and at the end it is followed; a scroll of theirs near the end keeps them where they are', async (t) => {
+  /** @type {[string, (e: any) => void][]} */
+  const heard = [];
+  const on = page.addEventListener;
+  page.addEventListener = (/** @type {string} */ type, /** @type {any} */ fn) => heard.push([type, fn]);
+  t.after(() => { page.addEventListener = on; });
+  const c = await conversation(exchanges(30));
+  await c.draw(true);
+  const wheel = () => { for (const [type, fn] of heard) if (type === 'wheel') fn({ type }); };
+  wheel();
+  toY(200);
+  await c.tell('out.speak', { text: 'while they read' });
+  assert.equal(page.scrollY, 200);
+  toY(height());
+  await c.tell('out.speak', { text: 'at the end' });
+  assert.equal(page.scrollY, height() - page.innerHeight);
+  wheel();
+  toY(height() - page.innerHeight - 50);
+  const stood = page.scrollY;
+  lines().at(-1).tall = 60; // a little growth: they stay where their scroll left them
+  resized(list());
+  assert.equal(page.scrollY, stood);
+});
+
+test("another conversation on show doesn't say where this one begins", async () => {
+  const a = await conversation(exchanges(450));
+  await a.draw(true);
+  await a.earlier().tap(); // its list begins further back
+  const b = await conversation(exchanges(450), { me: true });
+  await b.draw(false);
+  assert.equal(b.said().length, 400);
+});
+
 test("a draw reads no look-up's stored result, nor a note it doesn't show", async () => {
   const c = await conversation(exchanges(2));
   await updateAppSettings(c.ws, { shiori: { showHalves: false } });
@@ -291,10 +362,15 @@ test("the conversation's whole spend is read once a turn, not at each record of 
   const reads = () => queries.filter((q) => q.types?.includes('model.turn')).length;
   await c.draw(true);
   const once = reads();
+  assert.equal(once, 1, 'at the open');
   for (const [type, data] of /** @type {[string, any][]} */ ([['msg.user', { text: 'Lunch?' }], ['wake', { id: 'w', reasons: [{ kind: 'user' }] }], ['tool.result', { id: 't' }], ['out.speak', { text: 'Soba.' }]])) await c.tell(type, data);
   assert.equal(reads(), once);
   await c.tell('turn.end', { wake: 'w' });
   assert.equal(reads(), once + 1);
+  await c.tell('error', { kind: 'silent' });
+  assert.equal(reads(), once + 2);
+  await c.tell('out.speak', { text: 'Said live.', live: true }); // a live session has no turn's end of its own
+  assert.equal(reads(), once + 3);
 });
 
 test('Start fresh goes to its divider, and scrolls no screen they went to while it ran', async (t) => {
@@ -331,10 +407,18 @@ test('a conversation whose screen never reaches the page stops listening', async
 
 test("a conversation that couldn't be read leaves nothing listening", async () => {
   const c = await conversation(exchanges(2));
+  let open = 0; // listeners at the workspace
+  const on = c.ws.onChange.bind(c.ws);
+  /** @type {any} */ (c.ws).onChange = (/** @type {any} */ fn) => {
+    open++;
+    const off = on(fn);
+    return () => { open--; off(); };
+  };
   const tx = c.store.tx.bind(c.store);
   /** @type {any} */ (c.store).tx = (/** @type {any} */ names, /** @type {any} */ mode, /** @type {any} */ fn) => tx(names, mode, (/** @type {any} */ t) => fn(new Proxy(t, { get: (o, k) => (k === 'listEvents' ? (/** @type {string} */ s, /** @type {any} */ q) => (q.types?.includes('turn.end') ? Promise.reject(new Error('the log could not be read')) : o.listEvents(s, q)) : typeof o[k] === 'function' ? o[k].bind(o) : o[k]) })));
   await assert.rejects(c.draw(true), /could not be read/);
   assert.equal(c.listening.size, 0);
+  assert.equal(open, 0);
 });
 
 test('a line that comes while a conversation is still being built scrolls no other screen', async () => {

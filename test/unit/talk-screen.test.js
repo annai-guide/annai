@@ -57,7 +57,7 @@ test('the marks in a line of hers that no voice says are drawn, and in her recap
   assert.deepEqual([said[3], said[4]], [['Kyoto', 'Shall I book Kyoto?'], [null, 'Read **Testville**?']]);
 });
 
-test("the same line shows no marks on Driving's latest card, nor on home's card of a trip ahead", async () => {
+test("a line no voice said shows its marks as words nowhere on Driving's latest card and home's card of a trip ahead; one said aloud keeps them there", async () => {
   const k = await liveKit({ start: at('08:30', '2026-11-20') });
   const say = (/** @type {any} */ data) => k.store.tx(['events'], 'readwrite', (t) => t.appendEvent(k.trip, { ts: Date.now(), actor: 'shiori', type: 'out.speak', data }));
   const live = { play: k.trip, tripsRead: Promise.resolve(), onChange: () => () => {}, passed: () => new Set(), now: () => at('08:30', '2026-11-20'), clock: k.clock, timeZone: () => LA };
@@ -72,6 +72,13 @@ test("the same line shows no marks on Driving's latest card, nor on home's card 
     assert.match(drive.textContent, want);
     assert.match((await renderTrips(ctx)).querySelector('.her-last').textContent, new RegExp(`^${want.source}$`));
   }
+  // A card's choice on Driving whose ask fails can be tapped again.
+  await k.store.tx(['events'], 'readwrite', (t) => t.appendEvent(k.trip, { ts: Date.now(), actor: 'shiori', type: 'out.show', data: { id: 'c1', card: { title: 'Where next?', choice: ['Kyoto'] } } }));
+  const drive = await renderDrive({ ...ctx, agent: { ...ctx.agent, target: k.trip, send: () => { throw new Error('offline'); } } });
+  const kyoto = () => drive.querySelectorAll('button').find((/** @type {any} */ b) => b.textContent === 'Kyoto');
+  for (let i = 0; i < 50 && !kyoto(); i++) await new Promise((r) => setImmediate(r));
+  await kyoto().tap();
+  assert.equal(kyoto().disabled, false);
   k.live.dispose();
 });
 
@@ -90,6 +97,13 @@ test("a tap on a card's choice lets go of its buttons: a second tap is no second
   ok = true;
   await again[1].tap();
   assert.deepEqual(again.map((/** @type {any} */ b) => b.disabled), [true, true]);
+  // Off while the send is still under way: a second tap meanwhile would send twice.
+  let done = () => {};
+  const slow = /** @type {any} */ (renderCard({ choice: ['Kyoto', 'Nara'] }, { ctx: {}, onChoice: () => new Promise((r) => { done = () => r(true); }) })).querySelectorAll('button');
+  const tap = slow[0].tap();
+  assert.deepEqual(slow.map((/** @type {any} */ b) => b.disabled), [true, true]);
+  done();
+  await tap;
 });
 
 test("a choice that sends nothing can't be tapped: a card in Replay", () => {
