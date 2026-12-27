@@ -59,7 +59,7 @@ export const cameFromFile = async (store, rec) => Boolean(rec.imported)
   || (await store.tx(['events'], 'readonly', (x) => x.listEvents(rec.id, { types: ['import'] }))).some((e) => e.data?.kind === 'trip' && !e.data.mine);
 
 /** Whether a log entry asked her for something: a line of theirs (talks), or a wake of annai's own (a reminder, new files), never one that only carries a line or her work on. recall cuts the conversation here (except at what came while she worked), and Undo takes back what she changed since the last (plan.js). @param {{ type: string, data?: any }} e */
-export const asks = (e) => talks(e) || (e.type === 'wake' && Boolean(e.data?.reasons?.some((/** @type {any} */ w) => !['user', 'heard', 'choice', 'cue', 'note', 'halves', 'restart'].includes(w.kind))));
+export const asks = (e) => talks(e) || (e.type === 'wake' && Boolean(e.data?.reasons?.some((/** @type {any} */ w) => !['user', 'heard', 'cue', 'note', 'halves', 'restart'].includes(w.kind))));
 
 /**
  * What a trip's record mirrors of its trip.json, so no file is opened to tell which trips matter now: its dates, when they are days on the calendar (the

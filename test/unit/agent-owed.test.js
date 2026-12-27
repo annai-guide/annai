@@ -91,13 +91,16 @@ test('a question answered, then a lookup before she speaks: the answer is owed o
   assert.deepEqual(k.notices, []);
 });
 
-test('a tap that arrives before her question is up answers it when it is: the answer is owed, so her silent reply is asked once more (the final review\'s slice 2: F2)', async (t) => {
+test('a tap made before her question is up (an older card\'s button) is no answer to it: the question is not put, she is told so, and the tap follows as their line, which is owed a reply', async (t) => {
   useClock(t);
   const k = await agentKit([[{ delayMs: 200, toolCalls: [{ name: 'speak', input: { text: 'Checking.' } }, ask] }, { text: 'Moved it to 7.' }, say('Moved to 7.')]]);
   k.agent.send('We are running late');
   await until(() => k.requests.length === 1);
-  k.agent.answer('nobody-waits', 'Move it'); // her question isn't up yet: the tap is queued, and her question takes it
+  k.agent.answer('nobody-waits', 'Move it'); // her question isn't up yet: the tap is queued
   await idleAtOnce(k);
+  assert.deepEqual(await k.events(['out.ask']), [], 'a question nobody saw is not answered');
+  assert.match((await k.events(['tool.result'])).find((e) => e.data.name === 'ask')?.data.content, /^Your question was not put/);
+  assert.deepEqual((await k.events(['msg.user'])).map((e) => [e.data.text, Boolean(e.data.chose), Boolean(e.data.answer)]), [['We are running late', false, false], ['Move it', true, false]]);
   assert.deepEqual(k.requests.map((/** @type {any} */ r) => /hasn't been answered/.test(r.tail)), [false, false, true], 'asked once more after her silent reply');
   assert.deepEqual(k.notices, []);
   assert.equal((await k.events(['out.speak'])).at(-1).data.text, 'Moved to 7.');

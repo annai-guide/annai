@@ -893,10 +893,10 @@ export class Voice {
    * Opens a listening session (spec §10.2): what it hears is kept in memory and handed on; the
    * audio session is play-and-record while it listens (§10.1).
    * The trace notes phone dictation, and each failure of it (spec §11.7).
-   * @param {{ kind: 'record' | 'dictation', records?: boolean, onSegment: (h: import('./resolve.js').Heard) => void, onSpeech?: () => void, onQuiet?: () => void, onError: (e: Error) => void, scope?: string }} o
-   *   records: howToListen's; scope: the conversation it listens for, for the trace
+   * @param {{ kind: 'record' | 'dictation', records?: boolean, onSegment: (h: import('./resolve.js').Heard) => void, onSpeech?: () => void, onQuiet?: () => void, onError: (e: Error) => void, scope?: string, gone?: Promise<null> }} o
+   *   records: howToListen's; scope: the conversation it listens for, for the trace; gone: its owner let it go, which ends a start too, with null (the phone's question may never be answered): a microphone that comes after it is closed at once, and one refused tells no one
    */
-  async open({ kind, records, onSegment, onSpeech, onQuiet, onError, scope = this.scope }) {
+  async open({ kind, records, onSegment, onSpeech, onQuiet, onError, scope = this.scope, gone }) {
     const platform = this.platform;
     if (!platform) throw new Error(t`This browser can't use the microphone here.`);
     // A microphone runs on the sound that is stuck. The tap that brings it back may still be starting.
@@ -909,7 +909,7 @@ export class Voice {
     if (kind === 'dictation' && this.#phoneAlone()) this.llm.bench.bench('dictation', COOLDOWN_MS, this.now(), 'alone');
     this.session('play-and-record');
     try {
-      const session = await listen({
+      const starting = listen({
         // Web Speech takes one language: the first the user speaks (Settings → Languages), else the browser's own.
         platform, kind, records, pauseMs, lang: await this.dictationLocale(), now: this.now, onSpeech, onQuiet, onError, recording,
         onLevel: (x) => this.#level(x, 'you'),
@@ -926,6 +926,11 @@ export class Voice {
           this.#trace(scope, { kind: 'dictation', failed: code, message: /* en */ `Phone dictation failed (${code}).` });
         },
       });
+      const session = await Promise.race([starting, ...(gone ? [gone] : [])]);
+      if (!session) {
+        starting.then((s) => s.stop(), () => {});
+        return null;
+      }
       this.route().catch(() => {}); // the browser names its devices once the microphone was allowed
       if (session.kind === 'dictation') {
         this.#trace(scope, { kind: 'dictation', message: /* en */ "Phone dictation listened: the browser hears it, on the phone or through its maker's service; annai can't see which." });

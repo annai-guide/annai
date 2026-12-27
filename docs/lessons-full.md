@@ -2078,3 +2078,9 @@ entries go last, in the same commit as the change:
 - Why we had to change: he started by the stopped reply's end and told the rest of what they had stopped, in 25 of 25 test talks.
 - Original design was wrong because: nothing told him of the tap, so he waited for the end of what they had stopped.
 - Lesson: after a person's stop, wait for what they say from their own act, never from the end of what they stopped, and drop what was waiting to go on with it.
+
+## 2026-12-26 heardLive leaves the live protocol's contract
+- Changed: a realtime type's tunable `heardLive` (its transcript of the user streams in while they speak) no longer does anything: annai ended a turn when that transcript stopped growing, and now ends every turn by its sound, with the 15 s cap behind it. A plugin that gives the tunable opens as before.
+- Why we had to change: neither Gemini Live (measured 2026-10-22: the transcript came whole, about 0.3 s after the end of the turn) nor OpenAI Realtime streams the user's words as they speak, so the code never ran, and each change to how a turn ends had to keep it right.
+- Original design was wrong because: it was built as a second way to end a stuck turn before any provider was seen to need it, and stayed after the measurement showed that neither could use it. The cap does that job.
+- Lesson: a field in a contract for what a provider might one day do is code nobody runs; add it with the first provider that does it. When it goes, go on accepting it and ignore it, and say so where the contract is written.

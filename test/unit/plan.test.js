@@ -211,7 +211,7 @@ const ENTRIES = /** @type {Record<string, [string, Record<string, any>?]>} */ ({
   reminder: ['wake', { reasons: [{ kind: 'trigger' }] }],
   'files added': ['wake', { reasons: [{ kind: 'file' }] }],
   // Every kind of wake that asks nothing: it carries a line (the line itself is in the log) or her work on.
-  carries: ['wake', { reasons: ['user', 'heard', 'choice', 'cue', 'note', 'halves', 'restart'].map((kind) => ({ kind })) }],
+  carries: ['wake', { reasons: ['user', 'heard', 'cue', 'note', 'halves', 'restart'].map((kind) => ({ kind })) }],
   call: ['tool.call', { id: 'c', name: 'patch', wake: 'w' }],
   location: ['location', { lat: 36, lng: -121 }],
 });

@@ -549,7 +549,7 @@ export function safeId(id) {
  *   with options, one of them (value → its words); without, a switch for a tunable that is on unless false. One whose tunable the type's own
  *   tunables have false shows only where the provider's description names it for the ability, or where it is already on (the OpenAI-compatible voice's stream)
  * @property {true} [realtime]  a realtime voice type (K4), with audio, open and attach: annai opens the socket, the type drives it;
- *   its tunable heardLive says its transcript of the user streams in while they speak, not after their turn (a live session's heardLive)
+ *   a tunable heardLive (its transcript of the user streams in while they speak) is accepted and ignored since 2026-12-26: no provider's did, and annai ends a turn by its sound alone
  * @property {true} [made]  a realtime type that emits `made` for each of her turns once the provider has made all of it (a live session's made)
  * @property {true} [echoes]  a realtime type whose server answers each `activity('start')` and `activity('end')` with a message of its own at once (the start's ahead of the sound), and whose protocol emits `echo` for each, which alone pays for the edge: annai then notices a dead link while the user still speaks
  * @property {{ in: AudioFormat[], out: AudioFormat[] }} [audio]  what it sends and takes, preferred first (tunables input, output pick, K6)

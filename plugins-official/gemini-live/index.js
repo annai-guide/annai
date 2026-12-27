@@ -64,9 +64,8 @@ export function activate(annai) {
     // apiVersion: v1alpha has proactive audio; voice: a prebuilt voice's name (Sulafat, the voice of Classic too, so Koe sounds the same in both; '' for Gemini's own); compression: a sliding
     // window, as Gemini bills the whole context every turn.
     // languageHints: the languages the user speaks, given to input transcription as hints (off: automatic detection).
-    // heardLive: its input transcript streams in while the user speaks; with manual turns it came only after activityEnd, whole
-    // (measured 2026-10-22, gemini-3.8-live), so a transcript that stops growing says nothing about a turn going on.
-    tunables: { apiVersion: 'v1alpha', proactive: true, voice: 'Sulafat', compression: true, languageHints: true, heardLive: false },
+    // Its input transcript comes only after activityEnd, whole (measured 2026-10-22, gemini-3.8-live), so it says nothing about a turn going on.
+    tunables: { apiVersion: 'v1alpha', proactive: true, voice: 'Sulafat', compression: true, languageHints: true },
     audio: { in: [{ format: 'pcm16', rate: 16000 }], out: [{ format: 'pcm16', rate: 24000 }] },
     /** @param {any} c */
     open: ({ endpoint, key, tunables }) => ({
