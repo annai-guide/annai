@@ -375,8 +375,6 @@ test("what they change at a place while the look uploads to another holds: turne
   }
 });
 
-// The emulator pass (m9 #5): a simulated trip writes its log by the simulation's clock, days ahead, and
-// automatic backups waited for "changes still coming" until that date.
 test('on a phone too full to keep anything, a backup that went up without being kept as one goes again after an hour, not at each look', async () => {
   for (const [kind, shared] of /** @type {const} */ ([['a whole file', memoryFilePlace()], ['a git place', memoryPlace()]])) {
     const d = await device(shared);
@@ -410,6 +408,8 @@ test('on a phone too full to keep anything, a backup that went up without being 
   }
 });
 
+// The emulator pass (m9 #5): a simulated trip writes its log by the simulation's clock, days ahead, and
+// automatic backups waited for "changes still coming" until that date.
 test('changedSince: a log entry dated in the future counts as a change, never as a recent one', async () => {
   const d = await device(memoryPlace());
   const seqs = await seqsNow(d.store);

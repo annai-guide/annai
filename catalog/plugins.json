@@ -837,7 +837,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 15986,
+      "size": 15940,
       "requires": [],
       "provides": {
         "storage-type": [
@@ -846,7 +846,7 @@
       },
       "files": {
         "annai-plugin.json": "037429c1edd90ab385d87983ff8f5bac6b34dc7f578b62110f04aa01d29463e9",
-        "index.js": "2d0adb6643cea2ffe1e07701a708c93d3e77e3774fffb0af876730992c889b6f",
+        "index.js": "477f4d7dcdb38b94ece1f977fd98bbc043213c6e261baef3ac8367080fca52d7",
         "sigv4.js": "8e4d949983b5cbad75eb915802dde4ba79de5dd085ccc86ac6e707f5bc695eb8"
       }
     },
@@ -861,7 +861,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 10682,
+      "size": 10636,
       "requires": [],
       "provides": {
         "storage-type": [
@@ -870,7 +870,7 @@
       },
       "files": {
         "annai-plugin.json": "6369d3557b950af8d8b1f71c9354280f03b41ef0fd8d3f4ad04bc204ba4b5871",
-        "index.js": "4b96a4e9df9e807e65e39a1bee20f5a27e4c9753c7f3b04ecb853e3278f7967a"
+        "index.js": "0d8f37987b5e8026acd39eb7e3a0db0d164dcf3ebf8b953090412001de8e1925"
       }
     }
   ]

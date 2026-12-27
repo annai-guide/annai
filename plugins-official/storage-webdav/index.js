@@ -39,9 +39,9 @@ const shownOf = (url) => {
 
 /**
  * A refusal of kind: its English for the log and a hold, and the screens' words beside it (annai's shown rule; annai.l10n.both).
- * @param {{ TargetError: any }} c @param {string} kind @param {{ message: string, shown: string }} w @param {object} [extra]
+ * @param {{ TargetError: any }} c @param {string} kind @param {{ message: string, shown: string }} w
  */
-const refuse = (c, kind, w, extra = {}) => new c.TargetError(kind, w.message, { ...extra, shown: w.shown });
+const refuse = (c, kind, w) => new c.TargetError(kind, w.message, { shown: w.shown });
 
 /** @param {any} annai */
 export function activate(annai) {

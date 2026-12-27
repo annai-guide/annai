@@ -608,8 +608,10 @@ test('a full account (413 quota), an archived repository (423), a busy server (4
     fj.answerNext('GET', `/repos/${REPO}`, { status: 429, headers: { 'retry-after': '120' }, json: { message: 'slow down' } });
     await assert.rejects(type.check(ctx(fj)), (/** @type {any} */ e) => refused('rate')(e) && e.retryAt > Date.now() + 100_000);
     // Busy with no time named: annai's own wait, which grows, and none made up here.
-    fj.answerNext('GET', `/repos/${REPO}`, { status: 503, raw: Buffer.from('<html>No server</html>') });
-    await assert.rejects(type.check(ctx(fj)), (/** @type {any} */ e) => refused('other', /had a problem \(HTTP 503\)/)(e) && e.retryAt === undefined);
+    for (const status of [429, 503]) {
+      fj.answerNext('GET', `/repos/${REPO}`, { status, raw: Buffer.from('<html>No server</html>') });
+      await assert.rejects(type.check(ctx(fj)), (/** @type {any} */ e) => refused('other', new RegExp(`HTTP ${status}`))(e) && e.retryAt === undefined);
+    }
     /** @type {[string, string, string, number][]} */
     const cases = [['GET', `/repos/${REPO}`, '<html>Bad gateway</html>', 200], ['GET', `/repos/${REPO}`, 'null', 200], ['GET', '/branches/', '{"commit":5}', 200],
       ['GET', '/git/trees/', '{"tree":"x"}', 200], ['POST', '/contents', '{"commit":{}}', 201], ['POST', '/contents', '[]', 201]];
