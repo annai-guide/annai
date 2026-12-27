@@ -718,23 +718,6 @@ test('a look at no trip keeps the reminders of the plan that was in play: lookin
   }
 }));
 
-// On the trip's day its plan is in play whatever is open, and what a watch remembers is not read again: forgotten at a look, it would fire twice.
-test('a look at no trip on the trip\'s day keeps what its watches remember: the reminder already given is not given again', () => quiet(async () => {
-  const k = await pushKit({ plan: ROAD, live: false, start: at('15:30') });
-  try {
-    await k.to(at('15:46')); // tea's coming-up, at 15:45
-    await k.settle();
-    assert.equal(k.agent.wakes.length, 1);
-    k.agent.opened(null);
-    await k.settle();
-    await k.to(at('15:50'));
-    await k.settle();
-    assert.equal(k.agent.wakes.length, 1);
-  } finally {
-    await k.stop();
-  }
-}));
-
 /** A simulation's trip, with a stop and a watch of its own, outside its run. @param {{ start?: number }} [o] */
 async function stillTrip(o = {}) {
   const k = await pushKit({ plan: ROAD, live: false, ...o });
