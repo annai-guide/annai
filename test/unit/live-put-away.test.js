@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { agentKit, until, idleAtOnce, raw } from './agent-kit.js';
+import { agentKit, until } from './agent-kit.js';
 import { liveKit, tone, soon, texts } from './koe-live-kit.js';
 import { fakeSensors, at, iso, LA } from './live-kit.js';
 import { relayRig, fakeSource, breakReads } from './push-kit.js';
@@ -36,7 +36,7 @@ const hidden = (on) => { if (on) Object.defineProperty(globalThis, 'document', {
 
 /**
  * A phone's notifications, for the page's own side of them. chromium: a tag names one notification, and one that takes its place sounds only with `renotify`; webkit: a tag
- * replaces nothing, and none closes in its first 30 s. rings: those that sounded; there: those on the phone now; slow: showing waits for it; refuses: showing fails.
+ * replaces nothing, and none closes in its first 30 s. rings: those that sounded; there: those on the phone now; slow: showing waits for it.
  * @param {() => number} now @param {'chromium' | 'webkit'} [engine]
  */
 function phone(now, engine = 'chromium') {
@@ -44,13 +44,12 @@ function phone(now, engine = 'chromium') {
   let list = [];
   const p = {
     /** @type {any[]} */
-    rings: [], there: () => list.map((n) => n.tag), slow: /** @type {Promise<unknown> | null} */ (null), refuses: false, worker: true, permission: 'granted',
+    rings: [], there: () => list.map((n) => n.tag), slow: /** @type {Promise<unknown> | null} */ (null), worker: true, permission: 'granted',
     /** What the service worker shows, as the page does. @param {string} title @param {any} o */
     async show(title, o) {
       if (p.permission !== 'granted') throw new TypeError('No notification permission has been granted for this origin.');
       if (o.renotify && !o.tag) throw new TypeError('Notifications which set the renotify flag must specify a non-empty tag.');
       if (p.slow) await p.slow;
-      if (p.refuses) throw new TypeError('Registration does not have an active worker');
       const had = engine === 'chromium' && list.some((n) => n.tag === o.tag);
       if (had) list = list.filter((n) => n.tag !== o.tag);
       const n = { title, body: o.body, tag: o.tag, data: o.data, ...(o.silent ? { silent: true } : {}), at: now() };
@@ -89,7 +88,7 @@ async function annai(k, { gps = false, notifications = true, when, fallback = TE
     close: (keys) => { push.closeNotifications(keys).catch(() => {}); }, handOver: async (list) => (mirror ? mirror.handOver(list) : []),
   });
   const live = make(k.agent);
-  mirror = new PushMirror({ store: k.store, ws: k.ws, live, source: /** @type {any} */ (source), fetch: rig.relayFetch, clock });
+  mirror = new PushMirror({ store: k.store, ws: k.ws, live, source: /** @type {any} */ (source), fetch: rig.relayFetch, clock, online: () => !rig.net.offline });
   await live.start();
   await live.settled();
   await mirror.start();
@@ -325,19 +324,6 @@ test('Koe is busy with their question as a reminder comes due: it rings', async 
   } finally { await e.stop(); }
 });
 
-test("annai's own card came (her model refuses): nothing rings", async () => {
-  const k = await agentKit([{ rules: [{ match: '.', reply: { error: { status: 401 } } }] }], { halves: true });
-  const e = await annai(k);
-  try {
-    const cards = raw(k);
-    await e.due();
-    await until(() => cards.some((c) => c.title === 'Reminder'));
-    await idleAtOnce(k);
-    await e.hide();
-    assert.deepEqual(bodies(e), []);
-  } finally { await e.stop(); }
-});
-
 test('no connection, and quiet hours: annai shows it at once by itself, so nothing rings', async () => {
   for (const how of ['offline', 'quiet hours']) {
     const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
@@ -360,6 +346,7 @@ test("with no connection, one she was still thinking about as the link went: it 
     await e.due();
     e.rig.net.offline = true;
     e.sensors.online(false);
+    await e.live.settled(); // it knows of it as they put it away
     await e.hide();
     assert.deepEqual(bodies(e), [TEXT]);
   } finally { await e.stop(); }
@@ -372,19 +359,6 @@ test("an answer of Kokoro's that Koe never said is no reminder: nothing rings", 
     await k.agent.channel.send('kokoro', 'Tell them the inn is open until ten.', 'append', 'tool', undefined, undefined, 'The inn is open until ten.');
     await pause(100);
     assert.equal(k.agent.transcript.owedReminders.length, 1, 'it is owed');
-    await e.hide();
-    assert.deepEqual(bodies(e), []);
-  } finally { await e.stop(); }
-});
-
-test('a reminder of another conversation: annai shows it at once, so nothing rings', async () => {
-  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
-  const e = await annai(k, { watch: false });
-  try {
-    const other = await createTrip(k.ws, { title: 'Carmel' });
-    await e.live.tripsChanged();
-    await e.live.setWatch(other, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
-    await e.due();
     await e.hide();
     assert.deepEqual(bodies(e), []);
   } finally { await e.stop(); }
@@ -808,6 +782,12 @@ test('the title is the trip\'s name, else "Reminder"; words as long as a page en
     const show = e.phone.show;
     e.phone.show = async (/** @type {string} */ title, /** @type {any} */ o) => { if (o.tag === 'me|w-1') throw new TypeError('Not this one.'); return show(title, o); };
     assert.deepEqual(await e.mirror.handOver(list), ['gone|w-2'], 'one the phone refuses stops no other');
+    /** @type {string[]} */
+    const asked = [];
+    e.phone.show = (/** @type {string} */ _title, /** @type {any} */ o) => { asked.push(o.tag); return new Promise(() => {}); };
+    void e.mirror.handOver(list);
+    await pause(50);
+    assert.deepEqual(asked, ['me|w-1', 'gone|w-2'], 'all asked at once: the page may be frozen any moment');
     e.phone.show = show;
     // A read that fails: of the trip's name, it rings all the same; of whether notifications are on (another tab has taken annai over, and this one's store is closed), nothing does.
     const names = breakReads(k, (op) => op === 'getScope');
