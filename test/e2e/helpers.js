@@ -877,3 +877,19 @@ export const screenHeld = (page) => page.evaluate(() => /** @type {any} */ (wind
 export const onMobileData = (page) => page.addInitScript(() => {
   Object.defineProperty(navigator, 'connection', { configurable: true, value: Object.assign(new EventTarget(), { type: 'cellular' }) });
 });
+
+/** Three frames: what a move of the page sends has come, and at-end.js has put a turned page back. @param {import('@playwright/test').Page} page */
+export const frames = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
+
+/** Something comes at the conversation's end, this tall, as a line of hers or a photo that loads does. @param {import('@playwright/test').Page} page @param {number} px */
+export const comes = async (page, px) => {
+  await page.evaluate((px) => {
+    const li = document.createElement('li');
+    li.style.height = `${px}px`;
+    document.querySelector('.convo')?.append(li);
+  }, px);
+  await frames(page);
+};
+
+/** The page stands at its end. @param {import('@playwright/test').Page} page */
+export const atItsEnd = (page) => page.evaluate(() => innerHeight + scrollY >= document.documentElement.scrollHeight - 1);

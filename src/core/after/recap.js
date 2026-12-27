@@ -125,8 +125,9 @@ export function recapText(j, { profile = '', memory = '', notes = [], language =
     photos.filter((p) => day(p.at) === d).length, words.filter((w) => day(w.at) === d).length,
   ]));
   const way = /* en */ tsv(['day', 'from', 'to', 'what', 'place', 'km', 'stamp'], j.entries.flatMap((e) => {
-    if (e.kind !== 'stay' && e.kind !== 'move') return [];
+    if (!('to' in e)) return [];
     const to = day(e.to) === day(e.at) ? time(e.to) : `${day(e.to)} ${time(e.to)}`;
+    if (e.kind === 'unseen') return [[day(e.at), time(e.at), to, "went on (unseen: when in this time, how and how far isn't known)", '', '', '']];
     if (e.kind === 'stay') return [[day(e.at), time(e.at), to, `${e.to > e.at ? 'stayed' : 'arrived'}${e.unseen?.length ? ' (partly unseen)' : ''}`, e.name ?? `unnamed, near ${e.lat.toFixed(3)}, ${e.lng.toFixed(3)}`, '', e.stamp ? 'yes' : '']];
     return [[day(e.at), time(e.at), to, `${e.mode === 'walk' ? 'walked' : 'drove'}${e.gap ? ' (partly unseen)' : ''}`, '', e.km, '']];
   }));

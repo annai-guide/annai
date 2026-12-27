@@ -664,36 +664,17 @@ async function drawTalk(ctx, offs, route) {
   offs.push(() => removeEventListener('message', fit));
   const empty = h('p', { class: 'empty', text: t`Nothing yet. Tap Shiori or Type below to talk.` });
   /**
-   * What stays put as the list grows (a photo loads, a frame takes its height), until the user scrolls of their own accord: the conversation's end (toEnd), or
-   * the line they read (below). @type {(() => void) | null}
+   * As the list grows (a photo loads, a frame takes its height) the page stays at its end (at-end.js), or the line they read stays where it stands (keep,
+   * below), until they scroll: the page is then not where it was put. @type {(() => void) | null}
    */
   let keep = null;
-  // The end of the conversation: the page's foot keeps its last words clear of the dock.
-  const atEnd = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 120;
-  let y = 0; // where the page last stood, by its own scroll or put there here
-  const toEnd = () => {
-    if (!list.isConnected) return; // still being built: the page shows another screen
-    keep = toEnd;
-    scrollTo(0, document.documentElement.scrollHeight);
-    y = scrollY;
-  };
-  // A tap on an iPhone's status bar goes to the top with no wheel, touch or key: the page's own scroll, which every move sends, lets the end go when the page
-  // has moved up and isn't at its end. One that got shorter moved up and is at its end; one that grew didn't move.
-  const scrolled = () => {
-    if (keep === toEnd && scrollY < y && !atEnd()) keep = null;
-    y = scrollY;
-  };
-  addEventListener('scroll', scrolled, { passive: true });
-  offs.push(() => removeEventListener('scroll', scrolled));
-  const own = (/** @type {Event} */ e) => {
-    const k = /** @type {KeyboardEvent} */ (e).key;
-    if (e.type !== 'keydown' || (/^(Page|Arrow)(Up|Down)$|^(Home|End| )$/.test(k) && !/** @type {Element} */ (e.target).closest?.('input, textarea, select'))) keep = null;
-  };
-  for (const type of ['wheel', 'touchmove', 'keydown']) {
-    addEventListener(type, own, { passive: true });
-    offs.push(() => removeEventListener(type, own));
-  }
-  const grows = new ResizeObserver(() => keep?.());
+  // Near the end: the last line is still whole above the dock, over the foot (16 + 52 px, shiori.css).
+  const atEnd = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 68;
+  const toEnd = () => { if (list.isConnected) ctx.pageEnd.toEnd(); }; // else still being built: the page shows another screen
+  const grows = new ResizeObserver(() => {
+    keep?.();
+    if (!keep && list.childElementCount && ctx.pageEnd.held()) toEnd();
+  });
   grows.observe(list);
   grows.observe(cost); // above the list: it takes its height only when the spend is read, after the screen is drawn
   offs.push(() => grows.disconnect());
@@ -703,7 +684,7 @@ async function drawTalk(ctx, offs, route) {
     show: async (e) => {
       if (!ENTRIES.includes(e.type)) return;
       // What the user just said is always followed; what comes after, while the user is at the end.
-      const follow = built && (keep === toEnd || atEnd() || e.type === 'msg.user' || e.type === 'heard');
+      const follow = built && (ctx.pageEnd.held() || atEnd() || e.type === 'msg.user' || e.type === 'heard');
       const before = reply(e); // in the log's order: follow shows one line after another
       const node = await item(e, before);
       if (node) {
@@ -1176,7 +1157,7 @@ function tidyMenu(ctx, trip) {
         return void toggle.focus();
       }
       // The divider comes at the end, and drawn again there the screen stays there. One they left meanwhile scrolls no other screen.
-      if (toggle.isConnected) scrollTo(0, document.documentElement.scrollHeight);
+      if (toggle.isConnected) ctx.pageEnd.toEnd();
       await ctx.render();
       /** @type {HTMLElement | null} */ (document.querySelector('.tidy-toggle'))?.focus(); // the new screen's, after the divider
     },

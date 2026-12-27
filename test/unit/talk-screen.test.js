@@ -153,7 +153,7 @@ test('a line read out says its links by their names, without where they lead', a
   /** @type {((e: any) => void) | undefined} */
   let hear;
   const agent = { trip: k.trip, target: k.trip, scope: k.trip, opening: Promise.resolve(), on: (/** @type {string} */ kind, /** @type {any} */ fn) => { if (kind === 'event') hear = fn; return () => {}; }, answer() {}, send() {} };
-  const screen = await renderTalk({ ws: k.ws, store: k.store, live: k.live, registry: k.registry, agent, notices: { toast() {}, card() {} }, plugins: null, llm: null, dock: {} });
+  const screen = await renderTalk({ pageEnd: { held: () => false, toEnd() {} }, ws: k.ws, store: k.store, live: k.live, registry: k.registry, agent, notices: { toast() {}, card() {} }, plugins: null, llm: null, dock: {} });
   k.live.dispose();
   const announce = screen.querySelector('.visually-hidden');
   const link = '[今夜の店](https://reservations.harbor-table.example/r/1)';

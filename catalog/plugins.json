@@ -758,7 +758,7 @@
     {
       "id": "storage-forgejo",
       "name": "Forgejo / Gitea",
-      "version": "0.4.8",
+      "version": "0.4.9",
       "description": "Backs up everything to a private repository on a Forgejo or Gitea server, such as your own or Codeberg: each backup is a commit, and only changed files are uploaded.",
       "category": "backup",
       "keywords": [],
@@ -766,7 +766,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 50350,
+      "size": 50868,
       "requires": [],
       "provides": {
         "storage-type": [
@@ -774,9 +774,9 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "986634292004abea41c8de0822a77f2d8841f13be19fd3ad376bae37fbd33223",
+        "annai-plugin.json": "76fb2dc22609a45cd7433b28d017ca54e6d60f69e558e023c906cba5bcc5d35a",
         "git.js": "71922a8cdb8dc27e6101eadbcb7804f8415040782ec91469b355922a0d7325c8",
-        "index.js": "6d34020dc07704f946bd5311091e2414238ad8ffee7238f1cce3eda4d3e7ce4a"
+        "index.js": "f5cdf1e94d5e73145b57a1e6101f2ab761c77f09ef033edc650af1b832cc87e3"
       }
     },
     {
