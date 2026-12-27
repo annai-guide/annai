@@ -342,6 +342,42 @@ test('the look-up they tapped past ends while the answer to a newer line is due:
   await soon(async () => (await words(k)).includes(ANSWER), 10_000);
 }));
 
+// A second look-up of hers, made after the tap, is not passed: its answer is waited for, though the passed one ends after it.
+test('they tap past a look-up, she looks up again, and the old one ends last: the next line waits for what she found the second time', async () => {
+  const k = await liveKit([HUNG, { said: 'Let me look.', audio: tone(0.3), tool: LIST, endAt: 400 }, LUNCH], { pace: 1, koe: { type: [asleep, asleep, asleep] }, agent: { secondMs: 1000 } });
+  /** @type {(() => void)[]} */
+  const ends = [];
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    const { koe } = k.agent.live.c;
+    const call = koe.liveCall.bind(koe);
+    koe.liveCall = async (/** @type {any[]} */ ...a) => {
+      await new Promise((r) => ends.push(() => r(undefined)));
+      return call(...a);
+    };
+    await says(k);
+    await soon(async () => ends.length === 1, 5000);
+    assert.equal(k.agent.tap(), 'cut');
+    await k.agent.send('And the bay?');
+    await soon(async () => ends.length === 2, 5000);
+    ends[1]();
+    await soon(async () => got(k, 'toolResponse').length === 1, 5000);
+    ends[0]();
+    await soon(async () => got(k, 'toolResponse').length === 2, 5000);
+    await k.agent.send('When is lunch?');
+    await wait(500);
+    assert.ok(!textsIn(k).some((x) => x.includes('When is lunch?')), 'it waits');
+    k.server.goOn({ said: ANSWER, audio: tone(0.3) });
+    await soon(async () => textsIn(k).some((x) => x.includes('When is lunch?')), 10_000);
+  } finally {
+    for (const end of ends) end();
+    await k.done();
+  }
+});
+
 // The tap can come before her call does (a slow link, or a pause inside her turn): that look-up is passed from its start.
 test('they tap "Let me check." before its look-up has come, and it hangs: both lines after it go in', () => {
   /** @type {ReturnType<typeof heldCalls>} */
