@@ -2730,18 +2730,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** titles and reminders, the longer and freer words, are quoted; quoting the names too moves about 21 pinned lines (the reviewer's count).
 - **Revisit when:** those lines are next reworked, or a place's name is read as annai's words.
 
-### What Shiori looked up can go untold when Koe answers something else meanwhile
-- **Kind:** deferred.
-- **What the traveller sees:** they ask for something she has to look up, then say "okay, thanks" while she looks: Koe answers that, and what was looked up is never told. On the smallest free model in 5 of 8 test talks (2026-12-27; Gemini 3.5 Flash-Lite; in 8 of 8 on the version of 2026-12-26). With "thanks, and what time is it?" it was told in 8 of 8, the time a second time in one. Asked again, she tells it.
-- **Why:** he is told that they said more and to answer both, also where Koe has answered the newer one. Another line for that case was built and measured (told in 16 of 16) and taken out again after its review: the log can't tell Koe's "Let me check" from an answer, so a question or a file handed over could be left for good, and an older request Koe passes on late could win over their newest word.
-- **Revisit when:** the next version, with a look from the top at one question: when is their newest line Koe's alone to answer.
-
-### "Hear Shiori tell it" stays silent when tapped while she is looking something up, with voice off
-- **Kind:** deferred.
-- **What the traveller sees:** with voice off, they type something, open the recap at once and tap "Hear Shiori tell it" while Koe's answer to the line is still being made: the recap comes as text in the conversation, or not at all. A second tap tells it.
-- **Why:** the ask joins the turn under way, and that turn has no voice.
-- **Revisit when:** the next version: a recap asked aloud takes a turn of its own.
-
 ### A look at the gate or in the arrival hall tells a whole flight as a walk or a drive
 - **Kind:** deferred.
 - **What the traveller sees:** annai looked at for a few hundred meters of the walk to the gate, the phone locked for the flight: "Walked 0.3 mi · 3 hr, 15 min (partly unseen)", or "Drove 0.1 mi", where a flight annai saw nothing of says "Went on · 2 hr, 55 min unseen" (since 2026-12-27). The same with 150 m seen in the arrival hall between a flight and a taxi.
@@ -2774,3 +2762,15 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** neither server has a way to ask for an answer without the files, and only reading it whole avoids the line, which costs the backup's size again in mobile data.
 - **Revisit when:** a server can leave the files out of its answer.
 - **Approved:** 2026-12-27, chief's decision C1607 (not the user's words), Q-JM option (a); undo: "read the server's answer whole, as before".
+
+### "Hear Shiori tell it" can be lost, wait behind her question, or be told after they took it back
+- **Kind:** deferred.
+- **What the traveller sees:** they tap it and hear no recap where Koe's model fails on it, or on what Koe was answering when they tapped, with voice off or on; a second tap tells it. While a question of hers waits on the screen, nothing is told until they answer it. Tapped while a line is being answered and followed by a typed "never mind the recap", it is told all the same (in Koe · Chat a Stop drops it).
+- **Why:** Kokoro is told only that Koe can't speak, not that the recap was asked for; a question of hers holds every turn; and annai can't tell that a later line takes the tap back.
+- **Revisit when:** the next version: hand Kokoro the ask, as is done when a live Koe goes down.
+
+### Shiori can answer once more what Koe has just answered
+- **Kind:** deferred.
+- **What the traveller sees:** they say "never mind" while she works, and she takes it up before Koe has said her word to it: "Got it, never mind." comes a second time, sometimes on a card (3 of 4 test talks drawn out to this order, on the last release 3 of 3; Gemini 3.5 Flash-Lite, 2026-12-27). With voice off, a second question can be answered twice (3 of 6).
+- **Why:** between two steps she doesn't wait for Koe's word to a line she hasn't read.
+- **Revisit when:** the next version: she waits for it, for a few seconds at most, as she does when a turn starts.
