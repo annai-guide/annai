@@ -91,7 +91,10 @@ export class PageElement extends PageNode {
   get firstElementChild() { return this.children[0] ?? null; }
   get nextElementSibling() { const all = this.parentNode?.children ?? []; return all[all.indexOf(this) + 1] ?? null; }
   /** @param {string} k @param {unknown} v */
-  setAttribute(k, v) { this.attrs[k] = String(v); }
+  setAttribute(k, v) {
+    this.attrs[k] = String(v);
+    if (k === 'hidden' || k === 'disabled') this[k] = true;
+  }
   /** @param {string} k */
   getAttribute(k) { return this.attrs[k] ?? null; }
   /** @param {string} k */

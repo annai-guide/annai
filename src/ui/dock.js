@@ -64,13 +64,20 @@ export function createDock(ctx) {
   // Chinese and Japanese are typed through an IME, whose Enter picks a candidate: it never sends the half-composed text, nor adds a line.
   // Chrome and Firefox say isComposing on that keydown; Safari ends the composition first and sends the Enter with keyCode 229. Some Android
   // keyboards send every Enter as 229: one with no composition just ended adds its line. A composition the box loses (blur, closed) holds
-  // nothing back after.
+  // nothing back after. A tap on Send is deliberate: it sends the box as it stands, the underlined word too (an iPhone leaves it underlined through the
+  // tap; elsewhere the arrow takes the focus, which ends it first). A keyboard may end that word after the send emptied the box, and put it back in: it goes.
   let composing = false;
+  let wordSent = false;
   let endedAt = -Infinity;
-  input.addEventListener('compositionstart', () => { composing = true; });
+  input.addEventListener('compositionstart', () => {
+    composing = true;
+    wordSent = false;
+  });
   input.addEventListener('compositionend', (e) => {
     composing = false;
     endedAt = e.timeStamp;
+    if (wordSent && input.value === e.data) put('');
+    wordSent = false;
   });
   input.addEventListener('blur', () => { composing = false; });
   input.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
@@ -90,10 +97,8 @@ export function createDock(ctx) {
       // as they are; focus() shows the end, where the caret is (checked in Chromium and WebKit with the box scrolled to its start).
       const words = pasted.trim();
       const typed = input.value.trimEnd();
-      input.value = typed ? `${typed}\n${words}` : words;
-      fit();
+      put(typed ? `${typed}\n${words}` : words);
       input.focus();
-      ctx.agent.typing?.(true);
     },
     // Read it again: its words go at once, with the chips (goal 7).
     onSuggest: (/** @type {string} */ words) => {
@@ -101,6 +106,18 @@ export function createDock(ctx) {
       sheet.requestSubmit();
     },
   });
+  /** The box's words changed: its height, a turn of the user's, which waits while it holds text (spec §6.1, item 16), and the suggestions, which words hide. */
+  const changed = () => {
+    fit();
+    ctx.agent.typing?.(Boolean(input.value.trim()));
+    composer.typing(Boolean(input.value.trim()));
+  };
+  input.addEventListener('input', changed);
+  /** annai puts words in the box, as if they were typed. @param {string} words */
+  const put = (words) => {
+    input.value = words;
+    changed();
+  };
   input.addEventListener('paste', (/** @type {ClipboardEvent} */ e) => { composer.paste(e, !input.value.trim()); });
   /** The files being kept: the box stays, saying how far it is, until they are all in. */
   let keepingNow = false;
@@ -113,25 +130,28 @@ export function createDock(ctx) {
   const giveBack = (words) => {
     if (!words) return;
     const since = input.value.trim();
-    input.value = since ? `${words}\n${since}` : words;
+    put(since ? `${words}\n${since}` : words);
     openTyping(parseHash(location.hash).name === 'talk');
   };
   const sheet = h('form', {
     class: 'type-sheet', hidden: true,
     onsubmit: (/** @type {Event} */ e) => {
       e.preventDefault();
-      if (composing || keepingNow) return; // an IME's candidate is not yet text to send; files being kept are sent once kept
+      if (keepingNow) return; // files being kept are sent once kept
       const text = input.value.trim();
       const items = composer.items();
       if (!text && !items.length) return;
       if (!ctx.agent.target) return void drafted().then((ok) => { if (ok) sheet.requestSubmit(); }); // sent from the box as it is then
       // Cleared as the words are taken, on both paths: words a refused write gives back (unsaved) must not be mixed with them, or wiped after.
       input.value = '';
+      composer.typing(false);
+      wordSent = composing;
       const done = () => {
-        composer.clear();
-        if (input.value.trim()) return; // given back, and stay in an open box
+        composer.sent(items);
+        if (input.value.trim() || composer.items().length) return; // given back, or picked meanwhile: they stay in an open box
+        const at = document.activeElement;
         closeTyping();
-        typeButton.focus(); // not left in the hidden box
+        if (!at || at === document.body || sheet.contains(at)) typeButton.focus(); // not left in the hidden box; a field they went to keeps it
       };
       // handOver rejects only before it passed the words on (composer.js): back in the box.
       const notSent = (/** @type {unknown} */ x) => {
@@ -174,12 +194,6 @@ export function createDock(ctx) {
     offTap?.();
     ctx.agent.typing?.(false);
   };
-  // While the box holds text, a turn of the user's waits for them (spec §6.1, item 16).
-  input.addEventListener('input', () => {
-    fit();
-    ctx.agent.typing?.(Boolean(input.value.trim()));
-    composer.typing(Boolean(input.value.trim()));
-  });
   sheet.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
     if (e.key !== 'Escape') return;
     closeTyping();
@@ -200,6 +214,7 @@ export function createDock(ctx) {
     const files = [...(camera.files ?? [])];
     camera.value = '';
     if (!files.length) return;
+    const here = location.hash; // a screen they go to while it is kept stands, as with the box's files (composer.js handOver)
     if (!ctx.agent.target) {
       // No conversation to keep it in, and none could be made: the photo isn't held anywhere, so the card says to take it again.
       const ok = await openDraft(ctx).then(() => true, (/** @type {unknown} */ e) => {
@@ -212,17 +227,19 @@ export function createDock(ctx) {
     const scope = ctx.agent.target;
     // Held before it is kept, as the box's files are (composer.js handOver): annai may be closed meanwhile.
     const own = ctx.agent.holdLine?.(PHOTO_ONLY, { scope, coming: files.length }) ?? {};
+    composer.status.textContent = t`Keeping the photo…`; // seconds, on a phone: with nothing said it looks lost, and is taken again
     try {
       const { paths, failed } = await addFiles(ctx, scope, files);
       if (failed) throw failed;
       // Snap and ask: the photo goes to Shiori, who guesses why it was taken (spec §16.2), in the conversation it was kept in.
       ctx.agent.typing?.(false); // text left in the box isn't being typed now
       ctx.agent.send('', { photos: paths.map((/** @type {string} */ p) => ({ path: `/trip${p}` })), scope, ...own });
-      toTalk(ctx);
+      if (ctx.agent.target === scope && location.hash === here) toTalk(ctx);
     } catch (e) {
       if (own.line) ctx.agent.holdLine('', { line: own.line, scope });
       explainStorageFull(ctx, e, { said: t`The photo wasn't added` }) || ctx.notices.card({ tone: 'warn', title: t`The photo wasn't added`, body: messageOf(e) });
     } finally {
+      composer.status.textContent = '';
       ctx.agent.photoComing?.(false);
     }
   });
@@ -366,6 +383,7 @@ export function createDock(ctx) {
   const el = h('nav', { class: 'dock', 'aria-label': t`Shiori` },
     inConvo,
     sheet,
+    composer.status,
     caption, // under the text panel, right above Shiori: its tail points at her
     h('div', { class: 'dock-row' },
       h('label', { class: 'ib', for: 'dock-camera', 'aria-label': t`Camera`, title: t`Camera` }, cameraIcon()), camera,

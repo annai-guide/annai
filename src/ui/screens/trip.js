@@ -57,7 +57,7 @@ export async function renderTrip(ctx, route) {
       ...(start ? [h('a', { class: 'btn', href: `#/trip/${encodeURIComponent(id)}/replay` }, t`Replay`)] : []),
       // Plugins' trip tabs (spec §16.4), each a page of its own.
       ...slotEntries(ctx, 'ui:trip-tab').map((e) => h('a', { class: 'btn', href: `#/trip/${encodeURIComponent(id)}/ext/${encodeURIComponent(e.pluginId)}/${encodeURIComponent(e.item.id)}`, text: String(e.item.title) })),
-      ...tripActions(ctx, id, scope, extra),
+      h('button', { class: 'btn', type: 'button', onclick: () => extra.replaceChildren(...(extra.firstChild ? [] : [exportPanel(ctx, { kind: 'trip', scopes: [id], title: scopeTitle(scope) })])) }, t`Export`),
       archived
         ? h('button', { class: 'btn', type: 'button', onclick: async () => { await setTripStatus(ctx.store, id, 'active'); await ctx.live?.tripsChanged().catch(() => {}); ctx.render(); } }, t`Unarchive`)
         // Archived, its reminders leave live mode and the push relay at once.
@@ -175,14 +175,6 @@ async function filesSection(ctx, id) {
         h('span', { class: 'name', dir: 'auto', text: g.name }),
         h('span', { class: 'sub became', text: versionText({ type: 'file.delete', actor: g.actor, ts: g.ts }) }),
         h('span', { class: 'go', 'aria-hidden': 'true', text: '›' })))))]) : null);
-}
-
-/** @param {any} ctx @param {string} id @param {any} scope @param {HTMLElement} slot @returns {HTMLElement[]} */
-function tripActions(ctx, id, scope, slot) {
-  return [h('button', {
-    class: 'btn', type: 'button',
-    onclick: () => slot.replaceChildren(...(slot.firstChild ? [] : [exportPanel(ctx, { kind: 'trip', scopes: [id], title: scopeTitle(scope) })])),
-  }, t`Export`)];
 }
 
 /**
@@ -305,7 +297,7 @@ function adders(ctx, id) {
     error.hidden = true;
     try {
       const { paths, notes, problems, planned, failed } = await bringIn(ctx, id, files, (done, total) => {
-        status.textContent = total > 1 && done < total ? t`Adding ${num(done + 1)} of ${num(total)}…` : '';
+        status.textContent = done < total ? t`Adding ${num(done + 1)} of ${num(total)}…` : '';
       });
       // Said of what was kept, whatever stopped the rest: nothing else says it.
       for (const note of notes) ctx.notices.card({ tone: 'warn', title: t`A photo was kept as it is`, body: note });
