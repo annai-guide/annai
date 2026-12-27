@@ -244,7 +244,7 @@ A listed language can't miss a message, as the check fails first; the fallback i
 
 Because main.js and everything it imports are evaluated only after step 3, a message made at a module's top level (a table of words, `LANGUAGE_WORDS`) is in the right language, and nothing needs to be rewritten as a function to wait for the catalog. No top-level await is needed, and unit tests in Node import the modules directly and get English.
 
-If the catalog can't be had (never fetched, no connection, or no answer within 20 s, after which the worker still keeps it for the next start), annai starts in English and a card says why ("日本語 couldn't be loaded. annai shows English until it is online.").
+If the catalog can't be had (never fetched, no connection, or no answer within 20 s; words that come later are still kept by the worker for the next start), annai starts in English and a card says why ("日本語 couldn't be loaded. annai shows English until it is online.").
 
 `index.html`'s "Opening annai…" (index.html:20) becomes Shiori's mark with no words, its label set by boot.js; the `<noscript>` line stays English (nothing can choose without script). The web manifest's name is annai everywhere, and its description stays English: there is one manifest.
 

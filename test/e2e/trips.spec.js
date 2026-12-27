@@ -114,7 +114,7 @@ test("a phone too full to open annai's database says so at start, in the phone's
 });
 
 // With the site's storage blocked every part of it is refused: localStorage as it is read, the lock annai starts by, and the database, thrown at the call or, in Chromium, as
-// a failed request with a full phone's name (from the engines' sources as remembered: .superpowers/evidence/w8-sound-start/blocked-cookies.mjs asks a real Chromium).
+// a failed request with a full phone's name (tried in Chromium 2026-12-26; WebKit's from its sources as remembered).
 for (const how of ['thrown', 'as a failed request']) {
   test(`a browser that blocks the site's storage gets a screen that says so, not annai's opening mark for good, nor a full phone's words (its database refused ${how})`, async ({ page }) => {
     await page.addInitScript((thrown) => {
@@ -131,7 +131,7 @@ for (const how of ['thrown', 'as a failed request']) {
     }, how === 'thrown');
     await page.goto('/#/trips');
     await expect(page.getByRole('heading', { level: 1, name: "annai couldn't start" })).toBeVisible(FIRST_DRAW);
-    await expect(page.locator('.blocking')).toContainText("Your browser blocks storage for this site, and annai keeps your trips there. Allow cookies and site data for it in the browser's settings, then try again.");
+    await expect(page.locator('.blocking')).toContainText("Your browser blocks storage for this site, and annai keeps your trips there. Allow cookies in the browser's settings, then try again.");
     await expect(page.locator('.blocking')).not.toContainText("There's no room left");
     await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   });
