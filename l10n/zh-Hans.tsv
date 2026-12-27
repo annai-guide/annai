@@ -914,17 +914,17 @@ masbkh	ok	A skill with this id is installed already. Remove it first.	已安装�
 1863007	ok	It is being removed.	正在移除。	src/core/plugins.js:482	
 12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	保存的是 MCP 服务器，而不是设置。要移除服务器，请前往该服务器的页面。	src/core/plugins.js:651	
 1k8fwg2#other	ok	It didn't finish within # seconds.	# 秒内未完成。	src/core/plugins.js:874	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
-u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知已开启。annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:77	
-1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知已重新开启：annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:78	
-dcq7bh	ok	annai has a reminder for you. Open annai to see it.	你有一条提醒，打开 annai 即可查看。	src/core/push/mirror.js:85	Note: a notification for a reminder the phone couldn't read.
-105rlv8	ok	Started {0} min ago: {1}.	{0} 分钟前已开始：{1}。	src/core/push/mirror.js:86	{0} = '{0}'; {1} = '{1}'; Note: a notification; the service worker puts the minutes for {0} and the plan item for {1}.
-xjrph	ok	Now: {0}.	现在：{0}。	src/core/push/mirror.js:86	{0} = '{1}'; Note: a notification; the service worker puts the plan item for {0}.
-j6onej	ok	annai tries again by itself.	稍后会自动重试。	src/core/push/mirror.js:92	
-bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知未能开启。问题解决后，请再轻点一次“开启通知”。	src/core/push/mirror.js:144	Note: the button's own words, Turn on notifications.
-luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知未能开启。请检查网络连接，然后再轻点一次“开启通知”。	src/core/push/mirror.js:144	Note: the button's own words, Turn on notifications.
-1sqfmh1	ok	Turn notifications on first.	请先开启通知。	src/core/push/mirror.js:368	
-1hoeukd	ok	A test: reminders reach this phone through the relay.	测试：提醒会通过中继送达这部手机。	src/core/push/mirror.js:372	
-1gmsel8	ok	Notifications are off	通知已关闭	src/core/push/mirror.js:546	
+u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知已开启。annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:73	
+1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知已重新开启：annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:74	
+dcq7bh	ok	annai has a reminder for you. Open annai to see it.	你有一条提醒，打开 annai 即可查看。	src/core/push/mirror.js:81	Note: a notification for a reminder the phone couldn't read.
+105rlv8	ok	Started {0} min ago: {1}.	{0} 分钟前已开始：{1}。	src/core/push/mirror.js:82	{0} = '{0}'; {1} = '{1}'; Note: a notification; the service worker puts the minutes for {0} and the plan item for {1}.
+xjrph	ok	Now: {0}.	现在：{0}。	src/core/push/mirror.js:82	{0} = '{1}'; Note: a notification; the service worker puts the plan item for {0}.
+j6onej	ok	annai tries again by itself.	稍后会自动重试。	src/core/push/mirror.js:88	
+bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知未能开启。问题解决后，请再轻点一次“开启通知”。	src/core/push/mirror.js:140	Note: the button's own words, Turn on notifications.
+luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知未能开启。请检查网络连接，然后再轻点一次“开启通知”。	src/core/push/mirror.js:140	Note: the button's own words, Turn on notifications.
+1sqfmh1	ok	Turn notifications on first.	请先开启通知。	src/core/push/mirror.js:362	
+1hoeukd	ok	A test: reminders reach this phone through the relay.	测试：提醒会通过中继送达这部手机。	src/core/push/mirror.js:366	
+1gmsel8	ok	Notifications are off	通知已关闭	src/core/push/mirror.js:512	
 4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中继地址必须以 https:// 开头（http:// 仅限测试用的 localhost）。	src/core/push/relay-client.js:18	
 1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	手机当前没有网络连接。恢复联网后，annai 会把提醒发送到中继。	src/core/push/relay-client.js:26	
 z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annai 的离线服务尚未启动，请稍后再试。	src/core/push/relay-client.js:27	
@@ -1015,8 +1015,8 @@ xi9ch6	ok	Shiori can't hear you: the speech-in list is empty. Add an entry in Se
 l80ifa	ok	Add a transcription model in Settings → Models, such as OpenAI or Groq, or a main model that takes audio.	请在设置 → 模型中添加语音转文字模型（例如 OpenAI 或 Groq），或添加一个能接受音频的主要模型。	src/core/voice/resolve.js:167	
 m5s9f4	ok	This browser can't play a voice as it arrives.	这个浏览器无法边接收边播放声音。	src/core/voice/speaker.js:137	
 jo5o9d	ok	This browser can't play sound here.	这个浏览器无法在这里播放声音。	src/core/voice/voice.js:499	
-ocv5zw	ok	This browser can't use the microphone here.	这个浏览器无法在这里使用麦克风。	src/core/voice/voice.js:545	
-55949q	ok	Sound got stuck, so annai can't hear you. Tap the screen to bring it back.	声音卡住了，annai 听不到你说话。轻点屏幕即可恢复。	src/core/voice/voice.js:906	
+ocv5zw	ok	This browser can't use the microphone here.	这个浏览器无法在这里使用麦克风。	src/core/voice/voice.js:547	
+55949q	ok	Sound got stuck, so annai can't hear you. Tap the screen to bring it back.	声音卡住了，annai 听不到你说话。轻点屏幕即可恢复。	src/core/voice/voice.js:908	
 1m5zm0a	ok	Phone dictation	手机语音输入	src/core/voice/where.js:16	
 1vi25zs	ok	Send audio to the model	把音频发给模型	src/core/voice/where.js:16	
 742sn5	ok	Browser voice	浏览器声音	src/core/voice/where.js:16	
@@ -1452,11 +1452,12 @@ rgisri	ok	Opening a live session…	正在开启实时会话…	src/ui/model-che
 1btb3mc	ok	It works, with one note:	可以使用，有一点需要注意：	src/ui/model-check.js:38	
 1dccge4	ok	Everything works.	一切正常。	src/ui/model-check.js:38	
 gfu8p2	ok	Something needs attention:	有问题需要处理：	src/ui/model-check.js:38	
-q21uv	ok	Trying each reasoning level…	正在逐一尝试推理级别…	src/ui/model-check.js:53	
-19m8h68	ok	Reasoning levels:	推理级别：	src/ui/model-check.js:56	
-la23qc	ok	This model has no reasoning levels to try.	这个模型没有可尝试的推理级别。	src/ui/model-check.js:56	
-18nnh3z	ok	{0}: works	{0}：可用	src/ui/model-check.js:57	{0} = LEVELS[level] ?? level
-edkut8	ok	Test reasoning levels	测试推理级别	src/ui/model-check.js:64	
+1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	浏览器暂时不允许播放声音。请先轻点页面任意位置，再试一次。	src/ui/model-check.js:42	
+q21uv	ok	Trying each reasoning level…	正在逐一尝试推理级别…	src/ui/model-check.js:56	
+19m8h68	ok	Reasoning levels:	推理级别：	src/ui/model-check.js:59	
+la23qc	ok	This model has no reasoning levels to try.	这个模型没有可尝试的推理级别。	src/ui/model-check.js:59	
+18nnh3z	ok	{0}: works	{0}：可用	src/ui/model-check.js:60	{0} = LEVELS[level] ?? level
+edkut8	ok	Test reasoning levels	测试推理级别	src/ui/model-check.js:67	
 1qfy6dp	ok	Hide	隐藏	src/ui/notices.js:160	
 bi2jq4	ok	Show	显示	src/ui/notices.js:160	
 icn7kg	ok	Dismiss all	全部关闭	src/ui/notices.js:165	
@@ -1926,7 +1927,6 @@ hil4uo	ok	At {0}	{0} 时	src/ui/screens/item.js:108	context: a time of day; {0} 
 jurxnc	ok	annai won't say it by itself any more.	annai 不会再自动朗读。	src/ui/screens/item.js:112	Note: under a piece once annai won't say it by itself any more (its time has passed, or annai has said it), after its moment ("At 18:10 · ", "When you arrive · " or "When you come within 1 km · "); Say it below still speaks it.
 1icks9w	ok	annai says it by itself while it is on screen.	annai 显示在屏幕上时，会自动朗读。	src/ui/screens/item.js:113	
 1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annai 显示在屏幕上且 GPS 开启时，会自动朗读。	src/ui/screens/item.js:113	
-1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	浏览器暂时不允许播放声音。请先轻点页面任意位置，再试一次。	src/ui/screens/item.js:123	
 39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	所有声音都无法朗读。各声音的返回信息见“记录”，请在设置 → 模型中检查。	src/ui/screens/item.js:124	
 kki4a5	ok	What Shiori says here	Shiori 在这里会说的话	src/ui/screens/item.js:132	
 1bi4ul0	ok	Hours	营业时间	src/ui/screens/item.js:150	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.

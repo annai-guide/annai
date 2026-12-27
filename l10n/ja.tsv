@@ -914,17 +914,17 @@ masbkh	ok	A skill with this id is installed already. Remove it first.	同じID�
 1863007	ok	It is being removed.	削除中です。	src/core/plugins.js:482	
 12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	設定ではなくMCPサーバーを保存しています。サーバーはそれぞれの画面で削除してください。	src/core/plugins.js:651	
 1k8fwg2#other	ok	It didn't finish within # seconds.	#秒以内に完了しませんでした。	src/core/plugins.js:874	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
-u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知がオンになりました。annaiを閉じているときは、リマインダーがこのように届きます。	src/core/push/mirror.js:77	
-1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知が再びオンになりました。annaiを閉じているときは、リマインダーがこのように届きます。	src/core/push/mirror.js:78	
-dcq7bh	ok	annai has a reminder for you. Open annai to see it.	リマインダーがあります。annaiを開いて確認してください。	src/core/push/mirror.js:85	Note: a notification for a reminder the phone couldn't read.
-105rlv8	ok	Started {0} min ago: {1}.	{0}分前に開始：{1}。	src/core/push/mirror.js:86	{0} = '{0}'; {1} = '{1}'; Note: a notification; the service worker puts the minutes for {0} and the plan item for {1}.
-xjrph	ok	Now: {0}.	いまから：{0}。	src/core/push/mirror.js:86	{0} = '{1}'; Note: a notification; the service worker puts the plan item for {0}.
-j6onej	ok	annai tries again by itself.	自動的に再試行します。	src/core/push/mirror.js:92	
-bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知はオンになっていません。問題が解決したら、もう一度「通知をオンにする」をタップしてください。	src/core/push/mirror.js:144	Note: the button's own words, Turn on notifications.
-luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知はオンになっていません。ネットワーク接続を確認してから、もう一度「通知をオンにする」をタップしてください。	src/core/push/mirror.js:144	Note: the button's own words, Turn on notifications.
-1sqfmh1	ok	Turn notifications on first.	先に通知をオンにしてください。	src/core/push/mirror.js:368	
-1hoeukd	ok	A test: reminders reach this phone through the relay.	テスト通知です。リマインダーは中継を通してこの端末に届きます。	src/core/push/mirror.js:372	
-1gmsel8	ok	Notifications are off	通知がオフになっています	src/core/push/mirror.js:546	
+u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知がオンになりました。annaiを閉じているときは、リマインダーがこのように届きます。	src/core/push/mirror.js:73	
+1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知が再びオンになりました。annaiを閉じているときは、リマインダーがこのように届きます。	src/core/push/mirror.js:74	
+dcq7bh	ok	annai has a reminder for you. Open annai to see it.	リマインダーがあります。annaiを開いて確認してください。	src/core/push/mirror.js:81	Note: a notification for a reminder the phone couldn't read.
+105rlv8	ok	Started {0} min ago: {1}.	{0}分前に開始：{1}。	src/core/push/mirror.js:82	{0} = '{0}'; {1} = '{1}'; Note: a notification; the service worker puts the minutes for {0} and the plan item for {1}.
+xjrph	ok	Now: {0}.	いまから：{0}。	src/core/push/mirror.js:82	{0} = '{1}'; Note: a notification; the service worker puts the plan item for {0}.
+j6onej	ok	annai tries again by itself.	自動的に再試行します。	src/core/push/mirror.js:88	
+bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知はオンになっていません。問題が解決したら、もう一度「通知をオンにする」をタップしてください。	src/core/push/mirror.js:140	Note: the button's own words, Turn on notifications.
+luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知はオンになっていません。ネットワーク接続を確認してから、もう一度「通知をオンにする」をタップしてください。	src/core/push/mirror.js:140	Note: the button's own words, Turn on notifications.
+1sqfmh1	ok	Turn notifications on first.	先に通知をオンにしてください。	src/core/push/mirror.js:362	
+1hoeukd	ok	A test: reminders reach this phone through the relay.	テスト通知です。リマインダーは中継を通してこの端末に届きます。	src/core/push/mirror.js:366	
+1gmsel8	ok	Notifications are off	通知がオフになっています	src/core/push/mirror.js:512	
 4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中継のアドレスは https:// で始めてください（http:// はテスト用のlocalhostのみ）。	src/core/push/relay-client.js:18	
 1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	この端末はオフラインです。接続が戻ったら、リマインダーを中継に送ります。	src/core/push/relay-client.js:26	
 z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annaiのオフライン用サービスがまだ動いていません。少ししてからもう一度お試しください。	src/core/push/relay-client.js:27	
@@ -1015,8 +1015,8 @@ xi9ch6	ok	Shiori can't hear you: the speech-in list is empty. Add an entry in Se
 l80ifa	ok	Add a transcription model in Settings → Models, such as OpenAI or Groq, or a main model that takes audio.	「設定 → モデル」で、OpenAIやGroqなどの文字起こしモデルか、音声を受け付けるメインのモデルを追加してください。	src/core/voice/resolve.js:167	
 m5s9f4	ok	This browser can't play a voice as it arrives.	このブラウザでは、声をストリーミング再生できません。	src/core/voice/speaker.js:137	
 jo5o9d	ok	This browser can't play sound here.	このブラウザでは、ここで音声を再生できません。	src/core/voice/voice.js:499	
-ocv5zw	ok	This browser can't use the microphone here.	このブラウザでは、ここでマイクを使えません。	src/core/voice/voice.js:545	
-55949q	ok	Sound got stuck, so annai can't hear you. Tap the screen to bring it back.	音声が止まったため、声を聞き取れません。画面をタップすると再開します。	src/core/voice/voice.js:906	
+ocv5zw	ok	This browser can't use the microphone here.	このブラウザでは、ここでマイクを使えません。	src/core/voice/voice.js:547	
+55949q	ok	Sound got stuck, so annai can't hear you. Tap the screen to bring it back.	音声が止まったため、声を聞き取れません。画面をタップすると再開します。	src/core/voice/voice.js:908	
 1m5zm0a	ok	Phone dictation	端末の音声入力	src/core/voice/where.js:16	
 1vi25zs	ok	Send audio to the model	音声をモデルに送る	src/core/voice/where.js:16	
 742sn5	ok	Browser voice	ブラウザの声	src/core/voice/where.js:16	
@@ -1452,11 +1452,12 @@ rgisri	ok	Opening a live session…	ライブセッションに接続してい�
 1btb3mc	ok	It works, with one note:	動作しますが、注意点が1つあります：	src/ui/model-check.js:38	
 1dccge4	ok	Everything works.	すべて正常に動作しています。	src/ui/model-check.js:38	
 gfu8p2	ok	Something needs attention:	確認が必要な点があります：	src/ui/model-check.js:38	
-q21uv	ok	Trying each reasoning level…	推論レベルを1つずつ試しています…	src/ui/model-check.js:53	
-19m8h68	ok	Reasoning levels:	推論レベル：	src/ui/model-check.js:56	
-la23qc	ok	This model has no reasoning levels to try.	このモデルには試せる推論レベルがありません。	src/ui/model-check.js:56	
-18nnh3z	ok	{0}: works	{0}：動作します	src/ui/model-check.js:57	{0} = LEVELS[level] ?? level
-edkut8	ok	Test reasoning levels	推論レベルをテスト	src/ui/model-check.js:64	
+1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	このブラウザでは、まだ音を再生できません。ページのどこかをタップしてから、もう一度お試しください。	src/ui/model-check.js:42	
+q21uv	ok	Trying each reasoning level…	推論レベルを1つずつ試しています…	src/ui/model-check.js:56	
+19m8h68	ok	Reasoning levels:	推論レベル：	src/ui/model-check.js:59	
+la23qc	ok	This model has no reasoning levels to try.	このモデルには試せる推論レベルがありません。	src/ui/model-check.js:59	
+18nnh3z	ok	{0}: works	{0}：動作します	src/ui/model-check.js:60	{0} = LEVELS[level] ?? level
+edkut8	ok	Test reasoning levels	推論レベルをテスト	src/ui/model-check.js:67	
 1qfy6dp	ok	Hide	非表示	src/ui/notices.js:160	
 bi2jq4	ok	Show	表示	src/ui/notices.js:160	
 icn7kg	ok	Dismiss all	すべて閉じる	src/ui/notices.js:165	
@@ -1926,7 +1927,6 @@ hil4uo	ok	At {0}	{0}になったとき	src/ui/screens/item.js:108	context: a tim
 jurxnc	ok	annai won't say it by itself any more.	annaiは自動では読み上げません。	src/ui/screens/item.js:112	Note: under a piece once annai won't say it by itself any more (its time has passed, or annai has said it), after its moment ("At 18:10 · ", "When you arrive · " or "When you come within 1 km · "); Say it below still speaks it.
 1icks9w	ok	annai says it by itself while it is on screen.	annaiが画面に表示されている間に、自動で読み上げます。	src/ui/screens/item.js:113	
 1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annaiが画面に表示されていてGPSがオンのときに、自動で読み上げます。	src/ui/screens/item.js:113	
-1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	このブラウザでは、まだ音を再生できません。ページのどこかをタップしてから、もう一度お試しください。	src/ui/screens/item.js:123	
 39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	どの声も再生できませんでした。各声の応答は「記録」で確認できます。「設定 → モデル」で声を確認してください。	src/ui/screens/item.js:124	
 kki4a5	ok	What Shiori says here	ここでShioriが話すこと	src/ui/screens/item.js:132	
 1bi4ul0	ok	Hours	営業時間	src/ui/screens/item.js:150	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
