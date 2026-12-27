@@ -104,7 +104,7 @@ test("the Trace's Backups entries hold what annai wrote down before it sent a wh
   const proto = /** @type {any} */ (PageElement.prototype);
   proto.value = '';
   try {
-    const screen = await renderTrace(p.ctx, { parts: ['trace'], params: { kind: 'Backups' } });
+    const screen = await renderTrace(p.ctx, { params: { kind: 'Backups' } });
     assert.deepEqual(screen.querySelectorAll('.k').map((/** @type {any} */ x) => x.textContent).sort(), ['backup', 'backup.send']);
   } finally {
     delete proto.value;
