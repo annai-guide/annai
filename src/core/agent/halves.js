@@ -427,7 +427,7 @@ export class Halves {
       budgets: async () => (await this.kokoro.settings()).budgets,
       timeZone: () => this.kokoro.timeZone(), secondMs: c.secondMs,
       // works: his turn on it runs, or waits for something else than her (#hold; they type, a photo is made, he tidies up), or each would wait for the other.
-      asked: (works = false) => this.#asked && this.kokoro.busy && (!works || this.kokoro.turning || !this.live.owesAnswer), looks: () => this.kokoro.untold, ws: c.ws,
+      asked: (works = false) => this.#asked && this.kokoro.busy && (!works || this.kokoro.turning || !this.live.owesAnswer), stands: () => this.#asked, looks: () => this.kokoro.untold, ws: c.ws,
       unsaid: (notes) => { this.#route(() => this.#backstop(notes), this.#gone); },
       owed: (notes) => this.#handOn(notes),
       spoke: () => this.#retold(),
