@@ -194,5 +194,5 @@ test('a photo or files alone that were never sent say so in the words of the scr
   await page.evaluate(() => localStorage.setItem('annai.ui', 'ja'));
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
   await page.reload();
-  await expect(page.locator('.convo .you')).toHaveText(['（写真）ファイル1件は送れませんでした', 'ファイル3件は送れませんでした', '…音声 · 文字起こしなし', 'And the museum?音声']);
+  await expect(page.locator('.convo .you')).toHaveText(['（写真）ファイル1件を送れませんでした', 'ファイル3件を送れませんでした', '…音声 · 文字起こしなし', 'And the museum?音声']);
 });
