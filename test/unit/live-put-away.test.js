@@ -715,6 +715,21 @@ for (const [engine, how] of /** @type {const} */ ([['webkit', 'as annai is away,
   });
 }
 
+test("the relay's quiet copy of one annai never rang, still owed, comes as they look on: it is taken off the phone; put away before it is given, it rings", async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k);
+  try {
+    await e.due();
+    await e.copy();
+    await e.clock.advanceTo(at('10:01'), () => e.live.settled()); // past WebKit's 30 s
+    assert.deepEqual(e.phone.there(), [e.key]);
+    await push.closeNotifications(await e.live.newsArrived()); // as main.js takes the worker's message
+    assert.deepEqual([e.phone.there(), e.phone.rings.length], [[], 0], 'annai is giving it: nothing of it is left on the phone');
+    await e.hide();
+    assert.deepEqual([e.phone.there(), e.phone.rings.length], [[e.key], 1]);
+  } finally { await e.stop(); }
+});
+
 test('the page dies after the ring: the next start shows it once and nothing rings again; its notification stays until they swipe it, as a copy that rang does', async () => {
   const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
   const e = await annai(k);

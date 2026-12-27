@@ -875,7 +875,7 @@ export class Live {
   /**
    * Takes in the service worker's news: shown ones are told with the firing they were for, opened
    * ones wait for a wake. A removed trip's, and annai's own test notifications, are dropped.
-   * @param {PushNews[]} list @returns {Promise<string[]>} the doubles, to close: one annai still owes stays till it is given (#handOver)
+   * @param {PushNews[]} list @returns {Promise<string[]>} the doubles, to close: what rang as annai was put away stays till it is put away with that one given (#handOver)
    */
   async #hear(list) {
     // The phone's own notifications keep real time, whatever clock a simulation runs on.
@@ -909,8 +909,7 @@ export class Live {
       }
       await logEvent(this.store, n.scope, { type: n.kind === 'shown' ? 'push.shown' : 'push.opened', actor: 'system', data: { key: n.key, watch: String(n.watch ?? ''), at: t } }, now);
     }
-    const owed = this.#ungiven().map((x) => x.key);
-    return doubles.filter((key) => !owed.includes(key));
+    return doubles.filter((key) => !this.#rang.has(key));
   }
 
   /** Opened notifications with no catch-up running: a catch-up wake of their own, in each one's conversation. */
