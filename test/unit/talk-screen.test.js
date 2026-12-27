@@ -45,12 +45,16 @@ test('the marks in a line of hers that no voice says are drawn, and in her recap
     { type: 'out.speak', data: { text: words } },
     { type: 'out.speak', data: { text: words, voice: true } },
     { type: 'wake', data: { reasons: [{ kind: 'move', recap: words }] } },
+    { type: 'out.ask', data: { id: 'q1', question: 'Shall I book **Kyoto**?', options: ['Yes'] } },
+    { type: 'out.ask', data: { id: 'q2', question: 'Read **Testville**?', options: ['Allow'], own: true, tap: 'tap-1' } },
   ]);
   const said = list.querySelectorAll('li').map((/** @type {any} */ li) => [li.querySelector('strong')?.textContent ?? null, li.querySelector('p').textContent]);
   const read = ['Fushimi Inari', 'Fushimi Inari is open: its hours (inari.example)'];
   assert.deepEqual([said[0], said[2]], [read, read]);
   assert.equal(said[1][0], null);
   assert.match(said[1][1], /^\*\*Fushimi Inari\*\* is open: \[its hours\]/);
+  // Her question draws them; annai's own, which carries names, stays as written.
+  assert.deepEqual([said[3], said[4]], [['Kyoto', 'Shall I book Kyoto?'], [null, 'Read **Testville**?']]);
 });
 
 test("the same line shows no marks on Driving's latest card, nor on home's card of a trip ahead", async () => {
@@ -143,6 +147,7 @@ test('a line read out says its links by their names, without where they lead', a
     ['out.show', { id: 'c1', card: { title: 'Dinner', text: `${link} です。` } }, /Dinner 今夜の店 です。$/],
     ['reminder', { watch: 'w1', text: `${link} へ。` }, /今夜の店 へ。$/],
     ['out.speak', { text: 'Menu: https://\u65e5\u672c.example/' }, /Menu: https:\/\/\u65e5\u672c\.example\/$/],
+    ['out.ask', { id: 'q1', question: 'Book **今夜の店**?' }, /Book 今夜の店\?$/],
   ])) {
     hear?.(await k.store.tx(['events'], 'readwrite', (t) => t.appendEvent(k.trip, { ts: Date.now(), actor: 'shiori', type, data })));
     for (let i = 0; i < 50 && !want.test(announce.textContent); i++) await new Promise((r) => setImmediate(r));

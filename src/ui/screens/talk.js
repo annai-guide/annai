@@ -588,7 +588,9 @@ async function drawTalk(ctx, offs, route) {
       if (d.own) setTimeout(() => acts.classList.remove('over'), MOVED_MS);
       const line = /** @type {import('../line-kind.js').Line} */ (lineKind({ type: e.type, data: d }, { names }));
       // annai's own (Agent.confirm): the label says who asks; under its buttons, while they wait, that a tap answers it (the user's pick, 2026-11-13).
-      const node = h('li', { class: lineClass(line, 'shiori') }, h('span', { class: 'who', text: d.own ? /* en */ 'annai' : t`Shiori` }), h('p', { ...hers(String(d.question ?? ''), { before }), text: String(d.question ?? '') }), acts, d.own && !readIt(e) ? h('span', { class: 'sub tap-hint', text: t`Tap to answer` }) : null, lineLabel(line));
+      // Her question draws its marks as her typed lines do; annai's own carries names, and stays as written.
+      const question = String(d.question ?? '');
+      const node = h('li', { class: lineClass(line, 'shiori') }, h('span', { class: 'who', text: d.own ? /* en */ 'annai' : t`Shiori` }), h('p', hers(question, { before }), ...(d.own ? [question] : inlineMarkdown(question))), acts, d.own && !readIt(e) ? h('span', { class: 'sub tap-hint', text: t`Tap to answer` }) : null, lineLabel(line));
       asks.add({ ask: e, node });
       offered.set(d.id, (Array.isArray(d.options) ? d.options : []).map(String));
       return node;
@@ -723,8 +725,7 @@ async function drawTalk(ctx, offs, route) {
           let words = plain(node);
           // A reminder reads as it says itself, not its words run into its label: its links by their names, as they are drawn.
           if (e.type === 'reminder') words = reminderParts(e.data ?? {}, mine, hers).map((p) => (typeof p === 'string' ? p : unled(p))).join('');
-          else if (e.type === 'out.speak') words = unled(node.querySelector('p'));
-          else if (e.type === 'out.ask') words = String(e.data?.question ?? '');
+          else if (e.type === 'out.speak' || e.type === 'out.ask') words = unled(node.querySelector('p'));
           else if (e.type === 'out.show') {
             // The card's own words, its blocks apart, without the label and the buttons that answer it (they are read as its choices).
             words = textOf(node, pick.length ? /* en */ '.who, .line-label, .leads, .card .acts button' : '.who, .line-label, .leads');
