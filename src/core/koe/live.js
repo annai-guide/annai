@@ -1742,9 +1742,9 @@ export class LiveKoe {
     if (this.#maySound() && this.#otherVoice()) return false;
     if (this.#speaking && this.#afterCap) return true; // sound that never stops, not someone speaking: she would wait for good
     const now = Date.now();
-    // What they say while she looks something up waits for her answer (#looksUp), so its voice waits while they speak, in a noisy room and with headphones too: on every route it starts once their speech has ended. The hold
-    // after their turn is waited out once, from their first pause since her word came (pauseAt), so beside people talking she starts at their second one. Sound with no pause ends at the 15-second cap of their turn
-    // (LiveInput's maxMs), whoever makes it: a turn of theirs run to it since her word came holds her no more.
+    // What they say while she looks something up waits for her answer (#looksUp), so its voice waits while they speak, in a noisy room and with headphones too: on every route it starts once their speech has ended. On the
+    // phone's speaker the hold after their turn is waited out once, from their first pause since her word came (pauseAt), so beside people talking she starts at their second one. Sound with no pause ends at the
+    // 15-second cap of their turn (LiveInput's maxMs), whoever makes it: a turn of theirs run to it since her word came holds her no more.
     const lookUp = t.more || this.#looksUp;
     if (lookUp && this.#endedAt > t.wordAt) {
       if (this.#endedBy === 'cap') return true;
