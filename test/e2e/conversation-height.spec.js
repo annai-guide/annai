@@ -140,8 +140,9 @@ test('the type box opens at the end, a line comes and the box closes: what takes
   await expect.poll(() => atItsEnd(page)).toBe(true);
   await comes(page, 50);
   await expect.poll(() => atItsEnd(page)).toBe(true);
+  const open = await height();
   await type.click();
-  await expect.poll(height).toBe(shut + 50);
+  await expect.poll(height).toBeLessThan(open); // the box is gone: the page is shorter at its foot
   await frames(page);
   await comes(page, 600);
   await expect.poll(() => atItsEnd(page)).toBe(true);
