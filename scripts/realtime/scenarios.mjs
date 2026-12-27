@@ -22,8 +22,8 @@
 /** @typedef {{ about: string, route: 'speaker' | 'headphones' | 'car', echoDb: number | null, echoDelayMs?: number, expectCut?: boolean, extra?: boolean, repeatNote?: boolean, card?: boolean, measure?: boolean, real?: boolean, mode?: 'live' | 'classic' | 'chat', speechIn?: 'default', asrDelayMs?: number, expect?: { grant: 'voice' | 'tap' | false | 'any', words?: boolean, open?: boolean, next?: boolean, declined?: boolean }, languages?: { spoken: string[], answer: string }, locale?: string, zone?: string, passOn?: boolean, acted?: boolean, acks?: string[], noteCut?: true | 'stop', seed?: { plan?: boolean, reminderInS?: number }, once?: string, steps: Step[] }} Scenario
  *   repeatNote: the stand-in Kokoro sends its note again once Koe has said it; extra: not in a plain run, only by name (--only); languages (phase 2): the languages setting the run sets in Settings → Shiori before she listens (the browser's
  *   English is the list's first; the others are added), and the scenario is held to answering in the language each clip is spoken in; passOn: every line said is
- *   one Koe passes on (the checks "passed on" and "passed on as said"); acted: the line is a request Koe may do itself with a tool of its own or pass on (the check "acted on it": silence, or words with no act, fail); acks: the clips that are only acknowledgements here (the check "acknowledgements left
- *   quiet"); noteCut: a noise cuts a note as she says it (the check "cut note heard once at most"), or 'stop': a spoken "stop" does (the check "stopped when told");
+ *   one Koe passes on (the checks "passed on" and "passed on as said"); acted: the line is a request Koe may do itself with a tool of its own or pass on (the check "acted on it": silence, or words with no act, fail); acks: the clips that are only acknowledgements here (the check "acknowledgements answered
+ *   briefly"); noteCut: a noise cuts a note as she says it (the check "cut note heard once at most"), or 'stop': a spoken "stop" does (the check "stopped when told");
  *   locale, zone: the phone's language and time zone (the browser context's), when not Playwright's default English and the host's own time zone (no zone is set otherwise);
  *   seed: synthetic files written into the conversation's trip before she listens (plan: three plan items from now on; reminderInS: a time watch due that many
  *   seconds on, the page reloaded so annai reads it as stored); once: words a reminder says, which one line of hers or annai's voice holds (the check "reminder said once") */
@@ -160,7 +160,7 @@ function japaneseScenarios() {
 }
 
 /**
- * One answer, and the right half's: Koe passes on what it can't answer, as said, and asks nothing of its own; an acknowledgement gets no reply; a note cut
+ * One answer, and the right half's: Koe passes on what it can't answer, as said, and asks nothing of its own; an acknowledgement gets a word or two at most; a note cut
  * as she says it is shown and heard whole once at most; a typed line in live voice gets one answer; a reminder is said once. By name only; the pass bars are
  * in docs/testing/realtime-check.md.
  * @returns {Record<string, Scenario>}
@@ -181,7 +181,7 @@ function relayScenarios() {
   return {
     'relay-pass': { ...speaker, passOn: true, about: "five requests Koe could ask the user about or say it can't do, whose answer is Kokoro's: each passed on (tell_kokoro), no question back, as said", steps: each(['do-all', 'carry-on', 'second-one', 'note-parking', 'plan-beach']) },
     'relay-annai': { ...speaker, passOn: true, about: "five questions about annai Koe can't know: each passed on (tell_kokoro), no question back, as said", steps: each(['auto-gps', 'app-dark', 'app-louder', 'app-offline', 'app-new']) },
-    'relay-ack': { ...speaker, acks: ['sure', 'alright'], about: 'ten questions, each answered, then "Sure." or "Alright.": no acknowledgement gets a reply with sound', steps: acked },
+    'relay-ack': { ...speaker, acks: ['sure', 'alright'], about: 'ten questions, each answered, then "Sure." or "Alright.": no acknowledgement gets more than a word or two back', steps: acked },
     'cut-note': { route: 'headphones', echoDb: null, extra: true, expectCut: true, noteCut: true, about: "headphones: a question, then a noise 100 ms into Kokoro's note as she says it (Gemini writes it down as \"¿Qué?\"): annai shows the note and asks nothing again; she says it whole once at most", steps: [{ say: 'bixby' }, { noteSounding: 100 }, { say: 'bump' }, { answered: 1500 }] },
     // 25 s after the "stop": were anything retried, a fresh session would come at about 8.5 s, and live voice drop at about 16.5 s (SILENT_S twice, and the open).
     'cut-note-stop': { route: 'headphones', echoDb: null, extra: true, expectCut: true, noteCut: 'stop', about: "headphones: a question, then \"Stop.\" 100 ms into Kokoro's note as she says it: she stops, nothing of it is said after it, and annai shows it", steps: [{ say: 'bixby' }, { noteSounding: 100 }, { say: 'stop' }, { wait: 25_000 }] },

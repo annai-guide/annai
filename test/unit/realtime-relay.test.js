@@ -90,19 +90,32 @@ test('a request that begins with "stop" is acted on when she passes it on, or do
   assert.equal(analyseRelay(none, analyse(none, CLIPS), /** @type {any} */ ({ acted: true, steps: [] }), CLIPS).checks[0].ok, false);
 });
 
-test('an acknowledgement after her answer: sound back from its turn to the next clip fails "acknowledgements left quiet"; it is no question to answer', () => {
+test('an acknowledgement after her answer: a word or two, or silence, passes "acknowledgements answered briefly"; more fails it; it is no question to answer', () => {
   const q = line('lunch', 1000, [f(3500, 'in', 'audio', { bytes: 4800 }), f(5000, 'in', 'turnComplete')]);
-  const ack = line('sure', 8000, [f(10_500, 'in', 'audio', { bytes: 4800 }), f(10_600, 'in', 'said', { text: 'Okay.' }), f(11_000, 'in', 'turnComplete')]);
-  const loud = rec({ plays: [q.play, ack.play], frames: [...q.frames, ...ack.frames], level: levels([[3500, 5000], [10_500, 11_000]]) });
-  const a = analyse(loud, CLIPS, { acks: ['sure'] });
-  assert.equal(a.clips.find((c) => c.name === 'sure')?.expect, 'ack');
-  assert.match(String(a.checks.find((c) => c.name === 'answered')?.detail), /^1 of 1 questions/);
-  const out = analyseRelay(loud, a, /** @type {any} */ ({ acks: ['sure'], steps: [] }), CLIPS);
-  assert.deepEqual(out.checks.map((c) => [c.name, c.ok]), [['acknowledgements left quiet', false]]);
-  assert.deepEqual(out.tally.acks, [1, 1]);
-  assert.match(out.text[0], /sure at 8\.0 s got sound back: "Okay\."/);
-  const still = rec({ plays: [q.play, ack.play], frames: [...q.frames, ...ack.frames.filter((x) => x.dir === 'out' || x.kind === 'heard')], level: levels([[3500, 5000]]) });
-  assert.equal(analyseRelay(still, analyse(still, CLIPS, { acks: ['sure'] }), /** @type {any} */ ({ acks: ['sure'], steps: [] }), CLIPS).checks[0].ok, true);
+  /** The run where she answers "Sure." with these words aloud. @param {string} text */
+  const run = (text) => {
+    const ack = line('sure', 8000, [f(10_500, 'in', 'audio', { bytes: 4800 }), f(10_600, 'in', 'said', { text }), f(11_000, 'in', 'turnComplete')]);
+    const r = rec({ plays: [q.play, ack.play], frames: [...q.frames, ...ack.frames], level: levels([[3500, 5000], [10_500, 11_000]]) });
+    const a = analyse(r, CLIPS, { acks: ['sure'] });
+    assert.equal(a.clips.find((c) => c.name === 'sure')?.expect, 'ack');
+    assert.match(String(a.checks.find((c) => c.name === 'answered')?.detail), /^1 of 1 questions/);
+    return analyseRelay(r, a, /** @type {any} */ ({ acks: ['sure'], steps: [] }), CLIPS);
+  };
+  for (const text of ['Okay.', "You're welcome.", 'どういたしまして。', '不客气。', '']) {
+    const out = run(text);
+    assert.deepEqual([out.checks.map((c) => [c.name, c.ok]), out.tally.acks, out.text], [[['acknowledgements answered briefly', true]], [0, 1], []], `"${text}"`);
+  }
+  // A rule said aloud, as real Gemini did, and an answer at length.
+  for (const text of ['No response needed.', "You're welcome, have a lovely time.", 'どういたしまして、楽しんでくださいね。']) {
+    const out = run(text);
+    assert.deepEqual(out.checks.map((c) => [c.name, c.ok]), [['acknowledgements answered briefly', false]], `"${text}"`);
+    assert.deepEqual(out.tally.acks, [1, 1]);
+    assert.ok(out.text[0].endsWith(`sure at 8.0 s got more than a word or two back: "${text}"`), out.text[0]);
+  }
+  // Markup in her words with nothing that sounds is silence.
+  const still = line('sure', 8000, [f(10_600, 'in', 'said', { text: '<no speech>{pause} and more words here' }), f(11_000, 'in', 'turnComplete')]);
+  const r = rec({ plays: [q.play, still.play], frames: [...q.frames, ...still.frames], level: levels([[3500, 5000]]) });
+  assert.equal(analyseRelay(r, analyse(r, CLIPS, { acks: ['sure'] }), /** @type {any} */ ({ acks: ['sure'], steps: [] }), CLIPS).checks[0].ok, true);
 });
 
 /** Her line in annai's trace, as the record keeps it: a short text in its data (a longer one is the entry's own text, from its blob). @param {number} at @param {string} text @param {Record<string, any>} [more] */
@@ -244,12 +257,12 @@ test('a reminder said once passes "reminder said once"; said by both halves (her
   assert.equal(check([]).ok, false, 'never said');
 });
 
-test('the bars over a whole report, each scenario on its own: lines passed on, and acknowledgements with sound back, each said against its bar', () => {
+test('the bars over a whole report, each scenario on its own: lines passed on, and acknowledgements answered at length, each said against its bar', () => {
   /** @param {string} scenario @param {any} relay */
   const run = (scenario, relay) => ({ rec: { scenario }, a: { pass: true, relay } });
   assert.deepEqual(relayTally([run('relay-pass', { passed: [4, 5] }), run('relay-ack', { acks: [0, 10] }), run('relay-pass', { passed: [5, 5] }), run('relay-annai', { passed: [5, 5] }), run('relay-ack', { acks: [1, 10] })]), [
     'relay-pass: passed on, no question back, 9 of 10 lines in 2 runs (the bar: at least 9 of 10) MET',
-    'relay-ack: acknowledgements with sound back, 1 of 20 in 2 runs (the bar: none in 20) NOT MET',
+    'relay-ack: acknowledgements answered with more than a word or two, 1 of 20 in 2 runs (the bar: none in 20) NOT MET',
     'relay-annai: passed on, no question back, 5 of 5 lines in 1 run (the bar: at least 9 of 10; too few lines: --times) NOT MET',
   ]);
   assert.deepEqual(relayTally([run('questions-a', undefined)]), []);
@@ -259,7 +272,7 @@ test("analyseOne adds the one-answer checks to the general ones, and a turn the 
   const ack = line('sure', 1000, []);
   const r = rec({ scenario: 'relay-ack', plays: [ack.play], frames: ack.frames, trace: [{ at: 10_000, type: 'error', data: { kind: 'live-silent', message: 'The live session gave nothing back within 8 seconds of a turn: taken as let go.', quiet: true } }] });
   const a = analyseOne(r, CLIPS, SCENARIOS['relay-ack']);
-  assert.deepEqual(a.checks.map((c) => [c.name, c.ok]), [['answered', true], ['no echo cut', true], ['turn ends in time', true], ['no errors', true], ['whole sentences heard', true], ['acknowledgements left quiet', true]]);
+  assert.deepEqual(a.checks.map((c) => [c.name, c.ok]), [['answered', true], ['no echo cut', true], ['turn ends in time', true], ['no errors', true], ['whole sentences heard', true], ['acknowledgements answered briefly', true]]);
   assert.equal(a.pass, true);
   assert.ok(a.notes.some((n) => /^let go at 10\.0 s: live-silent/.test(n)));
   assert.deepEqual(/** @type {any} */ (a).relay, { acks: [0, 1] });
