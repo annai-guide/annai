@@ -126,6 +126,9 @@ test('the way on leaves when annai last saw them at the stop, and they stay ther
   assert.ok(Math.abs(meters(/** @type {any} */ (positionAt([points], at('09:52:30'))), MONTEREY) - 400) < 1);
   assert.equal(fractionAt(points, at('09:45')), 0);
   assert.ok(Math.abs(fractionAt(points, at('09:52:30')) - 0.5) < 1e-6);
+  // A way whose two ends lie an hour unseen apart says so, though it is too short for a jump.
+  const gapAt = (/** @type {string} */ hm) => /** @type {any} */ (legsOf([came, { ...off(MONTEREY, 350, 0), at: at(hm) }])[1]).gap;
+  assert.deepEqual([gapAt('10:49'), gapAt('10:51')], [false, true]); // 59 and 61 minutes
   // A kilometer on five minutes after annai last saw them there is a way, not a jump, however long they had stayed.
   const [, far] = /** @type {any[]} */ (legsOf([came, { ...off(MONTEREY, 1200, 0), at: at('09:55') }]));
   assert.deepEqual([far.gap, far.km], [false, 1.2]);

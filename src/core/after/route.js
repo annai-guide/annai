@@ -10,7 +10,7 @@ import { meters } from '../live/geo.js';
  * @typedef {{ kind: 'stay', lat: number, lng: number, from: number, to: number, unseen: [number, number][] }} Stay
  *   unseen: each UNSEEN_MIN or more in one go when annai wasn't looking (the phone was locked, annai closed, GPS off), from and to
  * @typedef {{ kind: 'move', from: number, to: number, km: number, mode: 'drive' | 'walk', gap: boolean }} Move
- *   gap: the track jumps on the way (the phone was locked, annai closed, a flight), so km is what was seen
+ *   gap: the track jumps on the way (the phone was locked, annai closed, a flight) or annai wasn't looking for UNSEEN_MIN of it, so km is what was seen
  * @typedef {Stay | Move} Leg
  */
 
@@ -134,6 +134,7 @@ export function legsOf(points) {
     let ms = 0;
     let gap = false;
     for (let k = a + 1; k <= b; k++) {
+      gap ||= away(points[k - 1], points[k].at);
       if (jumps(points[k - 1], points[k])) gap = true;
       else {
         m += meters(points[k - 1], points[k]);

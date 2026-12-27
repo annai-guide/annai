@@ -145,6 +145,17 @@ test('a night at the hotel is one stop, partly unseen; out all day from it with 
   assert.match(recapText(await journey(out)), /^2026-11-27\t20:54\t2026-11-28 21:04\tstayed \(partly unseen: the phone was locked or annai closed\)\t/m, 'the day it ended on');
 });
 
+test('a night followed by breakfast 350 m away, first opened there: the way to it says it was not all seen', async () => {
+  const k = await kit({ start: at('20:20') });
+  await k.drive(BIXBY, RIVER_INN, at('20:25'), at('20:55'), 10);
+  await k.stay(RIVER_INN, at('20:55'), at('21:30'), 10);
+  await lock(k, at('21:30') + 1000);
+  await open(k, at('08:30', NEXT));
+  await k.stay(off(RIVER_INN, 350, 0), at('08:30', NEXT) + 5000, at('09:10', NEXT), 10);
+  await lock(k, at('09:10', NEXT) + 1000);
+  assert.deepEqual((await road(k)).slice(1), ['20:54–21:30 A stop · 35 min', 'Walked 0.2 mi · 11 hr (partly unseen: the phone was locked)', '08:30–09:09 A stop · 40 min']);
+});
+
 test('opened again already on their way out, sixty meters from the bed: the night was unseen all the same, locked at the door or not', async () => {
   for (const seen of [0, 5]) {
     const k = await kit({ start: at('20:20') });
