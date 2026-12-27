@@ -4,7 +4,7 @@ import { peekArchive, NeedsPassphraseError } from '../../src/core/archive.js';
 import { SYS } from '../../src/core/scopes.js';
 import { backupFileName, parseBackupFileName, TargetError } from '../../src/core/storage-types.js';
 import { deviceId, setTarget } from '../../src/core/backup-targets.js';
-import { createBackups } from '../../src/core/backup.js';
+import { createBackups, holdWords } from '../../src/core/backup.js';
 import { memoryFilePlace, device, everything, until } from './backup-kit.js';
 
 /** Backups made a moment apart get names that sort apart. */
@@ -477,5 +477,7 @@ test('a whole file cut by the phone going offline waits like any other failure, 
     await assert.rejects(phone.backups.backUp(id));
     const hold = /** @type {any} */ ((await phone.backups.get(id))?.hold);
     assert.equal(hold.retryAt - phone.now(), minutes * 60_000);
+    // The phone's connection is what went: not a word about the place, its limits or its browser access.
+    assert.equal(holdWords(hold), "This phone was offline, so annai couldn't reach this place.");
   }
 });
