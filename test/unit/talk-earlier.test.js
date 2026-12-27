@@ -180,7 +180,7 @@ test('after Earlier lines the new button takes the focus, which the old one took
   /** @type {[any, any][]} */
   const focused = [];
   const focus = PageElement.prototype.focus;
-  PageElement.prototype.focus = function note(/** @type {any} */ o) { focused.push([this, o]); };
+  /** @type {any} */ (PageElement.prototype).focus = function note(/** @type {any} */ o) { focused.push([this, o]); };
   t.after(() => { PageElement.prototype.focus = focus; });
   await c.earlier().tap();
   assert.equal(focused.length, 1);
