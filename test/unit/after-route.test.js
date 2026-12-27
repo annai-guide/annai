@@ -105,26 +105,48 @@ test('a stop is partly unseen where annai was not looking for an hour in one go:
   const near = (/** @type {number} */ t) => ({ ...off(CAMBRIA, 60, 0), at: t * MIN });
   const spans = (/** @type {any[]} */ ...points) => /** @type {any} */ (legsOf(points).find((l) => l.kind === 'stay'))?.unseen;
   assert.deepEqual(spans(came, near(59)), [], '59 minutes');
+  assert.deepEqual(spans(came, near(60)), [[0, 60 * MIN]], 'an hour');
   assert.deepEqual(spans(came, near(61)), [[0, 61 * MIN]], '61 minutes');
   assert.deepEqual(spans({ ...came, until: 30 * MIN }, near(89)), [], 'from the last word of them, not from when they came');
   assert.deepEqual(spans({ ...came, until: 30 * MIN }, near(91)), [[30 * MIN, 91 * MIN]]);
   assert.deepEqual(spans({ ...came, until: 80 * MIN, unseen: [[0, 70 * MIN]] }, { ...near(150), until: 240 * MIN, unseen: [[150 * MIN, 230 * MIN]] }), [[0, 70 * MIN], [80 * MIN, 150 * MIN], [150 * MIN, 230 * MIN]], 'each of them, in time order');
 });
 
-test('one wrong position, left within a minute for one back at the stop, cuts it in no two; one that was there a minute does', () => {
+test("one wrong position, left within a minute for one back at the stop, doesn't cut it in two; one that was there a minute does", () => {
   const p = (/** @type {number} */ m, /** @type {number} */ sec) => ({ ...off(CAMBRIA, 0, m), at: sec * 1000 });
   const stops = (/** @type {number} */ held) => legsOf([p(0, 0), p(0, 1200), p(600, 1800), p(0, 1800 + held), p(0, 3600)]).filter((l) => l.kind === 'stay').length;
   assert.deepEqual([stops(59), stops(60)], [1, 2]);
 });
 
-test('a stop goes on from the one point they stayed at on the way in: ever longer visits a few streets apart are not one stop to the last', () => {
-  /** A visit m meters east of the first, from one minute to another. @param {number} m @param {number} from @param {number} to */
-  const visit = (m, from, to) => ({ ...off(CAMBRIA, m, 0), at: from * MIN, until: to * MIN });
-  const stops = (/** @type {any[]} */ ...points) => legsOf(points).filter((l) => l.kind === 'stay').map((l) => [Math.round(meters(CAMBRIA, /** @type {any} */ (l))), l.from / MIN, l.to / MIN]);
-  // A shrine, a garden, lunch, and the night's hotel, 150 m apart: lunch lies within 200 m of the garden, the hotel doesn't.
-  assert.deepEqual(stops(visit(0, 0, 15), visit(150, 17, 47), visit(300, 49, 109), visit(450, 111, 711)), [[300, 0, 109], [450, 111, 711]]);
-  // Twelve minutes in the car, then two hours at a table 170 m on, the car reached from 60 m before it: one stop, at the table.
-  assert.deepEqual(stops(visit(-60, 0, 0), visit(0, 1, 13), visit(170, 15, 135)), [[170, 0, 135]]);
+/** A point m meters east of Cambria, from a minute on, and until annai saw them there. @param {number} m @param {number} from @param {number} [to] */
+const visit = (m, from, to) => ({ ...off(CAMBRIA, m, 0), at: from * MIN, ...(to === undefined ? {} : { until: to * MIN }) });
+/** Each stop: how far east of Cambria it is placed, and from when to when, in minutes. */
+const staysOf = (/** @type {any[]} */ ...points) => legsOf(points).filter((l) => l.kind === 'stay').map((l) => [Math.round(meters(CAMBRIA, /** @type {any} */ (l))), l.from / MIN, l.to / MIN]);
+
+test('two stops with no point between them, their places within 100 m, are one, placed where they stayed longest', () => {
+  // The first ends at the point 150 m on; the next starts more than 200 m from the first's first point.
+  const two = (/** @type {number} */ m) => staysOf(visit(0, 0), visit(150, 1, 30), visit(m, 31, 50));
+  assert.deepEqual(two(249), [[150, 0, 50]], '99 m apart');
+  assert.deepEqual(two(251), [[150, 0, 30], [251, 31, 50]], '101 m apart');
+  assert.deepEqual(staysOf(visit(0, 0), visit(150, 1, 12), visit(249, 13, 60)), [[249, 0, 60]], 'the second the longer');
+});
+
+test('a point they were at a moment after a long wait 150 m back does not name the stop', () => {
+  // At the table until 0:50, a point 150 m on from 0:53 to 0:54, the next one 10 km off at 3:00.
+  assert.deepEqual(staysOf(visit(0, 0, 50), visit(150, 53, 54), visit(10_000, 180)), [[0, 0, 54]]);
+});
+
+test("a way's speed is not told by a short first step out of a stop; it is by the road's first step, and by a long one out", () => {
+  const modes = (/** @type {any[]} */ ...points) => legsOf(points).filter((l) => l.kind === 'move').map((l) => [l.from / MIN, /** @type {any} */ (l).mode]);
+  const stop = [visit(0, 0), visit(100, 1, 20)];
+  // 150 m in a second, then 100 m in a minute: walked.
+  assert.deepEqual(modes(...stop, visit(250, 20 + 1 / 60), visit(350, 21 + 1 / 60)), [[20, 'walk']]);
+  // Nothing else to time it: 130 m, all of it the first step.
+  assert.deepEqual(modes(...stop, visit(230, 20 + 1 / 60)), [[20, 'walk']]);
+  // No stop before it: the road's first step counts (190 m in 10 s, then 60 m in 40 s).
+  assert.deepEqual(modes(visit(0, 0), visit(190, 1 / 6), visit(250, 5 / 6)), [[0, 'drive']]);
+  // A first step over 200 m counts: 900 m in three minutes, then 100 m in two.
+  assert.deepEqual(modes(visit(0, 0, 20), visit(900, 23), visit(1000, 25)), [[20, 'drive']]);
 });
 
 test('the way on leaves when annai last saw them at the stop, and they stay there on the map until then', () => {
@@ -136,9 +158,6 @@ test('the way on leaves when annai last saw them at the stop, and they stay ther
   assert.ok(Math.abs(meters(/** @type {any} */ (positionAt([points], at('09:52:30'))), MONTEREY) - 400) < 1);
   assert.equal(fractionAt(points, at('09:45')), 0);
   assert.ok(Math.abs(fractionAt(points, at('09:52:30')) - 0.5) < 1e-6);
-  // A wait shorter than a stop's counts in the way's time: 300 m in 5 minutes on foot, not in the minute after annai last saw them.
-  const [walk] = /** @type {any[]} */ (legsOf([{ ...MONTEREY, at: at('09:00'), until: at('09:04') }, { ...off(MONTEREY, 300, 0), at: at('09:05') }]));
-  assert.deepEqual([walk.from, walk.mode], [at('09:00'), 'walk']);
   // A way whose two ends lie an hour unseen apart says so, though it is too short for a jump.
   const gapAt = (/** @type {string} */ hm) => /** @type {any} */ (legsOf([came, { ...off(MONTEREY, 350, 0), at: at(hm) }])[1]).gap;
   assert.deepEqual([gapAt('10:49'), gapAt('10:51')], [false, true]); // 59 and 61 minutes

@@ -67,6 +67,18 @@ test('a stay with no arrival and no plan place is named by the namer; a trip wit
   assert.deepEqual([none.points, none.entries, none.stamps, none.lines, none.days], [[], [], [], [], []]);
 });
 
+test("a stop takes the nearest name of its time's arrivals and the plan's places, an arrival's where two are as near", async () => {
+  const near = off(RIVER_INN, 100, 0);
+  const k = await liveKit({ live: false, plan: { a: { title: 'A', fixed: false, place: { name: 'Gate', ...near } }, b: { title: 'B', fixed: false, place: { name: 'Table', ...RIVER_INN } } } });
+  for (const t of ['10:00', '10:30']) await logEvent(k.store, k.trip, { type: 'location', data: { lat: RIVER_INN.lat, lng: RIVER_INN.lng } }, at(t));
+  const arrived = (/** @type {string} */ name, /** @type {{ lat: number, lng: number }} */ p) => logEvent(k.store, k.trip, { type: 'trigger.fired', data: { watch: `plan:${name}:arrived`, type: 'plan', event: 'arrived', place: { name, ...p } } }, at('10:01'));
+  const name = async () => /** @type {any} */ ((await readJourney({ store: k.store, ws: k.ws, trip: k.trip })).entries.find((e) => e.kind === 'stay')).name;
+  await arrived('Gate', near); // the first arrival, 100 m off
+  assert.equal(await name(), 'Table');
+  await arrived('The Old Table', RIVER_INN); // where the plan's Table is
+  assert.equal(await name(), 'The Old Table');
+});
+
 test("when a photo was taken: with its offset, or the wall clock where it was taken read in the trip's zone", () => {
   assert.equal(takenAt('2026-11-27T09:45:00-08:00', 'UTC'), Date.parse('2026-11-27T17:45:00Z'));
   assert.equal(takenAt('2026-11-27T09:45:00', LA), Date.parse('2026-11-27T17:45:00Z'));
