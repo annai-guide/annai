@@ -29,18 +29,23 @@ async function running(plan = { tea: TEA }) {
   return k;
 }
 
-test('a read of what annai gave that fails writes nothing: the keys there stay, and the sync goes on', async () => {
+test('a read of what annai gave that fails writes nothing: the keys there stay, and the next one that works adds to them', async () => {
   const k = await running();
   try {
-    await k.reopen(); // live mode forgets what it said: only the file knows it
+    await k.reopen(); // live mode forgets what it said: only the file knows the first
     const before = await k.ws.readText(SYS_DEVICE, GIVEN_FILE);
     assert.equal(Object.keys(JSON.parse(String(before))).length, 1);
-    let left = 1;
-    const b = breakReads(k, (op, scope, path) => op === 'getFile' && scope === SYS_DEVICE && path === GIVEN_FILE && left-- > 0);
-    await k.mirror.sync();
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:30') }, fallback: 'Walk.' });
+    await k.flush();
+    const b = breakReads(k, (op, scope, path) => op === 'getFile' && scope === SYS_DEVICE && path === GIVEN_FILE);
+    await k.to(at('10:30')); // the second is said, and the file can't be read
+    await k.flush();
     b.heal();
-    assert.deepEqual(b.log, [`getFile ${GIVEN_FILE}`]);
+    assert.ok(b.log.length >= 1);
+    assert.equal(k.live.given().length, 1, 'the second, said');
     assert.equal(await k.ws.readText(SYS_DEVICE, GIVEN_FILE), before, 'not one byte of it changed');
+    await k.mirror.sync();
+    assert.equal(Object.keys(JSON.parse(String(await k.ws.readText(SYS_DEVICE, GIVEN_FILE)))).length, 2);
   } finally {
     await k.stop();
   }

@@ -703,23 +703,33 @@ test('play moving starts a new road, once its plan is read: the stop and the las
   }
 }));
 
-test('a look at no trip keeps what the plan in play remembers: its reminders stay, and the one already given is not given again', () => quiet(async () => {
-  // A week before the trip: it is in play by its open conversation alone.
-  const early = { title: 'Call the inn', fixed: true, start: { at: iso('09:00', '2026-11-20'), tz: LA } };
-  const k = await pushKit({ plan: { ...ROAD, early }, live: false, start: at('08:30', '2026-11-20') });
+test('a look at no trip keeps the reminders of the plan that was in play: looking changes nothing', () => quiet(async () => {
+  const k = await pushKit({ plan: ROAD, live: false, start: at('08:30', '2026-11-20') });
   try {
     await k.settle();
     const keys = async () => (await k.live.reminders())?.map((r) => [r.key, r.due]) ?? [];
-    await k.to(at('08:46', '2026-11-20')); // its coming-up, at 08:45
-    await k.settle();
-    assert.equal(k.agent.wakes.length, 1);
     const before = await keys();
     assert.ok(before.length);
     k.agent.opened(null);
     await k.settle();
-    await k.to(at('08:50', '2026-11-20'));
+    assert.deepEqual(await keys(), before);
+  } finally {
+    await k.stop();
+  }
+}));
+
+// On the trip's day its plan is in play whatever is open, and what a watch remembers is not read again: forgotten at a look, it would fire twice.
+test('a look at no trip on the trip\'s day keeps what its watches remember: the reminder already given is not given again', () => quiet(async () => {
+  const k = await pushKit({ plan: ROAD, live: false, start: at('15:30') });
+  try {
+    await k.to(at('15:46')); // tea's coming-up, at 15:45
     await k.settle();
-    assert.deepEqual([k.agent.wakes.length, await keys()], [1, before]);
+    assert.equal(k.agent.wakes.length, 1);
+    k.agent.opened(null);
+    await k.settle();
+    await k.to(at('15:50'));
+    await k.settle();
+    assert.equal(k.agent.wakes.length, 1);
   } finally {
     await k.stop();
   }
