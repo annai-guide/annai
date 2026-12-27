@@ -229,7 +229,7 @@ export default function (test, assert) {
     /** @type {HTMLElement} */
     let screen;
     let redraws = 0;
-    k.ctx.render = async () => { // the shell's: home drawn again, in place
+    k.ctx.redraw = async () => { // the shell's: home drawn again, in place
       redraws++;
       const fresh = await renderTrips(k.ctx);
       screen.replaceWith(fresh);
