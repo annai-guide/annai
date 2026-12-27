@@ -81,15 +81,16 @@ test('Delete: a booking with no file keeps its history and frees nothing; the to
 });
 
 test("Delete in Files goes through the workspace: live mode drops the deleted plan item's reminders", async () => {
-  const k = await liveKit();
-  const { trip, details } = await hotel(k);
-  await k.settle();
-  await k.fix(at('08:31'), MONTEREY);
-  const held = () => k.live.held.filter((key) => key.includes('plan:check-in:'));
-  assert.ok(held().length, 'the plan item had its watches');
-  await deleteGroup(ctxOf(k.ws), trip, await details());
-  await k.settle();
-  assert.deepEqual(held(), []);
+  for (const deleted of [false, true]) {
+    const k = await liveKit();
+    const { trip, details } = await hotel(k);
+    await k.settle();
+    await k.fix(at('08:31'), MONTEREY);
+    if (deleted) await deleteGroup(ctxOf(k.ws), trip, await details());
+    await k.stay(BIXBY, at('09:44'), at('09:50'));
+    const fired = (await k.events(['trigger.fired'])).filter((e) => String(e.data.watch).startsWith('plan:check-in:')).length;
+    assert.equal(fired > 0, !deleted, deleted ? 'deleted: nothing of it' : 'there: its arrival');
+  }
 });
 
 /** A workspace whose clock the test moves. */

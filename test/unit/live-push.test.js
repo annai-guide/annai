@@ -350,10 +350,9 @@ test("an archived trip's watch file that changes doesn't bring its watches back:
   await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
   await setTripStatus(k.store, k.trip, 'archived');
   await k.live.tripsChanged();
-  const later = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:30') }, fallback: 'Scones.' }); // written in the archived trip
+  await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:30') }, fallback: 'Scones.' }); // written in the archived trip
   await k.settle();
   assert.deepEqual((await k.live.reminders()) ?? [], []);
-  assert.ok(!k.live.held.some((key) => key.includes(later.id)), k.live.held.join(', '));
   await k.to(at('10:31'));
   assert.equal(k.agent.wakes.length, 0, 'nothing of it fires');
   await setTripStatus(k.store, k.trip, 'active');

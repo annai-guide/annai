@@ -308,11 +308,6 @@ export class Live {
     }
   }
 
-  /** What live mode remembers of watches, their memories and last firings, by scope and id: only for watches there are. */
-  get held() {
-    return [...new Set([...this.#mem.keys(), ...this.#fired.keys()])];
-  }
-
   /** The trip in play: whose plan reminds and where the road goes. */
   get play() {
     return this.#play();

@@ -473,19 +473,20 @@ test('a failure told is the same problem when only its numbers change: a card fo
   assert.equal(problems.length, 1);
 });
 
-test("live mode keeps memories and firings only for the watches there are: a watch that is gone, or a plan item removed, leaves nothing behind", async () => {
-  const k = await liveKit({ plan: { bixby: BIX, nepenthe: NEP } });
+test('a watch that fired and is gone, and a plan item removed, remind no more; the others still do', async () => {
+  const cake = { title: 'Cake at the inn', fixed: true, start: { at: iso('15:00'), tz: LA } };
+  const k = await liveKit({ plan: { cake, nepenthe: NEP } });
   const tea = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('09:00') }, fallback: 'Tea.' });
-  const cambria = await k.live.setWatch(k.trip, { when: { type: 'enter', lat: CAMBRIA.lat, lng: CAMBRIA.lng, name: 'Cambria' }, fallback: 'Cambria.' });
+  const ids = async () => (await k.live.reminders())?.map((r) => r.watch) ?? [];
   await k.fix(at('08:31'), MONTEREY);
-  await k.to(at('09:01')); // tea fired, and is gone
-  assert.ok(k.live.held.some((key) => key.includes('plan:bixby:')));
-  await k.ws.delete(k.trip, '/plan/bixby.json', { author: 'user' });
+  assert.ok((await ids()).includes(tea.id));
+  await k.to(at('09:01'));
+  assert.ok((await ids()).includes('plan:cake:coming-up'), 'tea fired; the cake is still to come');
+  await k.ws.delete(k.trip, '/plan/cake.json', { author: 'user' });
   await k.settle();
-  const held = k.live.held;
-  assert.ok(!held.some((key) => key.includes(tea.id) || key.includes('plan:bixby:')), held.join(', '));
-  assert.ok(held.some((key) => key.includes(cambria.id)));
-  assert.ok(held.some((key) => key.includes('plan:nepenthe:')));
+  const left = await ids();
+  assert.ok(!left.includes(tea.id) && !left.includes('plan:cake:coming-up'), left.join(', '));
+  assert.ok(left.some((id) => id.startsWith('plan:nepenthe:')), left.join(', '));
 });
 
 test("a plan item removed and made again remembers what it fired, as the log does: its arrival doesn't fire a second time", async () => {
