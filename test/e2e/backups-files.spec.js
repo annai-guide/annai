@@ -163,6 +163,44 @@ test('WebDAV: automatic backups go to a folder annai makes, and any of them open
   }
 });
 
+// A deletion is answered 204 at both, which a real engine hands on with a body where Node hands none: each older backup goes with one request.
+for (const [label, start, fields, held] of /** @type {const} */ ([
+  ['WebDAV', () => startWebDAV({ folders: ['/dav/'] }), (/** @type {any} */ s) => ({ 'Folder address': `${s.origin}/dav/annai`, 'User name': USER, Password: PASSWORD }), (/** @type {any} */ s) => s.files().size],
+  ['S3-compatible storage', () => startS3({ buckets: ['trips'] }), (/** @type {any} */ s) => ({ 'S3 address': s.origin, Region: 'us-east-1', Bucket: 'trips', 'Access key ID': ACCESS, 'Secret access key': SECRET }), (/** @type {any} */ s) => s.objects('trips').size],
+])) {
+  test(`${label}: with one backup kept, each older one goes with one request, and no error is noted`, async ({ page }) => {
+    const server = await start();
+    const uploads = () => server.log.filter((/** @type {any} */ r) => r.method === 'PUT' && r.status < 300).length;
+    const deletes = () => server.log.filter((/** @type {any} */ r) => r.method === 'DELETE');
+    try {
+      await fastBackups(page);
+      await openApp(page);
+      await tripWithNote(page, 'Kyoto', '/notes/fushimi.md', 'Fushimi Inari at dawn');
+      await addPlace(page, label, fields(server));
+      await page.getByLabel("Keep this many of this device's backups here").fill('1');
+      await page.getByRole('button', { name: 'Save and test' }).click();
+      await expect.poll(uploads, { timeout: 30_000 }).toBeGreaterThanOrEqual(1);
+      for (const title of ['Nara', 'Uji']) {
+        const before = uploads();
+        await tripWithNote(page, title, '/notes/day.md', title);
+        await expect.poll(uploads, { timeout: 30_000 }).toBeGreaterThan(before);
+      }
+      await expect.poll(() => [held(server), uploads() - deletes().length], { timeout: 30_000 }).toEqual([1, 1]);
+      expect(new Set(deletes().map((/** @type {any} */ r) => r.path)).size).toBe(deletes().length);
+      expect(deletes().every((/** @type {any} */ r) => r.status === 204)).toBe(true);
+      await goToHash(page, '#/backups');
+      await page.getByRole('link', { name: new RegExp(`^${label} · `) }).click();
+      await expect(page.locator('.screen')).toContainText('Last backup');
+      await expect(page.locator('.screen')).not.toContainText('The last try failed');
+      await goToHash(page, '#/trace');
+      await expect(page.locator('.trace li', { hasText: 'deleted an older backup' }).first()).toBeVisible();
+      await expect(page.locator('.trace li', { hasText: '· prune:' })).toHaveCount(0);
+    } finally {
+      await server.stop();
+    }
+  });
+}
+
 test("the limit for connections annai can't name is yours: at 0 MB, each automatic backup waits for your OK", async ({ page }) => {
   const dav = await startWebDAV({ folders: ['/dav/'] });
   try {
