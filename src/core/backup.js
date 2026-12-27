@@ -332,7 +332,8 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       // Of every place, one removed since among them (a listed id is a file's name). rec.last too, whose entry the phone may have refused.
       const entries = await store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['backup', 'backup.send'] }));
       const sent = new Set(entries.filter((e) => e.type === 'backup.send').map((e) => e.data?.name));
-      const accepted = new Set([...entries.filter((e) => e.type === 'backup').flatMap((e) => [e.data?.backup, e.data?.name]), rec.last?.id]);
+      // An entry from before backup.send has no name, and none of its files was written down as sent.
+      const accepted = new Set([...entries.filter((e) => e.type === 'backup').map((e) => e.data?.name), rec.last?.id]);
       const half = (/** @type {RemoteBackup} */ x) => sent.has(x.id) && !accepted.has(x.id);
       const mine = there.filter((x) => x.device === me).sort((x, y) => y.at - x.at);
       for (const b of [...mine.filter(half), ...mine.filter((x) => !half(x)).slice(Math.max(1, rec.keep ?? 3) - 1)]) {
