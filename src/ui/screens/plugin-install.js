@@ -7,8 +7,9 @@ import { explainStorageFull } from '../storage-full.js';
 import { addressParts } from '../../core/address.js';
 import { addsAnything, wordsOf } from '../../core/packages.js';
 import { descOrigins } from '../../core/llm/provider-desc.js';
-import { officialPlugins } from '../../core/llm/official.js';
-import { checkRequires, installWith, checkPackageId, startUpdated } from '../../core/requires.js';
+import { officialName } from '../../core/llm/official.js';
+import { OFFICIAL_IDS } from '../../core/official-names.js';
+import { checkRequires, installWith, checkPackageId, satisfies, startUpdated } from '../../core/requires.js';
 import { NAMED } from '../../core/registry.js';
 import { readConfig, providerOf } from '../../core/llm/config.js';
 import { listTargets } from '../../core/backup-targets.js';
@@ -117,22 +118,22 @@ export function searchKeyInfo(pkg) {
 }
 
 /**
- * What a package needs, in words, and whether it can be had now (spec §5.3), as the install will judge
- * it (checkRequires): annai's own come with it; a third party's must be installed already.
+ * What a package needs, in words, and whether it can be had, as far as the phone knows (spec §5.3): a third party's must be installed already; annai's own that
+ * isn't here, or is too old, comes with it from annai's catalog, which is asked at the Install tap alone (installWith, which then says what can't be had).
  * @param {any} ctx @param {{ id: string, name: string, requires?: import('../../core/packages.js').Requirement[] }} pkg @returns {Promise<{ text: string, ok: boolean }>}
  */
 export async function needsOf(ctx, pkg) {
   const requires = (pkg.requires ?? []).filter((r) => r.id !== pkg.id);
   if (!requires.length) return { text: '', ok: true };
-  const catalog = await officialPlugins().catch(() => null);
+  const state = await ctx.plugins.installed();
+  const coming = requires.filter(({ id, version }) => OFFICIAL_IDS.includes(id) && state[id]?.enabled !== false && !satisfies(String(state[id]?.version), version));
   try {
-    const plan = await checkRequires(ctx.plugins, requires, catalog ?? [], { who: pkg.name, except: pkg.id });
-    const state = await ctx.plugins.installed();
-    const each = requires.map((r) => (plan.some((e) => e.id === r.id) ? t`${plan.find((e) => e.id === r.id)?.name} (from annai, installed with it)` : t`${state[r.id]?.name ?? r.id} (installed)`));
-    return { ok: true, text: t`It needs: ${semicolons(each)}.` };
+    await checkRequires(ctx.plugins, requires.filter((r) => !coming.includes(r)), [], { who: pkg.name, except: pkg.id });
   } catch (e) {
-    return { ok: false, text: catalog ? message(e) : t`annai's catalog couldn't be loaded to look for what it needs. Connect to the internet and try again.` };
+    return { ok: false, text: message(e) };
   }
+  const each = requires.map((r) => (coming.includes(r) ? t`${officialName(r.id, r.id)} (from annai, installed with it)` : t`${state[r.id]?.name ?? r.id} (installed)`));
+  return { ok: true, text: t`It needs: ${semicolons(each)}.` };
 }
 
 /** A provider's abilities' kinds, in words. @type {Record<string, string>} */
@@ -271,14 +272,15 @@ export async function renderPluginInstall(ctx) {
   const line = packageLine(pkg);
   const home = safeHref(String(pkg.homepage ?? ''));
   const needs = await needsOf(ctx, pkg);
-  // A package from elsewhere can't take the name of annai's own plugin.
-  const taken = await checkPackageId(ctx.plugins, pkg.id, from?.source).then(() => null, (e) => message(e));
-  // What it replaces is chosen here, by a tap.
-  const rows = await ctx.plugins.describe();
-  const mine = replacing(ctx, pkg);
-  const owners = [...new Set(mine.map((s) => s.owner))];
+  // A package from elsewhere can't take the name of annai's own plugin: as far as the phone knows (no catalog), as the screen would wait for a link that doesn't
+  // answer; the tap asks annai's catalog.
+  const taken = await checkPackageId(ctx.plugins, pkg.id, from?.source, { catalog: [] }).then(() => null, (e) => message(e));
   // Over one from another place: keep what it keeps, or start fresh.
   const elsewhere = Boolean(pkg.previous && !samePlace(pkg.previous.from, from));
+  // What it replaces is chosen here, by a tap; over one from another place the taps choose the other thing, and the names keep their owners.
+  const rows = await ctx.plugins.describe();
+  const mine = elsewhere ? [] : replacing(ctx, pkg);
+  const owners = [...new Set(mine.map((s) => s.owner))];
   // Fresh takes the providers made from it too, as Remove does: said by name.
   const made = elsewhere ? Object.values((await readConfig(ctx.plugins.ws)).providers).filter((x) => x.plugin === pkg.id).map((x) => providerOf(x).name) : [];
   // Code that isn't annai's own (here, from a file or an address): what it can do with the keys saved now, by name.
@@ -293,7 +295,15 @@ export async function renderPluginInstall(ctx) {
       [owners.join() === 'annai' ? (risk ? t`Install anyway, keep annai's` : t`Install, keep annai's`) : (risk ? t`Install anyway, keep what's used now` : t`Install, keep what's used now`), {}]]
       : [[risk ? t`Install anyway` : t`Install`, {}]];
   /** @type {HTMLButtonElement[]} */
-  const buttons = picks.map(([label, o], i) => h('button', { class: i ? 'btn' : /* en */ 'btn pri', type: 'button', disabled: !needs.ok || Boolean(taken), onclick: () => installPending(ctx, buttons, { ...o, p }) }, /** @type {string} */ (label)));
+  const buttons = picks.map(([label, o], i) => h('button', {
+    class: i ? 'btn' : /* en */ 'btn pri', type: 'button', disabled: !needs.ok || Boolean(taken),
+    // Said on the button, as the tap asks annai's catalog and may fetch what the package needs: on a link that doesn't answer, up to 20 s (answer.js).
+    onclick: async () => {
+      buttons[i].textContent = t`Installing…`;
+      await installPending(ctx, buttons, { ...o, p });
+      buttons[i].textContent = label;
+    },
+  }, /** @type {string} */ (label)));
   return h('div', { class: 'screen plugin-install' }, back,
     h('h1', { class: 'title', text: t`Install ${pkg.name}?` }),
     h('p', { class: 'sub', text: line }),
