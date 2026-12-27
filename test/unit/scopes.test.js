@@ -4,7 +4,7 @@ import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace, ValidationError, StorageFullError, NotFoundError } from '../../src/core/workspace.js';
 import { makeSchemaFor, validate } from '../../src/core/schema.js';
 import { ME, SYS, SYS_SETTINGS, SYS_PLUGINS, SYS_WAITING, kindOf, newId, ensureBaseScopes, createTrip, listTrips, setTripStatus, syncTripTitles, removeTrip, removeLeftovers, recordBackup, backupState } from '../../src/core/scopes.js';
-import { callMeOf, withCallMe, saveCallMe, madeByOf } from '../../src/core/scopes.js';
+import { callMeOf, withCallMe, saveCallMe, madeByOf, changesTrip } from '../../src/core/scopes.js';
 import { logEvent, blobsOf } from '../../src/core/events.js';
 import { utf8, ownBuffer } from '../../src/core/bytes.js';
 import { sha256Hex } from '../../src/core/hash.js';
@@ -467,6 +467,8 @@ test('a trip counts as backed up from a recorded Backup until it changes (spec Â
   await setTripStatus(store, id, 'archived');
   await setTripStatus(store, id, 'active');
   assert.deepEqual(await backupState(store, id), { at: 5000, changed: false }, 'archiving changes nothing the Backup holds');
+  await logEvent(store, id, { type: 'stood', data: { since: 1 } });
+  assert.deepEqual([await backupState(store, id), changesTrip('stood'), changesTrip('location')], [{ at: 5000, changed: false }, false, true], 'a look at the place they already were at');
   await ws.write(id, '/notes/day1.md', 'Bixby Bridge', { author: 'user' });
   assert.deepEqual(await backupState(store, id), { at: 5000, changed: true });
 });

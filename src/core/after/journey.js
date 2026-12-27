@@ -15,7 +15,7 @@ import { sourceOf } from '../request-photos.js';
  * moved, the stamps, Shiori's cards, the user's words (typed or spoken), and the photos, all of the trip's own days (ownDays).
  * @typedef {import('./route.js').Point} Point
  * @typedef {import('./stamps.js').Stamp} Stamp
- * @typedef {{ kind: 'stay', at: number, to: number, lat: number, lng: number, name: string | null, stamp: Stamp | null }
+ * @typedef {{ kind: 'stay', at: number, to: number, lat: number, lng: number, name: string | null, stamp: Stamp | null, gap?: boolean }
  *   | { kind: 'move', at: number, to: number, km: number, mode: 'drive' | 'walk', gap: boolean }
  *   | { kind: 'card', at: number, card: any, tune?: true, seq: number, wake?: string }
  *   | { kind: 'said', at: number, text: string, spoken: boolean }
@@ -35,7 +35,7 @@ import { sourceOf } from '../request-photos.js';
 /** A stay is named by an arrival or a plan place this close (the namer keeps its own reach: the offline pack's 500 m). */
 export const NAMED_M = 300;
 /** What the journey reads from the log, by type (the log is never walked). */
-export const JOURNEY_TYPES = Object.freeze(['location', 'trigger.fired', 'out.show', 'msg.user', 'heard', 'heard.text']);
+export const JOURNEY_TYPES = Object.freeze(['location', 'stood', 'trigger.fired', 'out.show', 'msg.user', 'heard', 'heard.text']);
 const MIN = 60_000;
 
 /** @param {any} p @returns {p is { lat: number, lng: number }} */
@@ -93,7 +93,7 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
   const events = await store.tx(['events'], 'readonly', (t) => t.listEvents(trip, { types: [...JOURNEY_TYPES] }));
   const [from, until] = ownDays(info, { tz, times: [...items.map((x) => x.item), ...bookings.values()].flatMap((x) => [x?.start, x?.end]) });
   const own = (/** @type {number} */ at) => at >= from && at < until;
-  const points = pointsOf(events.filter((e) => e.type === 'location')).filter((p) => own(p.at));
+  const points = pointsOf(events.filter((e) => e.type === 'location' || e.type === 'stood')).filter((p) => own(p.at));
   const fired = events.filter((e) => e.type === 'trigger.fired' && own(e.ts));
   const stamps = stampsOf(fired, tz);
   const arrivals = fired.filter((e) => isArrival(e.data) && hasPoint(e.data.place) && typeof e.data.place.name === 'string' && e.data.place.name.trim());
@@ -125,7 +125,7 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
     const name = nameOf(l);
     const day = dayIn(l.from, tz);
     const stamp = name ? stamps.find((x) => x.name.toLowerCase() === name.toLowerCase() && dayIn(x.at, tz) === day) ?? null : null;
-    entries.push({ kind: 'stay', at: l.from, to: l.to, lat: l.lat, lng: l.lng, name, stamp });
+    entries.push({ kind: 'stay', at: l.from, to: l.to, lat: l.lat, lng: l.lng, name, stamp, gap: l.gap });
   }
   // An arrival the road shows no stay for (the track ended there) is still a place of the trip.
   for (const a of arrivals) {

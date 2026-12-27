@@ -1,5 +1,5 @@
 import { quote } from '../agent/blocks.js';
-import { meters, keep, fixOf, kmText, span, KEEP_M } from './geo.js';
+import { meters, keep, fixOf, kmText, span, KEEP_M, KEEP_MS } from './geo.js';
 import { ActivityTracker, STILL_BELOW, WALK_BELOW, FAST_FROM, SETTLE_MS, LEAVE_FAST_MS, waySpeed } from './activity.js';
 import { TRIGGERS, SAME_DRIVE_MS, sameDrive, circleOf } from './triggers.js';
 import { PLAN, planOf, planItemWords, planned, plainReminder, onScreen, atEnd } from './plan-watches.js';
@@ -148,8 +148,12 @@ export class Live {
   #savedKm = 0;
   /** @type {string | null} the activity read back at start */
   #restored = null;
-  /** @type {Fix | null} the last location point kept (spec §4.5) */
+  /** @type {Fix | null} the last location point kept (spec §4.5); at: when the log last had them there (#stood) */
   #kept = null;
+  /** @type {number | null} the last good fix since then, which found them still there */
+  #near = null;
+  /** @type {number | null} the first good fix since GPS last started: annai has been looking since then */
+  #looking = null;
   /** @type {Fix | null} where the odometer last counted from */
   #odo = null;
   /** @type {string | null | undefined} the trip in play as last followed (#play): its plan is loaded; undefined: none yet */
@@ -415,6 +419,7 @@ export class Live {
       if (on === this.on) return false;
       this.on = on;
       if (!this.#sim) await updateAppSettings(this.ws, { live: { on } }); // a simulation's switch isn't the user's (choice 10)
+      if (!on) await this.#stood();
       await logEvent(this.store, this.#scope(), { type: 'state', actor: 'user', data: { live: on ? 'on' : 'off' } }, this.clock.now());
       if (on) {
         this.#stateAt = this.clock.now();
@@ -984,6 +989,7 @@ export class Live {
     for (const { pluginId, item: s } of this.registry.entries('sensor')) {
       if (s?.kind !== 'location' || this.#gpsOn.has(s) || typeof s.start !== 'function' || !this.#heeds(pluginId)) continue;
       if (this.gps !== 'ok') this.gps = 'waiting';
+      this.#looking = null;
       try {
         const off = s.start((/** @type {any} */ x) => {
           if (!this.#heeds(pluginId)) return;
@@ -1055,14 +1061,20 @@ export class Live {
     // Not moving (and the GPS says no speed): GPS jitter at a stop is no movement, so a point is kept
     // only once the user is truly elsewhere, beyond the stop's own 100 m (spec §4.5's "after moving").
     const goes = moving || (fix.speed ?? 0) >= STILL_BELOW;
+    const good = fix.accuracy <= 100;
+    if (good) this.#looking ??= fix.at;
     if (goes ? keep(this.#kept, fix, moving) : !this.#kept || meters(this.#kept, fix) >= Math.max(STOP_M, 2 * fix.accuracy)) {
+      if (this.#kept && this.#near && this.#near - this.#kept.at >= KEEP_MS) await this.#stood(); // they move on, a minute or more after the log last had them there
       this.#kept = fix;
-      // A point that can't be written is told, and the checks go on (reminders don't wait for the log).
-      if (this.#trip && this.#inPlay(this.#trip)) await logEvent(this.store, this.#trip, { type: 'location', actor: 'system', data: pointData(fix) }, fix.at).catch((e) => this.#fail(e));
+      this.#near = null;
+      // A point that can't be written is told and isn't kept (#stood speaks of the log's last), and the checks go on (reminders don't wait for the log).
+      if (this.#trip && this.#inPlay(this.#trip)) await logEvent(this.store, this.#trip, { type: 'location', actor: 'system', data: pointData(fix) }, fix.at).catch((e) => { this.#kept = null; this.#fail(e); });
+    } else if (good) {
+      this.#near = fix.at;
+      if (this.#kept && fix.at - this.#kept.at >= FRESH_MS) await this.#stood(); // so old, the last word of where they are no longer says it
     }
     // The odometer counts only while moving, so GPS jitter at a stop adds nothing (choice 13); walking, only steps longer than twice the accuracy.
     // The first good fix after annai was away counts the way since then at once, whenever it comes (spec §11.4), not as a jump when the user next moves.
-    const good = fix.accuracy <= 100;
     const back = this.#back && good;
     if (good) this.#back = false;
     if (fix.source === 'manual') this.#odo = null; // a place the user gives is a jump, not a way
@@ -1082,6 +1094,19 @@ export class Live {
     if (this.#catch) await this.#endCatchUp(); // the first fix after coming back: the catch-up is complete
   }
 
+  /**
+   * Into the trip in play: they were still where its last location point has them, seen there from since until the entry's own time, the last good fix's (spec
+   * §4.5). Written every ten minutes at one place, as they move on, and as GPS stops, so the log says how long they stayed and when annai wasn't looking.
+   */
+  async #stood() {
+    const [kept, looking] = [this.#kept, this.#looking];
+    if (!kept || looking === null) return;
+    const at = this.#near ?? kept.at;
+    this.#kept = { ...kept, at };
+    this.#near = null;
+    if (this.#trip && this.#inPlay(this.#trip)) await logEvent(this.store, this.#trip, { type: 'stood', actor: 'system', data: { since: Math.max(looking, kept.at) } }, at).catch((e) => this.#fail(e));
+  }
+
   /** @param {boolean} v */
   async #onVisible(v) {
     if (v === this.shown) return;
@@ -1092,7 +1117,10 @@ export class Live {
       this.#gpsStop();
       this.#clearTimer();
       if (this.#catch) await this.#endCatchUp();
-      if (this.on) await this.#log(this.#tracker.beat(this.clock.now())); // the page may not come back
+      if (this.on) { // the page may not come back
+        await this.#log(this.#tracker.beat(this.clock.now()));
+        await this.#stood();
+      }
       this.#tell();
       return;
     }

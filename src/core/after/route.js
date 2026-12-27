@@ -5,8 +5,10 @@ import { meters } from '../live/geo.js';
  * they moved between, the track split where it jumps and thinned for drawing, where they were at
  * any moment, and a flat map of it (equirectangular, no tiles). A five-day trip's tens of thousands
  * of points are fine: each step is a pass or a few over them.
- * @typedef {{ lat: number, lng: number, at: number, accuracy?: number, speed?: number }} Point
- * @typedef {{ kind: 'stay', lat: number, lng: number, from: number, to: number }} Stay
+ * @typedef {{ lat: number, lng: number, at: number, accuracy?: number, speed?: number, since?: number }} Point
+ *   since: they were still at the point before, seen there from since until at (live mode's `stood`)
+ * @typedef {{ kind: 'stay', lat: number, lng: number, from: number, to: number, gap: boolean }} Stay
+ *   gap: annai wasn't looking for UNSEEN_MIN or more in one go (the phone was locked, annai closed, GPS off)
  * @typedef {{ kind: 'move', from: number, to: number, km: number, mode: 'drive' | 'walk', gap: boolean }} Move
  *   gap: the track jumps on the way (the phone was locked, annai closed, a flight), so km is what was seen
  * @typedef {Stay | Move} Leg
@@ -21,6 +23,8 @@ export const JUMP_M = 1000;
 export const JUMP_MIN = 10;
 /** …or this far apart at any time (a flight). */
 export const FAR_M = 20_000;
+/** A stop is partly unseen where annai wasn't looking for this many minutes: in under an hour nobody goes elsewhere for a stop of its own and comes back. */
+export const UNSEEN_MIN = 60;
 /** Slower than this on average is walking. */
 export const WALK_KMH = 8;
 /** At most this many points are drawn. */
@@ -33,12 +37,20 @@ const rad = (d) => (d * Math.PI) / 180;
 /** @param {unknown} v @returns {v is number} */
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 
-/** The location points of a log, in time order; an entry that isn't a position is left out. @param {{ ts: number, data?: any }[]} events @returns {Point[]} */
+/**
+ * The location points of a log, in time order, with where live mode saw them still at one (`stood`, which names no place: the point before it in the log says
+ * where); an entry that is neither is left out. @param {{ ts: number, type?: string, data?: any }[]} events in the log's order @returns {Point[]}
+ */
 export function pointsOf(events) {
   /** @type {Point[]} */
   const out = [];
   for (const e of events) {
     const d = e?.data;
+    if (e?.type === 'stood') {
+      const p = out.at(-1);
+      if (p && finite(e.ts) && finite(d?.since)) out.push({ lat: p.lat, lng: p.lng, at: e.ts, since: d.since });
+      continue;
+    }
     if (!d || !finite(d.lat) || !finite(d.lng) || Math.abs(d.lat) > 90 || Math.abs(d.lng) > 180 || !finite(e.ts)) continue;
     out.push({ lat: d.lat, lng: d.lng, at: e.ts, ...(finite(d.accuracy) ? { accuracy: d.accuracy } : {}), ...(finite(d.speed) ? { speed: d.speed } : {}) });
   }
@@ -50,6 +62,9 @@ export function jumps(a, b) {
   const d = meters(a, b);
   return d >= FAR_M || (d >= JUMP_M && b.at - a.at >= JUMP_MIN * MIN);
 }
+
+/** Whether annai wasn't looking for long between two points of a stop, by what it wrote of its looks; a log from before it wrote them can't say. @param {Point} a @param {Point} b */
+const unseen = (a, b) => (a.since ?? b.since) !== undefined && (b.since ?? b.at) - a.at >= UNSEEN_MIN * MIN;
 
 /** The track in pieces, split where it jumps. @param {Point[]} points @returns {Point[][]} */
 export function segmentsOf(points) {
@@ -71,8 +86,8 @@ export function segmentsOf(points) {
 /**
  * Where the user stayed and how they moved between: a stay is STAY_MIN minutes or more
  * within STAY_M of where it began, placed at the point that waited longest for the next; a move is
- * what lies between, from a stay's last point to the next one's first. Both ends of a stay are points:
- * nothing else in the log (GPS switched off) says where they were, so a track's last point begins no stay.
+ * what lies between, from a stay's last point to the next one's first (at the track's end, to where they came). Both
+ * ends of a stay are times annai saw them there: nothing else in the log (GPS switched off) says where they were.
  * @param {Point[]} points in time order @returns {Leg[]}
  */
 export function legsOf(points) {
@@ -98,7 +113,7 @@ export function legsOf(points) {
     let gap = false;
     for (let k = a + 1; k <= b; k++) {
       if (jumps(points[k - 1], points[k])) gap = true;
-      else {
+      else if (points[k].since === undefined) { // standing is no part of how fast they went
         m += meters(points[k - 1], points[k]);
         ms += points[k].at - points[k - 1].at;
       }
@@ -111,10 +126,14 @@ export function legsOf(points) {
   for (const r of runs) {
     move(last, r.i);
     const p = points[r.best];
-    legs.push({ kind: 'stay', lat: p.lat, lng: p.lng, from: points[r.i].at, to: points[r.j].at });
+    let gap = false;
+    for (let k = r.i + 1; k <= r.j; k++) gap ||= unseen(points[k - 1], points[k]);
+    legs.push({ kind: 'stay', lat: p.lat, lng: p.lng, from: points[r.i].at, to: points[r.j].at, gap });
     last = r.j;
   }
-  if (n) move(last, n - 1);
+  let end = n - 1;
+  while (end > last && points[end].since !== undefined) end--;
+  if (n) move(last, end);
   return legs;
 }
 

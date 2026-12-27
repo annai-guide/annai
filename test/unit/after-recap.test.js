@@ -141,6 +141,17 @@ test('a stop or a drive that ends on another day says that day; one that ends on
   assert.match(await text(road), /^2026-11-27\t18:15\t2026-11-28 00:10\tdrove /m);
 });
 
+test('a stop annai did not watch for an hour or more in one go says so', async () => {
+  const k = await aTrip();
+  const log = (/** @type {number} */ since, /** @type {number} */ ts) => logEvent(k.store, k.trip, { type: 'stood', data: { since } }, ts);
+  await log(at('18:15'), at('22:00'));
+  await log(at('22:40'), at('22:50'));
+  const text = async () => recapText(await readJourney({ store: k.store, ws: k.ws, trip: k.trip }));
+  assert.match(await text(), /^2026-11-27\t16:40\t22:50\tstayed\tHearst Castle\t/m);
+  await log(at('07:30', '2026-11-28'), at('07:40', '2026-11-28'));
+  assert.match(await text(), /^2026-11-27\t16:40\t2026-11-28 07:40\tstayed \(partly unseen: the phone was locked or annai closed\)\tHearst Castle\t/m);
+});
+
 test('the recap prompt tells the model never to write coordinates, and what to call a stop it has no name for', () => {
   assert.match(RECAP_SYSTEM, /never write coordinates/i);
   assert.match(RECAP_SYSTEM, /call it a stop/i);

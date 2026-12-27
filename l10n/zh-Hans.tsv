@@ -476,19 +476,19 @@ gt9ssw	ok	annai couldn't start	annai 无法启动	src/app/main.js:489
 6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	如果反复出现，可能是浏览器阻止了存储（例如在无痕窗口中）。	src/app/main.js:491	
 982hh6	ok	Try again	重试	src/app/main.js:492	
 1u3dm1p	ok	This address holds a name or password before an @. Leave it out.	该地址的 @ 前含有用户名或密码，请将其删除。	src/core/address.js:68	
-1ls5zpx	draft	This conversation's name, dates and time zone, and the travel party: names, ages, interests and who drives.	这段对话的名称、日期和时区，以及同行的人：姓名、年龄、兴趣，以及由谁开车。	src/core/after/recap.js:66	
-1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	停留过的地点和停留时长，用地名表示；没有地名的地点用坐标表示，只精确到约 100 米。绝不发送 GPS 轨迹本身。	src/core/after/recap.js:67	
-imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	地点之间开车或步行的距离、纪念章和行程。	src/core/after/recap.js:68	
-13znz09	draft	Shiori's cards and your words from those days, typed or spoken, each shortened.	那几天里 Shiori 的卡片和你打字或说出的话，每条都会截短。	src/core/after/recap.js:69	
-10xm6na	ok	This conversation's notes and memory, and your profile.	这段对话的笔记和记忆，以及个人资料。	src/core/after/recap.js:70	
-1dfn9hz	ok	Each photo's file name and size in pixels, its date and time, and where, by name or rounded to about 100 m.	每张照片的文件名和尺寸、日期和时间，以及地点：用地名，或只精确到约 100 米的坐标。	src/core/after/recap.js:71	
-cuixrk	ok	Up to {0} photos, if the model takes photos.	最多 {0} 张照片（模型支持照片时）。	src/core/after/recap.js:72	{0} = RECAP_PHOTOS
-rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	“辅助”和“主要”角色都没有设置模型。请在设置 → 模型中添加。	src/core/after/recap.js:185	
-1hy1f74	ok	No model could write it.	所有模型都没能写出回顾。	src/core/after/recap.js:186	Note: "it" is the recap (振り返り / 回顾).
-h5o9ec	ok	Check Settings → Models, then try again.	请检查设置 → 模型，然后再试一次。	src/core/after/recap.js:186	
-1ocmp3v	ok	Try again in a while.	请稍后再试。	src/core/after/recap.js:188	
-11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	没有设置用来写回顾的模型。请在设置 → 模型中添加。	src/core/after/recap.js:204	
-tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	模型返回的回顾是空的。请重试，或在设置 → 模型中，把另一个模型移到“辅助”角色的第一位。	src/core/after/recap.js:248	
+1ls5zpx	draft	This conversation's name, dates and time zone, and the travel party: names, ages, interests and who drives.	这段对话的名称、日期和时区，以及同行的人：姓名、年龄、兴趣，以及由谁开车。	src/core/after/recap.js:67	
+1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	停留过的地点和停留时长，用地名表示；没有地名的地点用坐标表示，只精确到约 100 米。绝不发送 GPS 轨迹本身。	src/core/after/recap.js:68	
+imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	地点之间开车或步行的距离、纪念章和行程。	src/core/after/recap.js:69	
+13znz09	draft	Shiori's cards and your words from those days, typed or spoken, each shortened.	那几天里 Shiori 的卡片和你打字或说出的话，每条都会截短。	src/core/after/recap.js:70	
+10xm6na	ok	This conversation's notes and memory, and your profile.	这段对话的笔记和记忆，以及个人资料。	src/core/after/recap.js:71	
+1dfn9hz	ok	Each photo's file name and size in pixels, its date and time, and where, by name or rounded to about 100 m.	每张照片的文件名和尺寸、日期和时间，以及地点：用地名，或只精确到约 100 米的坐标。	src/core/after/recap.js:72	
+cuixrk	ok	Up to {0} photos, if the model takes photos.	最多 {0} 张照片（模型支持照片时）。	src/core/after/recap.js:73	{0} = RECAP_PHOTOS
+rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	“辅助”和“主要”角色都没有设置模型。请在设置 → 模型中添加。	src/core/after/recap.js:191	
+1hy1f74	ok	No model could write it.	所有模型都没能写出回顾。	src/core/after/recap.js:192	Note: "it" is the recap (振り返り / 回顾).
+h5o9ec	ok	Check Settings → Models, then try again.	请检查设置 → 模型，然后再试一次。	src/core/after/recap.js:192	
+1ocmp3v	ok	Try again in a while.	请稍后再试。	src/core/after/recap.js:194	
+11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	没有设置用来写回顾的模型。请在设置 → 模型中添加。	src/core/after/recap.js:210	
+tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	模型返回的回顾是空的。请重试，或在设置 → 模型中，把另一个模型移到“辅助”角色的第一位。	src/core/after/recap.js:254	
 1sob3wf	ok	1 hour a second	每秒 1 小时	src/core/after/replay.js:22	Note: a playback speed: one hour of the trip a second.
 6jq1bh	ok	1 minute a second	每秒 1 分钟	src/core/after/replay.js:22	
 7013qq	ok	10 minutes a second	每秒 10 分钟	src/core/after/replay.js:22	
@@ -509,6 +509,7 @@ tzwrpj	ok	After {0}	离开 {0} 后	src/core/after/replay.js:97	{0} = prev.name
 1rgnrl8	ok	A stop	停留点	src/core/after/replay.js:113	
 1ml0xuv	ok	{0} · arrived · stamp	{0} · 已到达 · 纪念章	src/core/after/replay.js:115	{0} = name
 4wysut	ok	{0} · arrived	{0} · 已到达	src/core/after/replay.js:115	{0} = name
+gobqla	ok	{0} (partly unseen: the phone was locked)	{0}（手机锁屏期间有部分未记录）	src/core/after/replay.js:116	{0} = span(e.to - e.at)
 esglmt	ok	{0} · {1} · stamp	{0} · {1} · 纪念章	src/core/after/replay.js:117	{0} = name; {1} = long
 1mng1sm	ok	Walked {0} · {1} (partly unseen: the phone was locked)	步行 {0} · {1}（手机锁屏期间有部分未记录）	src/core/after/replay.js:121	{0} = far; {1} = long
 2xd7wx	ok	Walked {0} · {1}	步行 {0} · {1}	src/core/after/replay.js:121	{0} = far; {1} = long
@@ -699,7 +700,7 @@ bgn4sv	ok	Shiori answers in the language you speak to her	Shiori 会用你对她
 1qt7a9v	ok	Shiori answers in	Shiori 的回答语言	src/core/languages.js:573	Note: A label, so a noun: "the language Shiori answers in".
 k4u05v	ok	The language you speak to her	你对她说的语言	src/core/languages.js:574	
 cc69cl	ok	None picked: annai uses the browser’s language.	未选择时，annai 使用浏览器的语言。	src/core/languages.js:575	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
-1dyfzsg	ok	A simulation is already running.	已有模拟正在运行。	src/core/live/live.js:339	
+1dyfzsg	ok	A simulation is already running.	已有模拟正在运行。	src/core/live/live.js:343	
 157qf8n	ok	Flight {0} departs {1}, {2}	航班 {0} 于 {1} 起飞（{2}）	src/core/live/plan-watches.js:381	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
 1tvx4k9	ok	Flight {0} departs {1}	航班 {0} 于 {1} 起飞	src/core/live/plan-watches.js:381	{0} = w.flight; {1} = time
 1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}，{2}）	src/core/live/plan-watches.js:382	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
@@ -2747,59 +2748,60 @@ z082y3	ok	read {0}	读取了“{0}”	src/ui/screens/trace.js:248	{0} = d.title
 guv93	ok	moved to {0}	已转到“{0}”	src/ui/screens/trace.js:251	{0} = d.title; Note: a Trace line: Shiori took the user from this conversation to {0}.
 130nh2w	ok	events {0}–{1} summarized ({2})	已总结事件 {0}–{1}（{2}）	src/ui/screens/trace.js:252	{0} = d.from; {1} = d.to; {2} = d.mode
 vgv0s2	ok	started fresh after event {0}	在事件 {0} 之后重新开始	src/ui/screens/trace.js:252	{0} = d.to
-1nulaw8	ok	late by {0} min	晚了 {0} 分钟	src/ui/screens/trace.js:255	{0} = d.late
-1vzfabu	ok	no connection	无网络连接	src/ui/screens/trace.js:255	
-wvc2oi	ok	as written	按原文	src/ui/screens/trace.js:255	Note: the Trace's mark on a firing whose piece annai said word for word, as Shiori wrote it ahead, with no model.
-1l7ac5y	ok	shown	已显示	src/ui/screens/trace.js:256	
-1yfde5	ok	no name	无名称	src/ui/screens/trace.js:260	
-1nk1wxu	ok	audio route {0}	音频路由 {0}	src/ui/screens/trace.js:261	{0} = d.route
-1yo1hz0	ok	the microphone in use: {0}	正在使用的麦克风：{0}	src/ui/screens/trace.js:261	{0} = d.using || unnamed
-swjwya	ok	judged by the devices present	根据现有设备判断	src/ui/screens/trace.js:261	Note: the Trace: the audio route was told from the devices present, not from the microphone in use.
-1rzyxvu	ok	disconnected: {0}	已断开：{0}	src/ui/screens/trace.js:262	{0} = d.gone.join(', ')
-3gdj21	ok	no devices	无设备	src/ui/screens/trace.js:262	
-1ijsnzq	ok	voice on	语音开启	src/ui/screens/trace.js:283	Note: The glossary's Voice on mode (语音开启).
-z2w914	ok	voice off	语音关闭	src/ui/screens/trace.js:283	Note: The glossary's Voice off mode (语音关闭).
-1g1k3by	ok	{0} waiting	{0} 条待发送	src/ui/screens/trace.js:286	{0} = d.waiting ?? 0
-xy6oxk	ok	{0} sent, {1} called off	已发送 {0} 条，已取消 {1} 条	src/ui/screens/trace.js:286	{0} = d.sent ?? 0; {1} = d.calledOff ?? 0
-1efflnv	ok	notification shown	通知已显示	src/ui/screens/trace.js:287	
-cjmncb	ok	notification opened	已点开通知	src/ui/screens/trace.js:288	
-3m7wpo#other	ok	# attempts	尝试 # 次	src/ui/screens/trace.js:298	plural; # = n; English: "# attempt" (one), "# attempts" (other)
-r42rpw	ok	{0} ms processing latency	处理延迟 {0} ms	src/ui/screens/trace.js:302	{0} = Math.round(d.baseLatency * 1000)
-1y5g6mq	ok	{0} ms output latency	输出延迟 {0} ms	src/ui/screens/trace.js:303	{0} = Math.round(d.outputLatency * 1000)
-a1oech	ok	live session {0}	实时会话 {0}	src/ui/screens/trace.js:304	{0} = d.state
-beya44	ok	sound at {0} kHz	采样率 {0} kHz	src/ui/screens/trace.js:306	{0} = num(d.sampleRate / 1000, { maximumFractionDigits: 1 })
-1u50qqt	ok	her voice: {0} played	她的声音：已播放 {0}	src/ui/screens/trace.js:311	{0} = duration(d.ms ?? 0)
-1wcl60z	ok	cut	已中断	src/ui/screens/trace.js:311	
-njy1uz	ok	her voice: cut before it played	她的声音：播放前被中断	src/ui/screens/trace.js:311	
-9atabi	ok	started after {0} ms	{0} ms 后开始	src/ui/screens/trace.js:312	{0} = d.waitMs
-j43x3k	ok	stalled	卡住	src/ui/screens/trace.js:312	
-1qyanji#other	ok	# holes, {0} ms	# 处空白，{0} ms	src/ui/screens/trace.js:313	plural; # = d.holes; {0} = d.holeMs ?? 0; English: "# hole, {0} ms" (one), "# holes, {0} ms" (other); Note: Gaps in her voice, apart from "cut" in the same line (zh 已中断).
-gw0cwm#other	ok	# holes	# 处空白	src/ui/screens/trace.js:313	plural; # = 0; English: "# hole" (one), "# holes" (other); Note: Gaps in her voice, apart from "cut" in the same line (zh 已中断).
-1bx4bl6	ok	on {0}	在 {0} 上	src/ui/screens/trace.js:314	{0} = d.player
-1jhbzkn	ok	your voice {0} dB, least to start {1} dB, {2} frames kept out (loudest {3} dB)	你的声音 {0} dB，触发下限 {1} dB，{2} 帧被拦下（最响 {3} dB）	src/ui/screens/trace.js:319	{0} = d.voiceDb ?? '?'; {1} = d.minDb ?? '–'; {2} = d.keptFrames; {3} = d.keptPeakDb ?? '?'
-1mxp5c6	ok	a sound dropped as her voice began: {0} of speech · floor {1} dB, loudest {2} dB	她开口时丢弃了一段声音：语音 {0} · 底噪 {1} dB，最响 {2} dB	src/ui/screens/trace.js:320	{0} = duration(d.speechMs ?? 0); {1} = d.floorDb ?? '?'; {2} = d.peakDb ?? '?'
-1kg51bl	ok	your turn ended: {0} · {1} sent · floor {2} dB, loudest {3} dB	你的这一轮结束：{0} · 已发送 {1} · 底噪 {2} dB，最响 {3} dB	src/ui/screens/trace.js:321	{0} = d.end; {1} = duration(d.ms ?? 0); {2} = d.floorDb ?? '?'; {3} = d.peakDb ?? '?'
-7ovnj9	ok	no turn	没有开始一轮	src/ui/screens/trace.js:321	
-khxbvb	ok	audio: {0}	音频：{0}	src/ui/screens/trace.js:325	{0} = d.audio.map((/** @type {any} */ a) => `${a.format}, ${size(a.bytes)}`).join('; ')
-1wy37ql	ok	{0} sent	已发送 {0}	src/ui/screens/trace.js:328	{0} = up
-l04i5	ok	{0} sent, after a kept turn	已发送 {0}，接在保留的轮次之后	src/ui/screens/trace.js:328	{0} = up; Note: A kept turn is one of the conversation turns a provider keeps (轮).
-1n96vkk	ok	earlier thinking not sent: something before it changed	之前的思考未发送：前面的内容有变动	src/ui/screens/trace.js:330	Note: a request line in the Trace; the model's thinking from earlier steps of the turn wasn't sent back, because an earlier part of the conversation changed. 思考 as for the model's thinking elsewhere.
-yfywm0#other	ok	thinking of # earlier steps sent back	已发回之前 # 步的思考	src/ui/screens/trace.js:330	plural; # = d.natives.sent ?? 0; English: "thinking of # earlier step sent back" (one), "thinking of # earlier steps sent back" (other); Note: a request line in the Trace; how many earlier steps of the turn had their thinking sent back to the model.
-15hqi4k#other	ok	# guides	# 份指南	src/ui/screens/trace.js:334	plural; # = d.guides ?? 0; English: "# guide" (one), "# guides" (other)
-4k86ja	ok	{0} failed	{0} 个失败	src/ui/screens/trace.js:334	{0} = d.failed
-1waoe51	ok	at its limit	已达上限	src/ui/screens/trace.js:335	
-66h5i6	ok	by itself on Wi-Fi	Wi-Fi 下自动下载	src/ui/screens/trace.js:335	
-rfe2ef	ok	{0} files sent, {1}	已发送 {0} 个文件，{1}	src/ui/screens/trace.js:338	{0} = d.files ?? '?'; {1} = size(d.uploaded ?? 0)
-2601w8	ok	a newer backup from another device is there	有来自另一台设备的较新备份	src/ui/screens/trace.js:339	
-uvybu3	ok	downloaded {0}, {1}, then stopped: thrown away	下载 {0}（{1}）后停止，已丢弃	src/ui/screens/trace.js:341	{0} = d.backup; {1} = size(d.bytes ?? 0)
-wgniil	ok	downloaded {0}, {1}	已下载 {0}（{1}）	src/ui/screens/trace.js:341	{0} = d.backup; {1} = size(d.bytes ?? 0)
-1gauo2f	ok	{0} can't be opened: {1}	{0} 无法打开：{1}	src/ui/screens/trace.js:342	{0} = d.backup; {1} = cut(d.problem)
-1rrq0vn	ok	deleted an older backup, {0}	已删除一个较早的备份：{0}	src/ui/screens/trace.js:343	{0} = d.backup
-57gz9u#other	ok	# secrets	# 个密钥	src/ui/screens/trace.js:345	plural; # = (d.secrets?.length ?? 0) + (d.otherSecrets ?? 0); English: "# secret" (one), "# secrets" (other)
-scekw#other	ok	# settings	# 项设置	src/ui/screens/trace.js:345	plural; # = (d.settings?.length ?? 0) + (d.otherSettings ?? 0); English: "# setting" (one), "# settings" (other)
-mp7j1w#other	ok	({0}, # bytes)	（{0}，# 字节）	src/ui/screens/trace.js:368	plural; # = b.size; {0} = b.type; English: "({0}, # byte)" (one), "({0}, # bytes)" (other)
-tqj8t3	ok	(no longer stored)	（已不再保存）	src/ui/screens/trace.js:368	
-1kfziuy	ok	Show what was stored	显示保存的内容	src/ui/screens/trace.js:385	
+194h28t	ok	still there, seen for {0}	仍在原处，连续看到 {0}	src/ui/screens/trace.js:254	{0} = duration(e.ts - d.since)
+1nulaw8	ok	late by {0} min	晚了 {0} 分钟	src/ui/screens/trace.js:256	{0} = d.late
+1vzfabu	ok	no connection	无网络连接	src/ui/screens/trace.js:256	
+wvc2oi	ok	as written	按原文	src/ui/screens/trace.js:256	Note: the Trace's mark on a firing whose piece annai said word for word, as Shiori wrote it ahead, with no model.
+1l7ac5y	ok	shown	已显示	src/ui/screens/trace.js:257	
+1yfde5	ok	no name	无名称	src/ui/screens/trace.js:261	
+1nk1wxu	ok	audio route {0}	音频路由 {0}	src/ui/screens/trace.js:262	{0} = d.route
+1yo1hz0	ok	the microphone in use: {0}	正在使用的麦克风：{0}	src/ui/screens/trace.js:262	{0} = d.using || unnamed
+swjwya	ok	judged by the devices present	根据现有设备判断	src/ui/screens/trace.js:262	Note: the Trace: the audio route was told from the devices present, not from the microphone in use.
+1rzyxvu	ok	disconnected: {0}	已断开：{0}	src/ui/screens/trace.js:263	{0} = d.gone.join(', ')
+3gdj21	ok	no devices	无设备	src/ui/screens/trace.js:263	
+1ijsnzq	ok	voice on	语音开启	src/ui/screens/trace.js:284	Note: The glossary's Voice on mode (语音开启).
+z2w914	ok	voice off	语音关闭	src/ui/screens/trace.js:284	Note: The glossary's Voice off mode (语音关闭).
+1g1k3by	ok	{0} waiting	{0} 条待发送	src/ui/screens/trace.js:287	{0} = d.waiting ?? 0
+xy6oxk	ok	{0} sent, {1} called off	已发送 {0} 条，已取消 {1} 条	src/ui/screens/trace.js:287	{0} = d.sent ?? 0; {1} = d.calledOff ?? 0
+1efflnv	ok	notification shown	通知已显示	src/ui/screens/trace.js:288	
+cjmncb	ok	notification opened	已点开通知	src/ui/screens/trace.js:289	
+3m7wpo#other	ok	# attempts	尝试 # 次	src/ui/screens/trace.js:299	plural; # = n; English: "# attempt" (one), "# attempts" (other)
+r42rpw	ok	{0} ms processing latency	处理延迟 {0} ms	src/ui/screens/trace.js:303	{0} = Math.round(d.baseLatency * 1000)
+1y5g6mq	ok	{0} ms output latency	输出延迟 {0} ms	src/ui/screens/trace.js:304	{0} = Math.round(d.outputLatency * 1000)
+a1oech	ok	live session {0}	实时会话 {0}	src/ui/screens/trace.js:305	{0} = d.state
+beya44	ok	sound at {0} kHz	采样率 {0} kHz	src/ui/screens/trace.js:307	{0} = num(d.sampleRate / 1000, { maximumFractionDigits: 1 })
+1u50qqt	ok	her voice: {0} played	她的声音：已播放 {0}	src/ui/screens/trace.js:312	{0} = duration(d.ms ?? 0)
+1wcl60z	ok	cut	已中断	src/ui/screens/trace.js:312	
+njy1uz	ok	her voice: cut before it played	她的声音：播放前被中断	src/ui/screens/trace.js:312	
+9atabi	ok	started after {0} ms	{0} ms 后开始	src/ui/screens/trace.js:313	{0} = d.waitMs
+j43x3k	ok	stalled	卡住	src/ui/screens/trace.js:313	
+1qyanji#other	ok	# holes, {0} ms	# 处空白，{0} ms	src/ui/screens/trace.js:314	plural; # = d.holes; {0} = d.holeMs ?? 0; English: "# hole, {0} ms" (one), "# holes, {0} ms" (other); Note: Gaps in her voice, apart from "cut" in the same line (zh 已中断).
+gw0cwm#other	ok	# holes	# 处空白	src/ui/screens/trace.js:314	plural; # = 0; English: "# hole" (one), "# holes" (other); Note: Gaps in her voice, apart from "cut" in the same line (zh 已中断).
+1bx4bl6	ok	on {0}	在 {0} 上	src/ui/screens/trace.js:315	{0} = d.player
+1jhbzkn	ok	your voice {0} dB, least to start {1} dB, {2} frames kept out (loudest {3} dB)	你的声音 {0} dB，触发下限 {1} dB，{2} 帧被拦下（最响 {3} dB）	src/ui/screens/trace.js:320	{0} = d.voiceDb ?? '?'; {1} = d.minDb ?? '–'; {2} = d.keptFrames; {3} = d.keptPeakDb ?? '?'
+1mxp5c6	ok	a sound dropped as her voice began: {0} of speech · floor {1} dB, loudest {2} dB	她开口时丢弃了一段声音：语音 {0} · 底噪 {1} dB，最响 {2} dB	src/ui/screens/trace.js:321	{0} = duration(d.speechMs ?? 0); {1} = d.floorDb ?? '?'; {2} = d.peakDb ?? '?'
+1kg51bl	ok	your turn ended: {0} · {1} sent · floor {2} dB, loudest {3} dB	你的这一轮结束：{0} · 已发送 {1} · 底噪 {2} dB，最响 {3} dB	src/ui/screens/trace.js:322	{0} = d.end; {1} = duration(d.ms ?? 0); {2} = d.floorDb ?? '?'; {3} = d.peakDb ?? '?'
+7ovnj9	ok	no turn	没有开始一轮	src/ui/screens/trace.js:322	
+khxbvb	ok	audio: {0}	音频：{0}	src/ui/screens/trace.js:326	{0} = d.audio.map((/** @type {any} */ a) => `${a.format}, ${size(a.bytes)}`).join('; ')
+1wy37ql	ok	{0} sent	已发送 {0}	src/ui/screens/trace.js:329	{0} = up
+l04i5	ok	{0} sent, after a kept turn	已发送 {0}，接在保留的轮次之后	src/ui/screens/trace.js:329	{0} = up; Note: A kept turn is one of the conversation turns a provider keeps (轮).
+1n96vkk	ok	earlier thinking not sent: something before it changed	之前的思考未发送：前面的内容有变动	src/ui/screens/trace.js:331	Note: a request line in the Trace; the model's thinking from earlier steps of the turn wasn't sent back, because an earlier part of the conversation changed. 思考 as for the model's thinking elsewhere.
+yfywm0#other	ok	thinking of # earlier steps sent back	已发回之前 # 步的思考	src/ui/screens/trace.js:331	plural; # = d.natives.sent ?? 0; English: "thinking of # earlier step sent back" (one), "thinking of # earlier steps sent back" (other); Note: a request line in the Trace; how many earlier steps of the turn had their thinking sent back to the model.
+15hqi4k#other	ok	# guides	# 份指南	src/ui/screens/trace.js:335	plural; # = d.guides ?? 0; English: "# guide" (one), "# guides" (other)
+4k86ja	ok	{0} failed	{0} 个失败	src/ui/screens/trace.js:335	{0} = d.failed
+1waoe51	ok	at its limit	已达上限	src/ui/screens/trace.js:336	
+66h5i6	ok	by itself on Wi-Fi	Wi-Fi 下自动下载	src/ui/screens/trace.js:336	
+rfe2ef	ok	{0} files sent, {1}	已发送 {0} 个文件，{1}	src/ui/screens/trace.js:339	{0} = d.files ?? '?'; {1} = size(d.uploaded ?? 0)
+2601w8	ok	a newer backup from another device is there	有来自另一台设备的较新备份	src/ui/screens/trace.js:340	
+uvybu3	ok	downloaded {0}, {1}, then stopped: thrown away	下载 {0}（{1}）后停止，已丢弃	src/ui/screens/trace.js:342	{0} = d.backup; {1} = size(d.bytes ?? 0)
+wgniil	ok	downloaded {0}, {1}	已下载 {0}（{1}）	src/ui/screens/trace.js:342	{0} = d.backup; {1} = size(d.bytes ?? 0)
+1gauo2f	ok	{0} can't be opened: {1}	{0} 无法打开：{1}	src/ui/screens/trace.js:343	{0} = d.backup; {1} = cut(d.problem)
+1rrq0vn	ok	deleted an older backup, {0}	已删除一个较早的备份：{0}	src/ui/screens/trace.js:344	{0} = d.backup
+57gz9u#other	ok	# secrets	# 个密钥	src/ui/screens/trace.js:346	plural; # = (d.secrets?.length ?? 0) + (d.otherSecrets ?? 0); English: "# secret" (one), "# secrets" (other)
+scekw#other	ok	# settings	# 项设置	src/ui/screens/trace.js:346	plural; # = (d.settings?.length ?? 0) + (d.otherSettings ?? 0); English: "# setting" (one), "# settings" (other)
+mp7j1w#other	ok	({0}, # bytes)	（{0}，# 字节）	src/ui/screens/trace.js:369	plural; # = b.size; {0} = b.type; English: "({0}, # byte)" (one), "({0}, # bytes)" (other)
+tqj8t3	ok	(no longer stored)	（已不再保存）	src/ui/screens/trace.js:369	
+1kfziuy	ok	Show what was stored	显示保存的内容	src/ui/screens/trace.js:386	
 1cnmmj7	ok	Archived	已归档	src/ui/screens/trip.js:50	
 jz8mjk	ok	Unarchive	取消归档	src/ui/screens/trip.js:62	
 qeuftp	ok	Tap again to archive	再点一次以归档	src/ui/screens/trip.js:64	
