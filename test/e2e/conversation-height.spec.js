@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { openApp, startTrip, writeRecords, goToHash, modelSetUp, startModelServer, anthropicToolReply } from './helpers.js';
+import { openApp, startTrip, writeRecords, writeEvent, putFile, goToHash, modelSetUp, startModelServer, anthropicToolReply } from './helpers.js';
 import { FIRST_DRAW } from './helpers.js';
 
 // A line that records what happened ("Shiori set the dates", the hand-over's Undo line) keeps one height in every state: with its Undo
@@ -40,6 +40,36 @@ async function settled(read) {
   let last = await read();
   await expect.poll(async () => { const now = await read(); const same = JSON.stringify(now) === JSON.stringify(last); last = now; return same; }, { intervals: [150], timeout: 10_000 }).toBe(true);
 }
+
+// The unit tests (talk-earlier.test.js) count the lines; here the page has a real layout, a finger's button and photos that take their height as they load.
+test('Earlier lines brings the lines before the newest 400 above what is being read, which stays where it is, as their photos load too', async ({ page }) => {
+  test.slow(); // 420 lines written one by one, and drawn twice
+  await openApp(page, '#/trips');
+  const id = await startTrip(page, 'Testville');
+  await lines(page, id, 'Old', 10);
+  await putFile(page, id, '/files/pier.jpg', await readFile(new URL('../fixtures/photos/upright.jpg', import.meta.url)), 'image/jpeg');
+  for (let i = 0; i < 3; i++) await writeEvent(page, id, { type: 'out.show', data: { id: `card-${i}`, card: { title: `The pier ${i}`, image: '/trip/files/pier.jpg' } } });
+  await lines(page, id, 'Line', 400);
+  await goToHash(page, `#/trip/${id}/talk`);
+  await expect(page.locator('.convo > li')).toHaveCount(400, FIRST_DRAW);
+  const button = page.getByRole('button', { name: 'Earlier lines', exact: true });
+  // To the top, by the user's own scroll.
+  await page.evaluate(() => { dispatchEvent(new Event('wheel')); scrollTo(0, 0); });
+  await expect(button).toBeInViewport();
+  expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  const top = () => page.locator('.convo > li').filter({ hasText: /Line 0$/ }).evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  const before = await top();
+  await button.click();
+  await expect(page.locator('.convo > li')).toHaveCount(413, FIRST_DRAW);
+  await expect(button).toHaveCount(0); // nothing is older
+  await expect.poll(() => page.locator('.convo .card-image').evaluateAll((all) => all.filter((img) => /** @type {HTMLImageElement} */ (img).naturalHeight > 0 && img.getBoundingClientRect().height > 40).length)).toBe(3);
+  await settled(top);
+  expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(1); // a device pixel's rounding
+  // Their own scroll moves it again, up to the first line.
+  await page.evaluate(() => { dispatchEvent(new Event('wheel')); scrollTo(0, 0); });
+  await expect(page.locator('.convo > li').first()).toBeInViewport();
+  await expect(page.locator('.convo > li').first()).toContainText('Old 0');
+});
 
 test('Shiori set the dates keeps its height with and without its Undo: a tap on Undo at the end of a long conversation moves nothing above it', async ({ page }) => {
   await openApp(page, '#/trips');
