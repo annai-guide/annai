@@ -661,16 +661,25 @@ async function drawTalk(ctx, offs, route) {
   offs.push(() => removeEventListener('message', fit));
   const empty = h('p', { class: 'empty', text: t`Nothing yet. Tap Shiori or Type below to talk.` });
   /**
-   * What stays put as the list grows (a photo loads, a frame takes its height), until the user scrolls of their own accord: the conversation's end (toEnd), or
+   * What stays put as the list grows (a photo loads, a frame takes its height), until the user scrolls of their own accord: the conversation's end (holdEnd), or
    * the line they read (below). @type {(() => void) | null}
    */
   let keep = null;
   // The end of the conversation: the page's foot keeps its last words clear of the dock.
   const atEnd = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 120;
+  /** Where the page stood when it was last taken to its end. */
+  let endAt = 0;
+  // A tap on an iPhone's status bar goes to the top with no event for the page: it stands above where the end was held, and not at the end.
+  const scrolledAway = () => scrollY < endAt && !atEnd();
   const toEnd = () => {
     if (!list.isConnected) return; // still being built: the page shows another screen
-    keep = toEnd;
+    keep = holdEnd;
     scrollTo(0, document.documentElement.scrollHeight);
+    endAt = scrollY;
+  };
+  const holdEnd = () => {
+    if (scrolledAway()) keep = null;
+    else toEnd();
   };
   const own = (/** @type {Event} */ e) => {
     const k = /** @type {KeyboardEvent} */ (e).key;
@@ -689,7 +698,7 @@ async function drawTalk(ctx, offs, route) {
     show: async (e) => {
       if (!ENTRIES.includes(e.type)) return;
       // What the user just said is always followed; what comes after, while the user is at the end.
-      const follow = built && (keep === toEnd || atEnd() || e.type === 'msg.user' || e.type === 'heard');
+      const follow = built && ((keep === holdEnd && !scrolledAway()) || atEnd() || e.type === 'msg.user' || e.type === 'heard');
       const before = reply(e); // in the log's order: follow shows one line after another
       const node = await item(e, before);
       if (node) {

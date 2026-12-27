@@ -198,6 +198,31 @@ test('what they were reading stays where it is under their eyes as older lines c
   assert.equal(page.scrollY, 0);
 });
 
+test("a tap on an iPhone's status bar leaves the end, though the page hears of no event: nothing throws them back down", async () => {
+  const c = await conversation(exchanges(30));
+  await c.draw(true);
+  /** A line takes this height, and the browser keeps the page's place within its new end. @param {number} px */
+  const grow = (px) => {
+    lines().at(-1).tall = px;
+    toY(page.scrollY);
+    for (const fn of watching) fn();
+  };
+  const atEnd = () => height() - page.innerHeight;
+  grow(350); // a photo at the end loads
+  assert.equal(page.scrollY, atEnd());
+  grow(10); // the page gets shorter: they are moved up with it, at its new end still
+  grow(350);
+  assert.equal(page.scrollY, atEnd());
+  toY(0); // the status bar: no wheel, touchmove or key
+  grow(700);
+  assert.equal(page.scrollY, 0, 'a photo');
+  const d = await conversation(exchanges(30));
+  await d.draw(true);
+  toY(0);
+  await d.tell('out.speak', { text: 'she goes on' });
+  assert.equal(page.scrollY, 0, 'a word of hers');
+});
+
 test('a redraw nobody asked for stays where the conversation is read, and at its end stays at its end', async () => {
   const c = await conversation(exchanges(30));
   await c.draw(true);
