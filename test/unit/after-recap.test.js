@@ -280,6 +280,64 @@ test('what the Recap screen says goes to the model is true: positions rounded, n
   assert.match(RECAP_SENDS.join('\n'), /Up to 6 photos, if the model takes photos\.$/);
 });
 
+// The Recap screen's list against the request, both ways: everything in the request has its line, and every line has something in the request.
+test('all that goes to the model is on the list the Recap screen shows, and nothing on the list stays behind', async () => {
+  const { RECAP_SENDS } = await import('../../src/core/after/recap.js');
+  const k = await aTrip();
+  await k.ws.write(ME, '/profile.md', '# Profile\n\n- Vegetarian\n', { author: 'user' });
+  await k.ws.write(k.trip, '/memory.md', '# Trip memory\n- Bring the blue coat.\n', { author: 'shiori' });
+  await k.ws.write(k.trip, '/files/IMG_4321.jpg', new TextEncoder().encode('800x600'), { author: 'user', type: 'image/jpeg', meta: { taken: '2026-11-27T13:00:00', place: { lat: 36.12345, lng: -121.54321 } } });
+  await writeRecap({ store: k.store, ws: k.ws, llm: k.llm, trip: k.trip, codec: fakeCodec(), locale: 'en-US' });
+  const parts = k.requests.at(-1).messages[0].parts;
+  /** Each line of the list, by its words, with what it is about in the request. @type {[RegExp, (RegExp | string)[]][]} */
+  const about = [
+    [/name and dates.*travel party: names, ages, interests and who drives/, ['# Big Sur\n', 'Dates: 2026-11-27 to 2026-11-28.', 'Travel party: Alex, driver; Sam, age 12, likes tide pools.']],
+    [/Where you stayed and for how long/, ['\n## The way\n', '\n## Days\n']],
+    [/How far you drove or walked.*the stamps, and the itinerary/, ['\n## Stamps (places visited)\n', '\n## The plan\n']],
+    [/Shiori's cards and your words/, ['\n## What was said and shown\n']],
+    [/notes and memory, and your profile/, ["\n## The traveler's profile\n", '\n## Notes\n', '\n## Trip memory\n']],
+    [/file name, when it was taken, and where, by name or rounded to about 100 m/, ['\n## Photos\n', /2026-11-27 13:00\t\/trip\/files\/IMG_4321\.jpg\tnear 36\.123, -121\.543\t/]],
+    [/^Up to 6 photos/, []],
+  ];
+  assert.equal(RECAP_SENDS.length, about.length);
+  for (const [i, [line, things]] of about.entries()) {
+    assert.match(RECAP_SENDS[i], line);
+    for (const x of things) assert.ok(typeof x === 'string' ? parts[0].text.includes(x) : x.test(parts[0].text), `${RECAP_SENDS[i]}: ${x}`);
+  }
+  const headings = parts[0].text.match(/^## .*$/gm);
+  assert.deepEqual(headings.filter((/** @type {string} */ h) => !about.some(([, things]) => things.includes(`\n${h}\n`))), [], 'no part of the request without its line');
+  assert.equal(parts.filter((/** @type {any} */ p) => p.type === 'image').length, 6);
+});
+
+test('a model that takes one photo a request gets one', async () => {
+  const k = await aTrip([{ text: RECAP }], { utilityModel: { images: { maxCount: 1 } } });
+  const r = await writeRecap({ store: k.store, ws: k.ws, llm: k.llm, trip: k.trip, codec: fakeCodec(), locale: 'en-US' });
+  assert.equal(r.photos, 1);
+  const parts = k.requests.at(-1).messages[0].parts;
+  assert.deepEqual(parts.slice(1).map((/** @type {any} */ p) => p.type), ['text', 'image']);
+  assert.match(parts[1].text, /^Photo \/trip\/files\/2026-11-27-1000\.jpg, /);
+});
+
+test("a recap that was written is written, though the phone has no room left for its entry in the log", async () => {
+  const k = await aTrip();
+  /** @type {any} */
+  const full = { ...k.store, tx: (/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => (mode === 'readwrite' ? Promise.reject(new DOMException('No room.', 'QuotaExceededError')) : k.store.tx(stores, mode, fn)) };
+  const r = await writeRecap({ store: full, ws: k.ws, llm: k.llm, trip: k.trip, locale: 'en-US' });
+  assert.equal(r.text, RECAP);
+  assert.equal(await k.ws.readText(k.trip, '/recap.md'), `${RECAP}\n`);
+  assert.deepEqual(await k.events(['recap']), []);
+});
+
+test("the recap of a trip planned in Japanese, with nothing said on its days, is in Japanese: its language is read from every line of theirs", async () => {
+  const k = await agentKit([[{ text: '' }]], { utility: [{ text: RECAP }] });
+  await k.ws.patch(k.trip, '/trip.json', { timezones: [LA], start: '2026-11-27', end: '2026-11-28' }, { author: 'user' });
+  await logEvent(k.store, k.trip, { type: 'msg.user', data: { text: '三週間後の週末に海へ行きたい' } }, at('20:00', '2026-11-06'));
+  await writeRecap({ store: k.store, ws: k.ws, llm: k.llm, trip: k.trip, locale: 'en-US' });
+  const { text } = k.requests.at(-1).messages[0].parts[0];
+  assert.match(text, /^Write the recap in Japanese, the language most of what the user wrote is in\.$/m);
+  assert.doesNotMatch(text, /三週間後/, 'the planning itself stays out');
+});
+
 test('the recap reads what the user typed to Koe and the cards Koe showed, never the notes between the halves or annai\'s blocks (K1, anti-goal: losing words)', async () => {
   const k = await aTrip();
   await logEvent(k.store, k.trip, { type: 'msg.user', data: { text: 'Is Nepenthe open tonight?', split: true } }, at('11:00'));

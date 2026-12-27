@@ -58,12 +58,17 @@ export const RECAP_SYSTEM = /* en */ 'You write the recap of a trip for the trav
   + 'Never write coordinates: name a stop that has no name by what the record says around it, or call it a stop. Shiori may read the recap aloud, so write sentences that are easy to say. '
   + `Write in the language the record names at its start. ${NATIVE} Reply with the recap only.`;
 
-/** What goes to the model, as the Recap screen says it (spec §11.7: it must be true). Photos go as Shiori's own photos do, with no metadata. */
+/**
+ * What goes to the model, as the Recap screen says it (spec §11.7: it must be true, and all of it): each part of recapText has its line here
+ * (after-recap.test.js holds the two together). Photos go as Shiori's own photos do, with no metadata; the list of them goes whether the model takes photos or not.
+ */
 export const RECAP_SENDS = Object.freeze([
+  t`This conversation's name and dates, and the travel party: names, ages, interests and who drives.`,
   t`Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.`,
   t`How far you drove or walked between, the stamps, and the itinerary.`,
-  t`Shiori's cards and your words, typed or spoken, each shortened.`,
+  t`Shiori's cards and your words from those days, typed or spoken, each shortened.`,
   t`This conversation's notes and memory, and your profile.`,
+  t`Each photo's file name, when it was taken, and where, by name or rounded to about 100 m.`,
   t`Up to ${RECAP_PHOTOS} photos, if the model takes photos.`,
 ]);
 
@@ -79,11 +84,11 @@ export function recapModels(cfg) {
   return ids.map((/** @type {string} */ id) => (cfg.models?.[id] ? modelOf(cfg.models[id]) : null)).filter(Boolean);
 }
 
-/** The photos sent with the recap: up to RECAP_PHOTOS, spread evenly over the trip. @param {Journey} j */
+/** The photos sent with the recap: up to RECAP_PHOTOS, spread evenly over the trip; the first, for a model that takes one a request. @param {Journey} j */
 export function recapPhotos(j, max = RECAP_PHOTOS) {
   const all = j.entries.filter((e) => e.kind === 'photo');
   if (all.length <= max) return all;
-  return [...new Set(Array.from({ length: max }, (_, i) => Math.round((i * (all.length - 1)) / (max - 1))))].map((i) => all[i]);
+  return [...new Set(Array.from({ length: max }, (_, i) => Math.round((i * (all.length - 1)) / Math.max(1, max - 1))))].map((i) => all[i]);
 }
 
 /**
@@ -203,10 +208,9 @@ export async function writeRecap({ store, ws, llm, trip, codec = null, namer, lo
     if (/\.(md|txt)$/i.test(f.path)) notes.push({ path: `/trip${f.path}`, text: (await ws.readText(trip, f.path).catch(() => '')) ?? '' });
   }
   const app = await readAppSettings(ws);
-  // The language a summary is written in, compaction's rule (summaryLanguage): the Languages setting, then the language most of the user's lines over
-  // the whole trip are in; with neither, the phone's language, as Shiori's answers take it.
-  const said = j.entries.flatMap((e) => (e.kind === 'said' ? [e.text] : []));
-  const language = summaryLanguage(said, languageSettings(app, locale));
+  // The language a summary is written in, compaction's rule (summaryLanguage): the Languages setting, then the language most of the user's lines in the
+  // whole conversation are in, the planning too; with neither, the phone's language, as Shiori's answers take it.
+  const language = summaryLanguage(j.lines, languageSettings(app, locale));
   const text = recapText(j, { profile, memory, notes, language });
   /** @type {import('../llm/contract.js').Part[]} */
   const parts = [{ type: 'text', text }];
@@ -241,6 +245,7 @@ export async function writeRecap({ store, ws, llm, trip, codec = null, namer, lo
   if (!out) throw new Error(t`The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).`);
   if (signal?.aborted) throw /* en */ new DOMException('Stopped', 'AbortError'); // stopped as the answer came: nothing is written (throwIfAborted needs Safari 17.4)
   await ws.write(trip, RECAP_FILE, `${out}\n`, { author: 'shiori' });
-  await record(store, trip, { type: 'recap', actor: 'system', data: { path: RECAP_FILE, chars: text.length, photos: blobs.length, points: j.points.length }, blobs });
+  // annai's own record of the write, for the Trace: a phone with no room for it has its recap all the same.
+  await record(store, trip, { type: 'recap', actor: 'system', data: { path: RECAP_FILE, chars: text.length, photos: blobs.length, points: j.points.length }, blobs }).catch(() => {});
   return { text: out, photos: blobs.length, chars: text.length };
 }
