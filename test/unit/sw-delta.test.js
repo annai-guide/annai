@@ -19,7 +19,7 @@ const hashOf = (/** @type {string} */ text) => createHash('sha256').update(text)
 const ORIGIN = 'https://annai.guide';
 const pathOf = (/** @type {string | Request} */ r) => new URL(typeof r === 'string' ? r : r.url, ORIGIN).pathname;
 /** The pages: fetched by every install, as their headers carry the site's policy (CSP, Permissions-Policy) of the version that has them. */
-const PAGES = ['/', '/index.html', '/src/ui/grounding.html'];
+const PAGES = ['/index.html', '/src/ui/grounding.html'];
 assert.ok(PAGES.every((p) => SHELL.includes(p)));
 /** A page as stamp.mjs leaves it: it carries a mark, which the manifest names in place of its hash. @param {string} text */
 const pageOf = (text) => `<meta name="annai-page" content="${hashOf(text)}">\n${text}`;
@@ -333,7 +333,7 @@ test("while shell.json isn't the new build's, or can't be had, an update asks fo
 test("an update that gets one file of another version, or can't get it, isn't installed, and the next check fetches only that file", async () => {
   // The release has reached this phone's location but for one file: the old version's still comes, or a 404 (a file the old one hadn't),
   // or the connection drops. Two files changed; sun.js comes right.
-  for (const path of ['/src/core/time.js', '/index.html', '/', '/l10n/ja.json']) {
+  for (const path of ['/src/core/time.js', '/index.html', '/l10n/ja.json']) {
     for (const answer of ["A's", "the version's between", null, 'drop']) {
       const p = phone({ languages: ['ja-JP'] });
       p.ship('aaaaaaaaaaaa');

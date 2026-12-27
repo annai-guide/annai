@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { liveKit, fakeAgent, at, iso, LA, MONTEREY, RIVER_INN, NEPENTHE } from './live-kit.js';
+import { liveKit, fakeAgent, fakeSensors, at, iso, LA, MONTEREY, RIVER_INN, NEPENTHE } from './live-kit.js';
 import { Live } from '../../src/core/live/live.js';
 import { createTrip, setTripStatus } from '../../src/core/scopes.js';
 import { ManualClock } from '../../src/core/live/clock.js';
@@ -9,6 +9,9 @@ import { Registry } from '../../src/core/registry.js';
 const NEP = { title: 'Lunch at Nepenthe', fixed: true, start: { at: iso('12:00'), tz: LA }, place: { name: 'Nepenthe', ...NEPENTHE } };
 const TEA = { title: 'Tea at the inn', fixed: true, start: { at: iso('16:00'), tz: LA } };
 const BIX = { title: 'Bixby Bridge photo stop', fixed: false, start: { at: iso('09:45'), tz: LA }, place: { name: 'Bixby Creek Bridge', lat: 36.3715, lng: -121.9017 } };
+
+/** The keys the trip's log says annai said on screen (`said`, what the service worker reads). @param {any} k */
+const saidOf = async (k) => (await k.events(['trigger.fired'])).map((/** @type {any} */ e) => e.data.said).filter(Boolean);
 
 /** The service worker's news reaching annai on screen, once. @param {any} live @param {any[]} list @returns {Promise<string[]>} */
 const arrives = (live, list) => {
@@ -185,6 +188,35 @@ test("a reminder whose notification the phone already showed has reached the use
   again.dispose();
 });
 
+test("a notification the phone showed still counts when the page that read of it dies while its catch-up waits for a fix: the next start owes no fallback for it, and says when it was shown (sound-start 14.2)", async () => {
+  const k = await liveKit(); // GPS on: a catch-up waits for a fix
+  const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
+  await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Stretch.' });
+  await k.settle();
+  k.live.dispose();
+  /** @type {import('../../src/core/live/live.js').PushNews[]} */
+  const news = [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, at: at('10:00'), t: at('10:00:30') }];
+  /** annai starts at t, a page of its own. @param {number} t */
+  const page = async (t) => {
+    const agent = fakeAgent(k.trip);
+    const sensors = fakeSensors(k.registry);
+    const live = new Live({ store: k.store, ws: k.ws, registry: k.registry, agent, clock: new ManualClock(t), timeZone: () => LA, news: async () => news.splice(0) });
+    await live.start();
+    await live.settled();
+    return { agent, live, sensors };
+  };
+  const killed = await page(at('10:05'));
+  assert.deepEqual([news, killed.agent.wakes], [[], []], 'read, and still waiting for a fix');
+  killed.live.dispose();
+  const next = await page(at('10:06'));
+  next.sensors.fix({ lat: MONTEREY.lat, lng: MONTEREY.lng, accuracy: 8, speed: 0 });
+  await next.live.settled();
+  assert.equal(next.agent.wakes.length, 1);
+  assert.deepEqual(next.agent.wakes[0].fallbacks.map((/** @type {any} */ f) => f.text), ['Stretch.']);
+  assert.ok(next.agent.wakes[0].text.includes('(late by 6 min: annai was closed; its notification was shown at 10:00). Its reminder: "Tea time."'), next.agent.wakes[0].text);
+  next.live.dispose();
+});
+
 test('opened while annai is on screen: a catch-up wake at once; another trip\'s waits there; a removed trip\'s and test ones are dropped', async () => {
   const k = await liveKit({ live: false });
   const other = await createTrip(k.ws, { title: 'Tahoe' });
@@ -257,7 +289,7 @@ test('a reminder in a catch-up that ended with the page out of view was not said
   k.sensors.visible(false); // gone again before any fix: the catch-up ends, out of view
   await k.settle();
   assert.equal(k.agent.wakes.at(-1)?.kind, 'catch-up');
-  assert.deepEqual(k.live.given(), [], 'not said on screen');
+  assert.deepEqual(await saidOf(k), [], 'not said on screen');
   const later = await arrives(k.live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, t: at('10:20:10') }]);
   assert.deepEqual(later, []);
   k.live.dispose();
@@ -279,7 +311,7 @@ test('an offline glance that ends out of view gave the card but did not say it: 
   k.sensors.visible(false); // gone before any fix: annai gives the card at once, out of view
   await k.settle();
   assert.deepEqual(k.agent.reminders.map((r) => r.text), ['Tea time.']);
-  assert.deepEqual(k.live.given(), [], 'no one saw the card: not said');
+  assert.deepEqual(await saidOf(k), [], 'no one saw the card: not said');
   const later = await arrives(k.live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, t: at('10:20:30') }]);
   assert.deepEqual(later, []);
   k.live.dispose();
@@ -293,7 +325,7 @@ test('a reminder given on screen with no connection is said; its copy that comes
   k.sensors.online(false);
   await k.settle();
   await k.to(at('10:00'));
-  assert.deepEqual(k.live.given().map(([key]) => key), [`${k.trip}|${w.id}`]);
+  assert.deepEqual(await saidOf(k), [`${k.trip}|${w.id}`]);
   assert.deepEqual(await arrives(k.live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, t: at('10:00:30') }]), [`${k.trip}|${w.id}`]);
   k.live.dispose();
 });
@@ -321,10 +353,9 @@ test("an archived trip's watch file that changes doesn't bring its watches back:
   await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
   await setTripStatus(k.store, k.trip, 'archived');
   await k.live.tripsChanged();
-  const later = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:30') }, fallback: 'Scones.' }); // written in the archived trip
+  await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:30') }, fallback: 'Scones.' }); // written in the archived trip
   await k.settle();
   assert.deepEqual((await k.live.reminders()) ?? [], []);
-  assert.ok(!k.live.held.some((key) => key.includes(later.id)), k.live.held.join(', '));
   await k.to(at('10:31'));
   assert.equal(k.agent.wakes.length, 0, 'nothing of it fires');
   await setTripStatus(k.store, k.trip, 'active');

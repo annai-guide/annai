@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { inspectPackage, fingerprint, isJunk, checkManifest, insidePlugin, addedParts, addsAnything, addedWords, agreedTo } from '../../src/core/packages.js';
+import { inspectPackage, fingerprint, isJunk, checkManifest, plainPath, addedParts, addsAnything, addedWords, agreedTo } from '../../src/core/packages.js';
 import { PluginError } from '../../src/core/registry.js';
-import { files, SKILL } from './package-kit.js';
+import { files, SKILL, hostKit } from './package-kit.js';
 import { OPENAI_LIKE } from './provider-kit.js';
 
 const MANIFEST = (/** @type {any} */ more = {}) => JSON.stringify({ id: 'trail-kit', name: 'Trail kit', version: '1.0.0', api: 1, description: 'Skills for trails.', ...more });
@@ -32,6 +32,39 @@ test('a plugin package: its code, the skills it lists, personalities and files',
   assert.equal(pkg.provider, null);
   assert.deepEqual([pkg.requires, pkg.keywords, pkg.category], [[], [], '']);
   assert.ok(pkg.files.has('annai-plugin.json'));
+});
+
+/** A name as macOS writes it into a zip: decomposed. @param {string} s */
+const mac = (s) => s.normalize('NFD');
+const [GUIDE, CAFE] = ['references/ガイド.md', 'assets/café.png'];
+
+test('a zip packed on a Mac, whose files\' names hold a kana with a mark or an accented letter, is read: the names are kept as annai stores them, and the manifest may name them either way (sound-start 8.2)', async () => {
+  assert.notEqual(mac(GUIDE), GUIDE);
+  const skill = await inspectPackage(files({ [mac('潮だまり/SKILL.md')]: SKILL, [mac(`潮だまり/${GUIDE}`)]: 'x', [mac(`潮だまり/${CAFE}`)]: 'x' }));
+  assert.deepEqual([...skill.files.keys()].sort(), ['SKILL.md', CAFE, GUIDE].sort());
+  const same = await inspectPackage(files({ 'SKILL.md': SKILL, [GUIDE]: 'x', [CAFE]: 'x' }));
+  assert.equal(skill.fingerprint, same.fingerprint, 'the same package, wherever it was packed: an update check finds nothing new');
+  for (const named of [mac, (/** @type {string} */ s) => s]) {
+    const names = { entry: named('コード/がっか.js'), files: [named(GUIDE)], skills: [named('スキル/ガイド')], personalities: [named('ペルソナ/ranger.md')] };
+    const pkg = await inspectPackage(files({ 'annai-plugin.json': MANIFEST(names), [mac('コード/がっか.js')]: 'export function activate() {}', [mac(GUIDE)]: 'x', [mac('スキル/ガイド/SKILL.md')]: SKILL, [mac('ペルソナ/ranger.md')]: '# Ranger' }));
+    assert.deepEqual([pkg.code, pkg.skills.length, pkg.personalities.length], [true, 1, 1]);
+  }
+});
+
+test('and once installed, Shiori reads its files by the name its SKILL.md links them by, decomposed or not', async () => {
+  const { host, registry } = await hostKit();
+  await host.install(files({
+    'annai-plugin.json': MANIFEST({ skills: [mac('スキル/ガイド')] }),
+    [mac('スキル/ガイド/SKILL.md')]: SKILL.replace('references/safety.md', mac(GUIDE)), [mac(`スキル/ガイド/${GUIDE}`)]: 'Watch the waves.',
+  }), { source: 'file' });
+  await host.start('trail-kit');
+  const [skill] = registry.list('skill');
+  assert.deepEqual(await skill.files(), [GUIDE]);
+  for (const name of [mac(GUIDE), GUIDE]) assert.equal(new TextDecoder().decode((await skill.read(name))?.bytes), 'Watch the waves.');
+});
+
+test('two files whose names differ only in how an accent is written are one name, and refused', async () => {
+  await assert.rejects(inspectPackage(files({ 'SKILL.md': SKILL, [CAFE]: 'one', [mac(CAFE)]: 'two' })), (/** @type {any} */ e) => e instanceof PluginError && /two files called assets\/café\.png/.test(e.message));
 });
 
 test('packages annai refuses, each with the reason', async () => {
@@ -132,16 +165,16 @@ test('the fingerprint changes when any file or name does, and only then', async 
 test('8a-4: an entry, or any path in a package, that starts with a scheme is refused', () => {
   for (const entry of ['http:/evil.example/x.js', 'https://evil.example/x.js', 'javascript:alert(1).js', 'data:text/javascript,x.js']) {
     assert.throws(() => checkManifest(JSON.parse(MANIFEST({ entry }))), (/** @type {any} */ e) => e instanceof PluginError && /isn't a file inside the plugin/.test(e.message), entry);
-    assert.equal(insidePlugin(entry), false, entry);
+    assert.equal(plainPath(entry), false, entry);
   }
   checkManifest(JSON.parse(MANIFEST({ entry: 'lib/index.js' })));
-  assert.equal(insidePlugin('lib/index.js'), true);
+  assert.equal(plainPath('lib/index.js'), true);
 });
 
 test('8a-4 (follow-up): an entry with whitespace, a control character or a backslash, or one that climbs out once decoded, is refused; lib/util.js is fine', () => {
   for (const entry of [' http:/evil.example/x.js', '\thttp:/evil.example/x.js', '\\\\evil.example\\x.js', '%2e%2e/x.js', 'lib/%2e%2e/%2e%2e/x.js', 'lib/\u0000x.js']) {
     assert.throws(() => checkManifest(JSON.parse(MANIFEST({ entry }))), PluginError, JSON.stringify(entry));
-    assert.equal(insidePlugin(entry), false, JSON.stringify(entry));
+    assert.equal(plainPath(entry), false, JSON.stringify(entry));
   }
   checkManifest(JSON.parse(MANIFEST({ entry: 'lib/util.js' })));
 });

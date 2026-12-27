@@ -68,11 +68,15 @@ test('a push for a reminder annai already gave comes quietly, and annai on scree
     const { createIdbStore } = await import(at('/src/core/store-idb.js'));
     const { Workspace } = await import(at('/src/core/workspace.js'));
     const { createTrip } = await import(at('/src/core/scopes.js'));
+    const { logEvent } = await import(at('/src/core/events.js'));
     const store = await createIdbStore();
     const ws = new Workspace(store);
     const id = await createTrip(ws, { title: 'Big Sur' });
-    // /push.json as annai keeps it: "still" waits at the relay; annai gave "given" itself.
-    await ws.write('sys:device', '/push.json', { on: true, items: { [`${id}|still`]: { id: 'x', due: 1, sendAt: 2, hash: 'h', scope: id } }, given: { [`${id}|given`]: Date.now() } }, { author: 'system' });
+    // As annai keeps them: annai said "given" itself, and "old" three hours ago, as the trip's log says
+    // (live.js #made). The worker reads that log newest first, past the later entry, to the first one older than two hours.
+    for (const [watch, ago] of /** @type {const} */ ([['old', 3 * 3_600_000], ['given', 60_000], ['other', 0]])) {
+      await logEvent(store, id, { type: 'trigger.fired', data: { watch, ...(watch === 'other' ? {} : { said: `${id}|${watch}` }) } }, Date.now() - ago);
+    }
     store.close();
     return id;
   });
@@ -101,7 +105,9 @@ test('a push for a reminder annai already gave comes quietly, and annai on scree
   await expect.poll(news, { timeout: 30_000 }).toEqual(['given true']);
   await push('still');
   await expect.poll(news, { timeout: 30_000 }).toEqual(['given true', 'still false']);
-  await expect.poll(showing, { timeout: 30_000 }).toEqual(['Reminder given. (quiet)', 'Reminder still.']);
+  await push('old');
+  await expect.poll(news, { timeout: 30_000 }).toEqual(['given true', 'old false', 'still false']);
+  await expect.poll(showing, { timeout: 30_000 }).toEqual(['Reminder given. (quiet)', 'Reminder old.', 'Reminder still.']);
   await away(page, false); // the catch-up reads what came, and closes the stale one
-  await expect.poll(showing, { timeout: 30_000 }).toEqual(['Reminder still.']);
+  await expect.poll(showing, { timeout: 30_000 }).toEqual(['Reminder old.', 'Reminder still.']);
 });

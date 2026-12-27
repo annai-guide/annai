@@ -116,7 +116,7 @@ test("a third-party data-only provider from a file: the install screen says it c
   await expect(page.getByText('A model provider · data only · version 1.0.0')).toBeVisible();
   await expect(page.getByText("It can't run anything: it is data that tells annai how to reach a model provider.")).toBeVisible();
   await expect(page.getByText("What you and Shiori say, your trips' details and any key you give this provider are sent to https://llm.trails.example. Its author decides what goes with each request.")).toBeVisible();
-  await expect(page.getByText('It needs: Chat Completions (from annai, installed with it)')).toBeVisible();
+  await expect(page.getByText('It needs: chat-completions (from annai, installed with it)')).toBeVisible();
   await expect(page.getByText('full access to your trips and API keys')).toHaveCount(0);
   await page.getByRole('button', { name: 'Install', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Trail LLM kit 1.0.0' })).toBeVisible({ timeout: 30_000 });

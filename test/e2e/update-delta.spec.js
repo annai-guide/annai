@@ -23,7 +23,7 @@ const SHELL = new Set([...(/const SHELL = \[([\s\S]*?)\];/.exec(SW)?.[1] ?? '').
 const MANIFEST = JSON.parse(await readFile(new URL('shell.json', root), 'utf8'));
 const HEADERS = await readFile(new URL('_headers', root), 'utf8');
 /** The pages: fetched by every install, as their headers carry the site's policy of the version that has them. */
-const PAGES = ['/', '/index.html', '/src/ui/grounding.html'];
+const PAGES = ['/index.html', '/src/ui/grounding.html'];
 
 /** Each text file's brotli form, made once for its bytes (quality 11, as a release's), by path. @type {Map<string, { own: Buffer, br: Buffer }>} */
 const packed = new Map();
@@ -134,7 +134,6 @@ async function ship(site, build, line, paths = ['/src/core/sun.js'], mark = '') 
   for (const path of mark ? ['/index.html', '/src/ui/grounding.html'] : []) {
     site.changed.set(path, (await readFile(new URL(`.${path}`, root), 'utf8')).replace(/(name="annai-page" content=")[^"]*/, `$1${mark}`));
     files[path] = mark;
-    if (path === '/index.html') files['/'] = mark;
   }
   for (const path of paths) {
     const text = `${await readFile(new URL(`.${path}`, root), 'utf8')}\n${line}\n`;
@@ -212,7 +211,7 @@ test("a release that changes the site's policy with one file runs under the new 
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
     const policy = await page.evaluate(async () => {
-      const pages = await Promise.all(['/', '/index.html'].map(async (p) => (await caches.match(p, { cacheName: 'annai-shell-0.1.0-b0b0b0b0b0b0' }))?.headers.get('content-security-policy') ?? ''));
+      const own = (await caches.match('/index.html', { cacheName: 'annai-shell-0.1.0-b0b0b0b0b0b0' }))?.headers.get('content-security-policy') ?? '';
       // What the running page's policy does to a wss: connection.
       const wss = await new Promise((resolve) => {
         document.addEventListener('securitypolicyviolation', (e) => resolve(`blocked (${e.violatedDirective})`), { once: true });
@@ -224,9 +223,9 @@ test("a release that changes the site's policy with one file runs under the new 
         }
         setTimeout(() => resolve('allowed'), 4000);
       });
-      return { pages: pages.map((c) => c.includes(' wss: ')), wss };
+      return { page: own.includes(' wss: '), wss };
     });
-    expect(policy).toEqual({ pages: [true, true], wss: 'allowed' });
+    expect(policy).toEqual({ page: true, wss: 'allowed' });
   } finally {
     await site.stop();
   }

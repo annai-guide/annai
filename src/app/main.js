@@ -480,14 +480,26 @@ function watchErrors(/** @type {any} */ store, /** @type {ReturnType<typeof star
   return report;
 }
 
+/** Whether the browser blocks the site's storage: localStorage can't be had then (a SecurityError, in the HTML standard). */
+function storageBlocked() {
+  try {
+    return !localStorage;
+  } catch {
+    return true;
+  }
+}
+
 boot().catch((e) => {
   console.error(e);
   if (stolen) return; // taken over: the closed store failed a read as the page goes
+  // Asked first: a browser that blocks the site's storage may refuse the open by a full phone's name (Chromium's UnknownError, tried in Chromium 2026-12-26).
+  const blocked = storageBlocked();
   // A full phone can't open or write its database (Chromium's backing store writes as it opens; the builder's probe, 2026-11-19, Linux; not yet on a phone): the screen says so, and what to do.
   const full = e instanceof StorageFullError;
   root.replaceChildren(h('div', { class: 'blocking' },
     h('h1', { class: 'title', text: t`annai couldn't start` }),
-    h('p', { text: full ? sentences(t`There's no room left`, storageFullSteps(false)) : messageOf(e) }), // no removal: annai hasn't started
-    full ? null : h('p', { text: t`If this keeps happening, your browser may be blocking storage (for example, in a private window).` }),
+    h('p', { text: blocked ? t`Your browser blocks storage for this site, and annai keeps your trips there. Allow cookies in the browser's settings, then try again.`
+      : full ? sentences(t`There's no room left`, storageFullSteps(false)) : messageOf(e) }), // no removal: annai hasn't started
+    blocked || full ? null : h('p', { text: t`If this keeps happening, your browser may be blocking storage (for example, in a private window).` }),
     h('div', { class: 'acts' }, h('button', { class: 'btn pri', type: 'button', onclick: () => { reloadSettled(); } }, t`Try again`))));
 });

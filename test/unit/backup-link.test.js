@@ -52,18 +52,36 @@ function link() {
     rule: () => 'arrives',
     /** What each request waits for before it goes on. @type {() => Promise<void> | void} */
     pace: () => {},
+    /** Requests waiting for what only the fake clock brings: a dead one for its limit, a paced one for its turn. */
+    hanging: 0,
+    /** Requests the server is answering. */
+    answering: 0,
     fetch: async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
       const what = `${init?.method ?? 'GET'} ${new URL(url).pathname}`;
       const how = l.rule(l.asked.push(what), what);
-      await l.pace();
+      const paced = l.pace();
+      if (paced) {
+        l.hanging++;
+        await paced;
+        l.hanging--;
+      }
       // Answers come as a browser hands them on: a 204 with a body, and a redirect not followed with a status of 0 (asBrowsers, notFollowed).
-      if (how === 'arrives') return asBrowsers(await fetch(url, init));
+      if (how === 'arrives') {
+        l.answering++;
+        try {
+          return asBrowsers(await fetch(url, init));
+        } finally {
+          l.answering--;
+        }
+      }
       if (how === 'moved') return init?.redirect === 'manual' ? notFollowed() : new Response(null, { status: 308 });
       if (how === 'unheard' || how === 'over') await (await fetch(url, init)).arrayBuffer();
       if (how === 'over') return asBrowsers(new Response(null, { status: 204 }));
       const body = /** @type {Blob} */ (init?.body);
       if (how === 'half') await (await fetch(url, { ...init, body: body.slice(0, body.size / 2) })).arrayBuffer();
       if (how === 'lost' || how === 'unheard' || how === 'half') throw new TypeError('Failed to fetch');
+      l.hanging++;
+      init?.signal?.addEventListener('abort', () => l.hanging--, { once: true });
       return dead(init, how === 'never' ? 'never' : 'headers');
     },
   };
@@ -115,11 +133,16 @@ async function phoneOn(kind) {
 /** A server's silence, and ten seconds more: the few KB of these requests take less to go up. */
 const QUIET = QUIET_MS + 10_000;
 
-/** Lets the fake clock run on, a stretch at a time, until the work is over or the time is; how long it took. @param {import('node:test').TestContext} t @param {{ state: string }} w @param {number} ms */
-async function wait(t, w, ms, step = QUIET) {
+/**
+ * Lets the fake clock run on, a stretch at a time, until the work is over or the time is; how long it took. A stretch goes by only once nothing else can
+ * happen: a request of the link hangs and none is being answered (a count, not a sleep, which a loaded host outlasts).
+ * @param {import('node:test').TestContext} t @param {ReturnType<typeof link>} l @param {{ state: string }} w @param {number} ms
+ */
+async function wait(t, l, w, ms, step = QUIET) {
   let at = 0;
   for (;;) {
-    await turns(() => w.state !== 'pending', 40);
+    await new Promise(setImmediate); // what the last stretch ended goes on first
+    await turns(() => w.state !== 'pending' || (l.hanging > 0 && !l.answering));
     if (w.state !== 'pending' || at >= ms) return at;
     t.mock.timers.tick(step);
     at += step;
@@ -141,7 +164,7 @@ for (const kind of Object.keys(KINDS)) {
         const w = watch(p.backups.backUp(p.id, { reason: 'auto' }));
         await turns(() => w.state !== 'pending' || p.link.asked.length >= from);
         // The first ask, and the one more that a request which can be repeated gets; Forgejo's upload, which can't, and two asks whether it still answers.
-        const took = await wait(t, w, 4 * QUIET);
+        const took = await wait(t, p.link, w, 4 * QUIET);
         if (p.link.asked.length < from) {
           assert.ok(from > 2, 'every request of a backup had its turn');
           break;
@@ -225,7 +248,7 @@ for (const kind of ['s3', 'webdav']) {
       fakeTimeouts(t);
       p.link.rule = () => 'never';
       const w = watch(p.backups.check(p.id));
-      await wait(t, w, 3 * QUIET_MS);
+      await wait(t, p.link, w, 3 * QUIET_MS);
       assert.equal(w.state, 'failed');
       assert.match(String(w.error?.message), / stopped answering: nothing came for 20 seconds\.$/);
     } finally {
@@ -266,7 +289,7 @@ test("an answer that stops coming ends too, and a download that keeps coming doe
     fakeTimeouts(t);
     p.link.rule = () => 'stalls';
     const w = watch(p.backups.download(p.id, id));
-    await wait(t, w, 3 * QUIET_MS);
+    await wait(t, p.link, w, 3 * QUIET_MS);
     assert.equal(w.state, 'failed');
     assert.deepEqual(p.backups.running(), []);
     // Slow, and alive: a part every 15 s.
@@ -276,7 +299,9 @@ test("an answer that stops coming ends too, and a download that keeps coming doe
     p.link.rule = () => 'arrives';
     globalThis.fetch = /** @type {any} */ (async () => new Response(new ReadableStream({
       pull: async (c) => {
+        p.link.hanging++; // this answer's next part waits for the clock
         await new Promise((r) => { setTimeout(r, 15_000); });
+        p.link.hanging--;
         const part = whole.subarray(sent, sent + Math.ceil(whole.length / 6));
         sent += part.length;
         if (part.length) c.enqueue(new Uint8Array(part));
@@ -285,7 +310,7 @@ test("an answer that stops coming ends too, and a download that keeps coming doe
     }, { highWaterMark: 0 })));
     try {
       const slow = watch(p.backups.download(p.id, id));
-      const took = await wait(t, slow, 10 * QUIET_MS, 5000);
+      const took = await wait(t, p.link, slow, 10 * QUIET_MS, 5000);
       assert.equal(slow.state, 'done', String(slow.error));
       assert.ok(took > 4 * QUIET_MS, `${took} ms`);
       assert.equal((await peekArchive(/** @type {Blob} */ (slow.value))).manifest.kind, 'everything');
@@ -308,7 +333,7 @@ test("a restore on a slow link goes on while its server sends: the file at the e
     p.link.pace = () => (line = line.then(() => new Promise((r) => { setTimeout(r, 8000); })));
     p.link.asked.length = 0;
     const w = watch(p.backups.download(p.id, id));
-    const took = await wait(t, w, 100 * 8000, 8000);
+    const took = await wait(t, p.link, w, 100 * 8000, 8000);
     assert.equal(w.state, 'done', String(w.error));
     assert.equal(took, p.link.asked.length * 8000, 'and nothing was asked for twice');
   } finally {
@@ -323,16 +348,18 @@ test("a plugin that keeps no backups has its requests as before: they wait for a
   /** @type {any} */
   let api = null;
   const host = new PluginHost({ registry, workspace: ws, importModule: async () => ({ manifest: { id: 'probe', name: 'Probe', version: '1.0.0', api: 1 }, activate: (/** @type {any} */ a) => { api = a; } }) });
-  host.connect({ fetch: async (/** @type {string} */ _, /** @type {RequestInit} */ init) => dead(init, 'never') });
+  const l = link();
+  l.rule = () => 'never';
+  host.connect({ fetch: l.fetch });
   await host.addBuiltin('/probe.js');
   fakeTimeouts(t);
   const w = watch(api.net.fetch('https://slow.example/'));
-  await wait(t, w, 10 * QUIET);
+  await wait(t, l, w, 10 * QUIET);
   assert.equal(w.state, 'pending');
   // Once it registers a kind of backup place, they end.
   api.storage.register({ type: 'probe', name: 'Probe', stores: 'file', where: () => '', check: () => {}, list: () => {}, put: () => {}, get: () => {} });
   const now = watch(api.net.fetch('https://slow.example/'));
-  await wait(t, now, 2 * QUIET);
+  await wait(t, l, now, 2 * QUIET);
   assert.deepEqual([now.state, now.error?.said], ['failed', { code: 'quiet', where: 'slow.example' }]);
 });
 
@@ -565,7 +592,7 @@ test('the trace says of a request nobody answered that nobody did', async (t) =>
     await p.change();
     p.link.rule = () => 'never';
     const w = watch(p.backups.backUp(p.id));
-    await wait(t, w, 30 * QUIET_MS); // ends as it fails, after two asks: on a loaded host the second goes out some steps late
+    await wait(t, p.link, w, 30 * QUIET_MS); // ends as it fails, after two asks
     assert.equal(w.state, 'failed');
     assert.match(String(w.error?.shown), / stopped answering\. Check the connection and try again\.$/);
     assert.equal((await p.hold()).said?.code, 'quiet');

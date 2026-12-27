@@ -1,7 +1,7 @@
 import { PluginError, TAKEN, TURN_ON, takenShown, turnOnShown } from './registry.js';
 import { t } from './l10n.js';
 import { sentences } from './intl.js';
-import { officialPlugins, download, officialName, fetchTranslations } from './llm/official.js';
+import { officialPlugins, download, officialName, pluginName, fetchTranslations } from './llm/official.js';
 import { SYS_PLUGINS } from './scopes.js';
 import { OFFICIAL_IDS } from './official-names.js';
 
@@ -11,8 +11,9 @@ import { OFFICIAL_IDS } from './official-names.js';
  * installed first. All or nothing. Calls never install.
  * @typedef {import('./plugins.js').PluginHost} PluginHost
  * @typedef {import('./llm/official.js').CatalogPlugin} CatalogPlugin
- * @typedef {import('./llm/official.js').FetchOptions & { catalog?: CatalogPlugin[], tap?: boolean }} Env
- *   tap: the user's tap asked for this, so a plugin annai switched off after errors may start again (§5.5), unless this call writes over it (startUpdated)
+ * @typedef {import('./llm/official.js').FetchOptions & { catalog?: CatalogPlugin[] | Promise<CatalogPlugin[]>, tap?: boolean }} Env
+ *   catalog: annai's catalog, or the one ask for it that two readers share (installWith); tap: the user's tap asked for this, so a plugin annai switched off
+ *   after errors may start again (§5.5), unless this call writes over it (startUpdated)
  * @typedef {import('./packages.js').Requirement} Requirement
  */
 
@@ -120,7 +121,7 @@ export async function installRequirements(host, requires, env, { who, id, instal
   let plan = [];
   if (requires.length) {
     const state = await host.installed();
-    const catalog = env.catalog ?? await officialPlugins(env).catch((e) => {
+    const catalog = await Promise.resolve(env.catalog ?? officialPlugins(env)).catch((e) => {
       if (requires.every((r) => state[r.id] && satisfies(String(state[r.id].version), r.version))) return null;
       throw e;
     });
@@ -146,7 +147,14 @@ export async function installRequirements(host, requires, env, { who, id, instal
     }
     // annai's own come with their words in the screens' language, before they start (never a reason to stop).
     await fetchTranslations(host, { fetch: env.fetch, base: env.base, ids: [...got.map(([e]) => e.id), id] });
-    for (const x of [...requires.map((r) => r.id).filter((x) => x !== id), ...(install ? [id] : [])]) await running(host, x, { tap: env.tap, fresh: fresh.includes(x) });
+    for (const x of [...requires.map((r) => r.id).filter((x) => x !== id), ...(install ? [id] : [])]) {
+      await running(host, x, { tap: env.tap, fresh: fresh.includes(x) }).catch(async (e) => {
+        // Shown beside the name of the plugin that needs it, so a requirement's failed start says whose it is.
+        const s = (await host.installed())[x];
+        if (x !== id && e instanceof PluginError && e.shown) e.shown = sentences(t`${await pluginName(host, s, x, s?.name ?? x)} didn't start`, e.shown);
+        throw e;
+      });
+    }
   } catch (e) {
     for (const x of fresh.reverse()) await host.uninstall(x, { actor: 'system' }).catch(() => {});
     for (const [x, files] of was) {
@@ -174,7 +182,7 @@ async function storedFiles(host, id) {
  */
 export async function checkPackageId(host, id, source, env = {}) {
   if (source === 'official') return;
-  const own = OFFICIAL_IDS.includes(id) || (env.catalog ?? await officialPlugins(env).catch(() => null))?.some((p) => p.id === id);
+  const own = OFFICIAL_IDS.includes(id) || (await Promise.resolve(env.catalog ?? officialPlugins(env)).catch(() => null))?.some((p) => p.id === id);
   if (own || (await host.installed())[id]?.source === 'official') throw new PluginError(id, TAKEN, { shown: takenShown() });
 }
 
@@ -185,6 +193,8 @@ export async function checkPackageId(host, id, source, env = {}) {
  */
 export async function installWith(host, files, opts, env = {}) {
   const pkg = await host.inspect(files);
+  // The catalog is asked once: this ask, answered or failed, is what both readers below get, so a link that answers nothing is waited for once.
+  if (pkg.requires?.length && !OFFICIAL_IDS.includes(pkg.id)) env = { ...env, catalog: env.catalog ?? officialPlugins(env) };
   await checkPackageId(host, pkg.id, opts.source, env);
   const install = () => host.install(files, opts);
   // All or nothing is a new package's: an installed one's write replaces its files, with no copy to put back (as an update's).
@@ -200,7 +210,7 @@ export async function installWith(host, files, opts, env = {}) {
  * @param {PluginHost} host @param {string} id @param {Env} [env] @returns {ReturnType<typeof startUpdated>} as an update's; a current copy's failed start throws
  */
 export async function addFromCatalog(host, id, env = {}) {
-  const catalog = env.catalog ?? await officialPlugins(env);
+  const catalog = await (env.catalog ?? officialPlugins(env));
   const entry = catalog.find((p) => p.id === id);
   if (!entry) throw new PluginError(id, /* en */ "isn't in annai's catalog.", { shown: t`It isn't in annai's catalog.` });
   const s = (await host.installed())[id];

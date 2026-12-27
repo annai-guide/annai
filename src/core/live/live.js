@@ -217,8 +217,8 @@ export class Live {
   #notified = new Map();
   /** @type {{ scope: string, text: string }[]} notifications the user opened, for the next catch-up wake */
   #openedNews = [];
-  /** @type {Map<string, number>} reminders annai said itself on screen, by key, with when: a notification for one is a double (6b choice 3) */
-  #said = new Map();
+  /** @type {Set<string>} reminders annai said itself on screen, by key: a notification for one is a double (6b choice 3) */
+  #said = new Set();
   /** @type {{ clock: import('./clock.js').Clock, timeZone: () => string, trip: string, odometer: number } | null} while a simulation runs: the device's clock, zone and odometer, and its trip */
   #sim = null;
   /** @type {Set<string>} simulations' trips (trip.json "simulation": true), still outside their run */
@@ -306,11 +306,6 @@ export class Live {
         // already gone
       }
     }
-  }
-
-  /** What live mode remembers of watches, their memories and last firings, by scope and id: only for watches there are. */
-  get held() {
-    return [...new Set([...this.#mem.keys(), ...this.#fired.keys()])];
   }
 
   /** The trip in play: whose plan reminds and where the road goes. */
@@ -640,11 +635,6 @@ export class Live {
     return new Set(this.#plan.filter((w) => w.prepared && /** @type {any} */ (w.when).event === 'near' && this.#fired.has(this.#key(play, w.id))).map((w) => /** @type {{ path: string }} */ (w.prepared).path));
   }
 
-  /** The reminders annai said itself on screen, or in a catch-up that ended with the page in view, by key, with when: the push mirror writes them down for the service worker. @returns {[string, number][]} */
-  given() {
-    return [...this.#said];
-  }
-
   /** Hears when what reminders() says may have changed, and how much (#tellReminders). @param {(level: 'calm' | 'prompt' | 'urgent') => void} fn @returns {() => void} */
   onReminders(fn) {
     this.#reminderChanges.add(fn);
@@ -659,7 +649,6 @@ export class Live {
       const prefix = `${scope}\n`;
       for (const k of [...this.#mem.keys()]) if (k.startsWith(prefix)) this.#mem.delete(k);
       for (const k of [...this.#fired.keys()]) if (k.startsWith(prefix)) this.#fired.delete(k);
-      for (const k of [...this.#said.keys()]) if (k.startsWith(`${scope}|`)) this.#said.delete(k);
       if (scope === this.#trip) await this.#loadPlan(null); // nothing more goes into it
       await this.#check();
       this.#tellReminders('urgent');
@@ -1287,11 +1276,16 @@ export class Live {
     if (ids.size) await this.#recall(scope, ids);
   }
 
-  /** Each watch's last firing in a conversation, from its log; only those of ids, when given. @param {string} scope @param {Set<string>} [ids] */
+  /**
+   * Each watch's last firing in a conversation, from its log, and the last notification the phone showed of it (#hear): a page can die between reading that and
+   * making the reminder. Only those of ids, when given. @param {string} scope @param {Set<string>} [ids]
+   */
   async #recall(scope, ids) {
-    for (const e of await this.store.tx(['events'], 'readonly', async (t) => t.listEvents(scope, { types: ['trigger.fired'], after: await fileEnd(t, scope) }))) {
+    for (const e of await this.store.tx(['events'], 'readonly', async (t) => t.listEvents(scope, { types: ['trigger.fired', 'push.shown'], after: await fileEnd(t, scope) }))) {
       const id = e.data?.watch;
-      if (typeof id === 'string' && (!ids || ids.has(id))) this.#fired.set(this.#key(scope, id), { at: e.ts, place: e.data?.place ?? null, ...(typeof e.data?.for === 'number' ? { for: e.data.for } : {}), ...(Number.isFinite(e.data?.km) ? { km: e.data.km } : {}) });
+      if (typeof id !== 'string' || (ids && !ids.has(id))) continue;
+      if (e.type === 'push.shown') this.#notified.set(e.data.key, { t: e.data.at });
+      else this.#fired.set(this.#key(scope, id), { at: e.ts, place: e.data?.place ?? null, ...(typeof e.data?.for === 'number' ? { for: e.data.for } : {}), ...(Number.isFinite(e.data?.km) ? { km: e.data.km } : {}) });
     }
   }
 
@@ -1643,12 +1637,15 @@ export class Live {
       // An arrival names its zone, so its stamp's day is the day where it was earned (spec §13): the plan item's, else the phone's.
       const when = /** @type {any} */ (x.watch.when);
       const tz = isArrival({ type: when?.type, event: when?.event }) ? (validZone(when?.tz) ? when.tz : this.timeZone()) : null;
+      // Said on screen (made with the page in view, the one write point; a card given out of view was seen by no one): a notification for it from now on is
+      // a double (one shown while away was read first). The entry says so to the service worker (`said`: the key the relay's copy carries), #said to this page.
+      const said = this.shown ? this.#keyOf(x.scope, x.watch) : null;
       // A firing the log can't take still fires, once: it is told, never tried again at every check.
       await logEvent(this.store, x.scope, {
         type: 'trigger.fired', actor: 'system',
         data: {
           watch: x.watch.id, type: x.watch.when.type, ...(x.watch.when.event ? { event: x.watch.when.event } : {}), ...(forAt(x.watch) !== null ? { for: forAt(x.watch) } : {}), owner: x.watch.owner, text: f.text, fallback: x.fallback,
-          ...(x.late ? { late: x.late } : {}), ...(f.place ? { place: f.place } : {}), ...(x.watch.when.type === 'moved' ? { km: round3(this.odometer) } : {}), ...(tz ? { tz } : {}), ...(catchUp ? { catchUp: true } : {}), ...(this.online ? {} : { offline: true }), ...(x.watch.prepared ? { prepared: true } : {}),
+          ...(x.late ? { late: x.late } : {}), ...(f.place ? { place: f.place } : {}), ...(x.watch.when.type === 'moved' ? { km: round3(this.odometer) } : {}), ...(tz ? { tz } : {}), ...(catchUp ? { catchUp: true } : {}), ...(this.online ? {} : { offline: true }), ...(x.watch.prepared ? { prepared: true } : {}), ...(said ? { said } : {}),
         },
       }, now).catch((e) => this.#fail(e));
       this.#fired.set(key, { at: now, place: f.place ?? null, ...(forAt(x.watch) !== null ? { for: /** @type {number} */ (forAt(x.watch)) } : {}), ...(x.watch.when.type === 'moved' ? { km: this.odometer } : {}) });
@@ -1661,9 +1658,8 @@ export class Live {
       done.push(x);
       // A one-time watch goes; a watch file that can't be removed is told, and the reminder still comes.
       if (x.watch.owner !== 'system' && !x.watch.repeat) await this.#drop(x.scope, x.watch).catch((e) => this.#fail(e));
-      // Said on screen (made with the page in view, the one write point; a card given out of view was seen by no one): a notification for it from now on is a double (one shown while away was read first).
-      if (this.shown) {
-        this.#said.set(this.#keyOf(x.scope, x.watch), this.clock.now());
+      if (said) {
+        this.#said.add(said);
         if (this.#said.size > 200) this.#said.delete(/** @type {string} */ (this.#said.keys().next().value));
       }
     }

@@ -15,21 +15,20 @@ const fileText = (/** @type {Kit} */ k) => k.ws.readText(SYS_DEVICE, FILE);
 const tokens = (/** @type {Kit} */ k) => k.store.tx(['secrets'], 'readonly', (t) => t.getSecret(TOKENS));
 const deletes = (/** @type {Kit} */ k) => k.net.calls.filter((c) => c.method === 'DELETE').length;
 
-/** Notifications on with a copy waiting, and annai having said a reminder on screen this session (a `given` entry). @param {Record<string, any>} [plan] */
+/** Notifications on with a copy waiting, a reminder said on screen before. @param {Record<string, any>} [plan] */
 async function running(plan = { tea: TEA }) {
   const k = await pushKit({ plan, live: false });
   await k.mirror.turnOn(RELAY);
-  const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
+  await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
   await k.flush();
   await k.to(at('10:00'));
   await k.flush();
   assert.equal(k.agent.wakes.length, 1, 'said on the phone');
-  assert.equal(k.live.given().length, 1, w.id);
-  await k.mirror.sync(); // a sync that has seen it
+  await k.mirror.sync();
   return k;
 }
 
-test('a read of /push.json that fails stops the sync: notifications stay on, the file keeps its items and its given', async () => {
+test('a read of /push.json that fails stops the sync: notifications stay on, the file keeps its items', async () => {
   const k = await running();
   try {
     const before = await fileText(k);
@@ -37,7 +36,6 @@ test('a read of /push.json that fails stops the sync: notifications stay on, the
     const was = JSON.parse(String(before));
     assert.equal(was.on, true);
     assert.ok(Object.keys(was.items).length >= 1);
-    assert.ok(Object.keys(was.given).length >= 1);
     let left = 1;
     const b = breakReads(k, (op, scope, path) => op === 'getFile' && scope === SYS_DEVICE && path === FILE && left-- > 0);
     await assert.rejects(k.mirror.sync(), { name: 'AbortError' });
@@ -75,14 +73,15 @@ test('a read of the cancel tokens that fails stops the sync: a cancel is not dro
   }
 });
 
-test('a file that is not JSON is no state: the source answered. The file is replaced, as before', async () => {
+test('a file that is not JSON is no state: the source answered. The sync goes through, and turning on writes the file anew', async () => {
   const k = await running();
   try {
     await k.ws.write(SYS_DEVICE, FILE, 'not json', { author: 'system', type: 'text/plain' });
     const st = await k.mirror.status();
     assert.equal(st.on, false);
     await k.mirror.sync();
-    assert.equal(JSON.parse(String(await fileText(k))).on, false);
+    await k.mirror.turnOn(RELAY);
+    assert.equal(JSON.parse(String(await fileText(k))).on, true);
   } finally {
     await k.stop();
   }

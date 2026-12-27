@@ -125,6 +125,33 @@ test('noise that starts as a just-opened microphone\'s zeros end (a car, an engi
   }
 });
 
+/** What the detector gives as a microphone closes ms after its zeros (s), then pcm; lead: this long of pcm came before the zeros. @param {Float32Array} pcm @param {number} zeros @param {number} ms @param {number} [lead] */
+function closedAt(pcm, zeros, ms, lead = 0) {
+  const d = new Detector({ sampleRate: RATE });
+  const all = cat(pcm.subarray(0, Math.round(lead * RATE)), new Float32Array(Math.round(zeros * RATE)), pcm).subarray(0, Math.round((lead + zeros + ms / 1000) * RATE));
+  for (let i = 0; i < all.length; i += 2048) d.push(all.subarray(i, i + 2048));
+  return d.end().map((e) => e.type);
+}
+
+test('a microphone closed in its first second in a loud place, where nobody spoke, gives no line, whenever it closes, also when a frame of the place came before its zeros: the noise is judged on what there is of it, as its first second is (sound-start 15.3)', () => {
+  for (const [name, noise] of /** @type {const} */ ([['car', brown(2, 0.5)], ['loud car', brown(2, 1.5)], ['engine', brown(2, 0.4, 9)], ['fan', quiet(2, 0.0071)], ['loud room', room(4, new Float32Array(0), undefined, 0.016)]])) {
+    for (const lead of [0, 0.02]) {
+      for (let ms = 20; ms <= 1500; ms += 20) assert.ok(!closedAt(noise, 0.4, ms, lead).includes('segment'), `${name}, ${lead * 1000} ms of it before the zeros, closed at ${ms} ms`);
+    }
+  }
+});
+
+test('and no word is lost for it: a line cut by the close at any moment from 0.32 s on is still a segment, the ones whose first sounds are nearly level too (a sung line, はい, a Japanese question)', async () => {
+  const { pcm16, resample } = await import('../../src/core/voice/pcm.js');
+  const { readFile } = await import('node:fs/promises');
+  for (const name of ['yes', 'no', 'hai-q', 'hao', 'stop', 'lyric', 'ja-auto-gps', 'what', 'alright', 'pause']) {
+    const w = pcm16(new Uint8Array(await readFile(new URL(`../fixtures/realtime/${name}.wav`, import.meta.url))));
+    const all = resample(Float32Array.from(w.pcm, (x) => x / 0x8000), w.rate, RATE);
+    const words = all.subarray(all.findIndex((x) => Math.abs(x) >= 0.01)); // said the instant the zeros end
+    for (let ms = 320; ms <= Math.min(1500, (words.length / RATE) * 1000); ms += 20) assert.deepEqual(closedAt(cat(words, new Float32Array(RATE)), 0.4, ms), ['segment'], `${name}, closed at ${ms} ms`);
+  }
+});
+
 test('a quiet room heard after the zeros ends the guess: a sentence later is sure speech as it goes, and the floor stays the room\'s', () => {
   const d = new Detector({ sampleRate: RATE });
   const pcm = cat(new Float32Array(RATE / 2), quiet(1), hum(2), quiet(1.2));

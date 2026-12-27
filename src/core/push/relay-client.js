@@ -89,8 +89,7 @@ export function relayClient({ base, fetch }) {
     let res;
     try {
       res = await fetch(`${base}${path}`, init);
-    } catch (e) {
-      if (/** @type {any} */ (e)?.name === 'AbortError') throw e;
+    } catch {
       throw new RelayError({ code: 'offline', host, message: /* en */ `annai couldn't reach the relay at ${host}.` });
     }
     let text = '';
@@ -137,7 +136,6 @@ export function relayClient({ base, fetch }) {
     /**
      * Keeps one encrypted reminder at the relay until sendAt.
      * @param {{ endpoint: string, key: string, id: string, token: string, sendAt: number, ttl: number, payload: Uint8Array }} r
-     * @returns {Promise<{ id: string, sendAt: number, sent: boolean }>}
      */
     async schedule({ endpoint, key, id, token, sendAt, ttl, payload }) {
       const { res, body } = await call('/v1/schedule', {
@@ -145,7 +143,6 @@ export function relayClient({ base, fetch }) {
         body: JSON.stringify({ endpoint, key, id, sendAt, ttl, urgency: 'high', payload: toBase64Url(payload) }),
       });
       if (res.status !== 201) throw failure(res, body);
-      return { id: typeof body?.id === 'string' ? body.id : '', sendAt: Number(body?.sendAt), sent: body?.sent === true };
     },
     /** Calls a reminder off. "gone": it was sent already, or isn't there. @param {string} id @param {string} token @returns {Promise<'cancelled' | 'gone'>} */
     async cancel(id, token) {

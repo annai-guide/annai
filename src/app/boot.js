@@ -10,7 +10,7 @@ const keep = (/** @type {Event} */ e) => tapped.push(e);
 navigator.serviceWorker?.addEventListener('message', keep);
 const html = document.documentElement;
 let own;
-try { own = localStorage.getItem('annai.ui'); } catch { own = 'en'; /* blocked storage is English */ }
+try { own = localStorage.getItem('annai.ui'); } catch { own = null; /* blocked storage: the phone's language, so the screen that says so is read */ }
 // The device's choice, else the first of the phone's languages annai has (zh-TW is Traditional, not Simplified).
 let { tag, region } = chooseTag(own, navigator.languages ?? [], [...SHIPPED, ...EXPERIMENTAL], SHIPPED);
 const pseudo = ['localhost', '127.0.0.1'].includes(location.hostname) ? new URLSearchParams(location.search).get('l10n') : null;
@@ -20,9 +20,11 @@ if (pseudo === 'en-XA' || pseudo === 'ar-XB') {
   setWords(tag, null, (await import('../core/l10n-pseudo.js')).pseudoFor(tag));
 } else if (tag !== 'en') {
   try {
-    /* en */ const got = await fetch(`/l10n/${tag}.json`);
-    if (!got.ok) throw new Error(String(got.status));
-    const words = await got.json();
+    // A request has no end of its own on a link that is up and answers nothing, and a start must not wait for good. 20 s is the limit on the whole file here
+    // (not on a silent gap): the largest catalog is about 65 KB packed, so any link over some 26 kbit/s has it in time. The same number as core/answer.js
+    // QUIET_MS, written out as this file may import nothing but the words. The request itself goes on: the worker keeps words that come later, for the next start.
+    const late = new Promise((r) => { setTimeout(r, 20_000); });
+    /* en */ const words = await Promise.race([fetch(`/l10n/${tag}.json`).then((got) => (got.ok ? got.json() : null)), late]);
     if (!words || typeof words !== 'object' || Array.isArray(words)) throw new Error(/* en */ 'not a catalog');
     setWords(tag, words);
   } catch {

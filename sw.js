@@ -1,7 +1,7 @@
 /* annai service worker: offline app shell, installed plugin files, Android share target (spec §3). */
 const VERSION = '0.1.0';
 // A hash of the SHELL files, written by scripts/stamp.mjs: any change to them makes a new cache.
-const BUILD = 'af120be7545d';
+const BUILD = '975387ffa94c';
 const CACHE = `annai-shell-${VERSION}-${BUILD}`;
 const INBOX = 'annai-inbox';
 const PUSH_NEWS = 'annai-push';
@@ -12,7 +12,6 @@ const LANGS = ['ja', 'zh-Hans', 'zh-Hant'];
 // The finished ones: a phone is matched against these only; a user's own choice may be any of LANGS.
 const SHIPPED_LANGS = ['ja', 'zh-Hans', 'zh-Hant'];
 const SHELL = [
-  '/',
   '/index.html',
   '/manifest.webmanifest',
   '/LICENSE',
@@ -363,8 +362,8 @@ sw.addEventListener('install', (event) => {
 
 /** Where a shell cache records each file its last install put in, by the name shell.json has for it: { files: { path: hash } }. */
 const RECORD = '/shell-record.json';
-/** The pages of the shell: '/' and the .html files. */
-const PAGE = /(?:\/|\.html)$/;
+/** The pages of the shell. */
+const PAGE = /\.html$/;
 /** A shell cache's record, or none where it holds none in JSON. A failed look-up throws: annai may be running from that cache. WebKit
  * can miss one that is there (held): none found is looked for once more. @param {string} name */
 async function recordOf(name) {
@@ -725,7 +724,7 @@ async function showReminder(data) {
   }
   const ok = m !== null && typeof m === 'object' && typeof m.body === 'string' && m.body.trim() !== '' && typeof m.key === 'string';
   const title = ok && typeof m.title === 'string' && m.title.trim() ? m.title.slice(0, 120) : 'annai';
-  // The page keeps its words for these in the screens' language (push/mirror.js pushWords), with what it gave itself.
+  // The page keeps its words for these in the screens' language (push/mirror.js pushWords).
   const kept = await readJson('sys:device', '/push.json');
   /** @type {Record<string, string>} */
   const words = kept?.words && typeof kept.words === 'object' ? kept.words : {};
@@ -736,12 +735,43 @@ async function showReminder(data) {
     : typeof soon === 'string' && left !== null ? soon.replace('{0}', () => Math.abs(left).toLocaleString(words.lang)).replace('{1}', () => m.what.slice(0, 500)) : m.body.slice(0, 500);
   /** @type {Record<string, unknown>} */
   const info = ok ? { key: m.key.slice(0, 300), scope: String(m.scope ?? ''), watch: String(m.watch ?? ''), at: Number(m.at) || 0, ...(m.test ? { test: true } : {}) } : {};
-  // One annai gave already that the phone held back comes quietly, and annai on screen closes it: a push
+  // One annai said already that the phone held back comes quietly, and annai on screen closes it: a push
   // must show a notification (Safari drops the subscription after a few that don't; Chrome holds up the ones after it).
-  const given = kept?.given;
-  const stale = ok && !m.test && Boolean(given && typeof given === 'object' && Object.hasOwn(given, m.key));
+  const stale = ok && !m.test && (await saidAlready(String(m.scope ?? ''), m.key));
   await sw.registration.showNotification(title, { body, tag: typeof info.key === 'string' ? info.key : 'annai-reminder', data: info, icon: '/assets/icons/icon-192.png', ...(stale ? { silent: true } : {}) });
   await keepNews({ kind: 'shown', ...info, ...(stale ? { stale: true } : {}), t: Date.now() });
+}
+
+/** How long annai's own saying of a reminder quiets its copy: the relay tries for an hour (relay.js RETRY_FOR), then the push
+ * service holds what it took for one more (push/mirror.js TTL_S). */
+const SAID_MS = 2 * 3_600_000;
+
+/**
+ * Whether annai said this reminder itself, on screen: the conversation's log holds a trigger.fired of the last SAID_MS whose `said` is the copy's key
+ * (live.js #made). Read through the index by scope, type and number (store-idb.js), newest first, to the first older one. A log that can't be read
+ * says no, so the copy sounds. @param {string} scope @param {string} key @returns {Promise<boolean>}
+ */
+async function saidAlready(scope, key) {
+  /** @type {IDBDatabase | undefined} */
+  let db;
+  try {
+    db = await openExisting();
+    const range = IDBKeyRange.bound([scope, 'trigger.fired', 0], [scope, 'trigger.fired', Infinity]);
+    const r = db.transaction('events', 'readonly').objectStore('events').index('type').openCursor(range, 'prev');
+    return await new Promise((resolve, reject) => {
+      r.onerror = () => reject(r.error);
+      r.onsuccess = () => {
+        const c = r.result;
+        if (!c || c.value.ts < Date.now() - SAID_MS) resolve(false);
+        else if (c.value.data?.said === key) resolve(true);
+        else c.continue();
+      };
+    });
+  } catch {
+    return false;
+  } finally {
+    db?.close();
+  }
 }
 
 /** One JSON file of the app's database, or null when it can't be had. @param {string} scope @param {string} path @returns {Promise<any>} */

@@ -100,12 +100,29 @@ test("a stream the page can't play (an iPhone's audio suspended): shown instead,
   await k.voice.unlock();
   assert.equal(k.voice.unlocked, true);
   const stream = k.platform.player.stream;
-  k.platform.player.stream = /** @type {any} */ ((/** @type {any} */ o) => ({ ...stream(o), running: Promise.resolve(false) }));
+  k.platform.player.stream = /** @type {any} */ ((/** @type {any} */ o) => ({ ...stream(o), done: Promise.resolve({ playedMs: 0, stalled: true }) }));
   const spoken = await k.voice.say('Hello.');
   assert.equal(spoken.failed, 'blocked');
   assert.equal(k.voice.unlocked, false, 'a tap tries again');
   await k.voice.say('Again.');
   assert.equal(k.calls.at(-1), 'say v1 Again.', 'meanwhile whole clips, whose refusal is said at once');
+});
+
+test("a voice's Test on sound that never runs is refused, and the tap its words ask for makes the sound anew", async () => {
+  const k = await voiceKit({ streams: true });
+  await k.voice.unlock();
+  const stream = k.platform.player.stream;
+  k.platform.player.stream = /** @type {any} */ ((/** @type {any} */ o) => ({ ...stream(o), done: Promise.resolve({ playedMs: 0, stalled: true }) }));
+  await assert.rejects(k.voice.sample('v1', 'A sample.'), { name: 'NotAllowedError' });
+  assert.deepEqual([k.voice.unlocked, k.voice.stuck], [false, true]);
+});
+
+test("a voice's Test that fails for another reason leaves the sound as it was", async () => {
+  const k = await voiceKit();
+  await k.voice.unlock();
+  k.platform.player.play = /** @type {any} */ (async () => { throw new Error('This clip is broken.'); });
+  await assert.rejects(k.voice.sample('v1', 'A sample.'), { message: 'This clip is broken.' });
+  assert.deepEqual([k.voice.unlocked, k.voice.stuck], [true, false]);
 });
 
 test("a voice that refuses the format it offers is asked for MP3, then WAV, and gets that until annai restarts (Speaches refuses opus and aac)", async () => {
@@ -126,6 +143,16 @@ test("a voice that refuses the format it offers is asked for MP3, then WAV, and 
   const chosen = await voiceKit({ format: 'opus', refuses: ['opus'], plays: ['ogg', 'mp3', 'wav'] });
   await chosen.voice.say('Hello.');
   assert.deepEqual(chosen.asked, ['opus'], 'a format the user chose is left alone');
+});
+
+test("a voice that refuses every format was refused for something else (a voice's name it doesn't know): once that is put right it is asked for its smallest format again, not for WAV until annai restarts (sound-start 15.4)", async () => {
+  const refuses = ['opus', 'mp3', 'wav'];
+  const k = await voiceKit({ format: 'auto', refuses, plays: ['ogg', 'mp3', 'wav'] });
+  await assert.rejects(k.voice.sample('v1', 'A sample.'), /Invalid request/);
+  assert.deepEqual(k.asked.splice(0), ['opus', 'mp3', 'wav']);
+  refuses.length = 0; // the name is put right
+  await k.voice.sample('v1', 'A sample.');
+  assert.deepEqual(k.asked, ['opus']);
 });
 
 test("a server that answers a 400 naming instructions is asked again without the style, once, and gets none until annai restarts (phone1-voices)", async () => {

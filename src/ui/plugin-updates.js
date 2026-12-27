@@ -92,12 +92,16 @@ export function offerWords(u) {
   return changed ? t`${u.name} (changed)` : t`${u.name} ${u.installed} → ${u.available}`;
 }
 
-/** The card that offers updates; nothing changes until Update. @param {{ plugins: any, notices: any }} ctx @param {Update[]} updates @param {Applying} env @returns {() => void} dismiss */
+/**
+ * The card that offers updates; nothing changes until Update, which applies the offers that stand as it is tapped (knownUpdates): the card may have been up for
+ * days, and what it was drawn with may since have been removed, updated from its own page or found newer.
+ * @param {{ plugins: any, notices: any }} ctx @param {Update[]} updates @param {Applying} env @returns {() => void} dismiss
+ */
 export function offerCard(ctx, updates, env) {
   return ctx.notices.card({
     title: t`Plugin updates are ready`,
     body: sentences(t`New versions: ${list(updates.map(offerWords), 'plain')}.`, t`Nothing changes until you update. An updated plugin that is running now is off until annai restarts.`),
-    actions: [{ label: t`Update`, primary: true, run: () => { applyUpdates(ctx, updates, env); } }],
+    actions: [{ label: t`Update`, primary: true, run: async () => { applyUpdates(ctx, (await knownUpdates(ctx.plugins)).filter((u) => updates.some((x) => x.id === u.id)), env); } }],
   });
 }
 

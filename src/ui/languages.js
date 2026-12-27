@@ -17,7 +17,7 @@ export function keepUiChoice(tag) {
   try {
     if (tag) localStorage.setItem('annai.ui', tag);
     else localStorage.removeItem('annai.ui');
-  } catch { /* storage blocked: annai starts in English then */ }
+  } catch { /* storage blocked: annai starts in the phone's language then */ }
 }
 
 /** @type {{ tag: string } | null} */
@@ -38,7 +38,7 @@ export function changingScreens(tag) {
 export function nextScreens() {
   if (changing) return changing.tag;
   let own = null;
-  try { own = localStorage.getItem('annai.ui'); } catch { own = 'en'; /* blocked storage is English */ }
+  try { own = localStorage.getItem('annai.ui'); } catch { /* blocked storage: the phone's language */ }
   return chooseTag(own, navigator.languages ?? [], [...SHIPPED, ...EXPERIMENTAL], SHIPPED).tag;
 }
 

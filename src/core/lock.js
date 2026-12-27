@@ -26,6 +26,7 @@ function request(opts, onStolen) {
       })
       .catch((e) => {
         if (e?.name === 'AbortError') onStolen();
+        else resolve(true); // refused, as where the browser blocks the site's storage: without a lock, as with none above, so the store's own refusal says why annai can't start
       });
   });
 }
