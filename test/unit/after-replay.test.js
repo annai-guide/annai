@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { replayOf, momentAt, entryLine, routeWords, dayBounds, PLAY_SPEEDS } from '../../src/core/after/replay.js';
 import { readJourney } from '../../src/core/after/journey.js';
 import { logEvent } from '../../src/core/events.js';
-import { liveKit, at, iso, LA, BIXBY, HEARST, NEPENTHE } from './live-kit.js';
+import { timeIn } from '../../src/core/time.js';
+import { liveKit, at, iso, off, LA, BIXBY, HEARST, NEPENTHE, RIVER_INN } from './live-kit.js';
 import { MORNING, road } from './after-kit.js';
 import './screen-kit.js';
 
@@ -32,6 +33,7 @@ test('the whole trip, or a day of it: the drawn route, its entries and stamps, a
   const saturday = /** @type {any} */ (replayOf(j, '2026-11-28'));
   assert.deepEqual([saturday.segments, saturday.entries.length, saturday.km], [[], 1, 0]);
   assert.equal(saturday.words, 'No route was recorded. 0 stops and 0 stamps.');
+  assert.equal(momentAt(saturday, saturday.from).xy, null, 'no dot on an empty map');
   assert.equal(replayOf(j, '2026-12-01'), null);
   assert.deepEqual(dayBounds('2026-11-27', LA), { from: Date.parse('2026-11-27T08:00:00Z'), to: Date.parse('2026-11-28T08:00:00Z') });
   assert.deepEqual(PLAY_SPEEDS.map(([v]) => v), [60, 600, 3600]);
@@ -46,7 +48,7 @@ test('what was so at a moment: where, the last entry reached, the stamps so far,
   assert.equal(bridge.stamps, 1);
   assert.equal(/** @type {any} */ (r.entries[bridge.index]).kind, 'said'); // the words at 09:36 were the last thing reached
   const onTheWay = momentAt(r, at('12:00'));
-  assert.equal(onTheWay.where, 'Driving from Bixby Creek Bridge');
+  assert.deepEqual([momentAt(r, at('10:00')).where, onTheWay.where], ['After Bixby Creek Bridge', 'After Bixby Creek Bridge']); // annai saw only a part of this drive
   assert.ok(onTheWay.done[0] > 0 && Math.abs(onTheWay.done[0] - r.lengths[0]) < 1, 'the first piece is all behind, held during the jump');
   const [x, y] = /** @type {[number, number]} */ (onTheWay.xy);
   const [nx, ny] = r.map.xy(NEPENTHE);
@@ -61,6 +63,32 @@ test('as the road ends at a place they had arrived at, they are no longer drivin
   await logEvent(k.store, k.trip, { type: 'trigger.fired', data: { type: 'plan', event: 'arrived', place: { name: 'Hearst Castle', ...HEARST } } }, at('18:28'));
   const r = /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(await readJourney({ store: k.store, ws: k.ws, trip: k.trip })));
   assert.deepEqual([momentAt(r, at('18:00')).where, momentAt(r, r.to).where], ['Driving', 'After Hearst Castle']);
+});
+
+test('on a drive of thousands of points the dot stands on its stop\'s ring, on a straight road too, for as long as the words say "Stopped"', async () => {
+  const k = await liveKit({ live: false });
+  await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
+  const [view, end] = [off(BIXBY, 0, -20_000), off(BIXBY, 0, -50_000)];
+  for (const p of [...road(BIXBY, view, at('09:00'), at('09:20'), 1), { ...view, at: at('09:20') }]) await logEvent(k.store, k.trip, { type: 'location', data: { lat: p.lat, lng: p.lng } }, p.at);
+  await logEvent(k.store, k.trip, { type: 'stood', data: {} }, at('10:05'));
+  for (const p of road(view, end, at('10:05:01'), at('10:30'), 1)) await logEvent(k.store, k.trip, { type: 'location', data: { lat: p.lat, lng: p.lng } }, p.at);
+  const r = /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(await readJourney({ store: k.store, ws: k.ws, trip: k.trip })));
+  assert.ok(r.segments[0].length <= 1500);
+  const [x, y] = r.map.xy(view);
+  for (const hm of ['09:20', '09:21', '09:45', '10:04']) {
+    const m = momentAt(r, at(hm));
+    assert.equal(m.where, 'Stopped');
+    assert.ok(Math.hypot(/** @type {any} */ (m.xy)[0] - x, /** @type {any} */ (m.xy)[1] - y) < 9, hm); // the ring's own size on the map
+  }
+});
+
+test('the words name the last stop alone: after one with no name, none', async () => {
+  const k = await liveKit({ live: false, plan: { bridge: { title: 'Bridge', fixed: false, start: { at: iso('09:00'), tz: LA }, place: { name: 'Bixby Creek Bridge', ...BIXBY } } } });
+  await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
+  const way = [{ ...BIXBY, at: at('09:00') }, ...road(BIXBY, NEPENTHE, at('09:20'), at('09:40')), { ...NEPENTHE, at: at('09:40') }, ...road(NEPENTHE, HEARST, at('10:10'), at('11:30'))];
+  for (const p of way) await logEvent(k.store, k.trip, { type: 'location', data: { lat: p.lat, lng: p.lng } }, p.at);
+  const r = /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(await readJourney({ store: k.store, ws: k.ws, trip: k.trip })));
+  assert.deepEqual(['09:10', '09:30', '09:50', '10:40'].map((hm) => momentAt(r, at(hm)).where), ['At Bixby Creek Bridge', 'Driving from Bixby Creek Bridge', 'Stopped', 'Driving']);
 });
 
 test('each timeline entry in a few words', async () => {
@@ -120,6 +148,53 @@ test("a tap on a row shows that row's photo though another was taken in the same
   const scrub = screen.all.find((/** @type {any} */ e) => e.tag === 'input');
   const dragged = (/** @type {string} */ hhmm) => { scrub.value = String(at(hhmm)); scrub.on.input(); return now(); };
   assert.deepEqual([dragged('10:30'), dragged('11:00')], [['Photo b.jpg, 10:00', ',true,'], ['Photo c.jpg, 11:00', ',,true']]);
+});
+
+test("a day's view can begin with a way annai saw nothing of: a tap on it goes to its own time, and Play goes on from there", async (t) => {
+  const k = await liveKit({ start: at('20:50') }); // the night at the inn, a look in the morning, the phone locked, opened elsewhere at noon
+  await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
+  const seen = async (/** @type {number} */ from, /** @type {number} */ to, /** @type {{ lat: number, lng: number }} */ p) => {
+    await k.to(from);
+    k.sensors.visible(true);
+    await k.settle();
+    await k.stay(p, from + 3000, to, 10);
+    k.sensors.visible(false);
+    await k.settle();
+  };
+  await seen(at('20:50'), at('21:30'), RIVER_INN);
+  await seen(at('07:30', '2026-11-28'), at('07:35', '2026-11-28'), RIVER_INN);
+  await seen(at('12:00', '2026-11-28'), at('12:25', '2026-11-28'), HEARST);
+  const { screen, rows, times } = await replayScreen(k, { day: '2026-11-28' });
+  assert.match(times[0], /^07:34–12:00Went on · /);
+  const scrub = screen.all.find((/** @type {any} */ e) => e.tag === 'input');
+  /** @type {(() => void)[]} */
+  const frames = [];
+  const was = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = (/** @type {any} */ fn) => frames.push(fn);
+  t.after(() => { globalThis.requestAnimationFrame = was; });
+  t.mock.timers.enable({ apis: ['Date'], now: 0 });
+  screen.isConnected = true;
+  assert.equal(String(timeIn(Number(scrub.attrs.min), LA)), '07:34');
+  rows[0].on.click();
+  screen.button('Play').on.click();
+  t.mock.timers.tick(1000); // ten minutes of the trip
+  frames.shift()?.();
+  assert.equal(Number(scrub.value) - Number(scrub.attrs.min), 600_000);
+  rows[1].on.click();
+  assert.equal(String(timeIn(Number(scrub.value), LA)), '12:00');
+});
+
+test('no dot before annai first saw them: words typed at home, GPS on hours later; a drag back from there takes it off the map again', async () => {
+  const k = await liveKit({ live: false });
+  await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
+  await logEvent(k.store, k.trip, { type: 'msg.user', data: { text: 'What do we need today?' } }, at('08:00'));
+  for (const p of road(NEPENTHE, HEARST, at('17:00'), at('18:30'))) await logEvent(k.store, k.trip, { type: 'location', data: { lat: p.lat, lng: p.lng } }, p.at);
+  const { screen } = await replayScreen(k);
+  const [here, scrub] = [(/** @type {any} */ e) => e.attrs.class === 'route-here', (/** @type {any} */ e) => e.tag === 'input'].map((f) => screen.all.find(f));
+  const dragged = (/** @type {string} */ hm) => { scrub.value = String(at(hm)); scrub.on.input(); return Number(here.attrs.cx); };
+  assert.equal(Number(here.attrs.cx), -100);
+  assert.ok(dragged('17:30') > 0);
+  assert.equal(dragged('09:00'), -100);
 });
 
 test("photos with no date added after the trip stand after its timeline, on no day and at no moment: each opens as a file, and playback still ends on the trip's last thing", async () => {

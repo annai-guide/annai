@@ -12,8 +12,9 @@ import { distance, duration } from '../intl.js';
  * @typedef {import('./journey.js').Entry} Entry
  * @typedef {import('./route.js').Point} Point
  * @typedef {{ day: string | null, tz: string, from: number, to: number, segments: Point[][], lengths: number[], map: ReturnType<typeof fit>,
- *   entries: Entry[], stamps: import('./stamps.js').Stamp[], km: number, words: string }} Replay
- *   lengths: each drawn piece's length on the map
+ *   entries: Entry[], stamps: import('./stamps.js').Stamp[], km: number, words: string, all: Entry[], night: Point | undefined }} Replay
+ *   lengths: each drawn piece's length on the map; all: the whole trip's entries, which a moment's words are read from; night: where annai last saw them before the
+ *   day: the dot's place until the day's first position, off the day's map when that is elsewhere (the map is the day's own road; a day with no position has none, and no dot)
  * @typedef {{ xy: [number, number] | null, index: number, where: string, stamps: number, done: number[] }} Moment
  *   index: the entry last reached (-1: none yet); done: how much of each piece is behind, on the map
  */
@@ -44,14 +45,15 @@ export function replayOf(j, day = null) {
   const points = b ? j.points.filter((p) => inside(p.at)) : j.points;
   const entries = j.entries.filter((e) => inside(e.at));
   if (!points.length && !entries.length) return null;
-  const times = [...entries.flatMap((e) => ('to' in e ? [e.at, e.to] : [e.at])), ...(points.length ? [points[0].at, points[points.length - 1].at] : [])];
+  // From the first to the last of the day's own times: a row that ends on another day (the night, days annai saw nothing of) would play for minutes with nothing to see.
+  const times = [...entries.flatMap((e) => ('to' in e ? [e.at, e.to] : [e.at])), ...(points.length ? [points[0].at, points[points.length - 1].at] : [])].filter(inside);
   const segments = thin(segmentsOf(points));
   const map = fit(segments.flat());
   const dist = onMap(map);
   const lengths = segments.map((s) => s.slice(1).reduce((n, p, i) => n + dist(s[i], p), 0));
   const km = Math.round(entries.reduce((n, e) => n + (e.kind === 'move' ? e.km : 0), 0) * 10) / 10;
   const stamps = j.stamps.filter((s) => inside(s.at));
-  return { day, tz: j.tz, from: Math.min(...times), to: Math.max(...times), segments, lengths, map, entries, stamps, km, words: routeWords({ entries, km, stamps }) };
+  return { day, tz: j.tz, from: Math.min(...times), to: Math.max(...times), segments, lengths, map, entries, stamps, km, words: routeWords({ entries, km, stamps }), all: j.entries, night: b && points.length ? j.points.findLast((p) => p.at < b.from) : undefined };
 }
 
 /**
@@ -75,29 +77,18 @@ export function routeWords({ entries, km, stamps }) {
 
 /** What was so at a moment. @param {Replay} r @param {number} at @returns {Moment} */
 export function momentAt(r, at) {
-  let index = -1;
-  for (let lo = 0, hi = r.entries.length - 1; lo <= hi;) {
-    const mid = (lo + hi) >> 1;
-    if (r.entries[mid].at <= at) {
-      index = mid;
-      lo = mid + 1;
-    } else hi = mid - 1;
-  }
   /** @type {any} */
-  const stay = r.entries.find((e) => e.kind === 'stay' && at >= e.at && at <= e.to);
+  const stay = r.all.find((e) => e.kind === 'stay' && at >= e.at && at <= e.to);
   /** @type {any} */
-  const move = stay ? null : r.entries.find((e) => e.kind === 'move' && at >= e.at && at < e.to); // as it ends they are there
-  /** @type {any} */
-  let prev = null;
-  for (let i = index; i >= 0 && !prev; i--) if (r.entries[i].kind === 'stay' && /** @type {any} */ (r.entries[i]).name) prev = r.entries[i];
+  const move = stay ? null : r.all.find((e) => e.kind === 'move' && at >= e.at && at < e.to && !e.gap); // as it ends they are there; of one annai saw only in part the words don't say how they went: they may be at breakfast, the drive home long over
+  const left = /** @type {any} */ (r.all.findLast((e) => e.kind === 'stay' && e.at <= at))?.name; // the last stop's: one before it isn't where they come from
   const walk = move?.mode === 'walk';
   const where = stay ? (stay.name ? t`At ${stay.name}` : t`Stopped`)
-    : move ? (prev ? (walk ? t`Walking from ${prev.name}` : t`Driving from ${prev.name}`) : walk ? t`Walking` : t`Driving`)
-      : at < r.from || index < 0 ? t`Not started yet`
-        : prev ? t`After ${prev.name}` : t`On the way`;
-  const pos = positionAt(r.segments, at);
+    : move ? (left ? (walk ? t`Walking from ${left}` : t`Driving from ${left}`) : walk ? t`Walking` : t`Driving`)
+      : left ? t`After ${left}` : r.all.some((e) => e.at <= at) ? t`On the way` : t`Not started yet`;
+  const pos = positionAt(r.segments, at) ?? r.night;
   const dist = onMap(r.map);
-  return { xy: pos ? r.map.xy(pos) : null, index, where, stamps: r.stamps.filter((s) => s.at <= at).length, done: r.segments.map((s, i) => fractionAt(s, at, dist) * r.lengths[i]) };
+  return { xy: pos ? r.map.xy(pos) : null, index: r.entries.findLastIndex((e) => e.at <= at), where, stamps: r.stamps.filter((s) => s.at <= at).length, done: r.segments.map((s, i) => fractionAt(s, at, dist) * r.lengths[i]) };
 }
 
 /** @param {string} s @param {number} n */
@@ -121,6 +112,8 @@ export function entryLine(e, tz) {
     if (e.mode === 'walk') return { when: at, text: e.gap ? t`Walked ${far} · ${long} (partly unseen)` : t`Walked ${far} · ${long}` };
     return { when: at, text: e.gap ? t`Drove ${far} · ${long} (partly unseen)` : t`Drove ${far} · ${long}` };
   }
+  // From and to: somewhere in that time they went, which may be a night at the inn and the drive after it. Neither how nor how far is known.
+  if (e.kind === 'unseen') return { when: `${at}–${timeIn(e.to, tz)}`, text: t`Went on · ${span(e.to - e.at)} unseen` };
   if (e.kind === 'card') {
     const c = e.card ?? {};
     const words = e.tune ? t`I adjusted my personality` : [c.title, c.text, c.place?.name].find((x) => typeof x === 'string' && x.trim());

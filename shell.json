@@ -1,5 +1,5 @@
 {
-  "build": "d4bb54beda3a",
+  "build": "d34a1620da4f",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -30,10 +30,10 @@
     "/src/app/claim.js": "fc9e510c391d",
     "/src/app/main.js": "9dd992455656",
     "/src/app/version.js": "07a31129e186",
-    "/src/core/after/journey.js": "19d41d610279",
-    "/src/core/after/recap.js": "c597acca2350",
-    "/src/core/after/replay.js": "f818e9971a0b",
-    "/src/core/after/route.js": "edc72b1ea54c",
+    "/src/core/after/journey.js": "7806c7929fe9",
+    "/src/core/after/recap.js": "fb9496ec2180",
+    "/src/core/after/replay.js": "b0b826dd8d8e",
+    "/src/core/after/route.js": "afa6eed50723",
     "/src/core/after/stamps.js": "3cb17e76a28c",
     "/src/core/archive-crypto.js": "11b2f7ccf9d4",
     "/src/core/agent/blocks.js": "d553bb8cabcd",
@@ -278,7 +278,7 @@
     "/src/ui/screens/plugins.js": "20c767e783e2",
     "/src/ui/screens/provider.js": "6a0b16139f80",
     "/src/ui/screens/recap.js": "feb6e075be26",
-    "/src/ui/screens/replay.js": "bbc2e41afd61",
+    "/src/ui/screens/replay.js": "48fb72487c64",
     "/src/ui/screens/settings.js": "cf6f2d40b3be",
     "/src/ui/screens/simulate.js": "16dddd363254",
     "/src/ui/screens/shiori.js": "20679fd866b4",
@@ -310,8 +310,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "c49243d54495",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "81b7d387ff39",
-    "/l10n/zh-Hans.json": "90c29185457e",
-    "/l10n/zh-Hant.json": "6f78b4bd168c"
+    "/l10n/ja.json": "e0f7baa68fe4",
+    "/l10n/zh-Hans.json": "5f4ddeeb8027",
+    "/l10n/zh-Hant.json": "6adc163b0e63"
   }
 }

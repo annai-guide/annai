@@ -17,9 +17,10 @@ import { sourceOf } from '../request-photos.js';
  * @typedef {import('./stamps.js').Stamp} Stamp
  * @typedef {{ kind: 'stay', at: number, to: number, lat: number, lng: number, name: string | null, stamp: Stamp | null, unseen?: [number, number][] }
  *   | { kind: 'move', at: number, to: number, km: number, mode: 'drive' | 'walk', gap: boolean }
+ *   | { kind: 'unseen', at: number, to: number }
  *   | { kind: 'card', at: number, card: any, tune?: true, seq: number, wake?: string }
  *   | { kind: 'said', at: number, text: string, spoken: boolean }
- *   | Photo & { at: number }} Entry  a card's tune: a personality tuning's, whose title the screens make; seq, wake: its entry's (replyBefore)
+ *   | Photo & { at: number }} Entry  unseen: they went on and annai saw nothing of it, route.js; a card's tune: a personality tuning's, whose title the screens make; seq, wake: its entry's (replyBefore)
  * @typedef {import('../request-photos.js').Source & { kind: 'photo', path: string, place: { lat: number, lng: number } | null }} Photo
  * @typedef {{ title: string, at: number | null, place: { name: string, lat: number, lng: number } | null, fixed: boolean, unsure: boolean, visited: boolean, kind?: string }} PlanLine
  *   visited: arrived at, or for a spot (plan ahead) its circle came: a spot is passed, never arrived at; an item with no time, and a spot, have no arrival
@@ -128,6 +129,10 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
   for (const l of legsOf(points)) {
     if (l.kind === 'move') {
       entries.push({ kind: 'move', at: l.from, to: l.to, km: l.km, mode: l.mode, gap: l.gap });
+      continue;
+    }
+    if (l.kind === 'unseen') {
+      entries.push({ kind: 'unseen', at: l.from, to: l.to });
       continue;
     }
     const name = nameOf(l);

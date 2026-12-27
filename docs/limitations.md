@@ -1932,20 +1932,14 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** GitLab, a bucket (S3) and WebDAV take each backup as one file, sending and restoring; a transfer the link breaks starts over. A lost upload is tried again after 15 minutes, then 30, then once an hour while annai is on screen, and each try sends again what had not arrived: here the whole file. On a connection annai can't name (an iPhone's) one try is of at most 25 MB of new files, or the limit they set for the place: up to three tries in the first hour, one an hour after that. A try cut off by closing annai isn't counted: the next opening tries again. 25 MB take 50 minutes at 70 kbit/s and 3 and a half at 1 Mbit/s; under about 70 kbit/s none arrives. Settings goes on saying that annai backs up there; the place's own line and "Last backup" show that it didn't. After a Stop of theirs, automatic ones to that place wait an hour, while annai stays open. Some servers (rclone's WebDAV) keep half a file and list it first until this phone's next good backup: opened, it says that it is damaged, and the one below it opens. GitHub keeps the photos that arrived (the text goes last, up to 4 MB in one piece), Forgejo and Gitea each part of up to 8 MB. A git place is sent about a third more than the files' size, and what the link keeps losing goes up more than once a try: at GitHub a large photo, or a long conversation's text, twice; at Forgejo or Gitea a large photo three times or more. A place that refuses a backup once it was sent (out of space, or too large for it) is sent it again as often, until that is mended.
 - **Why:** resuming needs another protocol at each kind of server, and state on both sides.
 - **Revisit when:** a traveller's backups to such a place don't arrive for days.
-- **Approved:** chief's decision C1552 (2026-12-26, not the user's words), Q-JF 3, option (a); undo: "build resuming for <place>". How long it waits between tries: asked of the user on 2026-12-26 (U841), not decided yet, Q-JG.
-
-### A backup to Forgejo or Gitea comes down again as it goes up
-- **Kind:** deferred.
-- **What the traveller sees:** a backup there costs about twice its size: the server's answer to each upload repeats every file in it (measured on a real Forgejo: 6.1 MB up, 6.1 MB down), over mobile data too.
-- **Why:** the answer's one useful part is the new commit and the one before it, by which annai knows that nothing of another device came in between.
-- **Revisit when:** the next version, first of its builds: let the answer go as it begins and read the commit from the branch, with the same check on the commit before it.
+- **Approved:** chief's decision C1552 (2026-12-26, not the user's words), Q-JF 3, option (a); undo: "build resuming for <place>". How long it waits between tries: an hour at most, released on chief's order of work C1624 (2026-12-27, not the user's words) while the question to the user of 2026-12-26 (U841, Q-JG) stays open; at "Two hours" it is one number, in the next release.
 
 ### A Backup or Share during which two changes land fails with Try again
 - **Kind:** known limitation.
 - **What the traveller sees:** a Backup or Share during which two changes land (two pack downloads ending, or one ending and a file deleted for good or a trip removed, within one export) fails with "Something on this device changed while exporting, so nothing was exported. Try again."; automatic backups try again by themselves, within the hour.
 - **Why:** an export lists everything at one moment, then reads each file, and starts again once when a change anywhere on the phone frees what it listed; one fresh start covers one change, and an unbounded retry could hang an export behind a fault. The time for two changes to land is the whole export (measured 2026-12-24 on a server, about 3 s for 600 MB of files; a phone not measured), where it was one trip's reading before the one listing.
 - **Revisit when:** a traveller meets it.
-- **Approved:** chief's decision C157 (2026-11-20, not the user's words), accepted as recommended; how long the automatic ones wait, asked of the user on 2026-12-26 (U841), not decided yet, Q-JG.
+- **Approved:** chief's decision C157 (2026-11-20, not the user's words), accepted as recommended; how long the automatic ones wait: an hour at most, released on chief's order of work C1624 (2026-12-27, not the user's words) while the question to the user of 2026-12-26 (U841, Q-JG) stays open.
 
 ### Two devices hand a trip over through a backup place; they don't sync
 - **Kind:** known limitation.
@@ -2766,33 +2760,35 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** the ask joins the turn under way, and that turn has no voice.
 - **Revisit when:** the next version: a recap asked aloud takes a turn of its own.
 
-### A way annai saw nothing of has no row in the recap and Replay
+### A look at the gate or in the arrival hall tells a whole flight as a walk or a drive
 - **Kind:** deferred.
-- **What the traveller sees:** annai open at the airport, the phone locked for the flight, and a look at the other end: "A stop · 40 min" at the airport, then the next stop, with nothing between. The same for a taxi or a walk of a kilometer or more with the phone locked. The version before told one long "Drove" over the way to the airport and the flight.
-- **Why:** how far and how fast is not known of what annai didn't see, so "Drove" or "Walked" would be made up. The row needs a word of its own.
-- **Revisit when:** the next version: a row "went on · 2 hr, 55 min (partly unseen)", with no distance.
+- **What the traveller sees:** annai looked at for a few hundred meters of the walk to the gate, the phone locked for the flight: "Walked 0.3 mi · 3 hr, 15 min (partly unseen)", or "Drove 0.1 mi", where a flight annai saw nothing of says "Went on · 2 hr, 55 min unseen" (since 2026-12-27). The same with 150 m seen in the arrival hall between a flight and a taxi.
+- **Why:** a way is told whole, by the part annai saw; under 100 m seen counts as nothing seen.
+- **Revisit when:** the next change to how a way is read: a way told in pieces, the seen and the unseen, without a row for each time the phone is locked on a day's drive.
 
 ### A stop that isn't on the plan can take the name of a plan place near by
-- **Kind:** deferred.
-- **What the traveller sees:** lunch at a place that isn't on the plan, 150 m from a garden that is: the recap and Replay call it "Garden", with the garden's stamp. As before; since 2026-12-27 the nearest place names a stop, not the first one annai said they reached, so a place on the plan has its own name.
-- **Why:** a plan place's position is often not where they sit or park (a viewpoint's car park 250 m off), so a shorter reach than 300 m would leave such stops without a name.
-- **Revisit when:** the next version: a shorter reach where the plan's place has been named by a stop of its own.
-
-### Replay's dot can leave a stop while its words say "Stopped"
-- **Kind:** deferred.
-- **What the traveller sees:** on a long drive with a stop at a straight stretch of road, Replay says "Stopped" while its dot moves on along the road, up to some kilometers from the stop, and comes back.
-- **Why:** a road of thousands of points is drawn with fewer, and the point where they stood can be one that is left out.
-- **Revisit when:** the next version: the drawing keeps each point they stood at for ten minutes or more.
+- **Kind:** known limitation.
+- **What the traveller sees:** lunch at a place that isn't on the plan, 150 m from a garden that is, is called "Garden" in the recap and Replay, with the garden's stamp.
+- **Why:** the log can't tell it from the garden's far end, and a plan place's position is often not where they sit or park (a viewpoint's car park 250 m off); each rule counted on 720 made-up days took right names away with the wrong ones.
+- **Revisit when:** a traveller reads a wrong name; then "Near Garden" for a stop more than 100 m from the place.
+- **Approved:** 2026-12-27, chief's decision C1608 (not the user's words), Q-JN option (a); undo: "build Near Garden now".
 
 ### The recap and Replay tell a stop as far as annai saw it
 - **Kind:** known limitation.
-- **What the traveller sees:** annai lists a stop from when it first saw them there to when it last did. Where they lock the phone soon after they sit down and next open annai somewhere else, a long lunch reads short, or isn't listed when annai saw less than ten minutes of it. A stop says '(partly unseen)' where annai wasn't looking for an hour or more in one go; it can't say whether they were out in between, and a trip's first stop can lack the mark. Indoors, where the phone's position wanders 50 m or more, one lunch can be two rows of the same place. **Worse than before 2026-12-27:** (1) a walk right after a stop is told too short on a phone that gives no speed (a walk of six minutes as 'less than a minute', before as three), because annai still sees them at the stop for its first 100 m; (2) a night at the inn with a breakfast some 140 m off can be two rows of the inn with a walk between, before one; (3) a night in a room nearer to tomorrow's planned cafe than to the inn's own point can take the cafe's name, before the inn's; (4) of a trip recorded before, the very last stop, where GPS was switched off there, reads 'arrived' with no length, or isn't there where the plan has no such place.
+- **What the traveller sees:** annai lists a stop from when it first saw them there to when it last did. Where they lock the phone soon after they sit down and next open annai somewhere else, a long lunch reads short, or isn't listed when annai saw less than ten minutes of it. A stop says '(partly unseen)' where annai wasn't looking for an hour or more in one go; it can't say whether they were out in between, and a trip's first stop can lack the mark. Indoors, where the phone's position wanders 50 m or more, one lunch can be two rows of the same place. **Worse than before 2026-12-27:** (1) a walk right after a stop is told too short on a phone that gives no speed (a walk of six minutes as 'less than a minute', before as three), because annai still sees them at the stop for its first 100 m; (2) a night at the inn with a breakfast some 140 m off can be two rows of the inn with a walk between, before one; (3) a night in a room nearer to tomorrow's planned cafe than to the inn's own point can take the cafe's name, before the inn's; (4) of a trip recorded before, the very last stop, where GPS was switched off there, reads 'arrived' with no length, or isn't there where the plan has no such place. One wrong position a kilometer or more off, with the phone locked before or after it, can make a 'Went on' that never was. On a trip recorded before 2026-12-27 'unseen' can take in minutes in which annai was looking.
 - **Why:** annai writes down when it last saw them, not where they were when it didn't look; each rule that was tried to close one of these opened another.
 - **Revisit when:** a traveller misses a stop or reads a wrong one, or a phone gives positions with the screen locked.
-- **Approved:** 2026-12-27, chief's decision C1594 (not the user's words), Q-JL option (a), with its four cases; undo: "another round on the recap's stops", or for (4) alone "read the GPS switch again for an old trip's last stop".
+- **Approved:** 2026-12-27, chief's decision C1594 (not the user's words), Q-JL option (a), with its four cases; its last two sentences on "Went on" the same day, C1608; undo: "another round on the recap's stops", or for (4) alone "read the GPS switch again for an old trip's last stop".
 
 ### A reminder due as the phone is put away can lose its sound
 - **Kind:** deferred.
 - **What the traveller sees:** a reminder that comes due with annai on screen counts as said from the moment annai makes it. If the phone is put away before its card has come (up to 15 s on a link that answers nothing with voice on, 30 s typed), its notification comes without sound, or not at all; the card shows when that conversation next opens. Before 2026-12-27 that notification sounded; what changed it is the mend of the common case (a reminder annai had said on screen, with a dead link, came again with sound).
 - **Why:** the trip's log says that annai made the reminder, not that the traveller got it.
 - **Revisit when:** the next version: a reminder counts as said when it is given (annai's card on screen, her own words, or a live session's word that she told it). Accepted for the release of 2026-12-27 by chief's decision C1593 (not the user's words), Q-JK 1 option (a); undo: "build (4) before this release".
+
+### A large backup leaves error lines in a Forgejo or Gitea server's own log
+- **Kind:** known limitation.
+- **What the traveller sees:** nothing on the phone. Whoever runs the server sees "Render JSON failed … connection reset by peer" (or "broken pipe") in its log, one line for each part of several MB: about 13 for a first backup of 100 MB, none for a usual hourly one. The backup is whole; the line only says that annai didn't wait for its files to come back. Behind a proxy that takes the answer whole, it shouldn't appear (not tried).
+- **Why:** neither server has a way to ask for an answer without the files, and only reading it whole avoids the line, which costs the backup's size again in mobile data.
+- **Revisit when:** a server can leave the files out of its answer.
+- **Approved:** 2026-12-27, chief's decision C1607 (not the user's words), Q-JM option (a); undo: "read the server's answer whole, as before".

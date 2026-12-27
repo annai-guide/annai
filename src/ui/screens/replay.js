@@ -145,10 +145,9 @@ export async function renderReplay(ctx, route) {
     const at = Math.min(r.to, Math.max(r.from, clock.now()));
     const m = momentAt(r, at);
     const index = row ?? m.index;
-    if (m.xy) {
-      here.setAttribute('cx', String(m.xy[0]));
-      here.setAttribute('cy', String(m.xy[1]));
-    }
+    const [cx, cy] = m.xy ?? [-100, -100]; // off the map
+    here.setAttribute('cx', String(cx));
+    here.setAttribute('cy', String(cy));
     done.forEach((pl, i) => pl.setAttribute('stroke-dashoffset', String(Math.max(0, r.lengths[i] - m.done[i]))));
     const minute = Math.floor(at / 60_000);
     if (minute !== was.minute || m.where !== was.where) {
