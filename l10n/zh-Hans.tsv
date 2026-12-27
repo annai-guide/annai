@@ -2346,21 +2346,21 @@ vam64u	ok	Use the recommended models	使用推荐模型	src/ui/screens/provider.
 1szeqxt	ok	Roles updated.	已更新角色。	src/ui/screens/provider.js:679	
 1egvjs1	ok	{0} couldn't be switched on: {1}	{0} 无法开启：{1}	src/ui/screens/provider.js:680	{0} = f.name; {1} = messageOf(f.error)
 wlh055	ok	Use the {0} models	使用 {0} 模型	src/ui/screens/provider.js:686	{0} = which
-1qocxbg	ok	Writing it: {0} is reading the conversation. This can take a minute.	撰写中：{0} 正在读取对话，可能需要一分钟。	src/ui/screens/recap.js:34	{0} = names(m.name)
-1lrfe9k	ok	Write the recap	撰写回顾	src/ui/screens/recap.js:36	
-h6huep	ok	Write it again	重新撰写	src/ui/screens/recap.js:36	
-ez9tf4	ok	The recap is written.	回顾已写好。	src/ui/screens/recap.js:51	
-mm3zdg	ok	The recap wasn't written	回顾撰写失败	src/ui/screens/recap.js:53	
-70ec7n	ok	Shiori is getting ready to tell it.	Shiori 正在准备讲述。	src/ui/screens/recap.js:69	
-3hcj41	ok	Hear Shiori tell it	听 Shiori 讲述	src/ui/screens/recap.js:71	
-1j6ngdc	draft	No recap yet. annai's utility model writes it from what happened on the dates set in Details: where you stayed and went, the stamps, what you said, the cards Shiori showed you, your notes and some photos.	还没有回顾。annai 的辅助模型会根据“详情”中所设日期内的经历来写：停留过和去过的地方、纪念章、你说过的话、Shiori 给你看过的卡片，以及笔记和部分照片。	src/ui/screens/recap.js:78	
-1v25lb0	ok	Written {0}.	{0}写成。	src/ui/screens/recap.js:79	{0} = relTime(got.entry.modified)
-nsh8oa	ok	Written {0}, then edited by you.	{0}写成，后来你编辑过。	src/ui/screens/recap.js:79	{0} = relTime(got.entry.modified)
-1i1lcq9	ok	Edit	编辑	src/ui/screens/recap.js:81	
-1ywsgdu	ok	Replay	回放	src/ui/screens/recap.js:82	
-1xmt4f6	ok	What goes to {0}	发送给 {0} 的内容	src/ui/screens/recap.js:86	{0} = names(model.name)
-1cw9uku	ok	Add one in Settings → Models.	请在设置 → 模型中添加。	src/ui/screens/recap.js:88	
-1izysa3	ok	No model is set up to write it yet.	还没有设置用来撰写回顾的模型。	src/ui/screens/recap.js:88	
+1qocxbg	ok	Writing it: {0} is reading the conversation. This can take a minute.	撰写中：{0} 正在读取对话，可能需要一分钟。	src/ui/screens/recap.js:33	{0} = names(m.name)
+1lrfe9k	ok	Write the recap	撰写回顾	src/ui/screens/recap.js:35	
+h6huep	ok	Write it again	重新撰写	src/ui/screens/recap.js:35	
+ez9tf4	ok	The recap is written.	回顾已写好。	src/ui/screens/recap.js:50	
+mm3zdg	ok	The recap wasn't written	回顾撰写失败	src/ui/screens/recap.js:52	
+70ec7n	ok	Shiori is getting ready to tell it.	Shiori 正在准备讲述。	src/ui/screens/recap.js:68	
+3hcj41	ok	Hear Shiori tell it	听 Shiori 讲述	src/ui/screens/recap.js:70	
+1j6ngdc	draft	No recap yet. annai's utility model writes it from what happened on the dates set in Details: where you stayed and went, the stamps, what you said, the cards Shiori showed you, your notes and some photos.	还没有回顾。annai 的辅助模型会根据“详情”中所设日期内的经历来写：停留过和去过的地方、纪念章、你说过的话、Shiori 给你看过的卡片，以及笔记和部分照片。	src/ui/screens/recap.js:77	
+1v25lb0	ok	Written {0}.	{0}写成。	src/ui/screens/recap.js:78	{0} = relTime(got.entry.modified)
+nsh8oa	ok	Written {0}, then edited by you.	{0}写成，后来你编辑过。	src/ui/screens/recap.js:78	{0} = relTime(got.entry.modified)
+1i1lcq9	ok	Edit	编辑	src/ui/screens/recap.js:80	
+1ywsgdu	ok	Replay	回放	src/ui/screens/recap.js:81	
+1xmt4f6	ok	What goes to {0}	发送给 {0} 的内容	src/ui/screens/recap.js:85	{0} = names(model.name)
+1cw9uku	ok	Add one in Settings → Models.	请在设置 → 模型中添加。	src/ui/screens/recap.js:87	
+1izysa3	ok	No model is set up to write it yet.	还没有设置用来撰写回顾的模型。	src/ui/screens/recap.js:87	
 1ryjzrz	ok	Whole trip	全程	src/ui/screens/replay.js:42	
 1307k92	draft	Nothing to replay yet on the dates set in Details. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.	“详情”中所设日期内还没有可回放的内容。GPS 开启时，annai 会记录你去过的地方；Shiori 的卡片、你的消息和照片也会显示在这里。	src/ui/screens/replay.js:46	
 wl73p3	ok	The route: {0}	路线：{0}	src/ui/screens/replay.js:72	{0} = r.words

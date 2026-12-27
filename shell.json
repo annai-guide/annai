@@ -1,5 +1,5 @@
 {
-  "build": "318d9689e85f",
+  "build": "7b1eac7326bf",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -31,7 +31,7 @@
     "/src/app/claim.js": "fc9e510c391d",
     "/src/app/main.js": "032be48bf0ff",
     "/src/app/version.js": "07a31129e186",
-    "/src/core/after/journey.js": "00f4bd4bfa98",
+    "/src/core/after/journey.js": "679d0224ea72",
     "/src/core/after/recap.js": "3d8627b2bb01",
     "/src/core/after/replay.js": "3be7c28a9711",
     "/src/core/after/route.js": "06237492732e",
@@ -278,7 +278,7 @@
     "/src/ui/screens/plugin.js": "fed0e40118a8",
     "/src/ui/screens/plugins.js": "20c767e783e2",
     "/src/ui/screens/provider.js": "6a0b16139f80",
-    "/src/ui/screens/recap.js": "2638d2166ff6",
+    "/src/ui/screens/recap.js": "feb6e075be26",
     "/src/ui/screens/replay.js": "57528415fceb",
     "/src/ui/screens/settings.js": "cf6f2d40b3be",
     "/src/ui/screens/simulate.js": "16dddd363254",

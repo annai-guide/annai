@@ -243,6 +243,18 @@ test("the days begin in the zone of the earliest planned or booked time and end 
   assert.deepEqual(j.entries.filter((e) => e.kind === 'stay').map((e) => [e.at, /** @type {any} */ (e).to]), [[at('22:00', '2026-12-05'), at('00:00', '2026-12-06') - 1]]);
 });
 
+test("an errand at home, planned weeks before the trip or after it, doesn't move where the first day begins or the last one ends", async () => {
+  const TOKYO = 'Asia/Tokyo';
+  const item = (/** @type {string} */ title, /** @type {string} */ when, /** @type {string} */ tz) => ({ title, fixed: false, start: { at: when, tz } });
+  const k = await liveKit({ live: false, plan: { pass: item('Rail pass goes on sale', '2026-11-10T09:00:00-08:00', LA), inn: item('Check in', '2026-11-27T15:00:00+09:00', TOKYO), film: item('Pick up the prints', '2026-12-10T09:00:00-08:00', LA) } });
+  await k.ws.write(k.trip, '/trip.json', { id: 't-1', title: 'Japan', start: '2026-11-27', end: '2026-11-30' }, { author: 'user' });
+  await logged(k, [
+    [Date.parse('2026-11-26T23:59:00+09:00'), 'msg.user', { text: 'The evening before.' }], [Date.parse('2026-11-27T09:00:00+09:00'), 'msg.user', { text: 'The first morning.' }],
+    [Date.parse('2026-11-30T23:00:00+09:00'), 'msg.user', { text: 'The last evening.' }], [Date.parse('2026-12-01T09:00:00+09:00'), 'msg.user', { text: 'At home again.' }],
+  ]);
+  assert.deepEqual(shown(await readJourney({ store: k.store, ws: k.ws, trip: k.trip })), ['The first morning.', 'The last evening.']);
+});
+
 test("with no zone named anywhere the days are the phone's, wherever it is now, the day before and the day after among them, so a trip far from home isn't cut; a booking's zone is a zone named", async () => {
   const k = await liveKit({ live: false }); // 2026-11-27 to 11-28, the phone in Los Angeles
   await logged(k, [

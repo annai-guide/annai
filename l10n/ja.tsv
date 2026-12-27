@@ -2346,21 +2346,21 @@ vam64u	ok	Use the recommended models	おすすめのモデルを使う	src/ui/sc
 1szeqxt	ok	Roles updated.	役割を更新しました。	src/ui/screens/provider.js:679	
 1egvjs1	ok	{0} couldn't be switched on: {1}	{0}をオンにできませんでした：{1}	src/ui/screens/provider.js:680	{0} = f.name; {1} = messageOf(f.error)
 wlh055	ok	Use the {0} models	{0}のモデルを使う	src/ui/screens/provider.js:686	{0} = which
-1qocxbg	ok	Writing it: {0} is reading the conversation. This can take a minute.	作成中：{0}が会話を読んでいます。1分ほどかかることがあります。	src/ui/screens/recap.js:34	{0} = names(m.name)
-1lrfe9k	ok	Write the recap	振り返りを書く	src/ui/screens/recap.js:36	
-h6huep	ok	Write it again	書き直す	src/ui/screens/recap.js:36	
-ez9tf4	ok	The recap is written.	振り返りができました。	src/ui/screens/recap.js:51	
-mm3zdg	ok	The recap wasn't written	振り返りを書けませんでした	src/ui/screens/recap.js:53	
-70ec7n	ok	Shiori is getting ready to tell it.	Shioriが話す準備をしています。	src/ui/screens/recap.js:69	
-3hcj41	ok	Hear Shiori tell it	Shioriに話してもらう	src/ui/screens/recap.js:71	
-1j6ngdc	draft	No recap yet. annai's utility model writes it from what happened on the dates set in Details: where you stayed and went, the stamps, what you said, the cards Shiori showed you, your notes and some photos.	まだ振り返りはありません。annaiの補助モデルが、「詳細」で設定した日付の間の出来事（滞在した場所や訪れた場所、スタンプ、入力したり話したりした言葉、Shioriが見せたカード）と、メモ、写真の一部をもとに書きます。	src/ui/screens/recap.js:78	Note: a stay is any stop, so 滞在した, not 泊まった.
-1v25lb0	ok	Written {0}.	作成：{0}。	src/ui/screens/recap.js:79	{0} = relTime(got.entry.modified)
-nsh8oa	ok	Written {0}, then edited by you.	作成：{0}（その後、自分が編集）。	src/ui/screens/recap.js:79	{0} = relTime(got.entry.modified)
-1i1lcq9	ok	Edit	編集	src/ui/screens/recap.js:81	
-1ywsgdu	ok	Replay	リプレイ	src/ui/screens/recap.js:82	
-1xmt4f6	ok	What goes to {0}	{0}に送られるもの	src/ui/screens/recap.js:86	{0} = names(model.name)
-1cw9uku	ok	Add one in Settings → Models.	「設定 → モデル」で追加してください。	src/ui/screens/recap.js:88	
-1izysa3	ok	No model is set up to write it yet.	振り返りを書くモデルがまだ設定されていません。	src/ui/screens/recap.js:88	
+1qocxbg	ok	Writing it: {0} is reading the conversation. This can take a minute.	作成中：{0}が会話を読んでいます。1分ほどかかることがあります。	src/ui/screens/recap.js:33	{0} = names(m.name)
+1lrfe9k	ok	Write the recap	振り返りを書く	src/ui/screens/recap.js:35	
+h6huep	ok	Write it again	書き直す	src/ui/screens/recap.js:35	
+ez9tf4	ok	The recap is written.	振り返りができました。	src/ui/screens/recap.js:50	
+mm3zdg	ok	The recap wasn't written	振り返りを書けませんでした	src/ui/screens/recap.js:52	
+70ec7n	ok	Shiori is getting ready to tell it.	Shioriが話す準備をしています。	src/ui/screens/recap.js:68	
+3hcj41	ok	Hear Shiori tell it	Shioriに話してもらう	src/ui/screens/recap.js:70	
+1j6ngdc	draft	No recap yet. annai's utility model writes it from what happened on the dates set in Details: where you stayed and went, the stamps, what you said, the cards Shiori showed you, your notes and some photos.	まだ振り返りはありません。annaiの補助モデルが、「詳細」で設定した日付の間の出来事（滞在した場所や訪れた場所、スタンプ、入力したり話したりした言葉、Shioriが見せたカード）と、メモ、写真の一部をもとに書きます。	src/ui/screens/recap.js:77	Note: a stay is any stop, so 滞在した, not 泊まった.
+1v25lb0	ok	Written {0}.	作成：{0}。	src/ui/screens/recap.js:78	{0} = relTime(got.entry.modified)
+nsh8oa	ok	Written {0}, then edited by you.	作成：{0}（その後、自分が編集）。	src/ui/screens/recap.js:78	{0} = relTime(got.entry.modified)
+1i1lcq9	ok	Edit	編集	src/ui/screens/recap.js:80	
+1ywsgdu	ok	Replay	リプレイ	src/ui/screens/recap.js:81	
+1xmt4f6	ok	What goes to {0}	{0}に送られるもの	src/ui/screens/recap.js:85	{0} = names(model.name)
+1cw9uku	ok	Add one in Settings → Models.	「設定 → モデル」で追加してください。	src/ui/screens/recap.js:87	
+1izysa3	ok	No model is set up to write it yet.	振り返りを書くモデルがまだ設定されていません。	src/ui/screens/recap.js:87	
 1ryjzrz	ok	Whole trip	旅全体	src/ui/screens/replay.js:42	
 1307k92	draft	Nothing to replay yet on the dates set in Details. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.	「詳細」で設定した日付には、まだリプレイできるものがありません。GPSがオンの間、annaiは訪れた場所を記録します。Shioriのカードや、送ったメッセージ、写真もここに表示されます。	src/ui/screens/replay.js:46	
 wl73p3	ok	The route: {0}	ルート：{0}	src/ui/screens/replay.js:72	{0} = r.words

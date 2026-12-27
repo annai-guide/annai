@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import './screen-kit.js'; // for the Recap screen, imported in its test
 import { stampsOf, stampLabel, isArrival, stampCount } from '../../src/core/after/stamps.js';
 import { meters } from '../../src/core/live/geo.js';
 import { liveKit, at, iso, off, LA, MONTEREY, RIVER_INN, NEPENTHE, MCWAY, HEARST } from './live-kit.js';
@@ -98,20 +97,6 @@ test("a trip's zone is its first when that is one, else its plan's first that is
   assert.equal(await tripClock(k.ws, k.trip), 'Asia/Tokyo');
   await k.ws.delete(k.trip, '/plan/b.json', { author: 'user' });
   assert.equal(await tripClock(k.ws, k.trip), LA);
-});
-
-test("the Recap screen shows the stamps of the trip's days, as its recap has them; the trip's card counts every one", async () => {
-  const { renderRecap } = await import('../../src/ui/screens/recap.js');
-  const { tripStamps } = await import('../../src/ui/stamps.js');
-  const { logEvent } = await import('../../src/core/events.js');
-  const k = await liveKit({ live: false }); // 2026-11-27 to 11-28
-  await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
-  for (const [name, p, day] of /** @type {const} */ ([['Ticket office', MONTEREY, '2026-11-06'], ['Nepenthe', NEPENTHE, '2026-11-27']])) {
-    await logEvent(k.store, k.trip, { type: 'trigger.fired', data: { type: 'plan', event: 'arrived', place: place(name, p) } }, at('12:00', day));
-  }
-  const screen = /** @type {any} */ (await renderRecap({ store: k.store, ws: k.ws, llm: null, agent: null, tripScope: { title: 'Big Sur' }, notices: {} }, { parts: ['trip', k.trip, 'recap'] }));
-  assert.deepEqual(screen.all.filter((/** @type {any} */ e) => e.className === 'stamp').map((/** @type {any} */ e) => e.textContent), ['Nepenthe']);
-  assert.equal((await tripStamps({ store: k.store, ws: k.ws }, k.trip)).length, 2);
 });
 
 test("each stamp's day is the day where it was earned: its arrival names its zone, and the trip's first zone is only for entries that don't", async () => {

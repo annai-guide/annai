@@ -56,16 +56,22 @@ export function takenAt(taken, tz) {
 
 /**
  * A trip's own days, by its dates in Details and nothing else: from the start of the first to the end of the last (one with only a first day is that day, as
- * home has it; an end before the start is no end). It begins in the zone of the earliest planned or booked time and ends in that of the latest (a flight over
- * the date line), else in the trip's. With no zone named anywhere the days are the phone's, wherever it is now, so the day before and the day after count
- * too: a trip far from home isn't cut. A trip with no dates is all there is.
- * @param {{ start?: string, end?: string }} dates tripMirror's
- * @param {{ first: string, last: string, named: boolean }} zones those it begins and ends in; named: not merely the phone's
+ * home has it; an end before the start is no end). It begins in the zone of the earliest time planned or booked on those dates and ends in that of the latest
+ * (a flight over the date line), else in the trip's: an errand at home weeks before says nothing of where the first day began. With no zone named anywhere the
+ * days are the phone's, wherever it is now, so the day before and the day after count too: a trip far from home isn't cut. A trip with no dates is all there is.
+ * @param {any} info trip.json @param {{ tz: string, times: any[] }} o tz: the trip's, else the phone's; times: those of its plan and bookings, { at, tz }
  * @returns {[number, number]} when they begin, and when they are over
  */
-function ownDays({ start, end }, { first, last, named }) {
+function ownDays(info, { tz, times }) {
+  const { start, end } = tripMirror(info);
   if (!start) return [-Infinity, Infinity];
-  return [dayStart(start, first, named ? 0 : -1), dayStart(end && end > start ? end : start, last, named ? 1 : 2)];
+  const last = end && end > start ? end : start;
+  const on = times.filter((t) => validZone(t?.tz) && Number.isFinite(Date.parse(t.at))).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).filter((t) => {
+    const day = String(dayIn(Date.parse(t.at), t.tz));
+    return day >= start && day <= last;
+  });
+  const spare = on.length || validZone(info.timezones?.[0]) ? 0 : 1;
+  return [dayStart(start, on[0]?.tz ?? tz, -spare), dayStart(last, on.at(-1)?.tz ?? tz, 1 + spare)];
 }
 
 /**
@@ -83,9 +89,7 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
   const bookings = new Map(files.bookings.map((b) => [b.path, b.booking]));
   const tz = await tripClock(ws, trip);
   const events = await store.tx(['events'], 'readonly', (t) => t.listEvents(trip, { types: [...JOURNEY_TYPES] }));
-  const booked = [...items.map((x) => x.item), ...bookings.values()].flatMap((x) => [x?.start, x?.end])
-    .filter((t) => validZone(t?.tz) && Number.isFinite(Date.parse(t.at))).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  const [from, until] = ownDays(tripMirror(info), { first: booked[0]?.tz ?? tz, last: booked.at(-1)?.tz ?? tz, named: booked.length > 0 || validZone(info.timezones?.[0]) });
+  const [from, until] = ownDays(info, { tz, times: [...items.map((x) => x.item), ...bookings.values()].flatMap((x) => [x?.start, x?.end]) });
   const own = (/** @type {number} */ at) => at >= from && at < until;
   const points = pointsOf(events.filter((e) => e.type === 'location')).filter((p) => own(p.at));
   const fired = events.filter((e) => e.type === 'trigger.fired' && own(e.ts));

@@ -7,8 +7,7 @@ import { shownWithoutSecrets } from '../../core/agent/net.js';
 import { text } from '../../core/bytes.js';
 import { codec } from '../photo-codec.js';
 import { fileHref, relTime, wording, sentenceGap } from '../format.js';
-import { stampMarks } from '../stamps.js';
-import { readJourney } from '../../core/after/journey.js';
+import { tripStamps, stampMarks } from '../stamps.js';
 import { modelNames } from '../../core/llm/config.js';
 
 /** Recaps being written, by trip: the screen drawn again finds its own, and leaving the screen stops it. @type {Map<string, AbortController>} */
@@ -25,7 +24,7 @@ export async function renderRecap(ctx, route) {
   const scope = ctx.tripScope;
   const got = await ctx.ws.read(id, RECAP_FILE).catch(() => undefined);
   const recap = got ? text(got.bytes) : '';
-  const { stamps } = await readJourney({ store: ctx.store, ws: ctx.ws, trip: id }); // those of the trip's days, as the recap has them; the card counts all
+  const stamps = await tripStamps(ctx, id);
   const cfg = ctx.llm ? await ctx.llm.config().catch(() => null) : null;
   const model = recapModels(cfg)[0] ?? null;
   // By its provider's name too: what goes to it goes to that provider.
