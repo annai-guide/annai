@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { tone, soon } from './koe-live-kit.js';
 import { SAID, PASS, FOR_USER, LOOKS, CONT, tell, tell2, notesIn, shown, lines, words, cues, wait, start, quietSession } from './live-flight-kit.js';
 import { idleAtOnce } from './agent-kit.js';
+import { quiet, cat, hum } from './voice-kit.js';
 
 const LUNCH = { said: 'Lunch is at noon.', audio: tone(0.5) };
 const OKAY = { said: 'Okay.', audio: tone(0.3) };
@@ -155,6 +156,69 @@ test('Kokoro\'s immediate note cuts in while she says annai\'s reminder: the rem
     await idleAtOnce(k);
     assert.deepEqual(await shown(k), [[REMIND, false]], 'the reminder, on a silent card, and not the note she said');
     assert.deepEqual(cues(k), []);
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+// Her words for a note and a look-up in one turn, spoken over (in the car or with headphones, where she is heard while she speaks): what they say waits for what she looks up, but the note they did not
+// hear whole stands on a card, as at a tap. Until then what she said after the look-up passed it on: never seen, never heard, and a reminder was written as told.
+const PRICE = { said: 'Your list has no price for it.', audio: tone(0.6), delayMs: 1500 };
+const SURE = { heard: 'Thanks.', said: 'Sure.', audio: tone(0.2) };
+/** Her words, then a look-up, in one turn. @param {string} said */
+const thenLooks = (said) => ({ said: `${said} Let me check.`, audio: tone(3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 3100, andThen: true });
+/** They speak over her, and go quiet. @param {any} k */
+const speak = (k) => k.platform.mic.feed(cat(quiet(0.3), hum(0.6), quiet(1)), 16_000);
+
+for (const [where, more] of /** @type {[string, any][]} */ ([['in the car', {}], ['with headphones', { route: 'headphones' }], ['in the car, on OpenAI Realtime', { live: { type: 'openai-realtime' }, pace: 0.05 }]])) {
+  test(`${where}, they speak over Kokoro's note and a look-up in one turn: the note stands on a card`, async () => {
+    const { k, w } = await start({ turns: [thenLooks(SAID), PRICE, SURE], ...more });
+    try {
+      await wait(800);
+      speak(k);
+      await soon(async () => (await words(k)).includes(SURE.said), 12_000);
+      await wait(500);
+      await idleAtOnce(k);
+      assert.deepEqual(await shown(k), [[FOR_USER, false]]);
+      assert.ok((await lines(k)).some((l) => l.text.startsWith('The fuel') && l.cut), 'her line was cut');
+    } finally {
+      w.stop();
+      await k.done();
+    }
+  });
+}
+
+test('in the car, they speak over annai\'s reminder and a look-up in one turn: the reminder stands on a card, and is not written as told', async () => {
+  const REMIND = 'In ten minutes, leave for the ferry at pier three.';
+  const { k, w } = await quietSession([thenLooks(REMIND), PRICE, SURE]);
+  try {
+    await k.agent.wake({ kind: 'trigger', text: 'Leave soon', fallbacks: [{ watch: 'ferry', text: REMIND }] });
+    await soon(async () => k.agent.live.view.name === 'speaking', 8000);
+    await wait(500);
+    speak(k);
+    await soon(async () => (await words(k)).includes(SURE.said), 15_000);
+    await wait(1000);
+    await idleAtOnce(k);
+    assert.deepEqual(await shown(k), [[REMIND, false]]);
+    assert.deepEqual(await k.events(['reminder.told']), []);
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+// Known: annai can't tell which of her words are the note's, so over "Checking your notes." it shows the note, and she says it after the look-up too.
+test('in the car, they speak over "Checking your notes.": the note stands on a card, and she says it too', async () => {
+  const { k, w } = await start({ turns: [{ ...LOOKS, audio: tone(2.5), endAt: 2600 }, { ...CONT, delayMs: 1500 }, SURE] });
+  try {
+    await wait(800);
+    speak(k);
+    await soon(async () => (await words(k)).includes(SURE.said), 12_000);
+    await wait(500);
+    await idleAtOnce(k);
+    assert.deepEqual(await shown(k), [[FOR_USER, false]]);
+    assert.equal((await lines(k)).filter((l) => l.text === CONT.said && !l.cut).length, 1);
   } finally {
     w.stop();
     await k.done();

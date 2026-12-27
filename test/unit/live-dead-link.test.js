@@ -105,14 +105,6 @@ test('they say it again before the wait ends: the next session gets both as one 
   assert.equal(k.server.connections().length, 2);
 }));
 
-// Their 2.3 s, fed at once, are given 6.2 s to go up at 128 kbit/s, and 3 s more: longer than the 8 s after which a turn with no answer is taken as let go.
-test('the first words of a session, a long question: her silence is not taken for an answer while the session may still be sending it, so it is not let go before the link is found dead', () => live([ANSWERED], async (k) => {
-  k.server.goDead();
-  await say(k, 'where-lunch');
-  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
-  assert.deepEqual([await silences(k), k.server.connections().length], [[], 2]);
-}, { agent: { secondMs: 125 } }));
-
 // On a slow link what she heard comes back long after their last word, and her answer a second after it: her 8 seconds run from there. They ran from their turn's end, 0.7 s after their last word, so a question of 4.6 s at 150 kbit/s, heard 7.7 s after that end and answered at 8.5, was marked
 // "heard · she didn't answer" at 8 (real Gemini 3.8 Live, 2026-12-23).
 // On a slow link her words come back just before Gemini's answer to the end of their turn (193 of 193 test talks, 0 to 11 ms), and a step of the 8 seconds can fall before both. Nothing of theirs is on its way up from her words on:

@@ -73,15 +73,15 @@ export function watch(k, t0) {
 /**
  * A live session in the car (sound may cut her), the user in it, a real second; her answer to their question said. With note, Kokoro's
  * note, and resolves as she begins her reply to it (turns: hers from then on); else as she begins her reply to their question.
- * pace: the stand-in's (OpenAI's: how long generating takes, as a share of the sound's length).
- * @param {{ turns: any[], live?: any, server?: any, note?: boolean, pace?: number }} o @returns {Promise<{ k: any, t0: number, w: ReturnType<typeof watch> }>}
+ * pace: the stand-in's (OpenAI's: how long generating takes, as a share of the sound's length). route: the microphone in use.
+ * @param {{ turns: any[], live?: any, server?: any, note?: boolean, pace?: number, route?: string }} o @returns {Promise<{ k: any, t0: number, w: ReturnType<typeof watch> }>}
  */
-export async function start({ turns, live, server, note = true, pace = 1 }) {
+export async function start({ turns, live, server, note = true, pace = 1, route = 'car' }) {
   const first = note ? [{ said: 'Hello there.', audio: tone(0.1) }] : [];
   const k = await liveKit([...first, ...turns], { pace, agent: { secondMs: 1000 }, ...(live ? { live } : {}), ...(server ? { server } : {}) });
   try {
     await k.voice.unlock();
-    k.voice.route = async () => 'car';
+    k.voice.route = async () => route;
     k.platform.streamSpeed = 1;
     k.agent.tap();
     await until(() => k.agent.live.listening, 3000);

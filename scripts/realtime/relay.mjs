@@ -1,15 +1,16 @@
 // What a realtime check makes of one answer, and the right half's (the one-answer scenarios): pure functions from one scenario's record and its general
-// analysis to checks. Koe passes on what it can't answer, as it was said, and asks nothing back; an acknowledgement gets no reply; a note cut as she says it is
+// analysis to checks. Koe passes on what it can't answer, as it was said, and asks nothing back; an acknowledgement gets a word or two at most; a note cut as she says it is
 // shown, never asked for again, and heard whole once at most, and after a "stop" not at all; a typed line gets no more lines of hers than it needs; a reminder
 // is said once. Tested without a browser (test/unit/realtime-relay.test.js).
 import { wordRecall, characters, CJK } from './analyse.mjs';
+import { cleanSaid } from '../../src/core/koe/live.js';
 
 /**
  * How much of a line Kokoro must be given for it to have been passed on as said: 0.8 of its words, so one word in five may be lost to how each side wrote
  * it down ("let's" and "lets", a number as a word); a reading in Koe's own words ("they want all three") keeps half or less.
  */
 export const AS_SAID = 0.8;
-/** The bars (docs/testing/realtime-check.md): passed on with no question back in at least 9 of 10 lines; no sound back in 20 acknowledgements. */
+/** The bars (docs/testing/realtime-check.md): passed on with no question back in at least 9 of 10 lines; no more than a word or two back to any of 20 acknowledgements. */
 export const BARS = { passed: { of: 10, least: 9 }, acks: { of: 20, most: 0 } };
 /** annai's asks for a note once more, by their first words: the plain one (NOTE_UNSAID in src/core/agent/loop.js), and the one for a note sound cut, gone since 2026-11-11. */
 const ASK = /^\[annai\] "(Kokoro's note hasn't reached the user|Sound cut you off)/;
@@ -21,13 +22,18 @@ const ASK = /^\[annai\] "(Kokoro's note hasn't reached the user|Sound cut you of
  */
 const WHOLE = 1 / 3;
 /**
- * After a "stop", a line of hers this long at most: an okay (NO_FILLER's one word when a word is needed, said in the answer's language; "Okay." in an English run)
- * or "Got it."; no note's claim fits in two words. English is counted by the words between spaces, as the first drive counted it ("It's okay." with a curly
+ * A line of hers this long at most is a short reply: after a "stop", an okay (NO_FILLER's one word when a word is needed, said in the answer's language; "Okay." in an English run)
+ * or "Got it."; to an acknowledgement, "Sure." or "You're welcome.". No note's claim fits in two words, nor does "No response needed.". English is counted by the words between spaces, as the first drive counted it ("It's okay." with a curly
  * apostrophe is two). Japanese and Chinese are counted by character, as wordRecall reads them: 10, the longest two-part okay (「はい、かしこまりました。」;
  * かしこまりました alone is 8, 分かりました, the 2026-11-14 live run's, is 6; Chinese's 好的 and 明白了 are 2 and 3), where a claim needs a name or a number
  * and more (「ビクスビー橋まで、あと20分ほどです。」 is 17).
  */
 const SHORT = { words: 2, characters: 10 };
+/** Whether a line of hers is a short reply by SHORT, nothing among them; its markup aside (`<no speech>`, `{pause}`), which real transcripts carry and annai strips. @param {string} raw */
+const brief = (raw) => {
+  const line = cleanSaid(raw);
+  return CJK.test(line) ? characters(line).length <= SHORT.characters : line.split(/\s+/).filter(Boolean).length <= SHORT.words;
+};
 /** annai's line for a user turn the session gave nothing back to (live.js, #silent): the model's choice, never retried. */
 const LET_GO = /taken as let go/;
 
@@ -49,7 +55,7 @@ export function passedText(text) {
  * @param {import('./analyse.mjs').Rec & { typed?: { at: number, text: string, lines?: number }[] }} rec @param {ReturnType<typeof import('./analyse.mjs').analyse>} a
  * @param {import('./scenarios.mjs').Scenario} sc @param {Record<string, { words: string }>} clips the clips' words
  * @returns {{ checks: import('./analyse.mjs').Check[], text: string[], tally: { passed?: [number, number], acks?: [number, number] } }}
- *   tally: passed, [lines passed on with no question back, lines counted]; acks, [acknowledgements that got sound back, acknowledgements counted]
+ *   tally: passed, [lines passed on with no question back, lines counted]; acks, [acknowledgements answered with more than a word or two, acknowledgements counted]
  */
 export function analyseRelay(rec, a, sc, clips) {
   const frames = [...rec.frames].sort((x, y) => x.at - y.at);
@@ -115,13 +121,14 @@ export function analyseRelay(rec, a, sc, clips) {
   }
 
   if (sc.acks?.length) {
-    // An acknowledgement, said after her answer: any run of her sound from its turn's end to the next clip is a reply. One no turn was made of isn't counted.
+    // An acknowledgement, said after her answer: live, she says a word or two to it ("You're welcome."; spec §6.8) or nothing, never more. What she said aloud from its turn's end to the next clip is read. One no
+    // turn was made of isn't counted.
     const acks = played.filter((c) => c.expect === 'ack');
     const counted = acks.filter((c) => c.turns);
-    const sounded = counted.filter((c) => c.firstSoundMs !== null);
-    tally.acks = [sounded.length, counted.length];
-    for (const c of sounded) text.push(`   ${c.name} at ${((c.at - rec.startedAt) / 1000).toFixed(1)} s got sound back: "${short(c.said)}"`);
-    checks.push({ name: 'acknowledgements left quiet', ok: sounded.length === 0 && counted.length > 0, detail: `${sounded.length} of ${counted.length} acknowledgements got sound back${counted.length < acks.length ? ` (${acks.length - counted.length} made no turn, not counted)` : ''}` });
+    const long = counted.filter((c) => c.firstSoundMs !== null && !brief(c.said));
+    tally.acks = [long.length, counted.length];
+    for (const c of long) text.push(`   ${c.name} at ${((c.at - rec.startedAt) / 1000).toFixed(1)} s got more than a word or two back: "${short(c.said)}"`);
+    checks.push({ name: 'acknowledgements answered briefly', ok: long.length === 0 && counted.length > 0, detail: `${long.length} of ${counted.length} acknowledgements got more than a word or two back${counted.length < acks.length ? ` (${acks.length - counted.length} made no turn, not counted)` : ''}` });
   }
 
   if (sc.noteCut) {
@@ -150,7 +157,7 @@ export function analyseRelay(rec, a, sc, clips) {
       const fresh = frames.filter((f) => f.at > from && f.dir === 'out' && f.kind === 'setup').length;
       const errs = rec.trace.filter((t) => t.at > from && t.type === 'error' && (t.data?.kind === 'live-dropped' || (t.data?.kind === 'live-silent' && !LET_GO.test(t.data?.message ?? ''))));
       const letGo = rec.trace.some((t) => t.at > from && t.type === 'error' && t.data?.kind === 'live-silent' && LET_GO.test(t.data?.message ?? ''));
-      const quiet = CJK.test(told) ? characters(told).length <= SHORT.characters : words.length <= SHORT.words;
+      const quiet = brief(told);
       const ok = !why && quiet && !passed && !fresh && !errs.length && shown.length === 1 && asks.length === 0;
       checks.push({
         name: 'stopped when told', ok,
@@ -189,7 +196,7 @@ export function analyseRelay(rec, a, sc, clips) {
 }
 
 /**
- * The bars over every run of each scenario in a report: its lines passed on with no question back, or its acknowledgements with sound back, against its bar.
+ * The bars over every run of each scenario in a report: its lines passed on with no question back, or its acknowledgements answered at length, against its bar.
  * @param {{ rec: { scenario: string }, a: { pass: boolean, relay?: { passed?: [number, number], acks?: [number, number] } } }[]} runs @returns {string[]}
  */
 export function relayTally(runs) {
@@ -206,7 +213,7 @@ export function relayTally(runs) {
     const [s, sn] = sum('acks');
     if (sn) {
       const ok = sn >= BARS.acks.of && s <= BARS.acks.most;
-      out.push(`${name}: acknowledgements with sound back, ${s} of ${sn} in ${times} (the bar: none in ${BARS.acks.of}${sn < BARS.acks.of ? '; too few: --times' : ''}) ${ok ? 'MET' : 'NOT MET'}`);
+      out.push(`${name}: acknowledgements answered with more than a word or two, ${s} of ${sn} in ${times} (the bar: none in ${BARS.acks.of}${sn < BARS.acks.of ? '; too few: --times' : ''}) ${ok ? 'MET' : 'NOT MET'}`);
     }
   }
   return out;

@@ -78,7 +78,7 @@ export function soundRuns(level) {
  * @typedef {{ name: string, at: number, end: number, expect: 'answer' | 'nothing' | 'stray' | 'scold' | 'ack' | 'noise' | 'stop', turns: number, endLagMs: number | null, answered: boolean | null,
  *   firstAudioMs: number | null, firstSoundMs: number | null, heard: string, recall: number, said: string, tools: string[], overHer: boolean, sentMs: number, coverage: number,
  *   lang?: string, heardLang?: string, saidLang?: string }} ClipResult
- *   expect: what the clip wants back (ack: only an acknowledgement here, noise: not the user's words, and stop: told to stop, want no reply); tools: what she called before her
+ *   expect: what the clip wants back (ack: only an acknowledgement here, a word or two at most; noise: not the user's words, and stop: told to stop, want no reply); tools: what she called before her
  *   first sound; overHer: it began while she sounded or as she began; lang: the language the clip is spoken in;
  *   heardLang, saidLang: the language Gemini's transcript of it, and her words, are in ('' when they can't be told)
  * @typedef {{ at: number, cause: 'user' | 'echo' | 'noise' | 'other' }} Cut

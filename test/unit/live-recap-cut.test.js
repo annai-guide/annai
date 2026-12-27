@@ -4,7 +4,7 @@
 // session is next at rest (live.js #notes, #rest) or they go on from it once she has begun on it, and a close before that hands it on: voice off, the pathway, a switch, a drop and the day's spend, with the reminders (Halves' #handOn):
 // Koe · Chat answers it, or, with Koe live and no session, or down, the recap is Kokoro's (#backstop), always in its own conversation, and as the phone's voice mode is then
 // (in text with voice off, spoken with voice on). The Stop, her sleep and Start fresh stop her: what went in is let go (the user's pick of 2026-11-12, "a tap means stop, and
-// the card stands"); the page going out of view has it go in again once back, as a reminder in flight does; Erase forgets it. Beside it: a recap asked aloud whose route
+// the card stands"), and the Stop drops a recap that still waits for its turn; the page going out of view has it go in again once back, as a reminder in flight does; Erase forgets it. Beside it: a recap asked aloud whose route
 // fails before any hand-on (a read its refresh needs refused) is Kokoro's too (#liveFailed), not lost.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -373,8 +373,8 @@ test('Koe live: the recap asked aloud, "Let me look.", a tap, then voice off: no
 });
 
 // Her sleep keeps what still waits for the next session, as a tap does: a recap that hadn't gone in (it waits behind her answer to a typed line) is neither handed on at her
-// sleep nor said by a session that opens right after "go to sleep".
-test('Koe live: the recap asked aloud waits behind her answer to a typed line and the traveller types "go to sleep": she sleeps, and the recap waits for the next session, unsaid', async () => {
+// sleep nor said by a session that opens right after "go to sleep". Their Stop after that drops it, with no session up too.
+test('Koe live: the recap asked aloud waits behind her answer to a typed line and the traveller types "go to sleep": she sleeps, and the recap waits for the next session, unsaid, until their Stop', async () => {
   const k = await liveKit([{ said: 'Hello! Lovely to hear from you on this long and winding road.', audio: tone(5) }], {
     pace: 1,
     kokoro: KOKORO,
@@ -395,6 +395,8 @@ test('Koe live: the recap asked aloud waits behind her answer to a typed line an
     assert.deepEqual(await wokeIn(k, k.trip, 'Tell the recap'), [], 'nobody has it');
     assert.equal((await lives(k, 'open')).length, 1, 'no session opened to say it');
     assert.equal(k.agent.live.owing, true, 'it waits for the next session');
+    k.agent.stop();
+    assert.equal(k.agent.live.owing, false, 'their Stop drops it');
   } finally {
     await k.done();
   }
@@ -402,7 +404,7 @@ test('Koe live: the recap asked aloud waits behind her answer to a typed line an
 
 // What stays as it was, in this loop's two cases: a tap cuts her and listens, and voice then goes off; a drive ends (her sentence ends whole before the session closes). Her line heard whole has
 // answered the recap, so a close after it hands nothing on (never twice). The Stop's own case (the user's pick of 2026-11-12, "a tap means stop, and the card stands", whose stop is the Stop since
-// 2026-11-30: nothing handed on, and it waits for the next session) is the test of the Stop that closes the session, below.
+// 2026-11-30: nothing handed on, and one that still waits is dropped) is the test of the Stop that closes the session, below.
 for (const [what, then] of /** @type {[string, (k: any) => Promise<unknown>][]} */ ([
   ['a tap cuts her and listens, and voice then goes off', async (k) => {
     assert.equal(k.agent.tap(), 'cut');
@@ -542,10 +544,9 @@ test('Koe live: the recap asked aloud went in and her answer has not begun, a se
   }
 });
 
-// The Stop closes the session and leaves a recap that waits in memory for the next session; voice going off after it hands it on, once (it was kept in memory for whichever
-// session opened next, hours later, before).
-test('Koe live: the recap asked aloud waits behind her answer to a typed line, the Stop closes the session, and voice then goes off: it is answered once', async () => {
-  const k = await liveKit([{ said: 'Hello! Lovely to hear from you on this long and winding road.', audio: tone(5) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
+// Their own Stop drops a recap that still waits for its turn, as in Koe · Chat and with Kokoro: kept, she told it at their next tap on her (until 2026-12-27 it waited for that session). The button tells it again.
+test('Koe live: the recap asked aloud waits behind her answer to a typed line, then the Stop: nobody tells it, then or at their next tap, and the button tells it again', async () => {
+  const k = await liveKit([{ said: 'Hello! Lovely to hear from you on this long and winding road.', audio: tone(5) }, { said: SAID, audio: tone(0.5) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
   try {
     const seen = handedOn(k);
     await saying(k, (x) => x.agent.send('Hello there'), '[typed] Hello there');
@@ -562,13 +563,77 @@ test('Koe live: the recap asked aloud waits behind her answer to a typed line, t
     assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
     assertDockNotListening(k);
     await quiet(k);
-    assert.deepEqual(of(seen, 'Tell the recap'), [], 'the Stop handed nothing on');
-    assert.equal(k.agent.live.owing, true, 'it waits for the next session');
-    await k.voice.choose('off');
+    assert.deepEqual([of(seen, 'Tell the recap'), await wokeIn(k, k.trip, 'Tell the recap'), k.agent.live.owing], [[], [], false], 'nobody has it, and nothing waits');
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 30_000);
+    await new Promise((r) => setTimeout(r, 2500)); // past the 2 s a tap gives them first
+    assert.equal(given(k, 'Tell the recap'), 0, 'their next session is not given it');
+    k.agent.wake(RECAP);
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === SAID), 30_000);
+    assert.equal(given(k, 'Tell the recap'), 1);
+  } finally {
+    await k.done();
+  }
+});
+
+test('Koe live: a watch whose reminder the phone showed waits behind her answer to a typed line, then the Stop: it is still owed, and their next session says it, once', async () => {
+  const k = await liveKit([{ said: 'Hello! Lovely to hear from you on this long and winding road.', audio: tone(5) }, { said: SAID, audio: tone(0.5) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
+  try {
+    await saying(k, (x) => x.agent.send('Hello there'), '[typed] Hello there');
+    const wake = k.agent.live.wake.bind(k.agent.live);
+    let took = false;
+    k.agent.live.wake = (/** @type {any} */ w) => wake(w).then((/** @type {boolean} */ ok) => (took = ok));
+    k.agent.wake(MUSEUM);
+    await until(() => took, 30_000);
+    assert.equal(k.agent.tap(), 'cut');
+    await until(() => k.agent.live.listening, 30_000);
+    k.agent.stop();
+    await until(() => k.agent.live.state === 'closed', 30_000);
     await quiet(k);
-    assert.equal(of(seen, 'Tell the recap').length, 1, 'voice off handed it on');
-    assert.deepEqual(await wokeIn(k, k.trip, 'Tell the recap'), ['koe'], 'Koe · Chat has it, once');
-    assert.equal(k.agent.live.owing, false, 'nothing is left');
+    assert.deepEqual([k.agent.live.owing, given(k, 'museum opens')], [true, 0], 'only a recap is dropped');
+    k.agent.tap();
+    await soon(async () => given(k, 'museum opens') === 1, 30_000);
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === SAID), 30_000);
+    await quiet(k);
+    assert.equal(given(k, 'museum opens'), 1, 'once');
+  } finally {
+    await k.done();
+  }
+});
+
+test('Koe live: the Stop while a session connects for the recap asked aloud: nobody tells it', async () => {
+  let connect = () => {};
+  const held = new Promise((r) => { connect = () => r(undefined); });
+  const k = await liveKit([{ said: SAID, audio: tone(0.5) }], { pace: 1, server: { holdSetup: () => held }, kokoro: KOKORO, koe: { type: [asleep, asleep, asleep] } });
+  try {
+    const seen = handedOn(k);
+    k.agent.wake(RECAP);
+    await soon(async () => k.server.received().some((/** @type {any} */ m) => m.setup));
+    assert.equal(k.agent.live.state, 'opening');
+    k.agent.stop();
+    connect();
+    await quiet(k);
+    assert.deepEqual([of(seen, 'Tell the recap'), await wokeIn(k, k.trip, 'Tell the recap'), given(k, 'Tell the recap'), k.agent.live.owing], [[], [], 0, false]);
+  } finally {
+    connect();
+    await k.done();
+  }
+});
+
+// Only their own Stop drops it: a link that drops keeps it, and the session that comes back is given it.
+test('Koe live: the recap asked aloud waits behind her answer to a typed line and the link drops: the session that comes back is given it, once', async () => {
+  const k = await liveKit([{ said: 'Hello! Lovely to hear from you on this long and winding road.', audio: tone(5) }, { said: SAID, audio: tone(0.5) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
+  try {
+    await saying(k, (x) => x.agent.send('Hello there'), '[typed] Hello there');
+    const wake = k.agent.live.wake.bind(k.agent.live);
+    let took = false;
+    k.agent.live.wake = (/** @type {any} */ w) => wake(w).then((/** @type {boolean} */ ok) => (took = ok));
+    k.agent.wake(RECAP);
+    await until(() => took, 30_000);
+    k.server.close(1001, 'Connection lost.');
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === SAID), 30_000);
+    await quiet(k);
+    assert.deepEqual([given(k, 'Tell the recap'), await wokeIn(k, k.trip, 'Tell the recap')], [1, []], 'the session has it, and no other half');
   } finally {
     await k.done();
   }
