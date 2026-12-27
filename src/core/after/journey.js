@@ -105,7 +105,8 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
    * @param {{ lat: number, lng: number, from: number, to: number }} s
    */
   const nameOf = (s) => {
-    for (const near of [arrivals.filter((e) => dayIn(e.ts, tz) >= dayIn(s.from, tz) && e.ts <= s.to + MIN).map((e) => e.data.place), places]) {
+    const day = String(dayIn(s.from, tz));
+    for (const near of [arrivals.filter((e) => String(dayIn(e.ts, tz)) >= day && e.ts <= s.to + MIN).map((e) => e.data.place), places]) {
       /** @type {{ name: string, m: number } | null} */
       let best = null;
       for (const p of near) {
