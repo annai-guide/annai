@@ -9,29 +9,27 @@
  * first) and two frames on. A pinch-zoomed reader is not at its end for a turn: iOS's innerWidth follows a pinch, so its scrolls can't be read here.
  * A resize that keeps the width is a toolbar or a keyboard, which come as the user scrolls or types: the page stays where the user has it. Its size
  * is still the one the next scrolls are read at.
- * @param {Window} [win] @returns {{ keep: (change: () => void) => void }} keep: makes a change of the dock's height, then puts the page back at its
+ * @param {Window} [win] @returns {{ keep: (change: () => void) => void, toEnd: () => void, held: () => boolean }} keep: makes a change of the dock's height, then puts the page back at its
  *   end if the user saw its end
  */
 export function keepAtEnd(win = window) {
   const d = win.document.documentElement;
   /** The user sees the page's end (innerHeight: what is shown, zoomed too), the page scrolled (one that fits is at its top). */
   const seen = () => win.scrollY > 0 && win.scrollY + win.innerHeight >= d.scrollHeight - 1;
-  let atEnd = false;
-  let ours = -1;
-  const put = () => {
+  /** Where the page last stood at its end, put or scrolled there: 0 where all of it fits, NaN once a scroll of theirs left it. */
+  let stood = NaN;
+  const toEnd = () => {
     win.scrollTo(win.scrollX, d.scrollHeight);
-    ours = win.scrollY;
+    stood = win.scrollY;
   };
   const sizeNow = () => `${win.innerWidth}x${win.innerHeight}`;
   let sizeSeen = sizeNow();
   let width = win.innerWidth;
   const zoomed = () => (win.visualViewport?.scale ?? 1) > 1;
-  const turned = () => { if (atEnd && !zoomed()) put(); };
+  const turned = () => { if (stood > 0 && !zoomed()) toEnd(); };
   win.addEventListener('scroll', () => {
-    if (zoomed()) atEnd = false;
-    else if (sizeNow() !== sizeSeen || win.scrollY === ours) return;
-    else atEnd = seen();
-    ours = -1;
+    if (zoomed()) stood = NaN;
+    else if (sizeNow() === sizeSeen && win.scrollY !== stood) stood = seen() ? win.scrollY : NaN;
   }, { passive: true });
   win.addEventListener('resize', () => {
     sizeSeen = sizeNow();
@@ -41,10 +39,13 @@ export function keepAtEnd(win = window) {
     win.requestAnimationFrame(() => win.requestAnimationFrame(turned));
   });
   return {
+    toEnd,
+    /** Its end is what they read: the page stands there, or where it last did, and what came since came below (a photo that takes its height). */
+    held: () => !zoomed() && (win.scrollY === stood || seen()),
     keep(change) {
       const was = !zoomed() && seen(); // zoomed in, the window's own scroll says nothing of what the user is reading (Android keeps it at the end)
       change();
-      if (was) put();
+      if (was) toEnd();
     },
   };
 }

@@ -13,6 +13,7 @@ import { record, INLINE_MAX } from '../../src/core/agent/log.js';
 
 standInPage('#/talk');
 const { renderTalk } = await import('../../src/ui/screens/talk.js');
+const { keepAtEnd } = await import('../../src/ui/at-end.js');
 
 const page = /** @type {any} */ (globalThis);
 /** The screen on show. @type {any} */
@@ -111,7 +112,8 @@ async function conversation(entries, { me = false } = {}) {
   /** @type {Set<(e: any) => void>} */
   const listening = new Set();
   const agent = { trip: me ? null : trip, target: trip, scope: trip, opening: Promise.resolve(), on: (/** @type {string} */ kind, /** @type {any} */ fn) => { if (kind === 'event') listening.add(fn); return () => listening.delete(fn); }, answer() {}, send() {} };
-  const ctx = { ws, store, agent, live: null, registry: null, notices: { toast() {}, card() {} }, plugins: null, llm: null, dock: {}, render: () => draw(false) };
+  page.end = keepAtEnd(page);
+  const ctx = { pageEnd: page.end, ws, store, agent, live: null, registry: null, notices: { toast() {}, card() {} }, plugins: null, llm: null, dock: {}, render: () => draw(false) };
   const draw = async (/** @type {boolean} */ moved) => {
     const screen = await renderTalk({ ...ctx, moved }, { parts: me ? ['talk', 'me'] : ['talk'] });
     new PageElement('main').append(screen);
@@ -334,10 +336,7 @@ const grow = (px) => {
  * and a page seen at its end is put back there (shell.js, at-end.js). @param {number} px
  */
 const dock = (px) => {
-  const seen = page.scrollY > 0 && page.scrollY + page.innerHeight >= height() - 1;
-  dockTall = px;
-  toY(page.scrollY);
-  if (seen) toY(height());
+  page.end.keep(() => { dockTall = px; toY(page.scrollY); });
   frame();
 };
 
@@ -573,6 +572,7 @@ test('Start fresh goes to its divider, and scrolls no screen they went to while 
 
 test('a conversation whose screen never reaches the page stops listening', async () => {
   const c = await conversation(exchanges(2));
+  heard.clear(); // the shell's own (at-end.js) stay
   await renderTalk({ ...c.ctx, moved: true }, { parts: ['talk'] });
   frame();
   assert.equal(c.listening.size, 0);
