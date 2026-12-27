@@ -23,6 +23,7 @@ import { startS3, ACCESS, SECRET } from '../fakes/s3.js';
 import { startWebDAV, USER, PASSWORD } from '../fakes/webdav.js';
 import { dead, watch, turns, fakeTimeouts } from './dead-kit.js';
 import { memoryPlace, memoryFilePlace, device, placeOn, until } from './backup-kit.js';
+import { asBrowsers, notFollowed } from '../fakes/browser-fetch.js';
 
 const REPO = 'me/annai-backup';
 /** @typedef {{ start: () => Promise<any>, place: (s: any) => { config: Record<string, string>, secret: Record<string, string> } }} Kind */
@@ -37,15 +38,15 @@ const KINDS = {
 
 /**
  * The link: asked, what was asked for since the last clear; rule, what becomes of the n-th of them (from 1): it arrives, it is lost at
- * once, it arrives and its answer is lost (unheard), nothing ever answers it, its answer stops after its first part, or names another address;
- * or it breaks with half of its body there, and the server keeps that (half: rclone 1.71's WebDAV does and lists it as a whole file, seen
+ * once, it arrives and its answer is lost (unheard), nothing ever answers it, its answer stops after its first part, or names another address
+ * (moved), or it is answered as a file written over is (over, a 204); or it breaks with half of its body there, and the server keeps that (half: rclone 1.71's WebDAV does and lists it as a whole file, seen
  * 2026-12-26).
  */
 function link() {
   const l = {
     /** @type {string[]} */
     asked: [],
-    /** @type {(n: number, what: string) => 'arrives' | 'lost' | 'unheard' | 'never' | 'stalls' | 'moved' | 'half'} */
+    /** @type {(n: number, what: string) => 'arrives' | 'lost' | 'unheard' | 'never' | 'stalls' | 'moved' | 'over' | 'half'} */
     rule: () => 'arrives',
     /** What each request waits for before it goes on. @type {() => Promise<void> | void} */
     pace: () => {},
@@ -53,9 +54,11 @@ function link() {
       const what = `${init?.method ?? 'GET'} ${new URL(url).pathname}`;
       const how = l.rule(l.asked.push(what), what);
       await l.pace();
-      if (how === 'arrives') return fetch(url, init);
-      if (how === 'moved') return new Response(null, { status: 308 });
-      if (how === 'unheard') await (await fetch(url, init)).arrayBuffer();
+      // Answers come as a browser hands them on: a 204 with a body, and a redirect not followed with a status of 0 (asBrowsers, notFollowed).
+      if (how === 'arrives') return asBrowsers(await fetch(url, init));
+      if (how === 'moved') return init?.redirect === 'manual' ? notFollowed() : new Response(null, { status: 308 });
+      if (how === 'unheard' || how === 'over') await (await fetch(url, init)).arrayBuffer();
+      if (how === 'over') return asBrowsers(new Response(null, { status: 204 }));
       const body = /** @type {Blob} */ (init?.body);
       if (how === 'half') await (await fetch(url, { ...init, body: body.slice(0, body.size / 2) })).arrayBuffer();
       if (how === 'lost' || how === 'unheard' || how === 'half') throw new TypeError('Failed to fetch');
@@ -443,14 +446,36 @@ test('a restore that broke off goes on from the file it was at; one the travelle
   }
 });
 
+test('an answer a browser hands on with a body where there is none is the answer all the same: old backups go with one request each, and a file written over is there', async () => {
+  for (const kind of ['gitlab', 's3', 'webdav']) {
+    const p = await phoneOn(kind);
+    try {
+      await p.backups.update(p.id, { keep: 1 });
+      await p.change();
+      await p.backups.backUp(p.id);
+      await new Promise((r) => { setTimeout(r, 5); });
+      await p.change();
+      p.link.asked.length = 0;
+      if (kind === 'webdav') p.link.rule = (_, what) => (what.startsWith('PUT') ? 'over' : 'arrives');
+      await p.backups.backUp(p.id);
+      assert.equal(p.link.asked.filter((x) => x.startsWith('DELETE')).length, 1, kind);
+      const events = await p.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(SYS, { types: ['backup.error'] }));
+      assert.deepEqual([(await p.backups.remote(p.id)).length, events, p.logged], [1, [], []], kind);
+    } finally {
+      await p.server.stop();
+    }
+  }
+});
+
 test('a place that answers with a redirect answered: what it was asked is not asked again', async () => {
-  for (const [kind, what] of [['github', 'POST'], ['webdav', 'PROPFIND']]) {
+  // GitLab reads the redirect itself and says what to do about it; for the others annai's fetch does.
+  for (const [kind, what, words] of /** @type {const} */ ([['github', 'POST', /answered with a redirect/], ['webdav', 'PROPFIND', /answered with a redirect/], ['gitlab', 'GET', /paste its new address/]])) {
     const p = await phoneOn(kind);
     try {
       await p.change();
       p.link.asked.length = 0;
       p.link.rule = (_, x) => (x.startsWith(what) ? 'moved' : 'arrives');
-      await assert.rejects(p.backups.backUp(p.id), (/** @type {any} */ e) => e.kind === 'setup' && /answered with a redirect/.test(e.message), kind);
+      await assert.rejects(p.backups.backUp(p.id), (/** @type {any} */ e) => e.kind === 'setup' && words.test(e.message), kind);
       assert.equal(p.link.asked.filter((x) => x.startsWith(what)).length, 1, kind);
     } finally {
       await p.server.stop();

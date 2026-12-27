@@ -95,24 +95,36 @@ export async function quietly(get, url, read, init = {}) {
  * and each part of its body, or it throws that the server stopped answering. A body's silence counts only while its reader waits for a part, so an answer
  * nobody reads to its end leaves nothing behind. A page sees nothing of an upload while it goes up, so a body has its own time on top: sending says how
  * long its bytes may take (llm/uploads.js, sendMs). init's own signal ends the request as before, at once.
+ * The answer is made anew around the server's body, and says of itself what a fetch's does. One that can't be made so is given on as it is: a browser
+ * hands a body on where a Response may not have one, with a 204, 205 or 304 (Chromium and WebKit) and with a redirect it didn't follow (WebKit, status 0).
+ * Node gives null there, so only a test's stand-in shows it. highWaterMark 0: nothing is taken from the server's body until the reader asks, so an
+ * answer given on is still whole.
  * @param {(url: string, init: RequestInit) => Promise<Response>} get @param {(bytes: number) => number} sending
  * @returns {(url: string, init?: RequestInit) => Promise<Response>}
  */
 export const ending = (get, sending) => async (url, init = {}) => {
   const { signal, wait } = silence(url);
-  const up = init.body == null ? 0 : sending(new Blob([/** @type {BlobPart} */ (init.body)]).size);
+  // A form's bytes are its fields': a Blob made of the form itself holds only the form's name.
+  const up = init.body == null ? 0 : sending(new Blob(init.body instanceof FormData ? [...init.body.values()] : [/** @type {BlobPart} */ (init.body)]).size);
   const res = await wait(() => get(url, { ...init, signal: init.signal ? anySignal([init.signal, signal]) : signal }), QUIET_MS + up);
-  // A status no Response can be made with (over 599) is given on as it is: a throw here would read as the plugin's bug.
-  if (!res.body || res.status > 599) return res;
-  const parts = res.body.getReader();
-  return new Response(new ReadableStream({
-    pull: async (out) => {
-      const { done, value } = await wait(() => parts.read());
-      if (done) out.close();
-      else out.enqueue(value);
-    },
-    cancel: (why) => parts.cancel(why),
-  }, { highWaterMark: 0 }), { status: res.status, headers: res.headers });
+  const { body } = res;
+  if (!body) return res;
+  /** @type {ReadableStreamDefaultReader<Uint8Array> | undefined} */
+  let parts;
+  const reader = () => (parts ??= body.getReader());
+  try {
+    const made = new Response(new ReadableStream({
+      pull: async (out) => {
+        const { done, value } = await wait(() => reader().read());
+        if (done) out.close();
+        else out.enqueue(value);
+      },
+      cancel: (why) => reader().cancel(why),
+    }, { highWaterMark: 0 }), res);
+    return Object.defineProperties(made, { url: { value: res.url }, redirected: { value: res.redirected }, type: { value: res.type } });
+  } catch {
+    return res;
+  }
 };
 
 /**
