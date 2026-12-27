@@ -214,8 +214,10 @@ test('a way annai saw under 100 m of, to a place farther off than a stop reaches
   assert.deepEqual(ways(inn, visit(5000, 60, 62), visit(5100.1, 63, 64)), [['move', 30, 63]]);
   // One look on the way, at a third place: what it did not see before the look, and after it.
   assert.deepEqual(ways(inn, visit(9000, 60, 61), visit(4000, 90, 120)), [['unseen', 30, 60], ['unseen', 61, 90]]);
-  // The same look, and then back: within 200 m of where they were it is one place, and nothing is said (the look may have been a wrong position).
-  assert.deepEqual([201, 199].map((m) => ways(inn, visit(9000, 60, 61), visit(m, 90, 120)).length), [2, 0]);
+  // The same look, and then back where they were: a row each side of it, though the way ends where it began.
+  assert.deepEqual(ways(inn, visit(9000, 60, 61), visit(199, 90, 120)), [['unseen', 30, 60], ['unseen', 61, 90]]);
+  // One position that wrong, left within ten minutes, is one row: none where the way ends within 200 m of where it began.
+  assert.deepEqual([199, 201].map((m) => ways(inn, visit(25_000, 60, 61), visit(m, 70, 120))), [[], [['unseen', 30, 60]]]);
   // A flight: over 20 km, however soon the next word came; but in under ten minutes hardly anybody is that far on: one of the two positions was wrong.
   assert.deepEqual([39, 40, 90].map((m) => ways(inn, visit(30_000, m, 120))), [[], [['unseen', 30, 40]], [['unseen', 30, 90]]]);
   // A look at home, minutes long, before the first stop; one after the last.

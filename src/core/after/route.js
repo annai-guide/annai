@@ -158,8 +158,9 @@ export function legsOf(points) {
       ms += points[k].at - (k === a + 1 ? from : points[k - 1].at);
     }
     if (m < 100) {
-      // annai saw nothing of it. Where it ends in another place, farther off than one stop reaches, they went on; else the phone was wrong for a while, or they came back.
-      if (meters(points[a], points[b]) > STAY_M) legs.push(...unseen);
+      // annai saw nothing of it. They went on where it ends in another place, farther off than one stop reaches, or where annai saw them elsewhere between (two
+      // jumps: a look on a day out); else the phone was wrong for a while.
+      if (unseen.length > 1 || meters(points[a], points[b]) > STAY_M) legs.push(...unseen);
       return;
     }
     // Seen for so short a way beside a gap, its two ends say it (one rough position would not); with nothing to time it (the step out was all of it), they walked.

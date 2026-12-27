@@ -233,6 +233,19 @@ test("no such row over a night at the inn or a day out from it, nor where the ph
   assert.deepEqual((await road(k)).slice(1), ['20:54–21:30 A stop · 35 min', `07:34–19:19 A stop · 11 hr, 46 min${UNSEEN}`]);
 });
 
+test('a day out from the inn with the phone looked at for a few minutes on the way: a row each side of the look, though they end where they began', async () => {
+  const k = await kit({ start: at('07:00') });
+  await k.stay(RIVER_INN, at('07:00'), at('07:50'), 10);
+  await lock(k, at('07:50') + 1000);
+  await open(k, at('13:00'));
+  await k.stay(HEARST, at('13:00') + 3000, at('13:03'), 10);
+  await lock(k, at('13:03') + 1000);
+  await open(k, at('19:00'));
+  await k.stay(off(RIVER_INN, 20, 0), at('19:00') + 3000, at('19:20'), 10);
+  await lock(k, at('19:20') + 1000);
+  assert.deepEqual(await road(k), ['07:00–07:50 A stop · 50 min', '07:50–13:00 Went on · 5 hr, 10 min unseen', '13:02–19:00 Went on · 5 hr, 57 min unseen', '19:00–19:19 A stop · 20 min']);
+});
+
 test('in Replay the dot waits where annai last saw them until it saw them again, over no road, and the words say only that they had left', async () => {
   const k = await flown(25, { fly: item('Test Airport', RIVER_INN, '09:00') });
   const r = /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(await journey(k)));
