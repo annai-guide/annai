@@ -88,7 +88,7 @@ test("Koe's view of the trip: its name, its plan and the next reminder are a lin
   };
   const rows = (await view('Clockwork Cafe')).split(LINES).length;
   for (const b of BREAKS) assert.equal((await view(`Clockwork Cafe${b}4 Mill Street`)).split(LINES).length, rows, JSON.stringify(b));
-  assert.match(await view('Clockwork Cafe\n4 Mill Street'), /\ntrip: Clockwork Cafe\\n4 Mill Street\n[^]*\nnext reminder: at 12:00 Leave for Clockwork Cafe\\n4 Mill Street\n/);
+  assert.match(await view('Clockwork Cafe\n4 Mill Street'), /\ntrip: Clockwork Cafe\\n4 Mill Street\n[^]*\nnext reminder at a set time \(watch_list has those that wait for a place or a move\): at 12:00 Leave for Clockwork Cafe\\n4 Mill Street\n/);
 });
 
 test('a photo told in words by another model, now and later in the conversation, is one line beside what was typed', async (t) => {

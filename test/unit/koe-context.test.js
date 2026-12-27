@@ -48,7 +48,7 @@ test("the compact view: the plan word for word as Kokoro is told it, bookings wi
   assert.match(view, /car\tCambria Test Car\tnot sure the name or the pick-up time was read right\t\n/);
   assert.doesNotMatch(view, /not sure it was read right/, 'no phrase for the whole booking');
   assert.doesNotMatch(view, /Castle tour/);
-  assert.match(view, /next reminder: Thu 2026-11-26 12:00 \(GMT-8\) Leave for lunch in 30 minutes/);
+  assert.match(view, /next reminder at a set time \(watch_list has those that wait for a place or a move\): Thu 2026-11-26 12:00 \(GMT-8\) Leave for lunch in 30 minutes/);
   // In Koe's tail, after the now block with the time and place, never in its prefix.
   k.agent.sense = () => ({ place: 'near Nepenthe', activity: 'still' });
   k.agent.next = async () => ({ when: 'Thu 2026-11-26 12:00 (GMT-8)', text: 'Leave for lunch in 30 minutes' });
@@ -107,7 +107,7 @@ test("the next reminder in Koe's view: what it is and when, that there is none, 
     k.agent.next = next;
     k.agent.send('Any reminder?');
     await idleAtOnce(k);
-    return /\nnext reminder: (.*)\n/.exec(k.sent['model-koe'].at(-1).tail)?.[1];
+    return /\nnext reminder at a set time \(watch_list has those that wait for a place or a move\): (.*)\n/.exec(k.sent['model-koe'].at(-1).tail)?.[1];
   };
   const leave = { when: 'Thu 2026-11-26 12:00 (GMT-8)', text: 'Leave for lunch' };
   const UNKNOWN = 'not known now; ask Kokoro';
@@ -303,15 +303,15 @@ test("Koe's view reads the plan and the bookings as the Itinerary does: a time w
 test("a conversation with no dates: the view says it has none and that the user's trips hold what is on, never \"nothing planned\" or \"none\", which read as the user's whole plan (real models, stage 5 finding 1)", async () => {
   const k = await agentKit([[{ text: '' }]], { open: true });
   const view = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null });
-  assert.equal(view, "<today>\ntrip: Big Sur (a conversation with no dates: what is on, and where and when, is in the user's trips, which Kokoro reads)\nnext reminder: none\n</today>");
+  assert.equal(view, "<today>\ntrip: Big Sur (a conversation with no dates: what is on, and where and when, is in the user's trips, which Kokoro reads)\nnext reminder at a set time (watch_list has those that wait for a place or a move): none\n</today>");
   // What it does hold is listed, as ever.
   await k.ws.write(k.trip, '/plan/lunch.json', { id: 'lunch', title: 'Lunch', fixed: false, start: at('2026-11-26T12:30:00') }, { author: 'user' });
-  assert.match(await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null }), /\(a conversation with no dates[^\n]*\nnext in the plan:\ntime\ttitle\tconstraint\tpiece\ntoday, planned now and to come:\n12:30\tLunch\t\t\nnext reminder: none/);
+  assert.match(await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null }), /\(a conversation with no dates[^\n]*\nnext in the plan:\ntime\ttitle\tconstraint\tpiece\ntoday, planned now and to come:\n12:30\tLunch\t\t\nnext reminder at a set time \(watch_list has those that wait for a place or a move\): none/);
   // A dated trip with nothing today is a trip with nothing today.
   const tj = await k.ws.readJSON(k.trip, '/trip.json');
   await k.ws.write(k.trip, '/trip.json', { ...tj, start: '2026-11-25', end: '2026-11-28' }, { author: 'user' });
   await k.ws.delete(k.trip, '/plan/lunch.json', { author: 'user' });
-  assert.equal(await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null }), '<today>\ntrip: Big Sur\nnext in the plan: nothing\nbookings now and in the next 48 hours: none\nnext reminder: none\n</today>');
+  assert.equal(await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null }), '<today>\ntrip: Big Sur\nnext in the plan: nothing\nbookings now and in the next 48 hours: none\nnext reminder at a set time (watch_list has those that wait for a place or a move): none\n</today>');
 });
 
 test("a day with a same-day flight, train or ferry, as both halves are told it: a booking is its departure with both its times and \"Arrive\" at its time with no place, as an overnight one's; a plan item alone is one row at its place; an item on its booking is that row, and the booking's Arrive follows (carrier-rows-next; main told a booking's arrival nowhere)", async () => {
