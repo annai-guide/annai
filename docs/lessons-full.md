@@ -2168,3 +2168,10 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: both kept a flag, "at its end", and a flag needs an event for each way in which it stops being true. A place needs none: the page stands there or it doesn't.
 - Lesson: keep a value that can be held against now in place of a flag. What was missed at first, all where the page fits the screen and "where it stood" is 0: 0 also means a page at its top, so whatever asks says which (a line to keep in view, a line they read higher up, an empty conversation).
 - API changes: `keepAtEnd` returns `toEnd()` and `held()` beside `keep(change, whole)`, and is handed on as `ctx.pageEnd`; for the screens of annai's own, not for plugins.
+
+## 2026-12-27 A reminder that hasn't reached them rings as annai is put away
+- Changed: as annai goes out of view, its page shows what the trip's log still owes the traveller, and what a look back has found and not made, as the phone's notifications, with sound and with no connection needed.
+- Why we had to change: annai called the relay's copy off as it made a reminder, before her words or a card had reached anyone. Put away in those seconds, the reminder made no sound.
+- Original design was wrong because: "said" was written as the reminder was made, and everything after read it as "it reached them".
+- Lesson: a mark written as work begins can't say that it arrived. The log already had the rule for what is still owed (what the next opening shows); asking it at the last chance needed no new record. The first build of it grew to three times the design (marks of its own on each notification, a wait for the phone's answer, a change in the service worker); its review took all of that out, and nothing the traveller sees went with it.
+- API changes: live mode takes `handOver` (it was: only `close`), the push source has `show`, and the agent live mode is given has `scope` and `owedReminders`. All between annai's own modules; nothing for a plugin.

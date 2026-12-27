@@ -48,7 +48,7 @@ async function kit() {
   const sub = await fakeSub();
   /** @type {any} */
   let has = null;
-  const source = { supported: () => /** @type {const} */ ('yes'), permission: () => 'granted', ask: async () => 'granted', get: async () => has, subscribe: async () => { has = sub; return sub; }, unsubscribe: async () => { has = null; } };
+  const source = { supported: () => /** @type {const} */ ('yes'), permission: () => 'granted', ask: async () => 'granted', get: async () => has, subscribe: async () => { has = sub; return sub; }, unsubscribe: async () => { has = null; }, show: async () => {} };
   const mirror = new PushMirror({ store: k.store, ws: k.ws, live: k.live, source, fetch: relay.fetch, clock: k.clock });
   await mirror.start();
   const flush = async (ms = 1000) => {

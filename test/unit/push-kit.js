@@ -21,6 +21,7 @@ export function fakeSource(service) {
     /** @type {any} */
     sub: null,
     made: 0,
+    show: async () => {},
     supported: () => /** @type {const} */ ('yes'),
     permission: () => s.allowed,
     ask: async () => s.allowed,

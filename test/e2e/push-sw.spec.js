@@ -1,17 +1,19 @@
 import { test, expect } from '@playwright/test';
 import { startModelServer, anthropicToolReply, openApp, waitForServiceWorker, goToHash } from './helpers.js';
-import { pushKit, fakeSubscription, notificationsOn, setUp, say, away, plus, sse, sleep, APP } from './push-helpers.js';
+import { pushKit, fakeSubscription, notificationsOn, setUp, say, away, logged, plus, sse, sleep, APP } from './push-helpers.js';
 
 // The phone's side of a push, which only Chromium's DevTools protocol can drive: it runs in the
 // "chromium-notifications" project (playwright.config.js), Chromium's new headless mode, which shows
 // notifications; the default headless shell refuses them.
 
 test('a push for a reminder reaches the service worker while annai is away: a notification, and the catch-up says when it was shown', async ({ page, context }) => {
-  const start = Date.now();
-  const due = plus(start, 20_000);
+  let due = ''; // counted from her reply: a loaded machine can take the 20 s to set annai up
   const llm = await startModelServer({
     '/b/v1/messages': [
-      sse(anthropicToolReply([{ name: 'watch_set', input: { when: { type: 'time', at: due }, fallback: 'Call Grandma.' } }, { name: 'speak', input: { text: 'I will remind you.' } }, sleep])),
+      () => {
+        due = plus(Date.now(), 20_000);
+        return sse(anthropicToolReply([{ name: 'watch_set', input: { when: { type: 'time', at: due }, fallback: 'Call Grandma.' } }, { name: 'speak', input: { text: 'I will remind you.' } }, sleep]));
+      },
       sse(anthropicToolReply([sleep])),
     ],
   });
@@ -52,6 +54,59 @@ test('a push for a reminder reaches the service worker while annai is away: a no
     const wake = JSON.stringify(llm.bodies('/b/v1/messages')[1]);
     expect(wake).toContain('Catch-up: annai was off screen');
     expect(wake).toMatch(/fired: the time came: [^"]*\(its notification was shown at \d\d:\d\d\)/);
+  } finally {
+    await kit.stop();
+    await llm.stop();
+  }
+});
+
+// What the log still owes as annai goes out of view its own page shows (live.js #handOver), under the name its copy at the relay has.
+test("put away before Shiori has said a reminder: annai's own notification, then the relay's quiet copy of it, leave one; it stays until she has said it and annai is put away again", async ({ page, context }) => {
+  const due = plus(Date.now(), 30_000);
+  let answer = () => {};
+  const until = new Promise((r) => { answer = () => r(undefined); }); // she thinks on
+  const llm = await startModelServer({
+    '/b/v1/messages': [
+      sse(anthropicToolReply([{ name: 'watch_set', input: { when: { type: 'time', at: due }, fallback: 'Call Grandma.' } }, { name: 'speak', input: { text: 'I will remind you.' } }, sleep])),
+      { ...sse(anthropicToolReply([{ name: 'speak', input: { text: 'Time to call Grandma.' } }, sleep])), until },
+    ],
+  });
+  const kit = await pushKit();
+  try {
+    await context.grantPermissions(['notifications'], { origin: APP });
+    await fakeSubscription(page, kit.sub);
+    const trip = await setUp(page, llm.origin);
+    await notificationsOn(page, kit.relay.origin);
+    await goToHash(page, `#/trip/${encodeURIComponent(trip)}`); // a screen with the dock and its Type
+    await say(page, 'Remind me to call Grandma.');
+    await expect.poll(() => llm.bodies('/b/v1/messages').length, { timeout: 50_000 }).toBe(2); // it came due, and she is asked to say it
+    const showing = () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => `${n.title}: ${n.body}${n.silent ? ' (quiet)' : ''}`));
+    await away(page, true);
+    await expect.poll(showing, { timeout: 30_000 }).toEqual(['Big Sur: Call Grandma.']);
+    const own = await page.evaluate(async () => {
+      const [n] = await (await navigator.serviceWorker.ready).getNotifications();
+      return { tag: n.tag, data: n.data };
+    });
+    expect(own.data).toMatchObject({ key: own.tag, scope: trip });
+    // The copy the relay would have sent, had it not been called off.
+    const cdp = await context.newCDPSession(page);
+    const reg = new Promise((resolve) => cdp.on('ServiceWorker.workerRegistrationUpdated', (e) => {
+      const r = e.registrations.find((x) => x.scopeURL === `${APP}/` && !x.isDeleted);
+      if (r) resolve(r.registrationId);
+    }));
+    await cdp.send('ServiceWorker.enable');
+    await cdp.send('ServiceWorker.deliverPushMessage', {
+      origin: APP, registrationId: /** @type {string} */ (await reg), data: JSON.stringify({ v: 1, key: own.tag, title: 'Big Sur', body: 'Call Grandma.', at: Date.parse(due), scope: trip, watch: own.data.watch }),
+    });
+    await expect.poll(showing, { timeout: 30_000 }).toEqual(['Big Sur: Call Grandma. (quiet)']);
+    await away(page, false);
+    await expect.poll(() => logged(page, trip, 'push.shown'), { timeout: 30_000 }).toContain(own.tag); // the look has read the worker's news
+    await page.waitForTimeout(500); // a close it asked for would be done by now
+    expect(await showing(), 'still owed: a look takes nothing').toEqual(['Big Sur: Call Grandma. (quiet)']);
+    answer();
+    await expect.poll(() => logged(page, trip, 'out.speak'), { timeout: 30_000 }).toContain('Time to call Grandma.');
+    await away(page, true);
+    await expect.poll(showing, { timeout: 30_000 }).toEqual([]);
   } finally {
     await kit.stop();
     await llm.stop();

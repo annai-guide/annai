@@ -473,6 +473,11 @@ export class Halves {
   get trip() { return this.kokoro.trip; }
   get target() { return this.kokoro.target; }
   get transcript() { return this.kokoro.transcript; }
+  /**
+   * What the log owes the traveller in the open conversation (`scope`) as it stands (Transcript.owedReminders), by the half that has taken the most of it in: Koe says a reminder
+   * while Kokoro still thinks, and his transcript has her line only once his call is over.
+   */
+  get owedReminders() { return (this.koe.scope === this.kokoro.scope && this.koe.readTo > this.kokoro.readTo ? this.koe : this.kokoro).transcript.owedReminders; }
   get opening() { return Promise.all([this.kokoro.opening, this.koe.opening]).then(() => {}); }
   /** The half that talks with the user now. */
   get talking() { return this.koeState === 'text' ? this.koe : this.kokoro; }
@@ -1116,7 +1121,7 @@ export class Halves {
     this.send(option, { chose: true });
   }
 
-  /** Both halves get it while Koe talks, budgets checked once, its reminders with Koe (plan decision 16); asked to hear her, Koe alone; her add-on, Kokoro alone (part 2, §3.2). @param {Wake} w @returns {Promise<void>} */
+  /** Both halves get it while Koe talks, budgets checked once, its reminders with Koe (plan decision 16); asked to hear her, Koe alone; her add-on, Kokoro alone (part 2, §3.2). @param {Wake} w @returns {Promise<void>} settles once its reminders are held in the log */
   wake(w) {
     // It keeps the conversation it came for, as Agent.wake: one for another than the one open is Kokoro's to write into it.
     const scope = w.scope ?? this.kokoro.target ?? ME;
@@ -1124,8 +1129,10 @@ export class Halves {
     w = { ...w, scope };
     // Its reminders are held as it first comes (Agent.wake), before the route, which may wait behind a conversation being opened: a page killed
     // meanwhile leaves them to the next open. Whoever takes it settles that copy: the session's reminder.told, an entry, or her turn's wake record.
+    /** @type {Promise<void>} */
+    let held = Promise.resolve();
     if (w.fallbacks?.length && !w.held) {
-      this.#alongside(this.kokoro.hold(w.fallbacks, scope));
+      this.#alongside(held = this.kokoro.hold(w.fallbacks, scope));
       w = { ...w, held: true };
     }
     this.#route(async () => {
@@ -1155,7 +1162,7 @@ export class Halves {
         this.#alongside(this.#live(() => this.live.wake(given), given), (e) => this.#liveFailed(given, e)); // it fails before any hand-on (an open that throws): none showed them
       } else this.koe.enqueue(w);
     }, (e) => this.#liveFailed(w, e)); // a route that fails before its hand-ons (the refresh, the budgets' check): its reminders are shown, once, and the recap is Kokoro's
-    return Promise.resolve();
+    return held;
   }
 
   /**

@@ -232,13 +232,14 @@ test('opened while annai is on screen: a catch-up wake at once; another trip\'s 
   assert.match(k.agent.wakes[1].text, /"Skis\."/);
 });
 
-test("a notification for a reminder annai already said on screen is a double: the news names it, so the page closes it", async () => {
+test("a notification for a reminder annai already said on screen is a double: the log says so to the service worker, whose news marks it, and the page closes it", async () => {
   const k = await liveKit({ live: false });
   const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
   const v = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('11:00') }, fallback: 'Walk.' });
   await k.to(at('10:00'));
+  assert.deepEqual(await saidOf(k), [`${k.trip}|${w.id}`]);
   const doubles = await arrives(k.live, [
-    { kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, t: at('10:00:30') },
+    { kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, stale: true, t: at('10:00:30') },
     { kind: 'shown', key: `${k.trip}|${v.id}`, scope: k.trip, watch: v.id, t: at('10:00:30') },
   ]);
   assert.deepEqual(doubles, [`${k.trip}|${w.id}`]);
@@ -270,14 +271,15 @@ test('a reminder said in a catch-up counts as said: its notification arriving la
   k.sensors.visible(true); // the catch-up says both
   await k.settle();
   assert.equal(k.agent.wakes.at(-1)?.kind, 'catch-up');
-  const later = await arrives(k.live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, t: at('10:20:10') }]);
+  assert.deepEqual((await saidOf(k)).sort(), [`${k.trip}|${w.id}`, `${k.trip}|${v.id}`].sort()); // the watches are read by their ids, made at random
+  const later = await arrives(k.live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, stale: true, t: at('10:20:10') }]);
   assert.deepEqual(later, [`${k.trip}|${w.id}`]);
 });
 
 // remind-first-next, Call 2: a catch-up makes its firings as it delivers them, so one that ends as the page goes out of view says them to nobody on screen:
 // they don't count as said, and a notification for one that comes later (held back at the push service) is shown, not closed as a double. On a241fd148 the
 // first look made them, with the page in view, and they counted.
-test('a reminder in a catch-up that ended with the page out of view was not said on screen: its notification arriving later is no double', async () => {
+test('a reminder in a catch-up that ended with the page out of view was not said on screen: the log says nothing to the service worker, so its copy sounds', async () => {
   const k = await liveKit();
   const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
   k.sensors.visible(false);
@@ -290,15 +292,13 @@ test('a reminder in a catch-up that ended with the page out of view was not said
   await k.settle();
   assert.equal(k.agent.wakes.at(-1)?.kind, 'catch-up');
   assert.deepEqual(await saidOf(k), [], 'not said on screen');
-  const later = await arrives(k.live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, t: at('10:20:10') }]);
-  assert.deepEqual(later, []);
   k.live.dispose();
 });
 
 // said-mark-b (the design check's route B): the said mark has one write point, #made with the page in view. With no data a catch-up that ends out of
-// view gives its reminders as cards at once (the chat keeps them), but no one saw them, so they don't count as said: the relay's copy, sent after the
-// traveller has left, is the only notice that reached them, and it is shown (with sound), not closed as a double.
-test('an offline glance that ends out of view gave the card but did not say it: the relay\'s copy shown later is no double', async () => {
+// view gives its reminders as cards at once (the chat keeps them), but no one saw them, so they don't count as said: a copy the relay sends after the
+// traveller has left is shown with sound, beside the page's own ring as they left (live-put-away.test.js; this kit hands nothing to the phone).
+test('an offline glance that ends out of view gave the card but did not say it: the relay\'s copy will sound', async () => {
   const k = await liveKit();
   const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
   k.sensors.visible(false);
@@ -312,8 +312,6 @@ test('an offline glance that ends out of view gave the card but did not say it: 
   await k.settle();
   assert.deepEqual(k.agent.reminders.map((r) => r.text), ['Tea time.']);
   assert.deepEqual(await saidOf(k), [], 'no one saw the card: not said');
-  const later = await arrives(k.live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, t: at('10:20:30') }]);
-  assert.deepEqual(later, []);
   k.live.dispose();
 });
 
@@ -326,7 +324,7 @@ test('a reminder given on screen with no connection is said; its copy that comes
   await k.settle();
   await k.to(at('10:00'));
   assert.deepEqual(await saidOf(k), [`${k.trip}|${w.id}`]);
-  assert.deepEqual(await arrives(k.live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, t: at('10:00:30') }]), [`${k.trip}|${w.id}`]);
+  assert.deepEqual(await arrives(k.live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, stale: true, t: at('10:00:30') }]), [`${k.trip}|${w.id}`]);
   k.live.dispose();
 });
 
@@ -365,7 +363,7 @@ test("an archived trip's watch file that changes doesn't bring its watches back:
   k.live.dispose();
 });
 
-test('annai starting off screen says nothing on screen: its catch-up firings are not said, so their notifications are no doubles (fix pass L3)', async () => {
+test('annai starting off screen says nothing on screen: its catch-up firings are not said, so their copies sound (fix pass L3)', async () => {
   const k = await liveKit({ live: false });
   const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
   k.live.dispose();
@@ -379,8 +377,7 @@ test('annai starting off screen says nothing on screen: its catch-up firings are
   await live.settled();
   assert.equal(live.shown, false);
   assert.ok(agent.wakes.some((x) => x.kind === 'catch-up'), 'the catch-up still tells Shiori');
-  const doubles = await arrives(live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, t: at('10:30:20') }]);
-  assert.deepEqual(doubles, []);
+  assert.deepEqual(await saidOf(k), [], 'not said');
   live.dispose();
 });
 
