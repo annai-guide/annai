@@ -119,14 +119,14 @@ export function searchKeyInfo(pkg) {
 
 /**
  * What a package needs, in words, and whether it can be had, as far as the phone knows (spec §5.3): a third party's must be installed already; annai's own that
- * isn't here, or is too old, comes with it from annai's catalog, which is asked at the Install tap alone (installWith, which then says what can't be had).
+ * isn't here, or is too old, comes with it from annai's catalog, unless the user turned it off; the catalog is asked at the Install tap alone (installWith, which then says what can't be had).
  * @param {any} ctx @param {{ id: string, name: string, requires?: import('../../core/packages.js').Requirement[] }} pkg @returns {Promise<{ text: string, ok: boolean }>}
  */
 export async function needsOf(ctx, pkg) {
   const requires = (pkg.requires ?? []).filter((r) => r.id !== pkg.id);
   if (!requires.length) return { text: '', ok: true };
   const state = await ctx.plugins.installed();
-  const coming = requires.filter(({ id, version }) => OFFICIAL_IDS.includes(id) && !satisfies(String(state[id]?.version), version));
+  const coming = requires.filter(({ id, version }) => OFFICIAL_IDS.includes(id) && !satisfies(String(state[id]?.version), version) && state[id]?.enabled !== false);
   try {
     await checkRequires(ctx.plugins, requires.filter((r) => !coming.includes(r)), [], { who: pkg.name, except: pkg.id });
   } catch (e) {
@@ -294,13 +294,15 @@ export async function renderPluginInstall(ctx) {
     : mine.length ? [[risk ? t`Install anyway and use it` : t`Install and use it`, { use: mine }],
       [owners.join() === 'annai' ? (risk ? t`Install anyway, keep annai's` : t`Install, keep annai's`) : (risk ? t`Install anyway, keep what's used now` : t`Install, keep what's used now`), {}]]
       : [[risk ? t`Install anyway` : t`Install`, {}]];
+  const cancel = h('button', { class: 'btn', type: 'button', onclick: () => { setPendingPackage(null); ctx.go(to); } }, t`Cancel`);
   /** @type {HTMLButtonElement[]} */
   const buttons = picks.map(([label, o], i) => h('button', {
     class: i ? 'btn' : /* en */ 'btn pri', type: 'button', disabled: !needs.ok || Boolean(taken),
     // Said on the button, as the tap asks annai's catalog and may fetch what the package needs: on a link that doesn't answer, up to 20 s (answer.js).
+    // Cancel is off with the rest until it has: it would not stop the install.
     onclick: async () => {
       buttons[i].textContent = t`Installing…`;
-      await installPending(ctx, buttons, { ...o, p });
+      await installPending(ctx, [...buttons, /** @type {HTMLButtonElement} */ (cancel)], { ...o, p });
       buttons[i].textContent = label;
     },
   }, /** @type {string} */ (label)));
@@ -334,8 +336,7 @@ export async function renderPluginInstall(ctx) {
     pkg.previous && addsAnything(pkg.previous.added) ? h('section', { class: 'panel', 'aria-label': t`New in this version` },
       h('h2', { class: 'section', text: t`New in this version` }),
       h('ul', { class: 'brings' }, ...whatItBrings(pkg.previous.added).map((w) => h('li', { text: w })))) : null,
-    h('div', { class: 'acts' }, ...buttons,
-      h('button', { class: 'btn', type: 'button', onclick: () => { setPendingPackage(null); ctx.go(to); } }, t`Cancel`)));
+    h('div', { class: 'acts' }, ...buttons, cancel));
 }
 
 /**
