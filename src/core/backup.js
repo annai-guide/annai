@@ -310,14 +310,19 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
 
   /**
    * Keeps the last few backups this device made at a whole-file place, deleting older ones;
-   * another device's are never touched. A failure here is logged, and the backup still counts.
-   * @param {Place} rec @param {string} me @param {RemoteBackup[]} there what the place listed before the one just made, which is the newest whatever a
-   *   clock that was wrong dated another @param {AbortSignal} signal
+   * another device's are never touched. One of this device's own that is newer than its last confirmed backup was never confirmed (rclone
+   * 1.71's WebDAV keeps the half of a broken upload and lists it as a whole file, 2026-12-26): it doesn't count, and goes too. A failure here
+   * is logged, and the backup still counts.
+   * @param {Place} rec as it was before the backup just made @param {string} me @param {RemoteBackup[]} there what the place listed before the
+   *   one just made, which is the newest whatever a clock that was wrong dated another @param {AbortSignal} signal
    */
   async function keepLast(rec, me, there, signal) {
     if (typeof typeOf(rec.type)?.delete !== 'function') return;
     try {
-      for (const b of there.filter((x) => x.device === me).sort((x, y) => y.at - x.at).slice(Math.max(1, rec.keep ?? 3) - 1)) {
+      const mine = there.filter((x) => x.device === me).sort((x, y) => y.at - x.at);
+      // Where the place lists no backup this device has confirmed, they all count.
+      const sure = Math.max(0, mine.findIndex((x) => x.id === rec.last?.id));
+      for (const b of [...mine.slice(0, sure), ...mine.slice(sure + Math.max(1, rec.keep ?? 3) - 1)]) {
         await call(rec, 'delete', (t, c) => /** @type {NonNullable<StorageType['delete']>} */ (t.delete)(c, b.id), signal);
         await log('backup.prune', { target: rec.id, type: rec.type, backup: b.id });
       }
@@ -485,8 +490,9 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       const me = await deviceId(ws);
       const newer = newerOf(there, rec.last, me);
       const [remote] = there;
-      // A backup this device made but didn't get to note is the one to build on.
-      const mine = !newer && remote && remote.id !== rec.last?.id && remote.device === me ? remote : null;
+      // A backup this device made but didn't get to note is the one to build on, at a git place, where a commit is there whole or not at all. A
+      // whole file that was never confirmed may be half of one (keepLast).
+      const mine = !whole(rec) && !newer && remote && remote.id !== rec.last?.id && remote.device === me ? remote : null;
       // What is there, seen: kept as the base's, or with the hold; a git place keeps none.
       const known = whole(rec) ? { known: knownOf(there) } : {};
       await setTarget(ws, id, {

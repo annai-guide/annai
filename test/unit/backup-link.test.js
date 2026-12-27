@@ -37,13 +37,15 @@ const KINDS = {
 
 /**
  * The link: asked, what was asked for since the last clear; rule, what becomes of the n-th of them (from 1): it arrives, it is lost at
- * once, it arrives and its answer is lost (unheard), nothing ever answers it, its answer stops after its first part, or names another address.
+ * once, it arrives and its answer is lost (unheard), nothing ever answers it, its answer stops after its first part, or names another address;
+ * or it breaks with half of its body there, and the server keeps that (half: rclone 1.71's WebDAV does and lists it as a whole file, seen
+ * 2026-12-26).
  */
 function link() {
   const l = {
     /** @type {string[]} */
     asked: [],
-    /** @type {(n: number, what: string) => 'arrives' | 'lost' | 'unheard' | 'never' | 'stalls' | 'moved'} */
+    /** @type {(n: number, what: string) => 'arrives' | 'lost' | 'unheard' | 'never' | 'stalls' | 'moved' | 'half'} */
     rule: () => 'arrives',
     /** What each request waits for before it goes on. @type {() => Promise<void> | void} */
     pace: () => {},
@@ -54,7 +56,9 @@ function link() {
       if (how === 'arrives') return fetch(url, init);
       if (how === 'moved') return new Response(null, { status: 308 });
       if (how === 'unheard') await (await fetch(url, init)).arrayBuffer();
-      if (how === 'lost' || how === 'unheard') throw new TypeError('Failed to fetch');
+      const body = /** @type {Blob} */ (init?.body);
+      if (how === 'half') await (await fetch(url, { ...init, body: body.slice(0, body.size / 2) })).arrayBuffer();
+      if (how === 'lost' || how === 'unheard' || how === 'half') throw new TypeError('Failed to fetch');
       return dead(init, how === 'never' ? 'never' : 'headers');
     },
   };
@@ -467,6 +471,39 @@ test('the trace says of a request nobody answered that nobody did', async (t) =>
     assert.equal((await p.hold()).said?.code, 'quiet');
     const traced = await p.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(SYS, { types: ['net.request'] }));
     assert.deepEqual(traced.slice(-2).map((/** @type {any} */ e) => [e.data.status, / stopped answering: nothing came for 20 seconds\.$/.test(e.data.error)]), [[0, true], [0, true]]);
+  } finally {
+    await p.server.stop();
+  }
+});
+
+test('a half file a broken upload left at the place is no backup: it never costs a good one', async () => {
+  const p = await phoneOn('webdav');
+  try {
+    const names = () => [...p.server.files().keys()].map((x) => x.split('/').at(-1)).sort();
+    /** One more backup, named apart from the ones before. */
+    const backUp = async () => {
+      await p.change();
+      await new Promise((r) => { setTimeout(r, 5); });
+      return p.backups.backUp(p.id);
+    };
+    const uploads = (/** @type {'half' | 'unheard' | 'arrives'} */ how) => { p.link.rule = (_, what) => (what.startsWith('PUT') ? how : 'arrives'); };
+    const good = [];
+    for (let i = 0; i < 3; i++) good.push((await backUp()).id);
+    uploads('half');
+    for (let i = 0; i < 3; i++) await assert.rejects(backUp());
+    assert.equal(names().length, 6, 'the place keeps what came of each');
+    uploads('arrives');
+    await p.backups.check(p.id);
+    assert.equal((await p.backups.get(p.id))?.last?.id, good[2], 'Save and test takes none of them for the last backup');
+    const next = (await backUp()).id;
+    assert.deepEqual(names(), [good[1], good[2], next].sort(), 'three whole backups stay');
+    // A whole upload whose answer was lost was never confirmed either: that copy goes, a confirmed one stays in its place.
+    uploads('unheard');
+    await assert.rejects(backUp());
+    assert.equal(names().length, 4);
+    uploads('arrives');
+    const after = (await backUp()).id;
+    assert.deepEqual(names(), [good[2], next, after].sort());
   } finally {
     await p.server.stop();
   }
