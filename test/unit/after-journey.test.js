@@ -67,18 +67,18 @@ test('a stay with no arrival and no plan place is named by the namer; a trip wit
   assert.deepEqual([none.points, none.entries, none.stamps, none.lines, none.days], [[], [], [], [], []]);
 });
 
-test("a stop takes the name of the nearest arrival of its time, and only with none the nearest plan place's, which may be another day's", async () => {
+test("a stop takes the name of the nearest arrival of its day, and only with none the nearest plan place's, which may be another day's", async () => {
   const gate = off(RIVER_INN, 100, 0);
   const k = await liveKit({ live: false, plan: { a: { title: 'A', fixed: false, place: { name: 'Gate', ...gate } }, b: { title: 'B', fixed: false, place: { name: 'Table', ...RIVER_INN } } } });
   for (const t of ['10:00', '10:30']) await logEvent(k.store, k.trip, { type: 'location', data: { lat: RIVER_INN.lat, lng: RIVER_INN.lng } }, at(t));
-  const arrived = (/** @type {string} */ name, /** @type {{ lat: number, lng: number }} */ p, hm = '10:01') => logEvent(k.store, k.trip, { type: 'trigger.fired', data: { watch: `plan:${name}:arrived`, type: 'plan', event: 'arrived', place: { name, ...p } } }, at(hm));
+  const arrived = (/** @type {string} */ name, /** @type {{ lat: number, lng: number }} */ p, hm = '10:01', day = '2026-11-27') => logEvent(k.store, k.trip, { type: 'trigger.fired', data: { watch: `plan:${name}:arrived`, type: 'plan', event: 'arrived', place: { name, ...p } } }, at(hm, day));
   const name = async () => /** @type {any} */ ((await readJourney({ store: k.store, ws: k.ws, trip: k.trip })).entries.find((e) => e.kind === 'stay' && e.at === at('10:00'))).name;
-  await arrived('Corner Bar', RIVER_INN, '08:00'); // hours before they came, and off the plan since
+  await arrived('Corner Bar', RIVER_INN, '10:01', '2026-11-26'); // the day before, and off the plan since
   assert.equal(await name(), 'Table');
   await arrived('Gate', gate);
   assert.equal(await name(), 'Gate', 'where annai said they arrived, 100 m off, not the place still to come right there');
-  await arrived('The Old Table', off(RIVER_INN, 60, 0));
-  assert.equal(await name(), 'The Old Table', 'the nearer of two arrivals');
+  await arrived('The Old Table', off(RIVER_INN, 60, 0), '09:20');
+  assert.equal(await name(), 'The Old Table', 'the nearer of two, though annai said it while they were still at the place before');
 });
 
 test("when a photo was taken: with its offset, or the wall clock where it was taken read in the trip's zone", () => {

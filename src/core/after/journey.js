@@ -99,9 +99,13 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
   const stamps = stampsOf(fired, tz);
   const arrivals = fired.filter((e) => isArrival(e.data) && hasPoint(e.data.place) && typeof e.data.place.name === 'string' && e.data.place.name.trim());
   const places = items.map((x) => x.item.place).filter(hasPoint).map((p) => ({ name: String(/** @type {any} */ (p).name ?? ''), lat: p.lat, lng: p.lng })).filter((p) => p.name);
-  /** Where a stay was: the nearest arrival of its time, else the nearest plan place (it may be another day's), else the namer's. @param {{ lat: number, lng: number, from: number, to: number }} s */
+  /**
+   * Where a stay was: the nearest place annai had said they reached that day (at one close to the last, it says so while they are still there), else the nearest plan
+   * place (it may be another day's), else the namer's.
+   * @param {{ lat: number, lng: number, from: number, to: number }} s
+   */
   const nameOf = (s) => {
-    for (const near of [arrivals.filter((e) => e.ts >= s.from - 15 * MIN && e.ts <= s.to + MIN).map((e) => e.data.place), places]) {
+    for (const near of [arrivals.filter((e) => dayIn(e.ts, tz) >= dayIn(s.from, tz) && e.ts <= s.to + MIN).map((e) => e.data.place), places]) {
       /** @type {{ name: string, m: number } | null} */
       let best = null;
       for (const p of near) {
