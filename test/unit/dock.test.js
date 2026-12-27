@@ -227,7 +227,7 @@ test("the camera's photo moves nobody who went elsewhere while it was kept: anot
   }
 });
 
-test('files kept to their end close the box and take the focus from no field: the keyboard button has it only where it was in the box', async () => {
+test('files kept to their end close the box and take the focus from no field: the keyboard button has it where it was in the box', async () => {
   for (const elsewhere of [true, false]) {
     const p = await phone();
     await p.button('Type').tap();
@@ -283,4 +283,16 @@ test('Read it again is not offered over words annai put in the box: a paste put 
   q.dock.attach([{ scope: q.trip, path: '/files/ticket.pdf', name: 'Ferry ticket' }], { suggestions: ['Read it again'] });
   q.tell('unsaved', { words: 'Is the pier far?', error: new Error('full') });
   assert.deepEqual([q.box.value, q.offers()], ['Is the pier far?', []]);
+});
+
+test("a photo that can't be kept takes its line with it, and a later one still says its own and ends it", async () => {
+  const p = await phone();
+  const write = p.ctx.ws.write;
+  p.ctx.ws.write = async (/** @type {any[]} */ ...a) => { if (/gate/.test(a[1])) throw new Error('no room'); return write(...a); };
+  await shot(p, 'gate.txt');
+  assert.deepEqual(p.said(), ['', '']);
+  await shot(p, 'door.txt');
+  assert.deepEqual(p.said(), ['', 'Keeping the photo…']);
+  await p.release(/door/);
+  assert.deepEqual(p.said(), ['', '']);
 });
