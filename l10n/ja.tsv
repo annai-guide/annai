@@ -2370,15 +2370,15 @@ wl73p3	ok	The route: {0}	ルート：{0}	src/ui/screens/replay.js:76	{0} = r.wor
 10ftdrc	ok	Photo {0}, {1}	写真「{0}」（{1}）	src/ui/screens/replay.js:109	{0} = e.path.split('/').pop(); {1} = timeIn(e.at, r.tz)
 1el9a17	ok	Open full size	大きく表示	src/ui/screens/replay.js:110	
 bk85tv	ok	Play	再生	src/ui/screens/replay.js:124	
-1kq44x8	ok	{0}, {1}	{0}、{1}	src/ui/screens/replay.js:157	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
-1ixl81m#other	ok	# stamps so far	これまでのスタンプ：#個	src/ui/screens/replay.js:163	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
-1bjla9w	ok	The timeline below lists each place in order.	下のタイムラインに、場所が順に並んでいます。	src/ui/screens/replay.js:175	
-z5puy8	ok	At this moment	この時点	src/ui/screens/replay.js:176	
-hg5a8z	ok	Time in the trip	再生位置	src/ui/screens/replay.js:179	
-2w2xwg	ok	Speed	速度	src/ui/screens/replay.js:180	
-7xq6tu	ok	The trip in order	旅の流れ	src/ui/screens/replay.js:181	
-djv8ja	ok	Timeline	タイムライン	src/ui/screens/replay.js:181	
-j4z771	ok	Pause	一時停止	src/ui/screens/replay.js:182	
+1kq44x8	ok	{0}, {1}	{0}、{1}	src/ui/screens/replay.js:158	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
+1ixl81m#other	ok	# stamps so far	これまでのスタンプ：#個	src/ui/screens/replay.js:164	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
+1bjla9w	ok	The timeline below lists each place in order.	下のタイムラインに、場所が順に並んでいます。	src/ui/screens/replay.js:176	
+z5puy8	ok	At this moment	この時点	src/ui/screens/replay.js:177	
+hg5a8z	ok	Time in the trip	再生位置	src/ui/screens/replay.js:180	
+2w2xwg	ok	Speed	速度	src/ui/screens/replay.js:181	
+7xq6tu	ok	The trip in order	旅の流れ	src/ui/screens/replay.js:182	
+djv8ja	ok	Timeline	タイムライン	src/ui/screens/replay.js:182	
+j4z771	ok	Pause	一時停止	src/ui/screens/replay.js:183	
 qxxy9e	ok	Its tools	ツール	src/ui/screens/sees.js:12	
 vvrw23	ok	Its setup: instructions	セッション設定：指示	src/ui/screens/sees.js:12	
 yxdp3q	ok	Its instructions	指示	src/ui/screens/sees.js:12	

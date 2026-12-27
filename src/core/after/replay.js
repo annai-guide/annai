@@ -86,7 +86,7 @@ export function momentAt(r, at) {
   /** @type {any} */
   const stay = r.entries.find((e) => e.kind === 'stay' && at >= e.at && at <= e.to);
   /** @type {any} */
-  const move = stay ? null : r.entries.find((e) => e.kind === 'move' && at >= e.at && at <= e.to);
+  const move = stay ? null : r.entries.find((e) => e.kind === 'move' && at >= e.at && at < e.to); // as it ends they are there
   /** @type {any} */
   let prev = null;
   for (let i = index; i >= 0 && !prev; i--) if (r.entries[i].kind === 'stay' && /** @type {any} */ (r.entries[i]).name) prev = r.entries[i];

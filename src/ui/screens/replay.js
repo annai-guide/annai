@@ -124,7 +124,8 @@ export async function renderReplay(ctx, route) {
   const play = h('button', { class: 'btn pri', type: 'button' }, t`Play`);
   const speed = h('select', { id: 'replay-speed' }, ...PLAY_SPEEDS.map(([v, label]) => h('option', { value: String(v), text: label })));
   speed.value = '600';
-  const scrub = h('input', { id: 'replay-scrub', type: 'range', min: String(r.from), max: String(r.to), step: '60000', value: String(r.from) });
+  // It moves by whole minutes from its start, so its end is the whole minute after the last thing (draw goes no further than that).
+  const scrub = h('input', { id: 'replay-scrub', type: 'range', min: String(r.from), max: String(r.from + Math.ceil((r.to - r.from) / 60_000) * 60_000), step: '60000', value: String(r.from) });
 
   // The timeline: each entry a button that moves the playback there.
   const items = r.entries.map((e, i) => {

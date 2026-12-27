@@ -16,7 +16,8 @@ export class El extends Node {
     this.value = '';
     this.className = '';
     /** @type {Record<string, string>} */ this.attrs = {};
-    this.classList = { add() {}, remove() {} };
+    const added = new Set();
+    this.classList = { add: (/** @type {string} */ c) => added.add(c), remove: (/** @type {string} */ c) => added.delete(c), contains: (/** @type {string} */ c) => added.has(c) };
   }
   /** @param {string} k @param {unknown} v */
   setAttribute(k, v) { this.attrs[k] = String(v); }

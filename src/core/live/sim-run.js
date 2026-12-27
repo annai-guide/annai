@@ -136,7 +136,7 @@ export class SimRun {
           });
         }
         await this.#settle();
-        // The track's end is where live mode goes off, so its last stay has an end (7a Task 5 ruling); never in another trip.
+        // The track's end is where live mode goes off; never in another trip.
         if (agent.target === trip) {
           await live.setLive(false);
           await this.#settle();

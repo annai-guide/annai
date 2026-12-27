@@ -413,6 +413,7 @@ pre.licence-text { white-space: pre-wrap; overflow-wrap: anywhere; font-family: 
 .all-files, .deleted-files { margin-top: 16px; }
 .all-files > summary, .deleted-files > summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
 .deleted-files > .file-list { margin-top: 4px; }
+.replay .file-list { margin-top: 8px; }
 /* Deleted rows are quieter than the files there are. */
 .deleted-files .file-row { background: transparent; }
 .deleted-files .name { color: var(--ink-2); }

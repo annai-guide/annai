@@ -182,6 +182,8 @@ test("a recorded trip played again stands at its last place until GPS was switch
   await k.ws.write(k.trip, '/plan/walk.json', { id: 'walk', title: 'Walk', fixed: false, start: { at: '2026-11-27T19:30:00-05:00', tz: 'America/New_York' } }, { author: 'user' });
   await log('location', { lat: MONTEREY.lat, lng: MONTEREY.lng }, at('17:40'));
   await log('location', { lat: BIXBY.lat, lng: BIXBY.lng }, at('18:00'));
+  await log('state', { live: 'off' }, at('17:50'));
+  await log('state', { voice: 'off' }, at('18:10'));
   await log('state', { live: 'off' }, at('18:30'));
   await simAtOnce(run.start({ kind: 'trip', trip: k.trip }, { speed: 'fast' }));
   run.stop();
