@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { startModelServer, anthropicToolReply, writeRecords, filterTrace, goToHash } from './helpers.js';
-import { pushKit, fakeSubscription, notificationsOn, setUp, say, away, plus, sse, sleep } from './push-helpers.js';
+import { pushKit, fakeSubscription, notificationsOn, setUp, say, away, logged, plus, sse, sleep } from './push-helpers.js';
 
 test('a reminder Shiori sets waits at the relay, encrypted, reaches the push service at its time, and opening it starts a catch-up wake (spec §11.6, §20 row 6)', async ({ page }) => {
   const start = Date.now();
@@ -88,7 +88,7 @@ test('with annai open, a reminder that comes due is said on the phone and called
 });
 
 // Neither the default headless Chromium nor Playwright's WebKit shows a notification, so the page's registration keeps what it is asked to show; Chromium's own is in push-sw.spec.js.
-test("put away before Shiori has said a reminder that came due: annai's page has the phone show it, once; back on screen it goes when she has said it (spec §11.6)", async ({ page }) => {
+test("put away before Shiori has said a reminder that came due: annai's page has the phone show it, once; after she has said it, it goes as annai is next put away (spec §11.6)", async ({ page }) => {
   const start = Date.now();
   let answer = () => {};
   const until = new Promise((r) => { answer = () => r(undefined); });
@@ -121,8 +121,12 @@ test("put away before Shiori has said a reminder that came due: annai's page has
     await expect.poll(phone).toEqual({ rang: 1, there: ['Big Sur: Stretch.'] });
     await away(page, false);
     await away(page, true);
+    await page.waitForTimeout(500); // a close it asked for would be done by now
+    expect(await phone(), 'still owed: it stays, and rings once').toEqual({ rang: 1, there: ['Big Sur: Stretch.'] });
     await away(page, false);
     answer();
+    await expect.poll(() => logged(page, trip, 'out.speak'), { timeout: 30_000 }).toContain('Time to stretch.');
+    await away(page, true);
     await expect.poll(phone).toEqual({ rang: 1, there: [] });
   } finally {
     await kit.stop();

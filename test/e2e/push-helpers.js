@@ -72,6 +72,16 @@ export async function say(page, words) {
   await page.getByRole('button', { name: 'Send' }).click();
 }
 
+/** What a conversation's log holds of one type, as text to look in. @param {any} page @param {string} scope @param {string} type @returns {Promise<string>} */
+export const logged = (page, scope, type) => page.evaluate(async ([scope, type]) => {
+  const at = (/** @type {string} */ p) => p;
+  const { createIdbStore } = await import(at('/src/core/store-idb.js'));
+  const store = await createIdbStore();
+  const list = await store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(scope, { types: [type] }));
+  store.close();
+  return JSON.stringify(list.map((/** @type {any} */ e) => e.data));
+}, [scope, type]);
+
 /** The page as if the phone locked or annai went behind another app (true), or came back (false). @param {any} page @param {boolean} hidden */
 export async function away(page, hidden) {
   await page.evaluate((h) => {
