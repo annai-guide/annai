@@ -1,5 +1,5 @@
 {
-  "build": "b841512c166d",
+  "build": "2888f69ac5bb",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -33,7 +33,7 @@
     "/src/core/after/journey.js": "dfd27ab73373",
     "/src/core/after/recap.js": "fb9496ec2180",
     "/src/core/after/replay.js": "2fc94637adac",
-    "/src/core/after/route.js": "111aaeea1f57",
+    "/src/core/after/route.js": "56a6131b7bc6",
     "/src/core/after/stamps.js": "3cb17e76a28c",
     "/src/core/archive-crypto.js": "11b2f7ccf9d4",
     "/src/core/agent/blocks.js": "d553bb8cabcd",

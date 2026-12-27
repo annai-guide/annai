@@ -12,7 +12,7 @@ import { meters, KEEP_M } from '../live/geo.js';
  * @typedef {{ kind: 'move', from: number, to: number, km: number, mode: 'drive' | 'walk', gap: boolean }} Move
  *   gap: the track jumps on the way (the phone was locked, annai closed, a flight) or annai wasn't looking for UNSEEN_MIN of it, so km is what was seen
  * @typedef {{ kind: 'unseen', from: number, to: number }} Unseen
- *   the track jumps, on a way annai saw nothing of (under 100 m): from when it last saw them, to when it saw them in another place. How they went isn't known, nor how far, nor when in that time
+ *   the track jumps, on a way annai saw nothing of (under 100 m), JUMP_MIN unseen or more: from when it last saw them, to when it saw them in another place. How they went isn't known, nor how far, nor when in that time
  * @typedef {Stay | Move | Unseen} Leg
  */
 
@@ -147,7 +147,8 @@ export function legsOf(points) {
       gap ||= away(points[k - 1], points[k].at);
       if (jumps(points[k - 1], points[k])) {
         gap = true;
-        unseen.push({ kind: 'unseen', from: till(points[k - 1]), to: points[k].at });
+        // In under JUMP_MIN hardly anybody is 20 km on: one of the two positions was wrong.
+        if (points[k].at - till(points[k - 1]) >= JUMP_MIN * MIN) unseen.push({ kind: 'unseen', from: till(points[k - 1]), to: points[k].at });
         continue;
       }
       const d = meters(points[k - 1], points[k]);

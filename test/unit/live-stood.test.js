@@ -281,6 +281,27 @@ test("a day on which only such a row falls has no tab: last seen half an hour pa
   assert.equal(replayOf(j, NEXT), null, 'and nothing to play on it');
 });
 
+test('one wrong position kilometers off makes no row of seconds: the first of the trip, the first on landing, the last', async () => {
+  const first = await kit({ start: at('08:00') });
+  await first.fix(at('08:00') + 1000, HALL, { accuracy: 65, speed: null }); // the phone's old position, from home
+  await first.stay(RIVER_INN, at('08:00') + 6000, at('08:40'), 10);
+  await lock(first, at('08:40') + 1000);
+  assert.deepEqual(await road(first), ['08:00–08:39 A stop · 40 min']);
+  const landed = await kit({ start: at('09:00') });
+  await landed.stay(RIVER_INN, at('09:00'), at('09:40'), 10);
+  await lock(landed, at('09:40') + 1000);
+  await open(landed, at('12:35'));
+  await landed.fix(at('12:35') + 1000, off(HALL, 0, -300_000), { accuracy: 1000, speed: null });
+  await landed.stay(HALL, at('12:35') + 6000, at('13:00'), 10);
+  await lock(landed, at('13:00') + 1000);
+  assert.deepEqual(await road(landed), ['09:00–09:40 A stop · 40 min', '09:40–12:35 Went on · 2 hr, 55 min unseen', '12:35–12:59 A stop · 25 min']);
+  const last = await kit({ start: at('08:00') });
+  await last.stay(RIVER_INN, at('08:00') + 6000, at('08:40'), 10);
+  await last.fix(at('08:40') + 5000, HALL, { accuracy: 65, speed: null });
+  await lock(last, at('08:40') + 8000);
+  assert.deepEqual(await road(last), ['08:00–08:39 A stop · 40 min']);
+});
+
 test('a walk whose phone gives no speed reads as walked, and so does a slow stroll', async () => {
   for (const [accuracy, pace, speed, far, rows] of /** @type {[number, number, number | null, number, string[]][]} */ ([
     [25, 1.2, null, 400, ['10:00–10:22 A stop · 23 min', '10:22 Walked 0.1 mi · less than a minute', '10:22–10:44 A stop · 21 min']],

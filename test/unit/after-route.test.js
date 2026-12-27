@@ -216,8 +216,8 @@ test('a way annai saw under 100 m of, to a place farther off than a stop reaches
   assert.deepEqual(ways(inn, visit(9000, 60, 61), visit(4000, 90, 120)), [['unseen', 30, 60], ['unseen', 61, 90]]);
   // The same look, and then back: within 200 m of where they were it is one place, and nothing is said (the look may have been a wrong position).
   assert.deepEqual([201, 199].map((m) => ways(inn, visit(9000, 60, 61), visit(m, 90, 120)).length), [2, 0]);
-  // A flight, though the phone gave no time for it: over 20 km at once.
-  assert.deepEqual(ways(inn, visit(30_000, 31, 60)), [['unseen', 30, 31]]);
+  // A flight: over 20 km, however soon the next word came; but in under ten minutes hardly anybody is that far on: one of the two positions was wrong.
+  assert.deepEqual([39, 40, 90].map((m) => ways(inn, visit(30_000, m, 120))), [[], [['unseen', 30, 40]], [['unseen', 30, 90]]]);
   // A look at home, minutes long, before the first stop; one after the last.
   assert.deepEqual(ways(visit(-8000, -60, -52), inn, visit(7000, 100, 103)), [['unseen', -52, 0], ['unseen', 30, 100]]);
 });
