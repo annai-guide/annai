@@ -83,7 +83,7 @@ export function checkManifest(manifest) {
   if (manifest.api > API_VERSION) {
     throw new PluginError(id, /* en */ `It was made for plugin API ${manifest.api}; this version of annai supports API ${API_VERSION} and older`);
   }
-  if (manifest.entry !== undefined && !insidePlugin(manifest.entry)) {
+  if (manifest.entry !== undefined && !plainPath(manifest.entry)) {
     throw new PluginError(id, /* en */ `Its entry "${manifest.entry}" isn't a file inside the plugin`);
   }
   if (manifest.templates !== undefined) throw new PluginError(id, /* en */ 'Endpoint templates were replaced by `provider` (see docs/plugins.md)');
@@ -274,15 +274,15 @@ const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 const UNSAFE = /[\s\u0000-\u001f\u007f-\u009f\\]/;
 
 /**
- * A relative path that stays inside the package's folder, as it is and once percent-decoded as an
- * address would be (%2e%2e is ..), with no scheme, whitespace, control character or backslash.
+ * Whether a relative path stays inside the package's folder, as it is and once percent-decoded as an address would be (%2e%2e is ..), with no scheme,
+ * whitespace, control character or backslash. In either form of its accents: a name written on a Mac is decomposed (inspectPackage).
  * @param {string} rel
  */
-function plainPath(rel) {
+export function plainPath(rel) {
   if (typeof rel !== 'string' || SCHEME.test(rel) || UNSAFE.test(rel)) return false;
   try {
     const decoded = decodeURIComponent(rel);
-    return [rel, decoded].every((p) => normPath(`/p/${p}`) === `/p/${p}`);
+    return [rel, decoded].every((p) => normPath(`/p/${p}`) === `/p/${p}`.normalize('NFC'));
   } catch {
     return false;
   }
@@ -290,11 +290,6 @@ function plainPath(rel) {
 
 /** A skill folder as a manifest names it: '' for the package's top. A run of slashes is looked at once. @param {string} f */
 export const skillFolder = (f) => (f === '.' ? '' : f.replace(/(?<!\/)\/+$/, ''));
-
-/** A relative path that stays inside the plugin's folder (see plainPath). @param {string} rel */
-export function insidePlugin(rel) {
-  return plainPath(rel);
-}
 
 /** What zips carry that is no part of a package: macOS's and Windows' own files, and folder entries. @param {string} name */
 export function isJunk(name) {
@@ -330,12 +325,18 @@ function rootOf(names, file) {
 
 /**
  * Reads a package from its files (e.g. an unzipped one) and checks everything a later step needs:
- * the manifest or the skill, the files it names, its skills, personalities and provider description.
+ * the manifest or the skill, the files it names, its skills, personalities and provider description. Every package passes here, so its files' names take the
+ * one form annai stores (NFC, paths.js) here: a zip packed on a Mac holds them decomposed.
  * @param {Map<string, Uint8Array>} raw @param {{ maxBytes?: number }} [o] @returns {Promise<Package>}
  */
 export async function inspectPackage(raw, { maxBytes = PLUGIN_MAX_BYTES } = {}) {
-  const all = [...raw].filter(([n]) => !isJunk(n));
+  const all = [...raw].filter(([n]) => !isJunk(n)).map(([n, b]) => /** @type {[string, Uint8Array]} */ ([n.normalize('NFC'), b]));
   const names = all.map(([n]) => n);
+  const seen = new Set();
+  for (const n of names) {
+    if (seen.has(n)) throw new PluginError('plugin', /* en */ `It has two files called ${n}`);
+    seen.add(n);
+  }
   /** @type {'plugin' | 'skill'} */
   let kind = 'plugin';
   let root = rootOf(names, MANIFEST_FILE);
@@ -417,18 +418,19 @@ async function pluginPackage(files, checkNames) {
   // A credential is the user's to give. Asked at an install and an update alone: one here from before still starts, its header left out of its calls (config.js).
   const own = manifest.provider ? credentialIn(manifest.provider) : null;
   if (own) throw new PluginError(id, /* en */ `Its provider isn't valid: ${own}`);
-  if (manifest.entry && !files.has(manifest.entry)) throw new PluginError(id, /* en */ `Its entry file ${manifest.entry} is missing`);
+  /** The file a manifest names, which may write its name decomposed too (inspectPackage). @param {string} name */
+  const named = (name) => files.get(name.normalize('NFC'));
+  if (manifest.entry && !named(manifest.entry)) throw new PluginError(id, /* en */ `Its entry file ${manifest.entry} is missing`);
   checkNames(id);
-  for (const f of manifest.files ?? []) if (!files.has(f)) throw new PluginError(id, /* en */ `Its file ${f}, listed in files, is missing`);
+  for (const f of manifest.files ?? []) if (!named(f)) throw new PluginError(id, /* en */ `Its file ${f}, listed in files, is missing`);
   const props = manifest.settings?.properties;
   if (manifest.settings !== undefined && (!props || typeof props !== 'object' || Array.isArray(props))) throw new PluginError(id, /* en */ 'Its settings must be a JSON Schema object with properties');
   /** @type {SkillInfo[]} */
   const skills = [];
   for (const f of manifest.skills ?? []) {
     const folder = skillFolder(f);
-    if (folder && !insidePlugin(folder)) throw new PluginError(id, /* en */ `Its skill folder ${f} isn't a folder inside the package`);
-    const path = folder ? `${folder}/${SKILL_FILE}` : SKILL_FILE;
-    const bytes = files.get(path);
+    if (folder && !plainPath(folder)) throw new PluginError(id, /* en */ `Its skill folder ${f} isn't a folder inside the package`);
+    const bytes = named(folder ? `${folder}/${SKILL_FILE}` : SKILL_FILE);
     if (!bytes) throw new PluginError(id, /* en */ `Its skill folder ${f} has no ${SKILL_FILE}`);
     /** @type {Skill} */
     let s;
@@ -443,7 +445,7 @@ async function pluginPackage(files, checkNames) {
   /** @type {{ name: string, path: string }[]} */
   const personalities = [];
   for (const p of manifest.personalities ?? []) {
-    if (!p.endsWith('.md') || !files.has(p)) throw new PluginError(id, /* en */ `Its personality ${p} must be a .md file in the package`);
+    if (!p.endsWith('.md') || !named(p)) throw new PluginError(id, /* en */ `Its personality ${p} must be a .md file in the package`);
     const name = p.split('/').pop().slice(0, -3);
     if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(name)) throw new PluginError(id, /* en */ `Its personality's file name ${p} must be lowercase letters, digits and dashes, like ranger.md`);
     personalities.push({ name, path: p });
@@ -468,9 +470,6 @@ export function rawAddress(address) {
   const m = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:blob|raw)\/(.+)$/.exec(address);
   return m ? `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}` : address;
 }
-
-/** Whether a name stays inside the package (see plainPath). @param {string} name */
-const fileName = (name) => plainPath(name);
 
 /** The answers that say a file isn't there: S3 answers 403 for a missing object it won't list. */
 const MISSING = new Set([403, 404, 410]);
@@ -530,7 +529,7 @@ export async function fetchPackage(address, { fetch: get, max = PLUGIN_MAX_BYTES
    * @param {string} name
    */
   const fileUrl = (name) => {
-    if (!fileName(name)) return null;
+    if (!plainPath(name)) return null;
     const u = new URL(name, base);
     return u.origin === home.origin && u.pathname.startsWith(home.pathname) ? u : null;
   };
@@ -589,7 +588,7 @@ export async function fetchPackage(address, { fetch: get, max = PLUGIN_MAX_BYTES
     for (const f of skillFiles) add(f);
     for (const f of Array.isArray(manifest.personalities) ? manifest.personalities : []) add(f);
     // Its translations, each left out when the site answers it hasn't one (fail working).
-    const l10n = new Set((Array.isArray(manifest.l10n) ? manifest.l10n : []).filter((x) => typeof x === 'string' && fileName(`l10n/${x}.json`)).map((x) => `l10n/${x}.json`));
+    const l10n = new Set((Array.isArray(manifest.l10n) ? manifest.l10n : []).filter((x) => typeof x === 'string' && plainPath(`l10n/${x}.json`)).map((x) => `l10n/${x}.json`));
     for (const f of l10n) add(f);
     names.delete(MANIFEST_FILE);
     if (names.size + 1 > ADDRESS_MAX_FILES) throw tooMany();

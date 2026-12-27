@@ -50,6 +50,16 @@ test("a manifest's skill folders are read in a time that grows with its length a
   }
 });
 
+test("a file named with a decomposed kana or accent, as a Mac writes it, is asked for as it is written, from a SKILL.md's link and from a manifest: it was left out with no word, or refused (sound-start 8.2)", async () => {
+  const guide = 'references/ガイド.md'.normalize('NFD');
+  const at = (/** @type {string} */ name) => new URL(name, `${T}/t/`).href;
+  const skill = `${SKILL.replace('references/safety.md', guide)}`;
+  const s = web({ [`${T}/t/SKILL.md`]: skill, [at(guide)]: 'Watch the waves.' });
+  assert.deepEqual(names(await fetchPackage(`${T}/t/SKILL.md`, { fetch: s.fetch })), ['SKILL.md', guide]);
+  const m = web({ [`${T}/t/annai-plugin.json`]: JSON.stringify({ id: 'tides', name: 'Tides', version: '1.0.0', api: 1, files: [guide] }), [at(guide)]: 'Watch the waves.' });
+  assert.deepEqual(names(await fetchPackage(`${T}/t/annai-plugin.json`, { fetch: m.fetch })), ['annai-plugin.json', guide]);
+});
+
 test('a file a SKILL.md links to that is missing is left out (choice 6)', async () => {
   const { fetch } = web({ [`${T}/tide-pools/SKILL.md`]: SKILL });
   assert.deepEqual(names(await fetchPackage(`${T}/tide-pools/SKILL.md`, { fetch })), ['SKILL.md']);

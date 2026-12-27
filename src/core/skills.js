@@ -192,7 +192,7 @@ export function skillLinks(body) {
     target = target.replace(/^(\.\/)+/, '');
     if (!target) continue;
     try {
-      if (normPath(`/${target}`) !== `/${target}`) continue;
+      if (normPath(`/${target}`) !== `/${target}`.normalize('NFC')) continue; // a link written on a Mac may be decomposed: it is asked for as written
     } catch {
       continue;
     }
