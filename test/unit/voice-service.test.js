@@ -108,6 +108,15 @@ test("a stream the page can't play (an iPhone's audio suspended): shown instead,
   assert.equal(k.calls.at(-1), 'say v1 Again.', 'meanwhile whole clips, whose refusal is said at once');
 });
 
+test("a voice's Test on sound that never runs is refused, and the tap its words ask for makes the sound anew", async () => {
+  const k = await voiceKit({ streams: true });
+  await k.voice.unlock();
+  const stream = k.platform.player.stream;
+  k.platform.player.stream = /** @type {any} */ ((/** @type {any} */ o) => ({ ...stream(o), done: Promise.resolve({ playedMs: 0, stalled: true }) }));
+  await assert.rejects(k.voice.sample('v1', 'A sample.'), { name: 'NotAllowedError' });
+  assert.deepEqual([k.voice.unlocked, k.voice.stuck], [false, true]);
+});
+
 test("a voice that refuses the format it offers is asked for MP3, then WAV, and gets that until annai restarts (Speaches refuses opus and aac)", async () => {
   const k = await voiceKit({ format: 'auto', refuses: ['opus', 'aac'], plays: ['ogg', 'aac', 'mp3', 'wav'] });
   await k.voice.say('Hello.');

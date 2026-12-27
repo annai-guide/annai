@@ -500,7 +500,9 @@ export class Voice {
     this.session('playback');
     const got = await this.#clip(modelId, text);
     const o = { signal: new AbortController().signal, onLevel: (/** @type {number} */ x) => this.#level(x, 'her') };
-    return 'chunks' in got ? playStream(platform.player, new Arrivals(got, this.now), { ...o, estimatedS: estimateSeconds(text), now: this.now }) : platform.player.play(got, o);
+    const played = 'chunks' in got ? playStream(platform.player, new Arrivals(got, this.now), { ...o, estimatedS: estimateSeconds(text), now: this.now }) : platform.player.play(got, o);
+    // Refused: the sound is told as stopped, so the tap the words ask for makes it anew.
+    return played.catch((e) => { if (e?.name === 'NotAllowedError') this.soundStopped(); throw e; });
   }
 
   /**

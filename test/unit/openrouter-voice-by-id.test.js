@@ -301,6 +301,8 @@ test("a voice's sample the phone won't play says that and what to do, where a mi
   const refused = new DOMException('The page may not play sound now.', 'NotAllowedError');
   assert.equal(await speechProblem(k.store, refused, true), "This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.");
   assert.match(await speechProblem(k.store, refused), /microphone/);
+  // A sample refused any other way says its own words, never the microphone's.
+  assert.equal(await speechProblem(k.store, new DOMException('x', 'NotSupportedError'), true), 'x');
 });
 
 test("A refused sample's words: the provider's reason as plain text (outside text, quoted, never read), its keys blanked before it is cut at 120 characters, its spaces and controls one space, its full stop the sentence's, and none when the keys can't be read (the status line then says it couldn't check the words); a voice's 404 says what to check (model id, base URL, Voice); any other failure, the kind's words as before", async () => {

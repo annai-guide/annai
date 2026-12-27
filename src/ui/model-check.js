@@ -37,7 +37,10 @@ export function testPanel(ctx, modelId, verified, title = t`Test`, live = false)
         voice?.end();
         status.textContent = !r.ok ? t`Something needs attention:` : r.steps.every((/** @type {any} */ s) => s.ok) ? t`Everything works.` : t`It works, with one note:`;
         show(r.steps.map((/** @type {any} */ s) => ({ ok: s.ok, text: s.detail })));
-        await voice?.done;
+        if ((await voice?.done)?.stalled) {
+          ctx.voice.soundStopped(); // as for a voice's sample: the tap the words ask for makes the sound anew
+          status.textContent = t`This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.`;
+        }
       } catch (e) {
         voice?.stop();
         status.textContent = await shownWithoutSecrets(ctx.store, messageOf(e));
