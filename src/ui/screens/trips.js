@@ -246,8 +246,9 @@ async function tripCard(ctx, s, r, o) {
     if (d) more.push(h('span', { class: 'sub day-of', text: t`Day ${d.day} of ${d.of}` }));
     const { rows } = await tripPlan(ctx.ws, s.id).catch(() => ({ rows: [] }));
     await ctx.live?.tripsRead; // passed() is so once live mode's start has read the plan (it is not awaited at boot)
-    const [next] = upcoming(rows, now, 1, { passed: ctx.live?.passed?.(s.id) });
-    if (next) due.push(over(next));
+    const seen = { passed: ctx.live?.passed?.(s.id) };
+    const [next] = upcoming(rows, now, 1, seen);
+    if (next) due.push(over(next, seen));
     const what = next ? rowName(next).slice(0, SHOWN) : '';
     if (next) more.push(h('span', { class: 'sub next', dir: 'auto', text: next.day && next.day !== dayIn(now, zone) ? t`Next: ${day(next.day, true)} ${next.time} ${what}` : t`Next: ${next.time} ${what}` }));
   } else if (r?.phase === 'future') {
