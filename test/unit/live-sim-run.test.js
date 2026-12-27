@@ -175,23 +175,24 @@ test('opening another trip stops the simulation; that trip stays open, and nothi
   assert.deepEqual(await k.store.tx(['events'], 'readonly', (t) => t.listEvents(other, { types: ['location', 'trigger.fired'] })), []);
 });
 
-test("a recorded trip played again ends its last stop as its replay does: when GPS was switched off that day, not days later", async (t) => {
+test("a recorded trip played again ends its last stop as its replay does: when GPS was switched off, or when that day ended in the trip's zone, whichever is first", async (t) => {
   useClock(t);
-  const { k, run } = await anApp();
-  const log = async (/** @type {string} */ type, /** @type {any} */ data, /** @type {number} */ ts) => { await logEvent(k.store, k.trip, { type, data }, ts); };
-  await k.ws.write(k.trip, '/plan/walk.json', { id: 'walk', title: 'Walk', fixed: false, start: { at: '2026-11-27T19:30:00-05:00', tz: 'America/New_York' } }, { author: 'user' });
-  await log('location', { lat: MONTEREY.lat, lng: MONTEREY.lng }, at('17:40'));
-  await log('location', { lat: BIXBY.lat, lng: BIXBY.lng }, at('18:00'));
-  await log('state', { live: 'off' }, at('12:00', '2026-11-30'));
-  const ends = async () => {
+  /** When the played track of a trip ends, and in which zone, with GPS switched off then. @param {number} switched */
+  const ends = async (switched) => {
+    const { k, run } = await anApp();
+    const log = async (/** @type {string} */ type, /** @type {any} */ data, /** @type {number} */ ts) => { await logEvent(k.store, k.trip, { type, data }, ts); };
+    await k.ws.write(k.trip, '/plan/walk.json', { id: 'walk', title: 'Walk', fixed: false, start: { at: '2026-11-27T19:30:00-05:00', tz: 'America/New_York' } }, { author: 'user' });
+    await log('location', { lat: MONTEREY.lat, lng: MONTEREY.lng }, at('17:40'));
+    await log('location', { lat: BIXBY.lat, lng: BIXBY.lng }, at('18:00'));
+    await log('state', { live: 'off' }, switched);
     await simAtOnce(run.start({ kind: 'trip', trip: k.trip }, { speed: 'fast' }));
     run.stop();
     await simAtOnce(run.finished);
     return [run.state?.to, run.state?.tz];
   };
-  assert.deepEqual(await ends(), [at('18:00'), 'America/New_York']); // a trip that names no zone: its plan's, as its replay reads it
-  await log('state', { live: 'off' }, at('18:30'));
-  assert.deepEqual(await ends(), [at('18:30') - 10_000, 'America/New_York']);
+  // A trip that names no zone: its plan's, as its replay reads it. That day ends in New York at 21:00 on the phone's clock.
+  assert.deepEqual(await ends(at('12:00', '2026-11-30')), [at('21:00') - 10_000, 'America/New_York']);
+  assert.deepEqual(await ends(at('18:30')), [at('18:30') - 10_000, 'America/New_York']);
 });
 
 test('a broken itinerary is a plain error, and no trip is made; one already running refuses a second', async (t) => {

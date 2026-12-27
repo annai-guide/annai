@@ -1,8 +1,8 @@
-import { pointsOf, legsOf, endOf, STAY_M } from './route.js';
+import { pointsOf, legsOf, endOf } from './route.js';
 import { stampsOf, isArrival, tripClock } from './stamps.js';
 import { meters } from '../live/geo.js';
 import { validZone, instantOf, dayIn, dayStart } from '../time.js';
-import { bookingRef, isTimed, record, timeUnsure } from '../plan.js';
+import { bookingRef, isSpot, isTimed, record, timeUnsure } from '../plan.js';
 import { tripMirror } from '../scopes.js';
 import { readTripFiles, tripPhotos } from '../trip-files.js';
 import { conversationLines, USER_LINES } from '../agent/blocks.js';
@@ -12,7 +12,7 @@ import { sourceOf } from '../request-photos.js';
 /**
  * A trip as it went (spec §13), read once from its log and files for the recap and the replay: the
  * road (location points, read by type through the log's index), where the user stayed and how they
- * moved, the stamps, Shiori's cards, the user's words (typed or spoken), and the photos, all of the trip's own days (ownTime).
+ * moved, the stamps, Shiori's cards, the user's words (typed or spoken), and the photos, all of the trip's own days (ownDays).
  * @typedef {import('./route.js').Point} Point
  * @typedef {import('./stamps.js').Stamp} Stamp
  * @typedef {{ kind: 'stay', at: number, to: number, lat: number, lng: number, name: string | null, stamp: Stamp | null }
@@ -21,8 +21,8 @@ import { sourceOf } from '../request-photos.js';
  *   | { kind: 'said', at: number, text: string, spoken: boolean }
  *   | import('../request-photos.js').Source & { kind: 'photo', at: number, path: string, place: { lat: number, lng: number } | null }} Entry  a card's tune: a personality tuning's, whose title the screens make; seq, wake: its entry's (replyBefore)
  * @typedef {{ title: string, at: number | null, place: { name: string, lat: number, lng: number } | null, fixed: boolean, unsure: boolean, visited: boolean, kind?: string }} PlanLine
- *   visited: arrived at, or for a spot (plan ahead) its circle came: a spot is passed, never arrived at; an item with no time has no arrival reminder of its
- *   own, so any stop at its place; kind: the item's own, for the recap's constraint (fixedWords)
+ *   visited: arrived at, or for a spot (plan ahead) its circle came: a spot is passed, never arrived at; an item with no time, and a spot, have no arrival
+ *   reminder of their own, so any stop at the place; kind: the item's own, for the recap's constraint (fixedWords)
  *   unsure: its start is a time Shiori isn't sure of (timeUnsure, from the booking it stands for)
  * @typedef {{ trip: string, title: string, tz: string, info: any, points: Point[], stamps: Stamp[], entries: Entry[],
  *   plan: PlanLine[], lines: string[], days: string[] }} Journey
@@ -55,29 +55,17 @@ export function takenAt(taken, tz) {
 }
 
 /**
- * Which moments are a trip's own: its first day to its last, begun in whichever of its zones it begins first and ended where it ends last (a flight over the
- * date line); the day before and the day after, when the road shows they went somewhere on it (left early, or stayed on); and any day they arrived or stopped
- * somewhere on: annai writes those within hours of the plan's own items, and the stamps on the trip's card count them all. A point by itself makes no day
- * the trip's: live.js keeps the first reading after the conversation is opened though nobody moves, so with GPS left on every evening of planning at home
- * has one. A trip with no dates is all there is: Details offers it neither a recap nor a replay.
+ * A trip's own days, by its dates in Details and nothing else: from the start of the first to the end of the last (one with only a first day is that day, as
+ * home has it; an end before the start is no end). It begins in the zone of the earliest planned or booked time and ends in that of the latest (a flight over
+ * the date line), else in the trip's. With no zone named anywhere the days are the phone's, wherever it is now, so the day before and the day after count
+ * too: a trip far from home isn't cut. A trip with no dates is all there is.
  * @param {{ start?: string, end?: string }} dates tripMirror's
- * @param {{ tz: string, zones: string[], points: Point[], stops: { ts: number }[] }} o zones: every one the trip names, tz among them
- * @returns {(at: number) => boolean}
+ * @param {{ first: string, last: string, named: boolean }} zones those it begins and ends in; named: not merely the phone's
+ * @returns {[number, number]} when they begin, and when they are over
  */
-function ownTime({ start, end }, { tz, zones, points, stops }) {
-  if (!start) return () => true;
-  const last = end && end > start ? end : start; // with no end, the one day home has it on (timeline.js)
-  const begins = (/** @type {number} */ after) => Math.min(...zones.map((z) => dayStart(start, z, after)));
-  const ends = (/** @type {number} */ after) => Math.max(...zones.map((z) => dayStart(last, z, after + 1)));
-  const went = (/** @type {number} */ from, /** @type {number} */ to) => {
-    const on = points.filter((p) => p.at >= from && p.at < to);
-    return on.some((p) => meters(p, on[0]) > STAY_M);
-  };
-  const spans = [
-    [begins(went(begins(-1), begins(0)) ? -1 : 0), ends(went(ends(0), ends(1)) ? 1 : 0)],
-    ...stops.map((e) => String(dayIn(e.ts, tz))).map((day) => [dayStart(day, tz), dayStart(day, tz, 1)]),
-  ];
-  return (at) => spans.some(([from, to]) => at >= from && at < to);
+function ownDays({ start, end }, { first, last, named }) {
+  if (!start) return [-Infinity, Infinity];
+  return [dayStart(start, first, named ? 0 : -1), dayStart(end && end > start ? end : start, last, named ? 1 : 2)];
 }
 
 /**
@@ -95,14 +83,14 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
   const bookings = new Map(files.bookings.map((b) => [b.path, b.booking]));
   const tz = await tripClock(ws, trip);
   const events = await store.tx(['events'], 'readonly', (t) => t.listEvents(trip, { types: [...JOURNEY_TYPES] }));
-  const track = pointsOf(events.filter((e) => e.type === 'location'));
-  const fired = events.filter((e) => e.type === 'trigger.fired');
-  const stops = fired.filter((e) => isArrival(e.data));
-  const zones = [...new Set([tz, info.timezones, ...[...items.map((x) => x.item), ...bookings.values()].map((x) => [x?.start?.tz, x?.end?.tz])].flat())].filter(validZone);
-  const own = ownTime(tripMirror(info), { tz, zones, points: track, stops });
-  const points = track.filter((p) => own(p.at));
+  const booked = [...items.map((x) => x.item), ...bookings.values()].flatMap((x) => [x?.start, x?.end])
+    .filter((t) => validZone(t?.tz) && Number.isFinite(Date.parse(t.at))).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const [from, until] = ownDays(tripMirror(info), { first: booked[0]?.tz ?? tz, last: booked.at(-1)?.tz ?? tz, named: booked.length > 0 || validZone(info.timezones?.[0]) });
+  const own = (/** @type {number} */ at) => at >= from && at < until;
+  const points = pointsOf(events.filter((e) => e.type === 'location')).filter((p) => own(p.at));
+  const fired = events.filter((e) => e.type === 'trigger.fired' && own(e.ts));
   const stamps = stampsOf(fired, tz);
-  const arrivals = stops.filter((e) => hasPoint(e.data.place) && typeof e.data.place.name === 'string' && e.data.place.name.trim());
+  const arrivals = fired.filter((e) => isArrival(e.data) && hasPoint(e.data.place) && typeof e.data.place.name === 'string' && e.data.place.name.trim());
   const places = items.map((x) => x.item.place).filter(hasPoint).map((p) => ({ name: String(/** @type {any} */ (p).name ?? ''), lat: p.lat, lng: p.lng })).filter((p) => p.name);
   /** Where a stay was: its arrival's name, else a plan place's, else the namer's. @param {{ lat: number, lng: number, from: number, to: number }} s */
   const nameOf = (s) => {
@@ -123,7 +111,8 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
   };
   /** @type {Entry[]} */
   const entries = [];
-  for (const l of legsOf(points, { end: endOf(events, points, tz) })) {
+  const off = endOf(events, points, tz);
+  for (const l of legsOf(points, off === undefined ? {} : { end: Math.min(off, until - 1) })) {
     if (l.kind === 'move') {
       entries.push({ kind: 'move', at: l.from, to: l.to, km: l.km, mode: l.mode, gap: l.gap });
       continue;
@@ -157,8 +146,11 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
   }
   for (const f of tripPhotos(files)) {
     const m = f.meta ?? {};
-    const at = takenAt(m.taken, tz) ?? f.created;
-    if (own(at)) entries.push({ ...sourceOf(f), kind: 'photo', at, path: f.path, place: hasPoint(m.place) ? { lat: m.place.lat, lng: m.place.lng } : null });
+    const taken = takenAt(m.taken, tz);
+    // When it was taken, on the trip's days; else when it was added, on them (a camera's wrong clock, an old photo shown to her there); one with no date of its
+    // own, added after them, stands at their end. Else it is left out.
+    const at = [taken, f.created].find((x) => x !== null && own(x)) ?? (taken === null && f.created >= until ? until - 1 : null);
+    if (at !== null) entries.push({ ...sourceOf(f), kind: 'photo', at, path: f.path, place: hasPoint(m.place) ? { lat: m.place.lat, lng: m.place.lng } : null });
   }
   entries.sort((a, b) => a.at - b.at);
   const times = [...entries.flatMap((e) => ('to' in e ? [e.at, e.to] : [e.at])), ...(points.length ? [points[0].at, points[points.length - 1].at] : [])];
@@ -170,13 +162,13 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
         const t = Date.parse(item.start?.at ?? '');
         const at = Number.isFinite(t) ? t : null;
         const place = hasPoint(item.place) && item.place.name ? { name: String(item.place.name), lat: item.place.lat, lng: item.place.lng } : null;
-        const timed = isTimed(/** @type {any} */ ({ at, item }));
+        const hasArrival = isTimed(/** @type {any} */ ({ at, item })) && !isSpot(item);
         return {
           title: String(item.title ?? slug), at, fixed: item.fixed === true,
           unsure: timeUnsure([item.start], bookings.get(bookingRef(item.booking) ?? ''), { fallbackTz: tz }),
           place,
           visited: fired.some((e) => e.data?.watch === `plan:${slug}:arrived` || e.data?.watch === `plan:${slug}:near`)
-            || (!timed && place !== null && stamps.some((s) => s.name.toLowerCase() === place.name.trim().toLowerCase() && meters(s, place) <= NAMED_M)),
+            || (!hasArrival && place !== null && stamps.some((s) => s.name.toLowerCase() === place.name.trim().toLowerCase() && meters(s, place) <= NAMED_M)),
           ...(typeof item.kind === 'string' ? { kind: item.kind } : {}),
         };
       })

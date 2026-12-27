@@ -1,5 +1,5 @@
 import { meters } from '../live/geo.js';
-import { dayIn } from '../time.js';
+import { dayIn, dayStart } from '../time.js';
 
 /**
  * The road a trip took, from its location points (spec §4.5, §13): where the user stayed and how
@@ -47,14 +47,16 @@ export function pointsOf(events) {
 }
 
 /**
- * When the last stop of a track ended, for all the log says: at GPS switched off after its last point, on that same day. Switched off days later, it says
- * nothing of where they were meanwhile. The journey and a simulation of a recorded trip both ask here.
+ * When the last stop of a track ended, for all the log says: at GPS switched off after its last point, or as that point's own day ends, whichever is first
+ * (switched off days later, it says nothing of where they were meanwhile). The day's last millisecond, so that the stop is still of that day. The journey and
+ * a simulation of a recorded trip both ask here.
  * @param {{ ts: number, type: string, data?: any }[]} events the log's, its state entries among them @param {Point[]} points in time order
  * @param {string} tz the zone the days are in @returns {number | undefined}
  */
 export function endOf(events, points, tz) {
   const last = points.at(-1)?.at ?? Infinity;
-  return events.find((e) => e.type === 'state' && e.data?.live === 'off' && e.ts > last && dayIn(e.ts, tz) === dayIn(last, tz))?.ts;
+  const off = events.find((e) => e.type === 'state' && e.data?.live === 'off' && e.ts > last)?.ts;
+  return off === undefined ? undefined : Math.min(off, dayStart(String(dayIn(last, tz)), tz, 1) - 1);
 }
 
 /** Whether the track jumps from a to b. @param {Point} a @param {Point} b */

@@ -144,18 +144,20 @@ test("fileRows: a file kept from a mail says what came of its mail, and the mail
     [['a.gif', ['A']], ['b.gif', ['nothing']]]);
 });
 
-test("tripPhotos: every image Files leaves out, and no other: not one a booking or a plan item came from, one that came in a booking's mail, one waiting to be read, or a GIF", () => {
-  const image = (/** @type {string} */ name, o = {}) => ({ ...f(`/files/${name}`, 'image/jpeg'), source: 'IMG_1.JPG', ...o });
-  const mail = { ...f('/files/Your ticket.eml', 'message/rfc822'), hash: 'm1' };
-  const other = { ...f('/files/Holiday.eml', 'message/rfc822'), hash: 'm2' };
+test("tripPhotos: a picture the user gave that became nothing and came in no mail something was made of, one waiting to be read too; never a server's, a GIF or a note's", () => {
+  // Each from a picker that names every photo image.jpg: a name ties no picture to another.
+  const image = (/** @type {string} */ name, o = {}) => ({ ...f(`/files/${name}`, 'image/jpeg'), source: 'image.jpg', ...o });
+  const mail = (/** @type {string} */ name, /** @type {string} */ hash) => ({ ...f(`/files/${name}`, 'message/rfc822'), hash });
   const t = {
-    files: [mail, other, image('view.jpg'), image('screenshot.jpg'), image('pass.jpg', { source: 'm1' }), image('friends.jpg', { source: 'm2' }), image('timetable.jpg'), image('new.jpg'), f('/files/loop.gif', 'image/gif'), f('/notes/map.jpg', 'image/jpeg')],
-    bookings: [{ path: '/bookings/ticket.json', booking: { kind: 'rail', title: 'Test Rail 12', source: '/files/Your ticket.eml' } }, { path: '/bookings/inn.json', booking: { kind: 'lodging', title: 'Harbour Row Rooms', source: '/trip/files/screenshot.jpg' } }],
+    files: [mail('Your ticket.eml', 'm1'), mail('Your booking.eml', 'm2'), { ...f('/files/voucher.pdf', 'application/pdf'), source: 'm2' }, mail('Holiday.eml', 'm3'),
+      image('view.jpg'), image('screenshot.jpg'), image('pass.jpg', { source: 'm1' }), image('beside-the-pdf.jpg', { source: 'm2' }), image('friends.jpg', { source: 'm3' }),
+      image('timetable.jpg'), image('new.jpg'), image('map.jpg', { author: 'shiori', source: 'trail: map' }), f('/files/loop.gif', 'image/gif'), f('/notes/map.jpg', 'image/jpeg')],
+    bookings: [{ path: '/bookings/ticket.json', booking: { kind: 'rail', title: 'Test Rail 12', source: '/files/Your ticket.eml' } },
+      { path: '/bookings/stay.json', booking: { kind: 'lodging', title: 'Harbour Row Rooms', source: '/trip/files/voucher.pdf' } },
+      { path: '/bookings/inn.json', booking: { kind: 'lodging', title: 'Test Inn', source: '/trip/files/screenshot.jpg' } }],
     items: [{ path: '/plan/boat.json', item: { title: 'Boat' }, source: '/files/timetable.jpg' }], names: {}, toRead: ['/files/new.jpg'], fallbackTz: 'UTC',
   };
-  assert.deepEqual(tripPhotos(t).map((x) => x.path), ['/files/view.jpg', '/files/friends.jpg']);
-  assert.deepEqual(fileRows(t).map((r) => [r.real, r.became[0].kind]).sort(), [
-    ['Holiday.eml', 'nothing'], ['Your ticket.eml', 'booking'], ['loop.gif', 'nothing'], ['new.jpg', 'waiting'], ['pass.jpg', 'booking'], ['screenshot.jpg', 'booking'], ['timetable.jpg', 'plan']]);
+  assert.deepEqual(tripPhotos(t).map((x) => x.path), ['/files/view.jpg', '/files/friends.jpg', '/files/new.jpg']);
 });
 
 test("tripPlan lists the files it couldn't read, trip.json among them, and those it read; one that isn't JSON is left out and is no failure (a screen keeps what it shows only for a read that failed)", async () => {

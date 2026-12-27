@@ -9,11 +9,12 @@ import { inTrip, isGivenFile } from './paths.js';
 import { isDate } from './schema.js';
 import { NotFoundError, notJSON } from './workspace.js';
 import { timedOf } from './live/plan-watches.js';
+import { MAIL } from './mail.js';
 
 /**
  * A trip's Files (the file-details design): each file the user gave, what Shiori read from it, and the plan items that stand for those,
- * worked out from what is stored, as data the screens make words of. Photos are left out of the list unless a booking came from one, or
- * from the mail it came in, or it waits to be read.
+ * worked out from what is stored, as data the screens make words of. Photos are left out of the list unless a booking came from one or
+ * it waits to be read.
  * @typedef {{ at: number | null, day: string | null }} When  at: the instant; day: "YYYY-MM-DD"
  * @typedef {{ kind: 'booking', bookingKind: string, path: string, title: string, at: number | null, day: string | null }
  *   | { kind: 'plan', path: string, title: string, at: number | null, day: string | null } | { kind: 'photo' } | { kind: 'waiting' } | { kind: 'nothing' }} Became
@@ -137,8 +138,7 @@ const becameOf = (t, path) => [
 /**
  * What came of a file no booking or plan item names: of the mail it was attached to, or, for a mail, of the files kept from it (mail.js: a booking's mail and its
  * PDF are one booking, and Shiori names one of them), so neither says "Nothing yet" of a booking she made. Not of a sibling: with two tickets in one mail, the one
- * she missed still says so. A boarding pass sent as a picture beside its booking's PDF is that booking's too, and no photo of the trip.
- * @param {TripFiles} t @param {import('./types.js').FileEntry} file
+ * she missed still says so. @param {TripFiles} t @param {import('./types.js').FileEntry} file
  */
 function fromItsMail(t, file) {
   return t.files.filter((f) => f.hash === file.source || f.source === file.hash).flatMap((f) => becameOf(t, f.path));
@@ -148,8 +148,8 @@ function fromItsMail(t, file) {
 function rowOf(t, file) {
   const own = becameOf(t, file.path);
   /** @type {Became[]} */
-  const became = own.length ? own : t.toRead.includes(file.path) ? [{ kind: 'waiting' }] : fromItsMail(t, file);
-  if (!became.length) became.push({ kind: isPhotoType(file.type) ? 'photo' : 'nothing' });
+  const became = own.length ? own : t.toRead.includes(file.path) ? [{ kind: 'waiting' }] : isPhotoType(file.type) ? [{ kind: 'photo' }] : fromItsMail(t, file);
+  if (!became.length) became.push({ kind: 'nothing' });
   const real = file.path.split('/').pop() ?? file.path;
   // With no short name of hers, its bookings' titles name it, each once; a calendar keeps its own. One booking's is never cut: its file's screen heads the
   // block with the whole title, so a cut name showed it twice.
@@ -160,11 +160,15 @@ function rowOf(t, file) {
   return { path: file.path, name: hers ? shortName(t.names, file.path) : booked || real, titled: !hers && own.length > 0 && names.length === own.length && booked === titles, real, type: file.type, became };
 }
 
+/** A picture out of a mail that something was made of, by whichever of its files, is that booking's. @param {TripFiles} t @param {import('./types.js').FileEntry} file */
+const inBookedMail = (t, file) => t.files.some((m) => m.type === MAIL && m.hash === file.source && becameOf(t, m.path).length + fromItsMail(t, m).length > 0);
+
 /**
- * The trip's photos: each image that became nothing else and doesn't wait to be read. The one rule for which image is a photo of the trip: Files lists the
- * rest (fileRows), the recap and Replay show these. @param {TripFiles} t
+ * The trip's photos, which the recap and Replay show: each picture given that became nothing itself and came in no mail that something was made of. One still
+ * waiting to be read is a photo until Shiori says otherwise, as a link has it (archive.js). One a server returned is hers (mcp/index.js), no photo of theirs.
+ * @param {TripFiles} t
  */
-export const tripPhotos = (t) => t.files.filter((f) => isGivenFile(f.path) && rowOf(t, f).became[0].kind === 'photo');
+export const tripPhotos = (t) => t.files.filter((f) => isGivenFile(f.path) && isPhotoType(f.type) && f.author !== 'shiori' && !becameOf(t, f.path).length && !inBookedMail(t, f));
 
 /** The earliest day of what a file became, or null. @param {FileRow} r */
 const firstDay = (r) => r.became.reduce((/** @type {string | null} */ d, b) => ('day' in b && b.day && (!d || b.day < d) ? b.day : d), null);

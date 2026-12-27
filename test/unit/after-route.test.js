@@ -90,13 +90,15 @@ test('a flat map: north up, west left, inside its padding; one point sits in the
   assert.ok(bx > ax && bx - ax < 960, `${ax} ${bx}`);
 });
 
-test("a track ends when GPS was switched off after its last point, on that point's own day in the trip's zone; never days later, or with no track", () => {
+test("a track ends when GPS was switched off after its last point, or when that point's day ends in the trip's zone, whichever is first; nothing says when with GPS never off, or no track", () => {
   const off = (/** @type {number} */ ts) => ({ ts, type: 'state', data: { live: 'off' } });
   const track = [{ ...HEARST, at: at('17:00') }, { ...CAMBRIA, at: at('18:32') }];
   const LA = 'America/Los_Angeles';
+  const midnight = at('00:00', '2026-11-28');
   assert.equal(endOf([off(at('18:00')), { ts: at('18:40'), type: 'state', data: { live: 'on' } }, off(at('23:50'))], track, LA), at('23:50'));
-  assert.equal(endOf([off(at('00:10', '2026-11-28')), off(at('12:00', '2026-11-30'))], track, LA), undefined);
+  assert.equal(endOf([off(at('00:10', '2026-11-28')), off(at('12:00', '2026-11-30'))], track, LA), midnight - 1); // the day's last moment: still that day
   assert.equal(endOf([off(at('00:10', '2026-11-28'))], track, 'Pacific/Honolulu'), at('00:10', '2026-11-28')); // still that evening there
+  assert.equal(endOf([{ ts: at('18:40'), type: 'state', data: { live: 'on' } }], track, LA), undefined);
   assert.equal(endOf([off(at('23:50'))], [], LA), undefined);
 });
 
