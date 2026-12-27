@@ -580,6 +580,7 @@ test("with Live open and her turn sounding, a spot's piece cuts her (✂), annai
     const soon = new Date(Date.now() + 10 * 60_000).toISOString().replace(/\.\d+Z$/, 'Z');
     await writeRecords(page, trip, { write: { '/plan/kestrel.json': { ...PLAN['/plan/kestrel.json'], start: { at: soon, tz: 'UTC' } } } });
     await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
+    await expect(page.locator('.koe-live-chip')).toBeVisible(); // it moves the chips beside it as it comes (docs/limitations.md)
     await page.locator('.voice-chip').click();
     await expect(page.locator('.voice-chip')).toHaveText('Voice on');
     // GPS on wakes Shiori: Koe's live session opens for it, and her answer plays; then the car comes within Kestrel Bridge's circle.
@@ -588,7 +589,7 @@ test("with Live open and her turn sounding, a spot's piece cuts her (✂), annai
     await expect(page.locator('.dock .talk-label')).toHaveText('Tap to interrupt', { timeout: 20_000 });
     await page.waitForTimeout(800);
     await expect.poll(() => keptClips(page, trip), { timeout: 20_000 }).toHaveLength(1);
-    const before = kokoro.bodies('/kokoro/v1/messages').length; // GPS coming on may have reached Kokoro already: the piece adds none to it
+    await expect.poll(() => kokoro.bodies('/kokoro/v1/messages').length, { timeout: 20_000 }).toBe(1); // GPS coming on woke Kokoro too, on a loaded machine a while after Koe: the piece adds none to it
     await context.setGeolocation({ latitude: south(9300).lat, longitude: south(9300).lng, accuracy: 10 });
     await expect.poll(() => kokoro.bodies('/voice/audio/speech').map((/** @type {any} */ b) => b.input).join(' '), { timeout: 20_000 }).toBe(PIECES.kestrel);
     // Her line was cut where her voice stopped.
@@ -605,7 +606,7 @@ test("with Live open and her turn sounding, a spot's piece cuts her (✂), annai
     await page.waitForTimeout(9000);
     await expect(page.locator('.convo .shiori.said')).toHaveCount(1);
     expect(texts().filter((/** @type {string} */ x) => /written ahead for/.test(x))).toHaveLength(1);
-    expect(kokoro.bodies('/kokoro/v1/messages')).toHaveLength(before);
+    expect(kokoro.bodies('/kokoro/v1/messages')).toHaveLength(1);
     // One speech request in all, the spot's making as the trip opened: the cut played the kept clip, with no request of its own.
     expect(kokoro.bodies('/voice/audio/speech')).toHaveLength(1);
   } finally {

@@ -2768,3 +2768,9 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** a double is better than a loss, and nothing tells how much of a cut line they heard.
 - **Revisit when:** a traveller finds it bothersome; then going out of view ends the reminder in her turn, as a Stop does.
 - **Approved:** 2026-12-27, chief's decision C1613 (not the user's words), Q-JO option (a); undo: "going out of view ends the reminder in her turn, as a Stop does". The fuller words here and in the three entries that name C1641: 2026-12-27, chief's decision C1641 (not the user's words), Q-JQ option (a); undo: "C1613's words as they are".
+
+### Just after annai starts, the Live chip pushes Voice and GPS aside
+- **Kind:** deferred.
+- **What the traveller sees:** with a live voice set up, the row under Shiori first shows "Voice off" and "GPS off", and part of a second later "Live" comes between them and moves both. A tap on either in that moment does nothing, or lands on Live. Seen in 1 to 3 of 50 test runs that tap at once (2026-12-27); it was so before.
+- **Why:** the chip shows once annai has read which voices are set up, and nothing keeps its place until then.
+- **Revisit when:** the next version: the row shows once it is known what stands in it.
