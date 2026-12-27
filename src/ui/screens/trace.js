@@ -12,6 +12,8 @@ import { tidyFailed } from '../../core/agent/loop.js';
 /** The trace's time: numeric, to the second, as the phone writes it. */
 const STAMP = /** @type {Intl.DateTimeFormatOptions} */ ({ year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' });
 
+/** Where the user was: the location points, and the lines saying they were still there. */
+const LOCATION = ['location', 'stood'];
 /** What each kind of entry is, for the Kind filter, by its name in a link (#/trace?kind=Plugins). */
 const KINDS = /** @type {Record<string, string[] | null>} */ ({
   Everything: null,
@@ -25,7 +27,7 @@ const KINDS = /** @type {Record<string, string[] | null>} */ ({
   // GPS is what live mode did; its location points (about one a second on a drive) are a kind of their own,
   // so they never crowd the firings out of the newest 300.
   'GPS': ['trigger.fired', 'state', 'reminder', 'reminder.held', 'reminder.told', 'app.start'],
-  Location: ['location', 'stood'],
+  Location: LOCATION,
   Errors: ['error', 'plugin.error', 'plugin.disabled', 'content.refused'],
   Plugins: ['plugin.install', 'plugin.update', 'plugin.reset', 'plugin.remove', 'plugin.error', 'plugin.disabled'],
   Backups: ['backup.send', 'backup', 'backup.newer', 'backup.error', 'backup.download', 'backup.peek', 'backup.prune'],
@@ -77,7 +79,7 @@ export async function renderTrace(ctx, route) {
     // A drive logs a location point about every second: "Everything" leaves them, and what goes with them, to the Location kind.
     // With a kind, "Type contains" narrows the query itself, so the newest 300 are all of what is asked for.
     const wanted = types ? types.filter((type) => !f || type.includes(f)) : null;
-    const query = wanted ? { types: wanted } : f && KINDS.Location.some((type) => type.includes(f)) ? {} : { notTypes: KINDS.Location };
+    const query = wanted ? { types: wanted } : f && LOCATION.some((type) => type.includes(f)) ? {} : { notTypes: LOCATION };
     // One transaction for every scope's query: with hundreds of chats, one per scope would be hundreds.
     const all = await ctx.store.tx(['events'], 'readonly', async (/** @type {any} */ tx) => {
       /** @type {any[]} */
