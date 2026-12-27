@@ -276,8 +276,8 @@ export class SimRun {
     const { store, ws } = this.c;
     const scope = await store.tx(['scopes'], 'readonly', (t) => t.getScope(id));
     if (!scope || scope.kind !== 'trip') throw Object.assign(new Error(/* en */ "That trip isn't on this device any more."), { shown: t`That trip isn't on this device any more.` });
-    const events = await store.tx(['events'], 'readonly', (t) => t.listEvents(id, { types: ['location', 'state'] }));
-    const points = pointsOf(events.filter((e) => e.type === 'location'));
+    const events = await store.tx(['events'], 'readonly', (t) => t.listEvents(id, { types: ['location', 'stood', 'state'] }));
+    const points = pointsOf(events.filter((e) => e.type !== 'state')).flatMap((p) => (p.until ? [p, { ...p, at: p.until }] : [p])); // at a stop until annai last saw them there
     const info = (await ws.readJSON(id, '/trip.json').catch(() => null)) ?? {};
     const tz = await tripClock(ws, id);
     // GPS switched off after the last point: the last stop is played until then, so that what comes due there does.

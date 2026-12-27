@@ -457,6 +457,22 @@ test("a simulated day says how long its stops were, as on the road; and its log 
   assert.deepEqual(await stood(k), [], 'nothing in the trip open before');
 });
 
+test('a recorded trip played as a simulation stays at a stop until annai last saw them there', async () => {
+  const k = await atLunch();
+  await k.stay(RIVER_INN, at('12:00'), at('12:50'), 10);
+  await lock(k, at('12:50') + 1000);
+  await open(k, at('13:30'));
+  await k.drive(NEPENTHE, HEARST, at('13:30') + 5000, at('14:00'), 10);
+  await lock(k, at('14:01'));
+  const agent = /** @type {any} */ (Object.assign(k.agent, { busy: false, idle: async () => {}, open: async (/** @type {string | null} */ id) => { k.agent.opened(id); }, useClock: () => () => {} }));
+  const run = new SimRun({ store: k.store, ws: k.ws, registry: k.registry, agent, live: k.live });
+  await run.start({ kind: 'trip', trip: k.trip }, { speed: 'fast' });
+  await run.finished;
+  assert.equal(run.state?.error, null);
+  const j = await readJourney({ store: k.store, ws: k.ws, trip: /** @type {string} */ (run.state?.trip) });
+  assert.deepEqual(j.entries.filter((e) => e.kind === 'stay').map((e) => { const l = entryLine(e, LA); return `${l.when} ${l.text}`; }), ['11:59–12:50 A stop · 50 min']);
+});
+
 test("the Trace has it with the location points, in words", async () => {
   await import('./screen-kit.js');
   const { renderTrace } = await import('../../src/ui/screens/trace.js');
