@@ -560,7 +560,7 @@ export async function fetchPackage(address, { fetch: get, max = PLUGIN_MAX_BYTES
       // not front matter annai reads: inspecting it says so later
     }
     for (const link of skillLinks(words).slice(0, SKILL_MAX_LINKS)) {
-      const name = `${folder}${link}`;
+      const name = `${folder}${link}`.normalize('NFC');
       const at = files.has(name) ? null : fileUrl(name);
       if (!at) continue;
       if (files.size >= ADDRESS_MAX_FILES) throw tooMany();
@@ -575,20 +575,20 @@ export async function fetchPackage(address, { fetch: get, max = PLUGIN_MAX_BYTES
   const manifest = asManifest(url, body);
   if (manifest) {
     files.set(MANIFEST_FILE, first);
-    /** @type {Set<string>} */
+    /** A name has one form, composed (NFC), from here on: asked for so, and kept so. @type {Set<string>} */
     const names = new Set();
-    const add = (/** @type {unknown} */ f) => { if (typeof f === 'string' && f) names.add(f); };
+    const add = (/** @type {unknown} */ f) => { if (typeof f === 'string' && f) names.add(f.normalize('NFC')); };
     for (const f of Array.isArray(manifest.files) ? manifest.files : []) add(f);
     add(manifest.entry);
     /** Each once, however often it is listed. @type {Set<string>} */
     const skillFiles = new Set();
     for (const f of Array.isArray(manifest.skills) ? manifest.skills : []) {
-      if (typeof f === 'string') skillFiles.add([skillFolder(f), SKILL_FILE].filter(Boolean).join('/'));
+      if (typeof f === 'string') skillFiles.add([skillFolder(f), SKILL_FILE].filter(Boolean).join('/').normalize('NFC'));
     }
     for (const f of skillFiles) add(f);
     for (const f of Array.isArray(manifest.personalities) ? manifest.personalities : []) add(f);
     // Its translations, each left out when the site answers it hasn't one (fail working).
-    const l10n = new Set((Array.isArray(manifest.l10n) ? manifest.l10n : []).filter((x) => typeof x === 'string' && plainPath(`l10n/${x}.json`)).map((x) => `l10n/${x}.json`));
+    const l10n = new Set((Array.isArray(manifest.l10n) ? manifest.l10n : []).filter((x) => typeof x === 'string' && plainPath(`l10n/${x}.json`)).map((x) => `l10n/${x}.json`.normalize('NFC')));
     for (const f of l10n) add(f);
     names.delete(MANIFEST_FILE);
     if (names.size + 1 > ADDRESS_MAX_FILES) throw tooMany();

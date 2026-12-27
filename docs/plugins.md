@@ -133,7 +133,7 @@ Pools are safest from an hour before low tide until low tide. Read [the safety n
 
 ## Installing, updating, removing
 
-- **From a file:** Settings → Plugins → Add, then Install from a file at the foot of the Add screen: a zip, or a `SKILL.md` on its own. File names may be written in either Unicode form (a Mac's zip holds é and ガ decomposed): annai keeps them composed (NFC), and refuses two that become one.
+- **From a file:** Settings → Plugins → Add, then Install from a file at the foot of the Add screen: a zip, or a `SKILL.md` on its own. File names may be written in either Unicode form (a Mac's zip holds é and ガ decomposed): annai keeps them composed (NFC), and refuses two that become one. From an address annai asks the site for the composed name.
 - **From an address:** the Add screen's Address of a plugin or skill. The address holds one of:
   - a zip file, whatever its name;
   - an `annai-plugin.json`: annai fetches the files it names (`entry`, each skill's `SKILL.md`, `personalities`, and `files`), relative to it;
