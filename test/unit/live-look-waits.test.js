@@ -256,6 +256,31 @@ for (const running of [false, true]) {
   });
 }
 
+// A look-up they tapped past still runs: it holds nothing of theirs again, not only the first line after the tap. Kept, a hung one held every later line until it gave up (150 s at most).
+const NEVER = { said: 'Never mind then.', audio: tone(0.3) };
+const LUNCH = { said: 'Lunch is at noon.', audio: tone(0.3) };
+for (const [second, more] of /** @type {[string, any][]} */ ([
+  ['typed', {}], ['spoken', {}], ['spoken', { car: true }],
+  ['typed', { live: { type: 'openai-realtime' } }], ['spoken', { live: { type: 'openai-realtime' } }],
+])) {
+  test(`${more.live ? 'OpenAI Realtime: ' : ''}they tap past a look-up that hangs and type a line: the ${second} one after it goes in too${more.car ? ', in the car' : ''}`, () => {
+    /** @type {ReturnType<typeof heldCalls>} */
+    let calls;
+    return looking([{ ...LOOKS, andThen: false }, NEVER, LUNCH], async (k) => {
+      await soon(async () => calls.came() === 1, 5000);
+      assert.equal(k.agent.tap(), 'cut');
+      await k.agent.send('Never mind.');
+      await soon(async () => (await words(k)).includes(NEVER.said), 10_000);
+      await wait(300);
+      if (second === 'typed') await k.agent.send('When is lunch?');
+      else await says(k);
+      await soon(async () => (await words(k)).includes(LUNCH.said), 5000);
+      assert.equal(calls.came(), 1, 'the look-up is still running');
+      calls.release();
+    }, { ...more, before: (/** @type {any} */ k) => { calls = heldCalls(k); } });
+  });
+}
+
 test('the link drops with a "Thanks." waiting: the next session hears the question and it, as one turn, and answers once', () => looking([
   LOOKS, { ...FOUND, delayMs: 5000 }, { heard: `${ASK} Thanks.`, said: ANSWER, audio: tone(0.3) },
 ], async (k) => {

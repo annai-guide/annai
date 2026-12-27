@@ -338,7 +338,7 @@ export class LiveKoe {
   #rotate = false;
   /**
    * Her tool calls running, whichever session made them (one her sleep left running is for a session that is gone): each stops when the traveller ends them (close). A look-up's holds the session
-   * it was made in (s). @type {(AbortController & { s?: LiveSession })[]}
+   * it was made in (s), until a tap passes it (interrupt). @type {(AbortController & { s?: LiveSession })[]}
    */
   #calls = [];
   /** How many of her tool calls run. */
@@ -1011,6 +1011,7 @@ export class LiveKoe {
     this.#passed();
     this.#notes = this.#notes.filter((n) => !n.answered && (n.theirs || !this.#has(n))); // what she was saying it for is let go with her; a line of theirs she has not begun on stays
     this.#stopped = true;
+    for (const work of this.#calls) delete work.s; // a look-up they tapped past holds nothing of theirs again (#looksUp): #stopped alone lasted only to their next line
     this.#s?.hush(); // nothing of hers is owed now, so a quiet link after a tap is no dead one
     this.#holdForUser();
     // After the cards: a reply written first passes its note on, and with nothing sounding nobody heard it.
