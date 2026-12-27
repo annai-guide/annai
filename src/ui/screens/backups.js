@@ -53,7 +53,8 @@ export async function renderBackups(ctx, route) {
     places.length
       ? h('ul', { class: 'cards' }, ...places.map((/** @type {any} */ p) => h('li', {}, h('a', { class: 'card', href: placeHref(p.id) },
         h('span', { class: 'name', text: `${p.name} · ${whereOf(ctx, p)}` }),
-        h('span', { class: 'sub', text: placeStatus(p, ctx.backups.progress(p.id)) })))))
+        // A place whose plugin isn't running is backed up to no more, whatever its last backup says (not said while plugins are starting).
+        h('span', { class: 'sub', text: ctx.backups.typeOf(p.type) || ctx.pluginsStarting?.() ? placeStatus(p, ctx.backups.progress(p.id)) : t`The plugin for ${p.name} isn't running, so annai can't back up here.` })))))
       : h('p', { class: 'empty', text: t`No backup places yet.` }),
     kinds.size
       ? h('section', { class: 'panel', 'aria-label': t`Add a place` }, field(t`Add a place to back up to`, pick), h('div', { class: 'acts' }, add), status)

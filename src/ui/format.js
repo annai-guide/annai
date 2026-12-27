@@ -401,8 +401,9 @@ export function placeStatus(target, progress, now = Date.now()) {
   const at = target.last ? relTime(target.last.at, now) : '';
   const last = at ? t`Last backup ${at}.` : t`Not backed up yet.`;
   if (h?.kind === 'large') return sentences(last, t`Waiting for your OK to upload ${size(h.bytes)}`);
-  if (h?.kind === 'error') return sentences(last, t`The last try failed: ${holdWords(h, target.name)}`);
   if (!target.checked) return t`Not set up yet: fill it in, then Save and test`;
+  // A passing failure's words end "annai tries again later", which is so only where automatic backups run.
+  if (h?.kind === 'error' && (h.needsYou || target.auto !== 'off')) return sentences(last, t`The last try failed: ${holdWords(h, target.name)}`);
   if (target.auto === 'off') return sentences(last, t`Automatic backups are off`);
   return at ? t`Last backup ${at}` : t`Not backed up yet`;
 }

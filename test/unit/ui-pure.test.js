@@ -870,6 +870,10 @@ test('a backup place in a few words, and the newer backup at it (spec §12.4)', 
   assert.equal(placeStatus(old, null, now), 'Last backup 2 hours ago. The last try failed: GitHub had a problem.');
   const offline = t({ last, hold: { kind: 'error', message: 'GitHub had a problem.', offline: true, at: now, count: 1, retryAt: now, needsYou: false } });
   assert.equal(placeStatus(offline, null, now), "Last backup 2 hours ago. The last try failed: GitHub had a problem. annai tries again once it's back online.");
+  // An old failure hides neither that the place isn't set up nor that it is off, where annai tries nothing again; one only the traveller can mend is said.
+  assert.equal(placeStatus({ ...old, checked: null }, null, now), 'Not set up yet: fill it in, then Save and test');
+  assert.equal(placeStatus({ ...old, auto: 'off' }, null, now), 'Last backup 2 hours ago. Automatic backups are off');
+  assert.equal(placeStatus({ ...old, auto: 'off', hold: { ...old.hold, needsYou: true } }, null, now), 'Last backup 2 hours ago. The last try failed: GitHub had a problem.');
   assert.equal(placeStatus(t(), { phase: 'uploading', done: 3, total: 12 }, now), 'Uploading 3 of 12…');
   assert.equal(placeStatus(t(), { phase: 'checking', done: 1, total: 40 }, now), 'Comparing files 1 of 40…');
   assert.equal(placeStatus(t(), { phase: 'building', done: 0, total: 0 }, now), 'Getting the backup ready…');
