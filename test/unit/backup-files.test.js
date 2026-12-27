@@ -189,6 +189,22 @@ test('a whole file over the limit waits for the user, before anything is sent', 
   assert.equal(place.files.size, 0);
 });
 
+test("a whole file's upload that was lost counts, and the next try waits twice as long each time, as each one sends all of it; a link down before it counts nothing", async () => {
+  const place = memoryFilePlace();
+  const d = await device(place);
+  const id = await filePlaceOn(d);
+  const hold = async () => /** @type {any} */ ((await d.backups.get(id))?.hold);
+  const cut = () => Object.assign(new TargetError('other', 'It broke.'), { said: { code: 'cut', where: 'dav.example' } });
+  place.type.put = async () => { throw cut(); };
+  for (const [count, minutes] of [[1, 15], [2, 30], [3, 60]]) {
+    await assert.rejects(d.backups.backUp(id));
+    assert.deepEqual([(await hold()).count, (await hold()).retryAt - d.now()], [count, minutes * 60_000]);
+  }
+  place.type.list = async () => { throw cut(); };
+  await assert.rejects(d.backups.backUp(id));
+  assert.deepEqual([(await hold()).count, (await hold()).retryAt - d.now()], [3, 15 * 60_000]);
+});
+
 test("minors 23: single writer, for whole files, with a clock that is behind: another device's backup made after this one's base is newer, whatever its time says", async () => {
   const place = memoryFilePlace();
   const phone = await device(place, 'iPhone');

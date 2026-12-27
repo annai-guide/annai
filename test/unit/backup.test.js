@@ -547,6 +547,10 @@ test("what the link broke counts against nobody: the wait stays the first one, h
   place.failNext(said('status'));
   await assert.rejects(d.backups.backUp(id));
   assert.deepEqual([(await hold()).count, (await hold()).retryAt - d.now()], [2, 30 * 60_000]);
+  // And what the link broke after it waits the first wait again.
+  place.failNext(await unreachable());
+  await assert.rejects(d.backups.backUp(id));
+  assert.deepEqual([(await hold()).count, (await hold()).retryAt - d.now()], [2, 15 * 60_000]);
 });
 
 test('Save and test with nothing new typed leaves a place that works as it is, also when the test finds no link; a new address or sign-in asks for a test', async () => {

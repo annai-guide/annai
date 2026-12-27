@@ -147,7 +147,9 @@ for (const kind of Object.keys(KINDS)) {
         if (w.state === 'done') assert.match(p.link.asked[from - 1], /^(GET|DELETE|PROPFIND) /, which);
         else {
           assert.equal(w.state, 'failed', which);
-          assert.ok((await p.hold()).retryAt - (await p.hold()).at === 15 * 60_000 && (await p.hold()).count === 0, `${which}: the link's, not the place's: ${JSON.stringify(await p.hold())}`);
+          // A whole file that was on its way counts; every request after the list is part of sending it.
+          const counted = from > 1 && ['gitlab', 's3', 'webdav'].includes(kind) ? 1 : 0;
+          assert.deepEqual([(await p.hold()).retryAt - (await p.hold()).at, (await p.hold()).count], [15 * 60_000, counted], `${which}: ${JSON.stringify(await p.hold())}`);
         }
         assert.ok(took <= (kind === 'forgejo' ? 3 : 2) * QUIET, `${which}: ${took} ms`);
         assert.deepEqual(p.backups.running(), [], which);

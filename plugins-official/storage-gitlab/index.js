@@ -83,7 +83,7 @@ async function call(g, method, path = '', { body, signal, backup, again = !body 
   } catch (e) {
     if (signal?.aborted) throw e;
     if (again) return call(g, method, path, { signal, again: false });
-    if (backup && body) throw notTaken(g, 'other', body, { noAnswer: true });
+    if (backup && body) throw notTaken(g, 'other', body);
     // Offline, no such server, a certificate this device doesn't trust, a sign-in page in front: to a web page, each is no answer.
     throw refuse(g, 'other', both`annai couldn't reach ${g.host}. annai tries again later. If this device is online, open ${g.host} in its browser: it must open with no warning, and with no sign-in page but GitLab's own.`, { noAnswer: true });
   }

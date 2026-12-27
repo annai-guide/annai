@@ -264,8 +264,11 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     }
   }
 
-  /** Notes why automatic backups to a place now wait, and returns the error. @param {Target} rec @param {TargetError} e */
-  async function hold(rec, e) {
+  /**
+   * Notes why automatic backups to a place now wait, and returns the error. sent: a whole file was on its way there.
+   * @param {Target} rec @param {TargetError} e @param {boolean} [sent]
+   */
+  async function hold(rec, e, sent = false) {
     const at = now();
     /** @type {Hold} */
     let h;
@@ -275,12 +278,13 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     }
     else if (e.kind === 'large') h = { kind: 'large', bytes: e.bytes ?? 0, at };
     else {
-      // Only what the place answered counts, and waits longer each time. The link's failure doesn't (this device offline, no answer from the place), nor a
-      // change while the backup was built ('changed') or an earlier one of this device's arriving under it ('late'): the count stays, and the next
-      // try comes after the first wait.
+      // What the place answered counts, and waits longer each time, and so does a whole file that was on its way, whatever became of it: each try
+      // sends all of it again, over mobile data perhaps, and it may be the place's own limit that no page can read. Any other failure of the link's
+      // doesn't count (this device offline, no answer from the place), nor a change while the backup was built ('changed') or an earlier one of
+      // this device's arriving under it ('late'): the count stays, and the next try comes after the first wait.
       const was = rec.hold?.kind === 'error' ? rec.hold.count : 0;
       const { said, shown } = /** @type {any} */ (e);
-      const theirs = online() && said?.code !== 'changed' && said?.code !== 'late' && !unanswered(e);
+      const theirs = online() && said?.code !== 'changed' && said?.code !== 'late' && (sent || !unanswered(e));
       const count = theirs ? was + 1 : was;
       h = { kind: 'error', message: e.message, said: said ?? null, ...(online() ? {} : { offline: true }), at, count, retryAt: e.retryAt ?? at + retryDelay(theirs ? count : 1), needsYou: NEEDS_YOU.has(e.kind),
         // A place's plugin's own words (annai's own say what they were), kept with their language: a screen in another shows its English.
@@ -340,6 +344,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     running.set(id, { phase: 'building', done: 0, total: 0, stop, reason });
     emit();
     const started = now();
+    let sent = false;
     try {
       const overHold = over && rec.hold?.kind === 'newer' ? rec.hold : null;
       const base = overHold?.remote.id ?? rec.last?.id ?? null;
@@ -355,7 +360,8 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       const name = file ? backupFileName({ at: built.manifest.created, label, device: me, encrypted: Boolean(passphrase) }) : built.filename;
       const bytes = built.blob.size;
       if (file && bytes > maxUpload) throw own('large', /* en */ `This backup would upload ${bytes} bytes.`, { code: 'large', bytes }, { bytes });
-      const result = await call(rec, 'put', (t, c) => t.put(c, { blob: built.blob, name, manifest: built.manifest }, {
+      sent = file;
+      const result =await call(rec, 'put', (t, c) => t.put(c, { blob: built.blob, name, manifest: built.manifest }, {
         base, maxUpload, signal: stop.signal,
         onProgress: (p) => {
           if (running.get(id)?.stop !== stop) return; // a plugin that goes on after a stop
@@ -379,7 +385,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       if (why.kind === 'newer' && why.remote?.device === await deviceId(ws)) {
         why = await about(rec, 'other', (name) => /* en */ `An earlier backup from this device arrived at ${name} while this one was on its way, so this one didn't go.`, { code: 'late' });
       }
-      throw await hold(rec, why);
+      throw await hold(rec, why, sent);
     } finally {
       running.delete(id);
       emit();
