@@ -116,7 +116,7 @@ test('the newest 400 lines are drawn, whatever draws nothing between them; Earli
   assert.deepEqual(c.said(), words(50, 450));
   await c.earlier().tap();
   assert.deepEqual(c.said(), words(0, 450));
-  assert.equal(c.earlier(), null, 'nothing is older');
+  assert.equal(Boolean(c.earlier()), false, 'nothing is older');
 });
 
 test('Earlier lines shows only while something is older: not over 400 lines, however much draws nothing', async () => {
@@ -168,7 +168,7 @@ test('the Undo of a hand-over older than the newest 400 lines comes with it, und
   await c.put([{ type: 'out.speak', data: { text: 'Filed.' } }]);
   await c.put(exchanges(200));
   await c.draw(true);
-  assert.equal(shown.querySelector('.undo-line'), null);
+  assert.equal(shown.querySelectorAll('.undo-line').length, 0); // a count: a failed comparison of nodes would print the whole page
   await c.earlier().tap();
   for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
   const [, filed, undo] = shown.querySelector('.convo').children;

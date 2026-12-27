@@ -205,6 +205,22 @@ test('a trip with plan rows shows "Next: 13:00 Lunch", which opens the Itinerary
   await expect(next).toHaveText(new RegExp(`^Next: (\\w+, \\w+ \\d+ )?${hm} Tea$`)); // a day only when UTC's date isn't the phone's
 });
 
+// Drawn again, the conversation stays where it is read; Start fresh is the user's own act at its end, and goes there.
+test('Start fresh from the middle of a long conversation shows its divider, at the end', async ({ page }) => {
+  await openApp(page);
+  const id = await startTrip(page, 'Big Sur');
+  for (let i = 0; i < 40; i++) await writeEvent(page, id, { type: 'out.speak', data: { id: `s${i}`, text: `Line ${i} of a long conversation, long enough to fill the screen.` } });
+  await goToHash(page, `#/trip/${id}/talk`);
+  await page.reload(); // so she has read the lines written beside her
+  await expect(page.locator('.convo > li')).toHaveCount(40);
+  await page.evaluate(() => { dispatchEvent(new Event('wheel')); scrollTo(0, 400); });
+  await page.getByRole('button', { name: 'Conversation menu', exact: true }).click();
+  await page.getByRole('button', { name: 'Start fresh' }).click();
+  await page.getByRole('dialog', { name: 'Start fresh?' }).getByRole('button', { name: 'Start fresh' }).click();
+  await expect(page.locator('.convo .fresh-divider')).toHaveText('Started fresh');
+  await expect(page.locator('.convo .fresh-divider')).toBeInViewport();
+});
+
 test('the header stays in view as the conversation scrolls', async ({ page }) => {
   await openApp(page);
   const id = await startTrip(page, 'Big Sur');
