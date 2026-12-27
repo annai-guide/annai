@@ -248,7 +248,7 @@ function before(s, t) {
 
 /**
  * Where the user was at t on the drawn route: at a point until annai last saw them there, then on to the next in proportion to the time; during a
- * jump, where it began; before the start and after the end, at the ends.
+ * jump, where it began; after the end, at the end; before the start, nowhere: annai hadn't seen them there yet.
  * @param {Point[][]} segments @param {number} t @returns {{ lat: number, lng: number } | null}
  */
 export function positionAt(segments, t) {
@@ -256,7 +256,7 @@ export function positionAt(segments, t) {
   let prev = null;
   for (const s of segments) {
     if (!s.length) continue;
-    if (t < s[0].at) return prev ? { lat: prev.lat, lng: prev.lng } : { lat: s[0].lat, lng: s[0].lng };
+    if (t < s[0].at) break;
     const k = before(s, t);
     if (k < s.length - 1) {
       const a = s[k];

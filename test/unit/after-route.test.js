@@ -107,12 +107,12 @@ test('a drawing of at most so many points keeps those without which the dot woul
   assert.deepEqual(thin(pieces, 4).map((s) => s.length), [2, 2, 2]);
 });
 
-test('where the user was at a moment: between points by the time; held during a jump; the ends before and after', () => {
+test('where the user was at a moment: between points by the time; held during a jump; the end after it, nowhere before it', () => {
   const drawn = thin(segmentsOf(MORNING));
   const mid = /** @type {{ lat: number, lng: number }} */ (positionAt(drawn, at('09:15')));
   assert.ok(Math.abs(mid.lat - (MONTEREY.lat + BIXBY.lat) / 2) < 0.01, String(mid.lat));
   assert.deepEqual(positionAt(drawn, at('12:00')), { lat: NEPENTHE.lat, lng: NEPENTHE.lng });
-  assert.deepEqual(positionAt(drawn, at('06:00')), { lat: MONTEREY.lat, lng: MONTEREY.lng });
+  assert.equal(positionAt(drawn, at('06:00')), null); // annai hadn't seen them there yet
   assert.deepEqual(positionAt(drawn, at('23:00')), { lat: off(HEARST, 20, 20).lat, lng: off(HEARST, 20, 20).lng });
   assert.equal(positionAt([], 0), null);
   assert.equal(fractionAt(drawn[0], at('08:00')), 0);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { replayOf, momentAt, entryLine, routeWords, dayBounds, PLAY_SPEEDS } from '../../src/core/after/replay.js';
 import { readJourney } from '../../src/core/after/journey.js';
 import { logEvent } from '../../src/core/events.js';
+import { timeIn } from '../../src/core/time.js';
 import { liveKit, at, iso, off, LA, BIXBY, HEARST, NEPENTHE, RIVER_INN } from './live-kit.js';
 import { MORNING, road } from './after-kit.js';
 import './screen-kit.js';
@@ -80,6 +81,15 @@ test('on a drive of thousands of points the dot stands on its stop\'s ring, on a
   }
 });
 
+test('the words name the last stop alone: after one with no name, none', async () => {
+  const k = await liveKit({ live: false, plan: { bridge: { title: 'Bridge', fixed: false, start: { at: iso('09:00'), tz: LA }, place: { name: 'Bixby Creek Bridge', ...BIXBY } } } });
+  await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
+  const way = [{ ...BIXBY, at: at('09:00') }, ...road(BIXBY, NEPENTHE, at('09:20'), at('09:40')), { ...NEPENTHE, at: at('09:40') }, ...road(NEPENTHE, HEARST, at('10:10'), at('11:30'))];
+  for (const p of way) await logEvent(k.store, k.trip, { type: 'location', data: { lat: p.lat, lng: p.lng } }, p.at);
+  const r = /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(await readJourney({ store: k.store, ws: k.ws, trip: k.trip })));
+  assert.deepEqual(['09:10', '09:30', '09:50', '10:40'].map((hm) => momentAt(r, at(hm)).where), ['At Bixby Creek Bridge', 'Driving from Bixby Creek Bridge', 'Stopped', 'Driving']);
+});
+
 test('each timeline entry in a few words', async () => {
   const r = /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(await morning(), '2026-11-27'));
   const lines = r.entries.map((e) => entryLine(e, LA));
@@ -139,7 +149,7 @@ test("a tap on a row shows that row's photo though another was taken in the same
   assert.deepEqual([dragged('10:30'), dragged('11:00')], [['Photo b.jpg, 10:00', ',true,'], ['Photo c.jpg, 11:00', ',,true']]);
 });
 
-test("on a day's view a way annai saw nothing of can lie before the slider's beginning: after a tap on it, Play goes on from that beginning at once", async (t) => {
+test("a day's view can begin with a way annai saw nothing of: a tap on it goes to its own time, and Play goes on from there", async (t) => {
   const k = await liveKit({ start: at('20:50') }); // the night at the inn, a look in the morning, the phone locked, opened elsewhere at noon
   await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
   const seen = async (/** @type {number} */ from, /** @type {number} */ to, /** @type {{ lat: number, lng: number }} */ p) => {
@@ -163,11 +173,27 @@ test("on a day's view a way annai saw nothing of can lie before the slider's beg
   t.after(() => { globalThis.requestAnimationFrame = was; });
   t.mock.timers.enable({ apis: ['Date'], now: 0 });
   screen.isConnected = true;
+  assert.equal(String(timeIn(Number(scrub.attrs.min), LA)), '07:34');
   rows[0].on.click();
   screen.button('Play').on.click();
   t.mock.timers.tick(1000); // ten minutes of the trip
   frames.shift()?.();
   assert.equal(Number(scrub.value) - Number(scrub.attrs.min), 600_000);
+  rows[1].on.click();
+  assert.equal(String(timeIn(Number(scrub.value), LA)), '12:00');
+});
+
+test('no dot before annai first saw them: words typed at home, GPS on hours later; a drag back from there takes it off the map again', async () => {
+  const k = await liveKit({ live: false });
+  await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
+  await logEvent(k.store, k.trip, { type: 'msg.user', data: { text: 'What do we need today?' } }, at('08:00'));
+  for (const p of road(NEPENTHE, HEARST, at('17:00'), at('18:30'))) await logEvent(k.store, k.trip, { type: 'location', data: { lat: p.lat, lng: p.lng } }, p.at);
+  const { screen } = await replayScreen(k);
+  const [here, scrub] = [(/** @type {any} */ e) => e.attrs.class === 'route-here', (/** @type {any} */ e) => e.tag === 'input'].map((f) => screen.all.find(f));
+  const dragged = (/** @type {string} */ hm) => { scrub.value = String(at(hm)); scrub.on.input(); return Number(here.attrs.cx); };
+  assert.equal(Number(here.attrs.cx), -100);
+  assert.ok(dragged('17:30') > 0);
+  assert.equal(dragged('09:00'), -100);
 });
 
 test("photos with no date added after the trip stand after its timeline, on no day and at no moment: each opens as a file, and playback still ends on the trip's last thing", async () => {

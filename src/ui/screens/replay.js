@@ -133,7 +133,7 @@ export async function renderReplay(ctx, route) {
     return h('li', { class: ['replay-entry', `kind-${e.kind}`] }, h('button', {
       class: 'replay-item', type: 'button',
       onclick: () => {
-        clock.seek(Math.max(r.from, e.at)); // a way annai saw nothing of can lie before the day's slider: from there, Play would show nothing until its beginning
+        clock.seek(e.at);
         draw(true, i); // focus stays on the entry: say where it moved to
       },
     }, h('span', { class: 'when', text: when }), h('span', { class: 'what', text })));
@@ -145,10 +145,9 @@ export async function renderReplay(ctx, route) {
     const at = Math.min(r.to, Math.max(r.from, clock.now()));
     const m = momentAt(r, at);
     const index = row ?? m.index;
-    if (m.xy) {
-      here.setAttribute('cx', String(m.xy[0]));
-      here.setAttribute('cy', String(m.xy[1]));
-    }
+    const [cx, cy] = m.xy ?? [-100, -100]; // off the map
+    here.setAttribute('cx', String(cx));
+    here.setAttribute('cy', String(cy));
     done.forEach((pl, i) => pl.setAttribute('stroke-dashoffset', String(Math.max(0, r.lengths[i] - m.done[i]))));
     const minute = Math.floor(at / 60_000);
     if (minute !== was.minute || m.where !== was.where) {
