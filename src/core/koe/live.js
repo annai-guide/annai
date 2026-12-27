@@ -1731,7 +1731,9 @@ export class LiveKoe {
     if (this.#maySound() && this.#otherVoice()) return false;
     if (this.#speaking && this.#afterCap) return true; // sound that never stops, not someone speaking: she would wait for good
     const now = Date.now();
-    return mayPlay(this.#input, { duplex: this.#duplex && !(t.more && this.#input?.hearing), sinceEndMs: now - this.#endedAt, sinceWordMs: now - t.wordAt });
+    // What they say while she looks something up waits for her answer (#looksUp), so its voice waits while they speak, in a noisy room and with headphones too. In a loud place that lasts as long as the sound does, to their turn's cap (15 s, LiveInput's maxMs).
+    if (this.#input?.hearing && (t.more || this.#looksUp)) return false;
+    return mayPlay(this.#input, { duplex: this.#duplex, sinceEndMs: now - this.#endedAt, sinceWordMs: now - t.wordAt });
   }
 
   /** Her waiting voice starts once it may; speech the user began meanwhile starts their turn, which cuts it (#activity). */

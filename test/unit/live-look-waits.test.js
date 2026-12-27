@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { until } from './agent-kit.js';
 import { liveKit, soon, tone, got } from './koe-live-kit.js';
 import { wait, textsIn, words, lines, asks, silences, tell, notesIn } from './live-flight-kit.js';
-import { clip, quiet, cat, hum } from './voice-kit.js';
+import { clip, quiet, cat, hum, burst } from './voice-kit.js';
 
 const RATE = 16_000;
 const asleep = { toolCalls: [{ name: 'sleep', input: {} }] };
@@ -41,6 +41,8 @@ const says = async (k, sound) => {
   k.platform.mic.feed(cat(quiet(0.6), sound ?? (await clip('where-eat')), quiet(1)), RATE);
   await soon(async () => (await ended(k)) > n, 10_000);
 };
+/** Knocks of 20 ms, louder than the floor and never long enough to be speech (a café, a street): the room has been noisy since their turn (LiveInput's noisy), so she plays at once, whatever is said, but for what she looked up. */
+const knocks = () => cat(quiet(0.3), ...Array.from({ length: 8 }, () => cat(burst(0.02, 0.2), quiet(0.24))), quiet(0.9));
 /** Her tool calls wait for `release()`, then run. @param {any} k */
 const heldCalls = (k) => {
   const { koe } = k.agent.live.c;
@@ -52,12 +54,12 @@ const heldCalls = (k) => {
   return { release: () => release(), came: () => came };
 };
 
-/** They have asked aloud, and "Let me check." has been heard (spoken). @param {any[]} turns @param {(k: any) => Promise<void>} fn @param {any} [more] car: speaking may cut her; before: once she listens */
-async function looking(turns, fn, { car = false, spoken = true, before = (/** @type {any} */ _k) => {}, ...more } = {}) {
+/** They have asked aloud, and "Let me check." has been heard (spoken). @param {any[]} turns @param {(k: any) => Promise<void>} fn @param {any} [more] car or route: the microphone in use (in the car and with headphones speaking may cut her; else the phone's speaker); before: once she listens */
+async function looking(turns, fn, { car = false, route = car ? 'car' : '', spoken = true, before = (/** @type {any} */ _k) => {}, ...more } = {}) {
   const k = await liveKit(turns, { pace: 1, koe: { type: [asleep, asleep, asleep] }, agent: { secondMs: 1000 }, ...more });
   try {
     k.platform.streamSpeed = 1;
-    if (car) k.voice.route = async () => 'car';
+    if (route) k.voice.route = async () => route;
     await k.voice.unlock();
     k.agent.tap();
     await until(() => k.agent.live.listening, 3000);
@@ -143,6 +145,57 @@ for (const [when, begun, rest] of /** @type {[string, Float32Array, Float32Array
     }, { car }));
   }
 }
+
+// A room that has been noisy since their turn lets her play at once, and with headphones or in the car speaking over her may cut her; but what they say while she looks something up waits for it and cuts
+// nothing, so she doesn't start over it (the user, 2026-11-21, "live voice does not work consistently"): their turn was cut off at 0.8 of 2.6 s on the phone's speaker, and she talked over it elsewhere.
+for (const [route, begun, rest, when] of /** @type {[string, Float32Array, Float32Array, string][]} */ ([
+  ['speaker', hum(0.6), hum(1.5), 'while they speak'],
+  ['speaker', hum(0.15), hum(2), 'as they begin, before it is surely speech'],
+  ['headphones', hum(0.6), hum(1.5), 'while they speak'],
+  ['car', hum(0.6), hum(1.5), 'while they speak'],
+])) {
+  test(`in a noisy place, ${route}: her looked-up answer comes ${when}: her voice waits until they have done, and their turn reaches her whole`, () => looking([LOOKS, { ...FOUND, delayMs: 2200 }, WELCOME], async (k) => {
+    k.platform.mic.feed(cat(knocks(), quiet(0.6), begun), RATE);
+    const played = k.platform.streams.length;
+    await until(() => k.server.ended() === 2 || k.platform.streams.length > played, 5000); // all of it has come, or her voice has started
+    await wait(200);
+    assert.equal(k.platform.streams.length, played, 'not over them');
+    k.platform.mic.feed(cat(rest, quiet(1)), RATE);
+    await soon(async () => (await words(k)).length === 3, 10_000);
+    assert.deepEqual((await lines(k)).map((l) => [l.text, l.cut]), DONE.map((x) => [x, false]));
+    assert.deepEqual((await k.events(['live.turn'])).slice(1).map((/** @type {any} */ e) => e.data.end), ['pause'], 'their turn ends at their pause, not at her voice');
+    assert.ok(sounds(k)[1] > 2300, `all of it reached her: ${sounds(k)[1]} ms`);
+  }, { route }));
+}
+
+test('in a noisy place they go on while "Let me check." still waits to sound and the look-up runs: it waits until they have done', () => {
+  /** @type {ReturnType<typeof heldCalls>} */
+  let calls;
+  return looking([{ ...LOOKS, andThen: false }, WELCOME], async (k) => {
+    await soon(async () => calls.came() === 1, 5000);
+    const played = k.platform.streams.length;
+    assert.equal(played, 0, 'her voice waits out the user\'s pause (1.2 s)');
+    k.platform.mic.feed(cat(knocks(), quiet(0.2), hum(0.6)), RATE);
+    await wait(1700); // past that pause
+    assert.equal(k.platform.streams.length, played, 'not over them');
+    k.platform.mic.feed(cat(hum(1.5), quiet(1)), RATE);
+    await soon(async () => k.platform.streams.length > played, 5000);
+    assert.deepEqual((await k.events(['live.turn'])).slice(1).map((/** @type {any} */ e) => e.data.end), ['pause']);
+    calls.release();
+  }, { spoken: false, before: (/** @type {any} */ k) => { calls = heldCalls(k); } });
+});
+
+test('OpenAI Realtime, in a noisy place: her looked-up answer comes while they speak: her voice waits until they have done', () => looking([LOOKS, { ...FOUND, delayMs: 1500 }, WELCOME], async (k) => {
+  const made = () => k.server.received().filter((/** @type {any} */ m) => m.type === 'response.create').length;
+  await soon(async () => made() === 2, 5000); // the look-up's answer is asked for
+  k.platform.mic.feed(cat(knocks(), quiet(0.6), hum(0.6)), RATE);
+  const played = k.platform.streams.length;
+  await wait(2700); // it comes 1.5 s on, and is made in half a second
+  assert.equal(k.platform.streams.length, played, 'not over them');
+  k.platform.mic.feed(cat(hum(1.5), quiet(1)), RATE);
+  await soon(async () => (await words(k)).length === 3, 10_000);
+  assert.deepEqual((await lines(k)).map((l) => [l.text, l.cut]), DONE.map((x) => [x, false]));
+}, { live: { type: 'openai-realtime' } }));
 
 test('in the car they speak over "Let me check.": her voice stops, and she tells what she found', () => looking([{ ...LOOKS, audio: tone(1.5), endAt: 1600 }, FOUND, WELCOME], async (k) => {
   await until(() => k.agent.live.view.name === 'speaking', 8000);
@@ -248,8 +301,8 @@ test('it closes while they still speak: the session is told no end of a turn it 
   assert.deepEqual(wire(k), ['start', 'end']);
 }));
 
-test('sound that never stops as she looks something up: her answer does not wait for its end', () => looking([LOOKS, FOUND, { heard: 'la la' }], async (k) => {
-  k.platform.mic.feed(cat(quiet(0.6), hum(15.6)), RATE); // a turn run to the cap, and the next going on
+for (const noisy of [false, true]) test(`sound that never stops as she looks something up${noisy ? ', in a noisy place' : ''}: her answer does not wait for its end`, () => looking([LOOKS, FOUND, { heard: 'la la' }], async (k) => {
+  k.platform.mic.feed(cat(noisy ? knocks() : quiet(0.6), hum(15.6)), RATE); // a turn run to the cap, and the next going on
   await soon(async () => (await ended(k)) === 2, 5000);
   assert.equal(k.agent.live.view.name, 'hearing');
   await until(() => k.agent.live.view.name === 'speaking', 10_000);
