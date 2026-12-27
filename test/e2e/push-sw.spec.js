@@ -60,7 +60,7 @@ test('a push for a reminder reaches the service worker while annai is away: a no
 
 // What the log still owes as annai goes out of view its own page shows (live.js #handOver), under the name its copy at the relay has.
 test("put away before Shiori has said a reminder: annai's own notification, then the relay's quiet copy of it, leave one; it goes when annai is looked at", async ({ page, context }) => {
-  const due = plus(Date.now(), 20_000);
+  const due = plus(Date.now(), 30_000);
   const llm = await startModelServer({
     '/b/v1/messages': [
       sse(anthropicToolReply([{ name: 'watch_set', input: { when: { type: 'time', at: due }, fallback: 'Call Grandma.' } }, { name: 'speak', input: { text: 'I will remind you.' } }, sleep])),
@@ -75,7 +75,7 @@ test("put away before Shiori has said a reminder: annai's own notification, then
     await notificationsOn(page, kit.relay.origin);
     await goToHash(page, `#/trip/${encodeURIComponent(trip)}`); // a screen with the dock and its Type
     await say(page, 'Remind me to call Grandma.');
-    await expect.poll(() => llm.bodies('/b/v1/messages').length, { timeout: 40_000 }).toBe(2);
+    await expect.poll(() => llm.bodies('/b/v1/messages').length, { timeout: 50_000 }).toBe(2); // it came due, and she is asked to say it
     const showing = () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => `${n.title}: ${n.body}${n.silent ? ' (quiet)' : ''}`));
     await away(page, true);
     await expect.poll(showing, { timeout: 30_000 }).toEqual(['Big Sur: Call Grandma.']);

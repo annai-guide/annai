@@ -375,7 +375,7 @@ export class PushMirror {
    * @param {import('../live/live.js').InHand[]} list @returns {Promise<string[]>} the names of those shown
    */
   async handOver(list) {
-    if (!list.length || this.#erased || this.source.permission() !== 'granted') return [];
+    if (!list.length || this.#erased) return [];
     const on = this.ws.readJSON(SYS_DEVICE, FILE).then((/** @type {any} */ v) => v?.on === true, () => false);
     /** @type {Map<string, string>} */
     const titles = new Map();

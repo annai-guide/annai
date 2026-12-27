@@ -1797,10 +1797,11 @@ export class Live {
   #handOver() {
     if (this.#sim) return;
     const t = this.clock.now();
-    const owed = this.#ungiven().filter((x) => !this.#rang.has(x.key) && !this.#notified.has(x.key) && (x.scope === ME || this.#rows.has(x.scope)) && !this.#still.has(x.scope));
+    const owed = this.#ungiven().filter((x) => !this.#rang.has(x.key) && !this.#notified.has(x.key) && this.#rows.has(x.scope) && !this.#still.has(x.scope));
     const found = (this.#catch?.fired ?? []).filter((x) => reminds(x.watch) && !atEnd(x.watch) && x.firing.at !== undefined && this.#shownFor(x) === undefined);
     for (const x of owed) this.#rang.add(x.key);
     for (const x of found) this.#notified.set(this.#keyOf(x.scope, x.watch), { t, at: x.firing.at });
+    /** @type {InHand[]} */
     const list = [...owed, ...found.map((x) => ({ key: this.#keyOf(x.scope, x.watch), scope: x.scope, watch: x.watch.id, body: plainReminder(fallbackOf(x)) }))];
     if (!list.length) return;
     const shown = this.handOver(list).catch((e) => { this.#fail(e); return /** @type {string[]} */ ([]); });
