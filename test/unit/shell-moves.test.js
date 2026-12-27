@@ -66,7 +66,7 @@ async function app(at = '#/trips') {
     if (names.join() === 'scopes') await slow;
     return k.store.tx(names, mode, fn);
   } };
-  const shell = startShell(root, /** @type {any} */ ({ store, ws: k.ws, registry, plugins: { langOf: () => undefined, active: new Map() }, agent, live: k.live, updates: {}, moveWaiting: async () => null, version: 'test' }));
+  const shell = startShell(/** @type {any} */ (root), /** @type {any} */ ({ store, ws: k.ws, registry, plugins: { langOf: () => undefined, active: new Map() }, agent, live: k.live, updates: {}, moveWaiting: async () => null, version: 'test' }));
   await settle();
   const main = root.querySelector('main');
   return {
