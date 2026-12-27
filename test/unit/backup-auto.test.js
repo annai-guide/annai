@@ -255,7 +255,7 @@ test("a look starts nothing while a Back up now runs, yet tells of what another 
   await until(() => shared.waiting() === 1);
   const auto = looking(d, undefined, (t) => told.push(t.id)); // the minute's look, or coming back on screen, while the upload by hand is under way
   try {
-    await aWhile();
+    await auto.tick(); // that look, to its end
     assert.deepEqual(told, [other], 'the card comes while the upload runs');
     d.backups.stop(id);
     await assert.rejects(byHand, { name: 'AbortError' });
