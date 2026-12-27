@@ -1432,8 +1432,8 @@ export class LiveKoe {
    * @param {string} text @param {{ playedMs?: number }} [cut] @param {boolean} [strict] @param {string[]} [told]
    */
   #text(text, cut, strict = false, told = []) {
-    // What goes in over a reply their tap stopped ends it, and says so first (CUT_OFF), once. Not over a turn that called a look-up: "Let me check." is no answer to go back to, and what she looks up may still be told.
-    const open = this.#t ?? this.#endedEarly; // her turn the provider still has open
+    // What goes in over a reply their tap stopped ends it, and says so first (CUT_OFF), once. Not once the provider has ended that reply (open: annai may have ended it before the provider, #endedEarly), nor over a turn that called a look-up: "Let me check." is no answer to go back to, and what she looks up may still be told.
+    const open = this.#t ?? this.#endedEarly;
     const over = this.#stopped && open && !open.goesOn ? [CUT_OFF] : [];
     text = [...over, text].join('\n');
     this.#stopped = false; // the next input: she says what she makes for it
