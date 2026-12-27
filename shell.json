@@ -1,5 +1,5 @@
 {
-  "build": "08999f527bd8",
+  "build": "353ad3e2ee46",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -208,7 +208,7 @@
     "/src/plugins/skills/index.js": "931de71f6bfb",
     "/src/plugins/voice-browser/capture-worklet.js": "1667d451add2",
     "/src/plugins/voice-browser/player-worklet.js": "f57ca4ed8415",
-    "/src/plugins/voice-browser/index.js": "61b314dcc0b2",
+    "/src/plugins/voice-browser/index.js": "705f4736acc5",
     "/src/plugins/web/free.js": "c7f9d95958be",
     "/src/plugins/web/index.js": "73208d359636",
     "/src/ui/base.css": "9c54094c243d",
@@ -273,7 +273,7 @@
     "/src/ui/screens/models.js": "f52d5ddd713d",
     "/src/ui/screens/notifications.js": "90f66780861a",
     "/src/ui/screens/plan.js": "b43c767925f9",
-    "/src/ui/screens/plugin-install.js": "187141b37f5c",
+    "/src/ui/screens/plugin-install.js": "3ff490ac6b28",
     "/src/ui/screens/plugin.js": "fed0e40118a8",
     "/src/ui/screens/plugins.js": "20c767e783e2",
     "/src/ui/screens/provider.js": "c6356824aa1b",

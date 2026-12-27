@@ -126,7 +126,7 @@ export async function needsOf(ctx, pkg) {
   const requires = (pkg.requires ?? []).filter((r) => r.id !== pkg.id);
   if (!requires.length) return { text: '', ok: true };
   const state = await ctx.plugins.installed();
-  const coming = requires.filter(({ id, version }) => OFFICIAL_IDS.includes(id) && state[id]?.enabled !== false && !satisfies(String(state[id]?.version), version));
+  const coming = requires.filter(({ id, version }) => OFFICIAL_IDS.includes(id) && !satisfies(String(state[id]?.version), version));
   try {
     await checkRequires(ctx.plugins, requires.filter((r) => !coming.includes(r)), [], { who: pkg.name, except: pkg.id });
   } catch (e) {

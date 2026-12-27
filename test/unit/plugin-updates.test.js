@@ -125,6 +125,19 @@ test("the card's Update applies the offers that still stand, not the ones it was
   const m = await tappedLate(moved.host, { fetch: bumped }, () => checkPlugins(moved.host, { fetch: newer }), { fetch: newer });
   assert.deepEqual(m.cards.map((c) => c.title), ['Restart annai to use the new versions']);
   assert.match(String(await moved.ws.readText(SYS_PLUGINS, '/scripted-model/index.js')), /\/\/ revised/);
+
+  // An update of another plugin that Check now found meanwhile isn't on the card, so its tap leaves that one alone.
+  const two = await setup();
+  await ensureType(two.host, 'scripted', { fetch: await repo() });
+  let served = SKILL;
+  const get = async () => new Response(served);
+  await two.host.install(await fetchPackage(ADDR, { fetch: get }), { source: 'url', url: ADDR });
+  await tappedLate(two.host, { fetch: bumped, addressFetch: get }, async () => {
+    served = SKILL.replace('version: "1.2"', 'version: "1.3"');
+    assert.equal((await checkPlugins(two.host, { fetch: bumped, addressFetch: get })).found.length, 2);
+  });
+  const now = await two.host.installed();
+  assert.deepEqual([now['scripted-model'].version, now['tide-pools'].version], [NEXT, '1.2.0']);
 });
 
 test("official plugins whose catalog version differs are offered; others aren't (spec §5.3)", async () => {

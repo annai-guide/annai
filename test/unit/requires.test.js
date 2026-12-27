@@ -13,6 +13,12 @@ const CATALOG = () => site({
   'provider-x': PROVIDER('provider-x', [{ id: 'proto-a', version: '^0' }, { id: 'proto-b', version: '^0' }], ['type-a', 'type-b']),
 });
 
+test('a new package whose own start fails says why without its name again: the card it stands on has it (sound-start 8.6)', async () => {
+  const { host } = await hostKit();
+  const own = files({ 'annai-plugin.json': JSON.stringify({ id: 'tide-notes', name: 'Tide notes', version: '1.0.0', api: 1, entry: 'index.js' }), 'index.js': 'export function activate() { throw new Error("own boom"); }' });
+  await assert.rejects(installWith(host, own, { source: 'file' }, { catalog: [] }), (/** @type {any} */ e) => e.shown === 'Starting failed: own boom.');
+});
+
 test('satisfies: ^N is the same major', () => {
   assert.equal(satisfies('0.3.1', '^0'), true);
   assert.equal(satisfies('1.0.0', '^0'), false);

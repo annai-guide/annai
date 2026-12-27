@@ -560,7 +560,8 @@ export function browserPlatform({ limitMs = 2000 } = {}) {
           // A stop that comes later must not pause the next clip on this one player.
           signal.removeEventListener('abort', stop);
           clearInterval(ticker);
-          if (!replaced) a.onended = a.onerror = null; // else they are the next clip's
+          a.onended = null;
+          a.onerror = null;
           onLevel(0);
           URL.revokeObjectURL(url);
         }
