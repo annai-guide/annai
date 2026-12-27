@@ -467,7 +467,7 @@ test('a trip counts as backed up from a recorded Backup until it changes (spec Â
   await setTripStatus(store, id, 'archived');
   await setTripStatus(store, id, 'active');
   assert.deepEqual(await backupState(store, id), { at: 5000, changed: false }, 'archiving changes nothing the Backup holds');
-  await logEvent(store, id, { type: 'stood', data: { since: 1 } });
+  await logEvent(store, id, { type: 'stood', data: {} });
   assert.deepEqual([await backupState(store, id), changesTrip('stood'), changesTrip('location')], [{ at: 5000, changed: false }, false, true], 'a look at the place they already were at');
   await ws.write(id, '/notes/day1.md', 'Bixby Bridge', { author: 'user' });
   assert.deepEqual(await backupState(store, id), { at: 5000, changed: true });

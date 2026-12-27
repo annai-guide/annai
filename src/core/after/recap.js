@@ -127,16 +127,18 @@ export function recapText(j, { profile = '', memory = '', notes = [], language =
   const way = /* en */ tsv(['day', 'from', 'to', 'what', 'place', 'km', 'stamp'], j.entries.flatMap((e) => {
     if (e.kind !== 'stay' && e.kind !== 'move') return [];
     const to = day(e.to) === day(e.at) ? time(e.to) : `${day(e.to)} ${time(e.to)}`;
-    const unseen = e.gap ? ' (partly unseen: the phone was locked or annai closed)' : '';
+    const unseen = (e.kind === 'stay' ? e.unseen?.length : e.gap) ? ' (partly unseen: the phone was locked or annai closed)' : '';
     if (e.kind === 'stay') return [[day(e.at), time(e.at), to, `${e.to > e.at ? 'stayed' : 'arrived'}${unseen}`, e.name ?? `unnamed, near ${e.lat.toFixed(3)}, ${e.lng.toFixed(3)}`, '', e.stamp ? 'yes' : '']];
     return [[day(e.at), time(e.at), to, `${e.mode === 'walk' ? 'walked' : 'drove'}${unseen}`, '', e.km, '']];
   }));
   const stamps = /* en */ tsv(['day', 'time', 'place'], j.stamps.map((s) => [day(s.at), time(s.at), s.name]));
   const plan = /* en */ tsv(['day', 'time', 'item', 'place', 'constraint', 'visited'], j.plan.map((p) => [p.at === null ? '' : day(p.at), p.at === null ? '' : time(p.at), p.title, p.place?.name ?? '', fixedWords(p.fixed, { unsure: p.unsure, kind: p.kind }), p.visited ? 'yes' : 'no']));
-  /** Where a photo was taken: the stay its time fell in, unless its own position is elsewhere. @param {import('./journey.js').Photo & { at: number }} p */
+  /** Where a photo was taken: the stay its time fell in, unless its own position is elsewhere, or it has none and annai wasn't looking then. @param {import('./journey.js').Photo & { at: number }} p */
   const where = (p) => {
     const s = /** @type {any} */ (stays.find((x) => p.at >= x.at && p.at <= /** @type {any} */ (x).to));
-    return s && !(p.place && meters(p.place, s) > NAMED_M) ? s.name ?? '' : '';
+    if (!s) return '';
+    const elsewhere = p.place ? meters(p.place, s) > NAMED_M : s.unseen?.some((/** @type {number[]} */ [from, to]) => p.at > from && p.at < to);
+    return elsewhere ? '' : s.name ?? '';
   };
   const photoRow = (/** @type {import('./journey.js').Photo} */ p, /** @type {string} */ when, /** @type {string} */ stop) => [
     when, `/trip${p.path}`, stop || (p.place ? `near ${p.place.lat.toFixed(3)}, ${p.place.lng.toFixed(3)}` : ''), p.width && p.height ? `${p.width}×${p.height}` : ''];

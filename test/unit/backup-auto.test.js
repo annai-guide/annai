@@ -86,10 +86,10 @@ test("changedSince: what a backup holds changed after it; the system log and thi
   assert.ok((after.lastChangeAt ?? 0) >= before);
   // A look at the place they already were at (live mode's) sends nothing of itself; a step on does, and the next backup takes both.
   const looked = await seqsNow(d.store);
-  for (let i = 0; i < 3; i++) await logEvent(d.store, d.trip, { type: 'stood', data: { since: before } });
+  for (let i = 0; i < 3; i++) await logEvent(d.store, d.trip, { type: 'stood', data: {} });
   assert.deepEqual(await changedSince(d.store, looked), { changed: false, lastChangeAt: null });
   await logEvent(d.store, d.trip, { type: 'location', data: { lat: 1, lng: 2, accuracy: 8 } });
-  await logEvent(d.store, d.trip, { type: 'stood', data: { since: before } });
+  await logEvent(d.store, d.trip, { type: 'stood', data: {} });
   assert.equal((await changedSince(d.store, looked)).changed, true);
   const other = await createTrip(d.ws, { title: 'Kyoto' });
   const withOther = await seqsNow(d.store);

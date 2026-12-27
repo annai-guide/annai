@@ -43,7 +43,7 @@ test('the recap is written from the journey in words and lists, never the raw tr
   assert.match(text, /Travel party: Alex, driver; Sam, age 12, likes tide pools\./);
   assert.match(text, /2026-11-27\t09:2\d\t09:5\d\tstayed\tBixby Creek Bridge\t\tyes/);
   assert.match(text, /\tdrove \(partly unseen: the phone was locked or annai closed\)\t/);
-  assert.match(text, /stayed\tHearst Castle/);
+  assert.match(text, /stayed \(partly unseen: the phone was locked or annai closed\)\tHearst Castle/); // two points of it an hour and a half apart, nothing seen between
   assert.match(text, /2026-11-27 09:35\tShiori \(card\)\tBixby Creek Bridge: Built in 1932\./);
   assert.match(text, /2026-11-27 09:36\ttraveler\tSam wants to see the sea lions\./);
   assert.match(text, /## The plan\nday\ttime\titem\tplace\tconstraint\tvisited\n/);
@@ -123,6 +123,7 @@ test("a photo taken while they were out from a stop goes by its own position, no
   await photo('beach.jpg', { place: { lat: HEARST.lat - 0.003, lng: HEARST.lng } }); // 330 m from the stop at Hearst Castle
   await photo('terrace.jpg', { place: { lat: HEARST.lat - 0.0025, lng: HEARST.lng } }); // 280 m
   await photo('hall.jpg', {});
+  await logEvent(k.store, k.trip, { type: 'location', data: { lat: HEARST.lat, lng: HEARST.lng, accuracy: 8 } }, at('17:30')); // the stop is watched: its points are under an hour apart
   const text = recapText(await readJourney({ store: k.store, ws: k.ws, trip: k.trip }));
   assert.match(text, /\t\/trip\/files\/beach\.jpg\tnear 35\.682, -121\.166\t/);
   assert.match(text, /\t\/trip\/files\/terrace\.jpg\tHearst Castle\t/);
@@ -135,21 +136,40 @@ test('a stop or a drive that ends on another day says that day; one that ends on
     for (const [ts, p] of points) await logEvent(k.store, k.trip, { type: 'location', data: { lat: p.lat, lng: p.lng, accuracy: 8 } }, ts);
     return recapText(await readJourney({ store: k.store, ws: k.ws, trip: k.trip }));
   };
-  assert.match(await text([]), /^2026-11-27\t16:40\t18:15\tstayed\tHearst Castle\t/m);
-  assert.match(await text([[at('07:40', '2026-11-28'), HEARST]]), /^2026-11-27\t16:40\t2026-11-28 07:40\tstayed\tHearst Castle\t/m);
+  assert.match(await text([]), /^2026-11-27\t16:40\t18:15\tstayed[^\t]*\tHearst Castle\t/m);
+  assert.match(await text([[at('07:40', '2026-11-28'), HEARST]]), /^2026-11-27\t16:40\t2026-11-28 07:40\tstayed[^\t]*\tHearst Castle\t/m);
   const road = Array.from({ length: 11 }, (_, i) => /** @type {[number, any]} */ ([at('23:50') + i * 120_000, { lat: BIXBY.lat - i * 0.009, lng: BIXBY.lng }]));
   assert.match(await text(road), /^2026-11-27\t18:15\t2026-11-28 00:10\tdrove /m);
 });
 
-test('a stop annai did not watch for an hour or more in one go says so', async () => {
+test('a stop annai did not watch for an hour or more in one go says so, and a photo with no position of its own taken then gets no name', async () => {
   const k = await aTrip();
-  const log = (/** @type {number} */ since, /** @type {number} */ ts) => logEvent(k.store, k.trip, { type: 'stood', data: { since } }, ts);
-  await log(at('18:15'), at('22:00'));
-  await log(at('22:40'), at('22:50'));
+  const photo = (/** @type {string} */ name, /** @type {string} */ hm, /** @type {any} */ meta = {}) => k.ws.write(k.trip, `/files/${name}`, new TextEncoder().encode(name), { author: 'user', type: 'image/jpeg', meta: { taken: `2026-11-27T${hm}:00`, ...meta } });
+  const log = (/** @type {string} */ type, /** @type {string} */ hm) => logEvent(k.store, k.trip, { type, data: type === 'stood' ? {} : { lat: HEARST.lat, lng: HEARST.lng, accuracy: 8 } }, at(hm));
+  // The stop at Hearst Castle from 16:40: watched between its points, and until 19:10.
+  await log('location', '17:30');
+  await log('location', '18:20');
+  await log('stood', '19:10');
+  await photo('hall.jpg', '19:05');
+  await photo('later.jpg', '19:40');
+  await photo('near.jpg', '19:40', { place: { lat: HEARST.lat - 0.0009, lng: HEARST.lng } }); // 100 m
   const text = async () => recapText(await readJourney({ store: k.store, ws: k.ws, trip: k.trip }));
-  assert.match(await text(), /^2026-11-27\t16:40\t22:50\tstayed\tHearst Castle\t/m);
-  await log(at('07:30', '2026-11-28'), at('07:40', '2026-11-28'));
-  assert.match(await text(), /^2026-11-27\t16:40\t2026-11-28 07:40\tstayed \(partly unseen: the phone was locked or annai closed\)\tHearst Castle\t/m);
+  assert.match(await text(), /^2026-11-27\t16:40\t19:10\tstayed\tHearst Castle\t/m);
+  await log('stood', '20:20'); // nothing for 70 minutes: unseen
+  const said = await text();
+  assert.match(said, /^2026-11-27\t16:40\t20:20\tstayed \(partly unseen: the phone was locked or annai closed\)\tHearst Castle\t/m);
+  assert.match(said, /\t\/trip\/files\/hall\.jpg\tHearst Castle\t/);
+  assert.match(said, /\t\/trip\/files\/later\.jpg\t\t/);
+  assert.match(said, /\t\/trip\/files\/near\.jpg\tHearst Castle\t/);
+});
+
+test("a `stood` after the trip's days lengthens nothing", async () => {
+  const k = await aTrip();
+  const text = async () => recapText(await readJourney({ store: k.store, ws: k.ws, trip: k.trip }));
+  await logEvent(k.store, k.trip, { type: 'stood', data: {} }, at('00:30', '2026-11-29')); // the trip's last day is the 28th
+  assert.match(await text(), /^2026-11-27\t16:40\t18:15\tstayed[^\t]*\tHearst Castle\t/m);
+  await logEvent(k.store, k.trip, { type: 'stood', data: {} }, at('23:30', '2026-11-28'));
+  assert.match(await text(), /^2026-11-27\t16:40\t2026-11-28 23:30\tstayed[^\t]*\tHearst Castle\t/m);
 });
 
 test('the recap prompt tells the model never to write coordinates, and what to call a stop it has no name for', () => {

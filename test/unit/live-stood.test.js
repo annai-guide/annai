@@ -41,7 +41,7 @@ const road = async (k) => (replayOf(await journey(k))?.entries ?? []).filter((e)
   return e.kind === 'stay' ? `${l.when} ${l.text}` : l.text;
 });
 const stops = async (/** @type {Kit} */ k) => (await road(k)).filter((x) => /^\d\d:/.test(x));
-const stood = async (/** @type {Kit} */ k) => (await k.events(['stood'])).map((e) => [e.data.since, e.ts]);
+const stood = async (/** @type {Kit} */ k) => (await k.events(['stood'])).map((e) => e.ts);
 
 for (const [how, leave] of /** @type {[string, (k: Kit) => Promise<void>][]} */ ([
   ['GPS switched off there, on again elsewhere', async (k) => { await gps(k, at('12:50'), false); await gps(k, at('15:00'), true); }],
@@ -203,22 +203,27 @@ test('on screen but for a minute in another app, or with hardly a position from 
   assert.deepEqual(await stops(quiet), ['11:59–12:50 A stop · 50 min']);
 });
 
-test('what is written: since when and until when annai saw them there, and no position; once every ten minutes on screen, as they move on, and once a lock', async () => {
+test('what is written: only that annai saw them there still, at the time it did, and no position; once every ten minutes on screen, as they move on, and at a lock', async () => {
   const k = await atLunch();
   await k.stay(RIVER_INN, at('12:00'), at('12:25'), 10);
   await k.drive(RIVER_INN, NEPENTHE, at('12:25') + 10_000, at('12:40'), 10);
-  assert.deepEqual(await stood(k), [[at('12:00'), at('12:10')], [at('12:10'), at('12:20')], [at('12:20'), at('12:25') + 10_000]]);
+  assert.deepEqual(await stood(k), [at('12:10'), at('12:20'), at('12:25') + 10_000]);
   const [e] = await k.events(['stood']);
-  assert.deepEqual([e.actor, Object.keys(e.data)], ['system', ['since']], 'the point before it says where, so whatever holds positions back holds nothing of this');
-  // On a walk or a drive the points say it, a minute apart at most: a line comes only as the phone is locked, so that the log says annai looked no longer.
+  assert.deepEqual([e.actor, e.data], ['system', {}], 'the point before it says where, so whatever holds positions back holds nothing of this');
+  // On a walk or a drive the points say it: a lock writes nothing when no fix since the last one found them there.
   await lock(k, at('12:40') + 1000);
-  assert.deepEqual((await stood(k)).slice(3), [[at('12:40'), at('12:40')]]);
+  assert.equal((await stood(k)).length, 3);
   await open(k, at('12:45'));
   for (let s = 0; s <= 300; s += 2) await k.fix(at('12:45') + s * 1000, off(NEPENTHE, s * 1.4, 0), { speed: 1.4 });
-  assert.equal((await stood(k)).length, 4);
-  for (const [s, m] of [[10, 460], [14, 466], [20, 490]]) await k.fix(at('12:50') + s * 1000, off(NEPENTHE, m, 0), { speed: 1.4 }); // kept, too near, kept
+  assert.equal((await stood(k)).length, 3);
+  for (const [s, m] of [[10, 460], [14, 466]]) await k.fix(at('12:50') + s * 1000, off(NEPENTHE, m, 0), { speed: 1.4 }); // kept, then too near to be one
   await lock(k, at('12:51'));
-  assert.deepEqual((await stood(k)).slice(4), [[at('12:50:20'), at('12:50:20')]], 'of the last point, not of a position before it');
+  assert.deepEqual((await stood(k)).slice(3), [at('12:50:14')]);
+  // Nor does a second line follow one at the same place with no fix between: a lock just after the ten minutes' line.
+  const again = await atLunch();
+  await again.stay(RIVER_INN, at('12:00'), at('12:10'), 10);
+  await lock(again, at('12:10') + 1000);
+  assert.deepEqual(await stood(again), [at('12:10')]);
 });
 
 test('thirty looks at one place write a line each and no point; with GPS off, or none in a look, nothing', async () => {
@@ -246,7 +251,7 @@ test('thirty looks at one place write a line each and no point; with GPS off, or
   await k.stay(RIVER_INN, at('16:10') + 1000, at('16:12'), 10);
   await gps(k, at('16:12') + 5000, false);
   const until = await stood(k);
-  assert.equal(until.at(-1)?.[1], at('16:11') + 51_000);
+  assert.equal(until.at(-1), at('16:11') + 51_000);
   for (const hm of ['16:20', '16:30']) { await lock(k, at(hm)); await open(k, at(hm) + MIN); }
   assert.deepEqual(await stood(k), until);
 });
@@ -344,11 +349,11 @@ test("the Trace has it with the location points, in words", async () => {
     return screen.all.filter((/** @type {any} */ e) => e.tag === 'li').map((/** @type {any} */ e) => e.textContent).filter((/** @type {string} */ x) => x.includes('stood'));
   };
   const [line, ...more] = await rows('Location');
-  assert.match(line, /still there, seen for 10 min/);
+  assert.match(line, /system\s*still there\{/);
   assert.deepEqual([more, await rows('GPS')], [[], []]);
 });
 
-test('an old log, with no word of how long they stood, reads as it did', async () => {
+test('an old log, with no word of how long they stood: its stops as they were, partly unseen where two of their points lie an hour apart with nothing seen between', async () => {
   const k = await kit({ live: false });
   const log = (/** @type {string} */ hm, /** @type {any} */ p, day = '2026-11-27') => logEvent(k.store, k.trip, { type: 'location', data: { lat: p.lat, lng: p.lng, accuracy: 8, speed: 0 } }, at(hm, day));
   await log('11:30', BIXBY);
@@ -357,5 +362,5 @@ test('an old log, with no word of how long they stood, reads as it did', async (
   await log('13:50', off(RIVER_INN, 25, 10));
   await log('14:20', NEPENTHE);
   await log('08:00', off(NEPENTHE, 20, 0), NEXT);
-  assert.deepEqual(await stops(k), ['12:00–13:50 A stop · 1 hr, 50 min', '14:20–08:00 A stop · 17 hr, 40 min']);
+  assert.deepEqual(await stops(k), [`12:00–13:50 A stop · 1 hr, 50 min${UNSEEN}`, `14:20–08:00 A stop · 17 hr, 40 min${UNSEEN}`]);
 });

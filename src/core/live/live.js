@@ -152,8 +152,6 @@ export class Live {
   #kept = null;
   /** @type {number | null} the last good fix since then, which found them still there */
   #near = null;
-  /** @type {number | null} the first good fix since GPS last started: annai has been looking since then */
-  #looking = null;
   /** @type {Fix | null} where the odometer last counted from */
   #odo = null;
   /** @type {string | null | undefined} the trip in play as last followed (#play): its plan is loaded; undefined: none yet */
@@ -989,7 +987,6 @@ export class Live {
     for (const { pluginId, item: s } of this.registry.entries('sensor')) {
       if (s?.kind !== 'location' || this.#gpsOn.has(s) || typeof s.start !== 'function' || !this.#heeds(pluginId)) continue;
       if (this.gps !== 'ok') this.gps = 'waiting';
-      this.#looking = null;
       try {
         const off = s.start((/** @type {any} */ x) => {
           if (!this.#heeds(pluginId)) return;
@@ -1062,7 +1059,6 @@ export class Live {
     // only once the user is truly elsewhere, beyond the stop's own 100 m (spec §4.5's "after moving").
     const goes = moving || (fix.speed ?? 0) >= STILL_BELOW;
     const good = fix.accuracy <= 100;
-    if (good) this.#looking ??= fix.at;
     if (goes ? keep(this.#kept, fix, moving) : !this.#kept || meters(this.#kept, fix) >= Math.max(STOP_M, 2 * fix.accuracy)) {
       if (this.#kept && this.#near && this.#near - this.#kept.at >= KEEP_MS) await this.#stood(); // they move on, a minute or more after the log last had them there
       this.#kept = fix;
@@ -1095,16 +1091,16 @@ export class Live {
   }
 
   /**
-   * Into the trip in play: they were still where its last location point has them, seen there from since until the entry's own time, the last good fix's (spec
-   * §4.5). Written every ten minutes at one place, as they move on, and as GPS stops, so the log says how long they stayed and when annai wasn't looking.
+   * Into the trip in play: they were still where its last location point has them, seen there at the entry's own time, the last good fix's (spec §4.5).
+   * Written every ten minutes at one place, as they move on, and as GPS stops, when a fix found them there since the log's last word of it: so the log says
+   * how long they stayed, and an hour between two words of one place says annai wasn't looking.
    */
   async #stood() {
-    const [kept, looking] = [this.#kept, this.#looking];
-    if (!kept || looking === null) return;
-    const at = this.#near ?? kept.at;
+    const [kept, at] = [this.#kept, this.#near];
+    if (!kept || at === null) return;
     this.#kept = { ...kept, at };
     this.#near = null;
-    if (this.#trip && this.#inPlay(this.#trip)) await logEvent(this.store, this.#trip, { type: 'stood', actor: 'system', data: { since: Math.max(looking, kept.at) } }, at).catch((e) => this.#fail(e));
+    if (this.#trip && this.#inPlay(this.#trip)) await logEvent(this.store, this.#trip, { type: 'stood', actor: 'system', data: {} }, at).catch((e) => this.#fail(e));
   }
 
   /** @param {boolean} v */

@@ -1194,7 +1194,7 @@ async function drivenTrip() {
   await log('msg.user', 'user', { text: 'we are driving to the museum' });
   await log('location', 'system', { lat: 10.1234, lng: 20.5678, accuracy: 8, speed: 20, source: 'gps' });
   await log('location', 'system', { lat: 10.2345, lng: 20.6789, accuracy: 9 });
-  await log('stood', 'system', { since: 5 });
+  await log('stood', 'system', {});
   await log('trigger.fired', 'system', { watch: 'w1', type: 'arrived', owner: 'shiori', text: "you've stopped for 6 min somewhere new", place: { lat: 22.2222, lng: 33.3333, name: 'Cafe Example' } });
   await log('trigger.fired', 'system', { watch: 'plan:*:linger', type: 'plan', event: 'linger', owner: 'system', text: 'Off plan: stopped at (11.1111, 22.2222)', place: { lat: 11.1111, lng: 22.2222 } });
   await log('trigger.fired', 'system', { watch: 'plan:museum:arrived', type: 'plan', event: 'arrived', owner: 'system', text: 'Example Museum', place: { name: 'Example Museum', lat: 40.404, lng: 50.505 } });
@@ -1526,7 +1526,7 @@ test('a Share with places and History carries the log and the recap whole, its w
   const withPlaces = await shared(a, trip, { places: true });
   const { lines, entries, manifest } = withPlaces;
   assert.equal(lines.filter((e) => e.type === 'location').length, 2);
-  assert.deepEqual(lines.filter((e) => e.type === 'stood').map((e) => e.data), [{ since: 5 }], 'how long they stood goes with the points');
+  assert.deepEqual(lines.filter((e) => e.type === 'stood').map((e) => e.data), [{}], 'how long they stood goes with the points');
   const there = await device();
   await importArchive(there.store, await peekArchive(await bytesOf(withPlaces.blob)));
   assert.equal((await there.store.tx(['scopes', 'events'], 'readonly', async (t) => t.listEvents((await t.listScopes()).filter((s) => s.kind === 'trip')[0].id, { types: ['stood'] }))).length, 1, 'and comes in with them');

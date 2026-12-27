@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pointsOf, segmentsOf, legsOf, thin, positionAt, fractionAt, fit, jumps, UNSEEN_MIN } from '../../src/core/after/route.js';
+import { pointsOf, segmentsOf, legsOf, thin, positionAt, fractionAt, fit, jumps } from '../../src/core/after/route.js';
 import { meters } from '../../src/core/live/geo.js';
 import { at, off, MONTEREY, BIXBY, NEPENTHE, HEARST, CAMBRIA } from './live-kit.js';
 import { road, MORNING } from './after-kit.js';
@@ -90,36 +90,39 @@ test('a flat map: north up, west left, inside its padding; one point sits in the
   assert.ok(bx > ax && bx - ax < 960, `${ax} ${bx}`);
 });
 
-test('where live mode saw them still there is a point at the place of the one before it in the log, at its own time; with none before it, or no word of since when, it is none', () => {
+test('where live mode saw them still there, the point before it in the log is seen until then; an hour or more between two words of it there is unseen; one with no point before it says nothing', () => {
   const log = [
-    { ts: 1, type: 'stood', data: { since: 0 } }, { ts: 10, type: 'location', data: { lat: 36, lng: -121, accuracy: 8, speed: 12 } },
-    { ts: 20, type: 'stood', data: { since: 10 } }, { ts: 25, type: 'stood', data: {} }, { ts: 30, type: 'stood', data: { since: 28 } }, { ts: 40, type: 'location', data: { lat: 37, lng: -121 } },
+    { ts: MIN, type: 'stood', data: {} }, { ts: 2 * MIN, type: 'location', data: { lat: 36, lng: -121, accuracy: 8, speed: 12 } },
+    { ts: 12 * MIN, type: 'stood', data: {} }, { ts: 71 * MIN, type: 'stood', data: {} }, { ts: 132 * MIN, type: 'stood' }, { ts: NaN, type: 'stood' },
+    { ts: 140 * MIN, type: 'location', data: { lat: 37, lng: -121 } },
   ];
-  assert.deepEqual(pointsOf(log), [{ lat: 36, lng: -121, at: 10, accuracy: 8, speed: 12 }, { lat: 36, lng: -121, at: 20, since: 10 }, { lat: 36, lng: -121, at: 30, since: 28 }, { lat: 37, lng: -121, at: 40 }]);
+  // 59 minutes from 12 to 71 are not unseen; 61 from 71 to 132 are.
+  assert.deepEqual(pointsOf(log), [{ lat: 36, lng: -121, at: 2 * MIN, accuracy: 8, speed: 12, until: 132 * MIN, unseen: [[71 * MIN, 132 * MIN]] }, { lat: 37, lng: -121, at: 140 * MIN }]);
 });
 
-test('a stop is partly unseen where annai was not looking for an hour in one go, between two looks or from the last one until they went; what an old log never wrote it cannot say', () => {
-  const HOUR = UNSEEN_MIN * MIN;
-  const seen = (/** @type {number} */ from, /** @type {number} */ to) => ({ ...CAMBRIA, at: to, since: from });
-  const gap = (/** @type {any[]} */ ...points) => /** @type {any} */ (legsOf(points).find((l) => l.kind === 'stay'))?.gap;
+test('a stop is partly unseen where annai was not looking for an hour in one go: between two of its points with nothing seen between, or between two words of one', () => {
   const came = { ...CAMBRIA, at: 0 };
-  assert.equal(gap(came, seen(0, 10 * MIN), seen(10 * MIN + HOUR, 11 * MIN + HOUR)), true);
-  assert.equal(gap(came, seen(0, 10 * MIN), seen(10 * MIN + HOUR - 1, 11 * MIN + HOUR)), false, 'a moment under the hour');
-  assert.equal(gap(came, seen(0, 10 * MIN), { ...off(CAMBRIA, 60, 0), at: 10 * MIN + HOUR }), true, 'the first position back is on their way out');
-  assert.equal(gap(came, seen(0, 40 * MIN), seen(90 * MIN, 100 * MIN), seen(150 * MIN, 160 * MIN)), false, 'two half hours are not an hour');
-  assert.equal(gap(came, seen(2 * HOUR, 2 * HOUR + MIN)), true, 'the page died as they came, and was opened there again');
-  assert.equal(gap(came, seen(0, 5 * HOUR)), false, 'annai looked on all along');
-  assert.equal(gap(came, { ...off(CAMBRIA, 25, 0), at: 5 * HOUR }), false, 'an old log');
+  const near = (/** @type {number} */ t) => ({ ...off(CAMBRIA, 60, 0), at: t * MIN });
+  const spans = (/** @type {any[]} */ ...points) => /** @type {any} */ (legsOf(points).find((l) => l.kind === 'stay'))?.unseen;
+  assert.deepEqual(spans(came, near(59)), [], '59 minutes');
+  assert.deepEqual(spans(came, near(61)), [[0, 61 * MIN]], '61 minutes');
+  assert.deepEqual(spans({ ...came, until: 30 * MIN }, near(89)), [], 'from the last word of them, not from when they came');
+  assert.deepEqual(spans({ ...came, until: 30 * MIN }, near(91)), [[30 * MIN, 91 * MIN]]);
+  assert.deepEqual(spans({ ...came, until: 80 * MIN, unseen: [[0, 70 * MIN]] }, { ...near(150), until: 240 * MIN, unseen: [[150 * MIN, 230 * MIN]] }), [[0, 70 * MIN], [80 * MIN, 150 * MIN], [150 * MIN, 230 * MIN]], 'each of them, in time order');
 });
 
-test("standing is no part of how fast they went, nor of how long they drove once the road has ended", () => {
-  const town = road(MONTEREY, off(MONTEREY, 1000, 0), at('09:00'), at('09:03'));
-  const last = { ...off(MONTEREY, 1000, 0), at: at('09:03') };
-  const waited = { ...last, at: at('09:12'), since: at('09:03') };
-  const [drive, ...rest] = /** @type {any[]} */ (legsOf([...town, last, waited]));
-  assert.deepEqual([drive.kind, drive.mode, drive.to, rest], ['move', 'drive', at('09:03'), []]);
-  const on = /** @type {any[]} */ (legsOf([...town, last, waited, ...road(off(MONTEREY, 1020, 0), off(MONTEREY, 2000, 0), at('09:12:05'), at('09:15'))]));
-  assert.deepEqual(on.map((l) => [l.kind, l.mode]), [['move', 'drive']]);
+test('the way on leaves when annai last saw them at the stop, and they stay there on the map until then', () => {
+  const came = { ...MONTEREY, at: at('09:00'), until: at('09:50') };
+  const points = [came, { ...off(MONTEREY, 800, 0), at: at('09:55') }];
+  const [stop, on] = /** @type {any[]} */ (legsOf(points));
+  assert.deepEqual([stop.kind, stop.to, on.kind, on.from, on.to, on.mode], ['stay', at('09:50'), 'move', at('09:50'), at('09:55'), 'drive']); // 800 m in 5 minutes, not in 55
+  assert.deepEqual(positionAt([points], at('09:45')), MONTEREY);
+  assert.ok(Math.abs(meters(/** @type {any} */ (positionAt([points], at('09:52:30'))), MONTEREY) - 400) < 1);
+  assert.equal(fractionAt(points, at('09:45')), 0);
+  assert.ok(Math.abs(fractionAt(points, at('09:52:30')) - 0.5) < 1e-6);
+  // A kilometer on five minutes after annai last saw them there is a way, not a jump, however long they had stayed.
+  const [, far] = /** @type {any[]} */ (legsOf([came, { ...off(MONTEREY, 1200, 0), at: at('09:55') }]));
+  assert.deepEqual([far.gap, far.km], [false, 1.2]);
 });
 
 test("a track's last point begins no stay: nothing after it says how long they stayed; seen there again ten minutes on, it is one", () => {

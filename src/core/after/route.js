@@ -5,10 +5,10 @@ import { meters } from '../live/geo.js';
  * they moved between, the track split where it jumps and thinned for drawing, where they were at
  * any moment, and a flat map of it (equirectangular, no tiles). A five-day trip's tens of thousands
  * of points are fine: each step is a pass or a few over them.
- * @typedef {{ lat: number, lng: number, at: number, accuracy?: number, speed?: number, since?: number }} Point
- *   since: they were still at the point before, seen there from since until at (live mode's `stood`)
- * @typedef {{ kind: 'stay', lat: number, lng: number, from: number, to: number, gap: boolean }} Stay
- *   gap: annai wasn't looking for UNSEEN_MIN or more in one go (the phone was locked, annai closed, GPS off)
+ * @typedef {{ lat: number, lng: number, at: number, accuracy?: number, speed?: number, until?: number, unseen?: [number, number][] }} Point
+ *   until: annai saw them still there until then (live mode's `stood`); unseen: each UNSEEN_MIN or more in one go of that time when annai wasn't looking
+ * @typedef {{ kind: 'stay', lat: number, lng: number, from: number, to: number, unseen: [number, number][] }} Stay
+ *   unseen: each UNSEEN_MIN or more in one go when annai wasn't looking (the phone was locked, annai closed, GPS off), from and to
  * @typedef {{ kind: 'move', from: number, to: number, km: number, mode: 'drive' | 'walk', gap: boolean }} Move
  *   gap: the track jumps on the way (the phone was locked, annai closed, a flight), so km is what was seen
  * @typedef {Stay | Move} Leg
@@ -37,9 +37,15 @@ const rad = (d) => (d * Math.PI) / 180;
 /** @param {unknown} v @returns {v is number} */
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 
+/** The last time annai saw them at a point. @param {Point} p */
+const till = (p) => p.until ?? p.at;
+/** Whether annai wasn't looking for long: from when it last saw them at a point, to t. @param {Point} p @param {number} t */
+const away = (p, t) => t - till(p) >= UNSEEN_MIN * MIN;
+
 /**
- * The location points of a log, in time order, with where live mode saw them still at one (`stood`, which names no place: the point before it in the log says
- * where); an entry that is neither is left out. @param {{ ts: number, type?: string, data?: any }[]} events in the log's order @returns {Point[]}
+ * The location points of a log, in time order; an entry that isn't a position is left out. A `stood` (live mode saw them still there; it names no place) speaks of
+ * the point before it in the log: it moves that point's until on, and where it comes long after the last word of them there, the time between is unseen.
+ * @param {{ ts: number, type?: string, data?: any }[]} events in the log's order @returns {Point[]}
  */
 export function pointsOf(events) {
   /** @type {Point[]} */
@@ -48,7 +54,10 @@ export function pointsOf(events) {
     const d = e?.data;
     if (e?.type === 'stood') {
       const p = out.at(-1);
-      if (p && finite(e.ts) && finite(d?.since)) out.push({ lat: p.lat, lng: p.lng, at: e.ts, since: d.since });
+      if (p && finite(e.ts)) {
+        if (away(p, e.ts)) (p.unseen ??= []).push([till(p), e.ts]);
+        p.until = e.ts;
+      }
       continue;
     }
     if (!d || !finite(d.lat) || !finite(d.lng) || Math.abs(d.lat) > 90 || Math.abs(d.lng) > 180 || !finite(e.ts)) continue;
@@ -57,14 +66,14 @@ export function pointsOf(events) {
   return out.sort((a, b) => a.at - b.at);
 }
 
-/** Whether the track jumps from a to b. @param {Point} a @param {Point} b */
+/** Whether the track jumps from a to b: the time is that since annai last saw them at a. @param {Point} a @param {Point} b */
 export function jumps(a, b) {
   const d = meters(a, b);
-  return d >= FAR_M || (d >= JUMP_M && b.at - a.at >= JUMP_MIN * MIN);
+  return d >= FAR_M || (d >= JUMP_M && b.at - till(a) >= JUMP_MIN * MIN);
 }
 
-/** Whether annai wasn't looking for long between two points of a stop, by what it wrote of its looks; a log from before it wrote them can't say. @param {Point} a @param {Point} b */
-const unseen = (a, b) => (a.since ?? b.since) !== undefined && (b.since ?? b.at) - a.at >= UNSEEN_MIN * MIN;
+/** How far of the way from a to b they were at t, by the time: they were at a until annai last saw them there. @param {Point} a @param {Point} b @param {number} t */
+const along = (a, b, t) => Math.max(0, t - till(a)) / Math.max(1, b.at - till(a));
 
 /** The track in pieces, split where it jumps. @param {Point[]} points @returns {Point[][]} */
 export function segmentsOf(points) {
@@ -86,8 +95,8 @@ export function segmentsOf(points) {
 /**
  * Where the user stayed and how they moved between: a stay is STAY_MIN minutes or more
  * within STAY_M of where it began, placed at the point that waited longest for the next; a move is
- * what lies between, from a stay's last point to the next one's first (at the track's end, to where they came). Both
- * ends of a stay are times annai saw them there: nothing else in the log (GPS switched off) says where they were.
+ * what lies between, from a stay's last point to the next one's first. Both ends of a stay are times annai saw
+ * them there, the last one its last point's until: nothing else in the log (GPS switched off) says where they were.
  * @param {Point[]} points in time order @returns {Leg[]}
  */
 export function legsOf(points) {
@@ -97,43 +106,49 @@ export function legsOf(points) {
   for (let i = 0; i < n;) {
     let j = i;
     while (j + 1 < n && meters(points[i], points[j + 1]) <= STAY_M) j++;
-    if (points[j].at - points[i].at >= STAY_MIN * MIN) {
+    if (till(points[j]) - points[i].at >= STAY_MIN * MIN) {
+      /** How long point k waited for the next; the run's last, until annai last saw them there. @param {number} k */
+      const wait = (k) => (k < j ? points[k + 1].at : till(points[j])) - points[k].at;
       let best = i;
-      for (let k = i + 1; k < j; k++) if (points[k + 1].at - points[k].at > points[best + 1].at - points[best].at) best = k;
+      for (let k = i + 1; k <= j; k++) if (wait(k) > wait(best)) best = k;
       runs.push({ i, j, best });
       i = j + 1;
     } else i++;
   }
   /** @type {Leg[]} */
   const legs = [];
-  /** @param {number} a @param {number} b */
-  const move = (a, b) => {
+  /** From point a, which they left at `left`, to point b. @param {number} a @param {number} b @param {number} left */
+  const move = (a, b, left) => {
     let m = 0;
     let ms = 0;
     let gap = false;
     for (let k = a + 1; k <= b; k++) {
       if (jumps(points[k - 1], points[k])) gap = true;
-      else if (points[k].since === undefined) { // standing is no part of how fast they went
+      else {
         m += meters(points[k - 1], points[k]);
-        ms += points[k].at - points[k - 1].at;
+        ms += points[k].at - (k === a + 1 ? left : points[k - 1].at);
       }
     }
     if (m < 100) return;
     const kmh = ms > 0 ? m / 1000 / (ms / 3_600_000) : Infinity;
-    legs.push({ kind: 'move', from: points[a].at, to: points[b].at, km: Math.round(m / 100) / 10, mode: kmh < WALK_KMH ? 'walk' : 'drive', gap });
+    legs.push({ kind: 'move', from: left, to: points[b].at, km: Math.round(m / 100) / 10, mode: kmh < WALK_KMH ? 'walk' : 'drive', gap });
   };
   let last = 0;
+  let left = points[0]?.at ?? 0;
   for (const r of runs) {
-    move(last, r.i);
+    move(last, r.i, left);
     const p = points[r.best];
-    let gap = false;
-    for (let k = r.i + 1; k <= r.j; k++) gap ||= unseen(points[k - 1], points[k]);
-    legs.push({ kind: 'stay', lat: p.lat, lng: p.lng, from: points[r.i].at, to: points[r.j].at, gap });
+    /** @type {[number, number][]} */
+    const unseen = [];
+    for (let k = r.i; k <= r.j; k++) {
+      if (k > r.i && away(points[k - 1], points[k].at)) unseen.push([till(points[k - 1]), points[k].at]);
+      unseen.push(...(points[k].unseen ?? []));
+    }
+    left = till(points[r.j]);
+    legs.push({ kind: 'stay', lat: p.lat, lng: p.lng, from: points[r.i].at, to: left, unseen });
     last = r.j;
   }
-  let end = n - 1;
-  while (end > last && points[end].since !== undefined) end--;
-  if (n) move(last, end);
+  if (n) move(last, n - 1, left);
   return legs;
 }
 
@@ -205,7 +220,7 @@ function before(s, t) {
 }
 
 /**
- * Where the user was at t on the drawn route: between two points in proportion to the time; during a
+ * Where the user was at t on the drawn route: at a point until annai last saw them there, then on to the next in proportion to the time; during a
  * jump, where it began; before the start and after the end, at the ends.
  * @param {Point[][]} segments @param {number} t @returns {{ lat: number, lng: number } | null}
  */
@@ -219,7 +234,7 @@ export function positionAt(segments, t) {
     if (k < s.length - 1) {
       const a = s[k];
       const b = s[k + 1];
-      const f = b.at > a.at ? (t - a.at) / (b.at - a.at) : 0;
+      const f = along(a, b, t);
       return { lat: a.lat + (b.lat - a.lat) * f, lng: a.lng + (b.lng - a.lng) * f };
     }
     prev = s[s.length - 1];
@@ -242,7 +257,7 @@ export function fractionAt(s, t, dist = meters) {
     const d = dist(s[i - 1], s[i]);
     total += d;
     if (i <= k) done += d;
-    else if (i === k + 1) done += d * ((t - s[k].at) / Math.max(1, s[i].at - s[k].at));
+    else if (i === k + 1) done += d * along(s[k], s[i], t);
   }
   return total ? done / total : 0;
 }
