@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pointsOf, segmentsOf, legsOf, thin, positionAt, fractionAt, fit, jumps } from '../../src/core/after/route.js';
+import { pointsOf, segmentsOf, legsOf, endOf, thin, positionAt, fractionAt, fit, jumps } from '../../src/core/after/route.js';
 import { meters } from '../../src/core/live/geo.js';
 import { at, off, MONTEREY, BIXBY, NEPENTHE, HEARST, CAMBRIA } from './live-kit.js';
 import { road, MORNING } from './after-kit.js';
@@ -88,6 +88,16 @@ test('a flat map: north up, west left, inside its padding; one point sits in the
   const [ax] = fiji.xy({ lat: -17, lng: 179.9 });
   const [bx] = fiji.xy({ lat: -17.1, lng: -179.9 });
   assert.ok(bx > ax && bx - ax < 960, `${ax} ${bx}`);
+});
+
+test("a track ends when GPS was switched off after its last point, on that point's own day in the trip's zone; never days later, or with no track", () => {
+  const off = (/** @type {number} */ ts) => ({ ts, type: 'state', data: { live: 'off' } });
+  const track = [{ ...HEARST, at: at('17:00') }, { ...CAMBRIA, at: at('18:32') }];
+  const LA = 'America/Los_Angeles';
+  assert.equal(endOf([off(at('18:00')), { ts: at('18:40'), type: 'state', data: { live: 'on' } }, off(at('23:50'))], track, LA), at('23:50'));
+  assert.equal(endOf([off(at('00:10', '2026-11-28')), off(at('12:00', '2026-11-30'))], track, LA), undefined);
+  assert.equal(endOf([off(at('00:10', '2026-11-28'))], track, 'Pacific/Honolulu'), at('00:10', '2026-11-28')); // still that evening there
+  assert.equal(endOf([off(at('23:50'))], [], LA), undefined);
 });
 
 test('a stay the track ends in lasts until the record ends, when it is known (live mode turned off there)', () => {

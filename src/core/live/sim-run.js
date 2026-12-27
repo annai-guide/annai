@@ -3,7 +3,8 @@ import { ManualClock, PlayClock, realClock } from './clock.js';
 import { createTrip, removeTrip, listTrips } from '../scopes.js';
 import { readAppSettings, updateAppSettings } from '../settings.js';
 import { validZone, deviceZone, dayIn } from '../time.js';
-import { pointsOf } from '../after/route.js';
+import { pointsOf, endOf } from '../after/route.js';
+import { tripClock } from '../after/stamps.js';
 import { PLAN_FILE, BOOKING_FILE } from '../plan.js';
 import { t } from '../l10n.js';
 import { EnglishError, thrownWords } from '../errors.js';
@@ -277,12 +278,9 @@ export class SimRun {
     if (!scope || scope.kind !== 'trip') throw Object.assign(new Error(/* en */ "That trip isn't on this device any more."), { shown: t`That trip isn't on this device any more.` });
     const events = await store.tx(['events'], 'readonly', (t) => t.listEvents(id, { types: ['location', 'state'] }));
     const points = pointsOf(events.filter((e) => e.type === 'location'));
-    const lastAt = points.length ? points[points.length - 1].at : Infinity;
-    // Live mode turned off after the last point: the last stop lasted until then (as the journey reads it).
-    const end = events.find((e) => e.type === 'state' && e.data?.live === 'off' && e.ts > lastAt)?.ts;
-    const track = trackFromLog(points, end === undefined ? {} : { end });
     const info = (await ws.readJSON(id, '/trip.json').catch(() => null)) ?? {};
-    const tz = [info.timezones?.[0], deviceZone()].find(validZone) ?? 'UTC';
+    const tz = await tripClock(ws, id);
+    const track = trackFromLog(points, { end: endOf(events, points, tz) });
     const stem = scope.title.slice(0, 150);
     const title = simTitle(stem, 1);
     /** @type {[string, any][]} */

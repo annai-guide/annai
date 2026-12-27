@@ -1,4 +1,5 @@
 import { meters } from '../live/geo.js';
+import { dayIn } from '../time.js';
 
 /**
  * The road a trip took, from its location points (spec §4.5, §13): where the user stayed and how
@@ -45,6 +46,17 @@ export function pointsOf(events) {
   return out.sort((a, b) => a.at - b.at);
 }
 
+/**
+ * When the last stop of a track ended, for all the log says: at GPS switched off after its last point, on that same day. Switched off days later, it says
+ * nothing of where they were meanwhile. The journey and a simulation of a recorded trip both ask here.
+ * @param {{ ts: number, type: string, data?: any }[]} events the log's, its state entries among them @param {Point[]} points in time order
+ * @param {string} tz the zone the days are in @returns {number | undefined}
+ */
+export function endOf(events, points, tz) {
+  const last = points.at(-1)?.at ?? Infinity;
+  return events.find((e) => e.type === 'state' && e.data?.live === 'off' && e.ts > last && dayIn(e.ts, tz) === dayIn(last, tz))?.ts;
+}
+
 /** Whether the track jumps from a to b. @param {Point} a @param {Point} b */
 export function jumps(a, b) {
   const d = meters(a, b);
@@ -72,8 +84,7 @@ export function segmentsOf(points) {
  * Where the user stayed and how they moved between: a stay is STAY_MIN minutes or more
  * within STAY_M of where it began, placed at the point that waited longest for the next; a move is
  * what lies between, from a stay's last point to the next one's first. The track's last stay has no
- * point after it to say when it ended: with end (when the record ends, such as live mode turned off
- * there) it lasts until then.
+ * point after it to say when it ended: with end (endOf) it lasts until then.
  * @param {Point[]} points in time order @param {{ end?: number }} [o] @returns {Leg[]}
  */
 export function legsOf(points, { end } = {}) {
@@ -85,7 +96,7 @@ export function legsOf(points, { end } = {}) {
     while (j + 1 < n && meters(points[i], points[j + 1]) <= STAY_M) j++;
     // The track ends in this run: with end, it lasts until then.
     const last = j === n - 1 && typeof end === 'number' && end > points[j].at ? end : points[j].at;
-    if (last - points[i].at >= STAY_MIN * MIN && (j > i || last > points[j].at)) {
+    if (last - points[i].at >= STAY_MIN * MIN) {
       /** How long point k waited for the next (the last one, for the end). @param {number} k */
       const wait = (k) => (k < j ? points[k + 1].at - points[k].at : last - points[j].at);
       let best = i;

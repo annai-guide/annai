@@ -76,6 +76,20 @@ test("stamps in words, and a trip's stamps read from its log for its card (spec 
   assert.deepEqual((await tripStamps({ store: k.store, ws: k.ws }, k.trip)).map((s) => s.name), ['Nepenthe']);
 });
 
+test("a trip that names no zone has one all the same, its plan's: its card and Replay count the same stamps, also those of old arrivals, which name none", async () => {
+  const { tripStamps } = await import('../../src/ui/stamps.js');
+  const { readJourney } = await import('../../src/core/after/journey.js');
+  const { logEvent } = await import('../../src/core/events.js');
+  const TOKYO = 'Asia/Tokyo';
+  const k = await liveKit({ live: false, plan: { walk: { title: 'Some day', fixed: false }, temple: { title: 'Kiyomizu-dera', fixed: false, start: { at: '2026-11-27T07:00:00+09:00', tz: TOKYO } } } });
+  const visit = (/** @type {string} */ when) => logEvent(k.store, k.trip, { type: 'trigger.fired', data: { type: 'plan', event: 'arrived', place: place('Kiyomizu-dera', { lat: 34.9949, lng: 135.785 }) } }, Date.parse(when));
+  // One day in Kyoto, two in Los Angeles (the tests' phone).
+  await visit('2026-11-27T07:00:00+09:00');
+  await visit('2026-11-27T23:30:00+09:00');
+  const j = await readJourney({ store: k.store, ws: k.ws, trip: k.trip });
+  assert.deepEqual([j.tz, j.stamps.length, (await tripStamps({ store: k.store, ws: k.ws }, k.trip)).length], [TOKYO, 1, 1]);
+});
+
 test("each stamp's day is the day where it was earned: its arrival names its zone, and the trip's first zone is only for entries that don't", async () => {
   const TOKYO = 'Asia/Tokyo';
   const kyoto = place('Kiyomizu-dera', { lat: 34.9949, lng: 135.785 });
