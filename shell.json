@@ -1,5 +1,5 @@
 {
-  "build": "6c974810e44b",
+  "build": "e2e1b3538bdc",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -31,10 +31,10 @@
     "/src/app/claim.js": "fc9e510c391d",
     "/src/app/main.js": "032be48bf0ff",
     "/src/app/version.js": "07a31129e186",
-    "/src/core/after/journey.js": "a606e88cd2cb",
-    "/src/core/after/recap.js": "9c0c4ac6b366",
-    "/src/core/after/replay.js": "bca8df4034e0",
-    "/src/core/after/route.js": "025ee2792513",
+    "/src/core/after/journey.js": "8f2a061e9339",
+    "/src/core/after/recap.js": "51a7bad69f12",
+    "/src/core/after/replay.js": "689e16d5990e",
+    "/src/core/after/route.js": "75b6d90ed65c",
     "/src/core/after/stamps.js": "3cb17e76a28c",
     "/src/core/archive-crypto.js": "11b2f7ccf9d4",
     "/src/core/agent/blocks.js": "d553bb8cabcd",
@@ -101,9 +101,9 @@
     "/src/core/live/activity.js": "ee1b47a09fa6",
     "/src/core/live/clock.js": "e8699d74a329",
     "/src/core/live/geo.js": "f0c643995eb3",
-    "/src/core/live/live.js": "960e75597591",
+    "/src/core/live/live.js": "f9b077b984d9",
     "/src/core/live/plan-watches.js": "706a860a7c55",
-    "/src/core/live/sim-run.js": "dc14e412fafa",
+    "/src/core/live/sim-run.js": "c2ed15abb7a5",
     "/src/core/live/simulate.js": "bcfb897dd644",
     "/src/core/live/triggers.js": "09613ec912e7",
     "/src/core/live/watch-tools.js": "cf4a84afc98f",
@@ -286,7 +286,7 @@
     "/src/ui/screens/sees.js": "6a674fc473ae",
     "/src/ui/screens/talk.js": "f4b1b53d0a23",
     "/src/ui/screens/tools.js": "52d6c4d56a08",
-    "/src/ui/screens/trace.js": "9b0d5705f55b",
+    "/src/ui/screens/trace.js": "70280bb20e2c",
     "/src/ui/screens/trip.js": "30984489ec06",
     "/src/ui/screens/trips.js": "66db75039191",
     "/src/ui/screens/updates.js": "663857e51861",
@@ -311,8 +311,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "c49243d54495",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "055bb3302416",
-    "/l10n/zh-Hans.json": "bb248742865b",
-    "/l10n/zh-Hant.json": "1b356d2fa692"
+    "/l10n/ja.json": "b9605d518fe9",
+    "/l10n/zh-Hans.json": "0b9813f1cb3d",
+    "/l10n/zh-Hant.json": "a40d96c7f056"
   }
 }
