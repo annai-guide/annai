@@ -69,7 +69,7 @@ export async function setUp(page, origin) {
 export async function say(page, words) {
   await page.getByRole('button', { name: 'Type' }).click();
   await page.getByLabel('Message to Shiori').fill(words);
-  await page.getByRole('button', { name: 'Send' }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click(); // Notifications has "Send a test notification", on screen till the trip is drawn
 }
 
 /** What a conversation's log holds of one type, as text to look in. @param {any} page @param {string} scope @param {string} type @returns {Promise<string>} */
