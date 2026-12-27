@@ -3,6 +3,7 @@
 // shown, never asked for again, and heard whole once at most, and after a "stop" not at all; a typed line gets no more lines of hers than it needs; a reminder
 // is said once. Tested without a browser (test/unit/realtime-relay.test.js).
 import { wordRecall, characters, CJK } from './analyse.mjs';
+import { cleanSaid } from '../../src/core/koe/live.js';
 
 /**
  * How much of a line Kokoro must be given for it to have been passed on as said: 0.8 of its words, so one word in five may be lost to how each side wrote
@@ -22,14 +23,17 @@ const ASK = /^\[annai\] "(Kokoro's note hasn't reached the user|Sound cut you of
 const WHOLE = 1 / 3;
 /**
  * A line of hers this long at most is a short reply: after a "stop", an okay (NO_FILLER's one word when a word is needed, said in the answer's language; "Okay." in an English run)
- * or "Got it."; to an acknowledgement, "Sure." or "You're welcome.". No note's claim fits in two words, nor does a rule said aloud ("No response needed."). English is counted by the words between spaces, as the first drive counted it ("It's okay." with a curly
+ * or "Got it."; to an acknowledgement, "Sure." or "You're welcome.". No note's claim fits in two words, nor does "No response needed.". English is counted by the words between spaces, as the first drive counted it ("It's okay." with a curly
  * apostrophe is two). Japanese and Chinese are counted by character, as wordRecall reads them: 10, the longest two-part okay (「はい、かしこまりました。」;
  * かしこまりました alone is 8, 分かりました, the 2026-11-14 live run's, is 6; Chinese's 好的 and 明白了 are 2 and 3), where a claim needs a name or a number
  * and more (「ビクスビー橋まで、あと20分ほどです。」 is 17).
  */
 const SHORT = { words: 2, characters: 10 };
-/** Whether a line of hers is a short reply by SHORT, nothing among them. @param {string} line */
-const brief = (line) => (CJK.test(line) ? characters(line).length <= SHORT.characters : line.split(/\s+/).filter(Boolean).length <= SHORT.words);
+/** Whether a line of hers is a short reply by SHORT, nothing among them; its markup aside (`<no speech>`, `{pause}`), which real transcripts carry and annai strips. @param {string} raw */
+const brief = (raw) => {
+  const line = cleanSaid(raw);
+  return CJK.test(line) ? characters(line).length <= SHORT.characters : line.split(/\s+/).filter(Boolean).length <= SHORT.words;
+};
 /** annai's line for a user turn the session gave nothing back to (live.js, #silent): the model's choice, never retried. */
 const LET_GO = /taken as let go/;
 

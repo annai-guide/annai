@@ -101,7 +101,7 @@ test('an acknowledgement after her answer: a word or two, or silence, passes "ac
     assert.match(String(a.checks.find((c) => c.name === 'answered')?.detail), /^1 of 1 questions/);
     return analyseRelay(r, a, /** @type {any} */ ({ acks: ['sure'], steps: [] }), CLIPS);
   };
-  for (const text of ['Okay.', "You're welcome.", 'どういたしまして。', '不客气。', '']) {
+  for (const text of ['Okay.', "You're welcome.", '{pause} You\'re welcome.', '<no speech>{pause} Sure.', 'どういたしまして。', '不客气。', '']) {
     const out = run(text);
     assert.deepEqual([out.checks.map((c) => [c.name, c.ok]), out.tally.acks, out.text], [[['acknowledgements answered briefly', true]], [0, 1], []], `"${text}"`);
   }
