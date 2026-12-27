@@ -453,6 +453,14 @@ test('her line while they read higher up moves nothing, and at the end it is fol
   assert.equal(page.scrollY, stood);
 });
 
+test("`me`'s lines, which take no more turns, draw no line saying she can still look them up", async () => {
+  for (const me of [false, true]) {
+    const c = await conversation([...exchanges(1), { type: 'compaction', data: {} }], { me });
+    await c.draw(true);
+    assert.equal(shown.querySelectorAll('.system-line').length, me ? 0 : 1, me ? '`me`' : 'a trip');
+  }
+});
+
 test("another conversation on show doesn't say where this one begins", async () => {
   const a = await conversation(exchanges(450));
   await a.draw(true);

@@ -635,7 +635,8 @@ async function drawTalk(ctx, offs, route) {
     if (e.type === 'paused') return readIt(e) ? null : h('li', { class: 'system-line', text: t`Shiori was in the middle of something. She picks it up when you come back.` });
     // "Start fresh" leaves a divider: everything above stays to read, and she can still look it up; she no longer carries it in mind.
     if (e.type === 'compaction' && d.mode === 'fresh') return h('li', { class: 'fresh-divider', text: d.file ? t`This came in a file. Shiori starts fresh here.` : t`Started fresh` }); // a list item with its words: a separator has no name
-    if (e.type === 'compaction') return h('li', { class: 'system-line', text: t`Earlier conversation summed up. Every line stays here, and she can still look them up.` });
+    // Not in `me`, whose lines she no longer reads: it takes no more turns, and she looks up only the open conversation.
+    if (e.type === 'compaction') return readOnly ? null : h('li', { class: 'system-line', text: t`Earlier conversation summed up. Every line stays here, and she can still look them up.` });
     // The other half told the user, in its own words, or Kokoro's while Koe talks (a card still says it). A turn or a tidy-up every
     // model failed shows all the same, Kokoro's too; not Koe's, which Kokoro took over.
     const failed = (d.kind === 'model' || d.kind === 'compaction') && !(d.quiet && d.half === 'koe');
