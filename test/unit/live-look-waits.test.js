@@ -396,6 +396,50 @@ test('they tap "Let me check." before its look-up has come, and it hangs: both l
   }, { spoken: false, before: (/** @type {any} */ k) => { calls = heldCalls(k); } });
 });
 
+// One that comes back held their line for her words about it, up to 8 s: before the tap (the usual case: her look-ups take under a second) or just after it.
+for (const when of /** @type {const} */ (['before the tap', 'just after it'])) test(`a line waits for a look-up they tap past, which comes back ${when}, and she says nothing of it: it goes in once their floor is over`, () => lookingLong([HUNG, NEVER], async (k, calls) => {
+  await k.agent.send('Never mind.');
+  await wait(200);
+  const back = async () => { calls.release(); await soon(async () => got(k, 'toolResponse').length === 1, 5000); };
+  if (when === 'before the tap') await back();
+  await wait(300);
+  assert.equal(textsIn(k).length, 0, 'it waits');
+  k.agent.tap();
+  if (when === 'just after it') await back();
+  await soon(async () => textsIn(k).length === 1, 3500); // 2 s, a tap's floor
+}));
+
+// Her call was on its way as they tapped and typed: the line they typed ended the tap's own word for it (#stopped), so the look-up held the next one.
+test('they tap "Let me check." and type a line at once, and only then its look-up comes, and hangs: the next line goes in too', () => {
+  /** @type {ReturnType<typeof heldCalls>} */
+  let calls;
+  return looking([{ heard: ASK, said: 'Let me check.', audio: tone(1.5), tool: LIST, gap: { at: 48_000, ms: 1500 }, interruptOn: 'activity' }, NEVER, LUNCH], async (k) => {
+    await until(() => k.agent.live.view.name === 'speaking', 8000);
+    assert.equal(k.agent.tap(), 'cut');
+    await k.agent.send('Never mind.');
+    assert.equal(calls.came(), 0, 'the call has not come yet');
+    await soon(async () => calls.came() === 1, 8000);
+    await soon(async () => (await words(k)).includes(NEVER.said), 10_000);
+    await k.agent.send('When is lunch?');
+    await soon(async () => textsIn(k).some((x) => x.includes('When is lunch?')), 3000);
+    calls.release();
+  }, { spoken: false, before: (/** @type {any} */ k) => { calls = heldCalls(k); } });
+});
+
+// Her answer to a new question took the look-up they had tapped past for its own as that came back: what they went on to say in her 1.2 s was kept from the session, and she answered half of it.
+test('they tap past a look-up and ask something new, and the old one comes back before her answer: what they go on to say goes in at once', () => lookingLong([HUNG, { heard: 'Where can we eat', said: 'There is a noodle place by the station.', audio: tone(1), delayMs: 500 }, { heard: 'that is open now', said: 'It is open until nine.', audio: tone(0.3) }], async (k, calls) => {
+  assert.equal(k.agent.tap(), 'cut');
+  await wait(400);
+  await says(k);
+  calls.release();
+  await soon(async () => got(k, 'toolResponse').length === 1, 5000);
+  await wait(700); // her answer has come, and waits out the hold
+  const starts = () => wire(k).filter((x) => x === 'start').length;
+  const n = starts();
+  k.platform.mic.feed(hum(1.5), RATE);
+  await soon(async () => starts() > n, 1000);
+}));
+
 // What annai says by itself goes on waiting for the look-up they tapped past, and for her words after it (live.js #idle).
 test("they tap past a look-up that hangs: a note of Kokoro's still waits for it, and for what she says after it", () => lookingLong([HUNG, { said: 'The station is open until ten.', audio: tone(0.3) }], async (k, calls) => {
   assert.equal(k.agent.tap(), 'cut');
@@ -495,17 +539,55 @@ for (const noisy of [false, true]) test(`beside people talking${noisy ? ', in a 
   await soon(async () => k.platform.streams.length > played, 900); // at once, not 1.2 s after it
 }));
 
-// Sound with a beat, no pause of 0.7 s and loud less than half the time, ran their turn to its cap and began the next too late to count as the same sound (AFTER_CAP_MS): her answer was held cap after cap.
-test('sound with a beat as she looks something up: her answer starts at the cap of their turn', () => looking([LOOKS, { ...FOUND, delayMs: 2200 }, { heard: 'la la' }], async (k) => {
+// Where speaking cuts her, the beginning of the same sound's next turn cut her a quarter of a second into it: she starts 1.2 s after their second pause, when it has begun.
+test('in the car beside people talking: her looked-up answer starts after their second pause, with the talk going on again, and is heard whole', () => looking([LOOKS, { ...FOUND, audio: tone(1), delayMs: 1200 }, { heard: 'la la' }], async (k) => {
   const played = k.platform.streams.length;
-  k.platform.mic.feed(knocks(), RATE);
-  const beat = cat(...Array.from({ length: 88 }, () => cat(hum(0.1), quiet(0.15)))); // 22 s: one cap (15 s); a second would come later
-  for (let i = 0; i < beat.length && k.platform.streams.length === played; i += 1600) {
+  const talk = cat(quiet(0.3), hum(2), quiet(0.9), hum(1), quiet(0.9), hum(4)); // it goes on 0.2 s after each of their turns has ended
+  let turns = 0; // how many of theirs had ended as she began
+  for (let i = 0; i < talk.length; i += 1600) {
+    k.platform.mic.feed(talk.subarray(i, i + 1600), RATE);
+    await wait(100); // as it comes
+    if (!turns && k.platform.streams.length > played) turns = (await ended(k)) - 1;
+  }
+  assert.equal(turns, 2);
+  assert.deepEqual((await lines(k)).slice(1).map((/** @type {any} */ l) => [l.text, l.cut]), [[ANSWER, false]]);
+}, { car: true }));
+
+// Sound with a beat, no pause of 0.7 s and loud less than half the time, ran their turn to its cap and began the next too late to count as the same sound (AFTER_CAP_MS): her answer was held cap after cap. In
+// the car, where she started in the gap before that next one, it cut her.
+for (const car of [false, true]) test(`sound with a beat as she looks something up${car ? ', in the car' : ''}: her answer starts after the cap of their turn, and is heard whole`, () => looking([LOOKS, { ...FOUND, audio: tone(1), delayMs: 1200 }, { heard: 'la la' }], async (k) => {
+  const played = k.platform.streams.length;
+  const beat = cat(...Array.from({ length: 88 }, () => cat(hum(0.1), quiet(0.15)))); // 22 s
+  const most = 13.5 * RATE; // at once, all but the last seconds before the cap (15 s, counted in sound)
+  k.platform.mic.feed(cat(knocks(), beat.subarray(0, most)), RATE);
+  await until(() => k.server.ended() === 2, 5000); // all of it has come
+  await wait(100);
+  assert.equal(k.platform.streams.length, played, 'not over it');
+  for (let i = most; i < beat.length && (await words(k)).length < 2; i += 1600) {
     k.platform.mic.feed(beat.subarray(i, i + 1600), RATE);
     await wait(100); // as it comes: fed all at once, the next turn begins with no gap after the cap
   }
-  await soon(async () => k.platform.streams.length > played, 2000);
   assert.equal((await k.events(['live.turn'])).filter((/** @type {any} */ e) => e.data.end === 'cap').length, 1);
+  assert.deepEqual((await lines(k)).slice(1).map((/** @type {any} */ l) => [l.text, l.cut]), [[ANSWER, false]]);
+}, { car }));
+
+test('a turn of theirs ran to its cap before her word came, and they speak again as it comes: her voice waits', () => lookingLong([HUNG], async (k, calls) => {
+  k.platform.mic.feed(cat(quiet(0.6), hum(14.8), quiet(1.2)), RATE);
+  await soon(async () => (await ended(k)) >= 2, 10_000);
+  await wait(800);
+  assert.equal((await k.events(['live.turn'])).at(-1).data.end, 'cap');
+  const played = k.platform.streams.length;
+  k.platform.mic.feed(cat(quiet(0.3), hum(1)), RATE);
+  await until(() => k.agent.live.view.name === 'hearing', 3000);
+  calls.release();
+  await soon(async () => got(k, 'toolResponse').length === 1, 5000);
+  const n = k.server.ended();
+  k.server.goOn({ said: ANSWER, audio: tone(0.5) });
+  await soon(async () => k.server.ended() > n, 5000);
+  await wait(400);
+  assert.equal(k.platform.streams.length, played, 'not over them');
+  k.platform.mic.feed(quiet(1.2), RATE);
+  await soon(async () => k.platform.streams.length > played, 5000);
 }));
 
 test("her answer says nothing about a turn that waits: how loud their voice is isn't learned from it", () => looking([LOOKS, FOUND, { ...WELCOME, delayMs: 600 }], async (k) => {
