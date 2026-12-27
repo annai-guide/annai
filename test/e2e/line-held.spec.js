@@ -126,6 +126,8 @@ test('words sent with two photos and one from the camera button, and annai is cl
     context = await start();
     page = context.pages()[0] ?? await context.newPage();
     await openApp(page, `#/trip/${encodeURIComponent(trip)}/talk`);
+    // Sent, though its files were not: the words are not back in the box as well, to be sent twice.
+    await expect(page.getByLabel('Message to Shiori')).toHaveValue('');
     const convo = page.locator('.convo');
     await expect(convo.getByText("Your photos didn't reach me. Can you send them again?")).toBeVisible({ timeout: 60_000 });
     await expect(convo.locator('.you')).toHaveText([/^Is this dish vegetarian\?typed · 2 files weren't sent$/, /^\(a photo\)1 file wasn't sent$/]);
@@ -158,9 +160,9 @@ test('words sent with two photos and one from the camera button, and annai is cl
   }
 });
 
-test('a line typed and not sent is in the box again when annai restarts, open and as tall as it was, and when annai was closed whole, on whatever screen it opens; sent, it goes once, and no later box has it', async ({ playwright, browserName }, testInfo) => {
+test('a line typed and not sent waits in the closed box when annai restarts, and when annai was closed whole, on whatever screen it opens; a tap on Type has it, as tall as it was; sent, it goes once, and no later box has it', async ({ playwright, browserName }, testInfo) => {
   test.setTimeout(180_000);
-  const llm = await startModelServer({ '/b/v1/messages': [sse(anthropicToolReply([speak('Nepenthe till ten.'), sleep])), sse(anthropicToolReply([sleep]))] });
+  const llm = await startModelServer({ '/b/v1/messages': [sse(anthropicToolReply([speak('Nepenthe till ten.'), sleep])), sse(anthropicToolReply([speak('From eight.'), sleep]))] });
   const dir = await mkdtemp(join(tmpdir(), 'annai-profile-'));
   const { baseURL, proxy, locale, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = testInfo.project.use;
   const start = () => playwright[/** @type {'chromium' | 'webkit'} */ (browserName)].launchPersistentContext(dir, { baseURL, proxy, locale, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
@@ -180,17 +182,18 @@ test('a line typed and not sent is in the box again when annai restarts, open an
 
     // As Restart now and a plugin turned off do.
     await page.reload();
-    await expect(box()).toBeVisible(FIRST_DRAW);
+    await expect(typeButton()).toBeVisible(FIRST_DRAW);
+    await expect(box()).toBeHidden();
+    await expect(typeButton()).toHaveAttribute('aria-expanded', 'false');
+    await typeButton().click();
+    await expect(box()).toBeFocused();
     await expect(box()).toHaveValue(words);
-    await expect(box()).not.toBeFocused();
     await expect.poll(height).toBe(96);
-    await expect(typeButton()).toHaveAttribute('aria-expanded', 'true');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.locator('.convo').getByText('Nepenthe till ten.')).toBeVisible({ timeout: 60_000 });
     await expect(page.locator('.convo .you')).toHaveCount(1);
     await page.reload();
     await expect(page.locator('.convo').getByText('Nepenthe till ten.')).toBeVisible(FIRST_DRAW);
-    await expect(box()).toBeHidden();
     await typeButton().click();
     await expect(box()).toHaveValue('');
 
@@ -199,13 +202,24 @@ test('a line typed and not sent is in the box again when annai restarts, open an
     await context.close();
     context = await start();
     page = context.pages()[0] ?? await context.newPage();
+    // Off a trip no bar comes up over them.
     await openApp(page, '#/settings');
-    await expect(box()).toBeVisible();
-    await expect(box()).toHaveValue('And a café?');
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Shiori' })).toBeHidden();
     await openApp(page, talk);
     await expect(page.locator('.convo .you')).toHaveCount(1); // not sent by itself
-    await expect(box()).toHaveValue('And a café?');
+    await expect(box()).toBeHidden();
     expect(JSON.stringify(llm.bodies('/b/v1/messages'))).not.toContain('café');
+    await typeButton().click();
+    await expect(box()).toHaveValue('And a café?');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.locator('.convo').getByText('From eight.')).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('.convo .you')).toHaveCount(2);
+    await page.reload();
+    await expect(page.locator('.convo').getByText('From eight.')).toBeVisible(FIRST_DRAW);
+    await expect(page.locator('.convo .you')).toHaveCount(2);
+    await typeButton().click();
+    await expect(box()).toHaveValue('');
   } finally {
     await context.close();
     await rm(dir, { recursive: true, force: true });

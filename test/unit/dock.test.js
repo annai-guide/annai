@@ -102,31 +102,48 @@ const type = async (p, words) => {
   p.box.value = words;
   fire(p.box, 'input');
 };
-/** What the next start's box shows (null: it is closed), whatever ended annai: nothing is told to the page that goes. */
-const nextStart = async () => {
-  const p = await phone();
-  return p.form.hidden ? null : p.box.value;
-};
+/** What the next start's box holds, whatever ended annai: nothing is told to the page that goes. */
+const nextStart = async () => (await phone()).box.value;
 
-test('a line typed and not sent is in the box again when annai starts again, open and as typed, with no focus taken; changed or emptied, the next start has that', async (t) => {
+test('a line typed and not sent waits in the closed box when annai starts again, as typed: nobody counts as typing, and a tap on Type has it; the box closed over it, or the words changed or emptied, the next start has that', async (t) => {
   const held = device(t);
   const p = await phone();
-  assert.equal(p.form.hidden, true, 'nothing typed: the box stays closed');
+  assert.equal(p.box.value, '', 'nothing typed');
   await type(p, 'Is the museum\nopen on ');
   const q = await phone();
-  assert.deepEqual([q.box.value, q.form.hidden, q.sent, q.button('Type').attrs['aria-expanded']], ['Is the museum\nopen on ', false, [], 'true']);
-  assert.equal(page.document.activeElement, page.document.body);
+  assert.deepEqual([q.box.value, q.form.hidden, q.agent.typed, q.sent, q.button('Type').attrs['aria-expanded']], ['Is the museum\nopen on ', true, false, [], 'false']);
   assert.ok([...held.keys()].every((k) => k.startsWith('annai.')), 'what Erase takes (settings.js eraseAll)');
+  await q.button('Type').tap();
+  assert.deepEqual([q.form.hidden, q.box.value, q.agent.typed], [false, 'Is the museum\nopen on ', true]);
   await type(q, 'Is the museum\nopen on Monday?');
-  assert.equal(await nextStart(), 'Is the museum\nopen on Monday?');
+  await q.button('Type').tap(); // closed over them
+  assert.deepEqual([q.form.hidden, await nextStart()], [true, 'Is the museum\nopen on Monday?']);
   // The dock is made again in the page too (shell.js remakeDock): a plugin that draws Shiori started, a moment after annai did.
   q.dock.dispose();
   const again = /** @type {any} */ (createDock(q.ctx).el);
-  await settle();
-  assert.deepEqual([again.querySelector('textarea').value, again.querySelector('form').hidden], ['Is the museum\nopen on Monday?', false]);
+  assert.deepEqual([again.querySelector('textarea').value, again.querySelector('form').hidden], ['Is the museum\nopen on Monday?', true]);
   await type(q, '  ');
-  assert.equal(await nextStart(), null);
+  assert.equal(await nextStart(), '');
   assert.deepEqual([...held], []);
+});
+
+test('a file asked about while words wait in the closed box offers nothing over them, as with words just typed', async (t) => {
+  device(t);
+  await type(await phone(), 'Is it open?');
+  const p = await phone();
+  p.dock.attach([{ file: file('menu.txt') }], { suggestions: ['Read it again'] });
+  assert.deepEqual(p.offers(), []);
+});
+
+test("Send with no conversation open, where none can be made, takes nothing: the next start still has the words", async (t) => {
+  device(t);
+  const p = await phone();
+  await type(p, 'Is it open?');
+  p.agent.target = null;
+  p.ctx.chats = { whenReady: () => Promise.reject(new Error('full')) };
+  await p.form.requestSubmit();
+  await settle();
+  assert.deepEqual([p.sent, p.box.value, await nextStart()], [[], 'Is it open?', 'Is it open?']);
 });
 
 test('a line that was sent is in no later box, whether it went at once or its files are still being kept: the log has it, and sends it once', async (t) => {
@@ -134,14 +151,14 @@ test('a line that was sent is in no later box, whether it went at once or its fi
   const p = await phone();
   await type(p, 'Is it open?');
   await p.form.requestSubmit();
-  assert.deepEqual([p.sent.length, await nextStart()], [1, null]);
+  assert.deepEqual([p.sent.length, await nextStart()], [1, '']);
 
   const q = await phone();
   await type(q, 'Is this vegetarian?');
   q.dock.attach([{ file: file('menu.txt') }]);
   await q.form.requestSubmit();
   await settle();
-  assert.deepEqual([q.box.placeholder, await nextStart()], ['Is this vegetarian?', null]);
+  assert.deepEqual([q.box.placeholder, await nextStart()], ['Is this vegetarian?', '']);
   await type(q, 'And this one?'); // typed since, while they are kept
   await q.keep();
   assert.equal(await nextStart(), 'And this one?');
@@ -161,7 +178,7 @@ test("where the browser blocks its storage the box works as ever, and the next s
   device(t, { refuses: true });
   const p = await phone();
   await type(p, 'Is it open?');
-  assert.equal(await nextStart(), null);
+  assert.equal(await nextStart(), '');
   await p.form.requestSubmit();
   assert.deepEqual([p.sent[0]?.[0], p.box.value, p.form.hidden], ['Is it open?', '', true]);
 });

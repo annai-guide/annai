@@ -168,7 +168,7 @@ export function createDock(ctx) {
       if (!ctx.agent.target) return void drafted().then((ok) => { if (ok) sheet.requestSubmit(); }); // sent from the box as it is then
       // Cleared as the words are taken, on both paths: words a refused write gives back (unsaved) must not be mixed with them, or wiped after.
       input.value = '';
-      unsent.set(''); // the log holds them from here (holdLine)
+      unsent.set(''); // they go as Send takes them; the log holds them a moment later (holdLine)
       composer.typing(false);
       wordSent = composing;
       const done = () => {
@@ -448,14 +448,10 @@ export function createDock(ctx) {
   };
   offs.push(ctx.voice?.onChange(layout));
   if (ctx.voice) layout(ctx.voice.mode);
-  // What was typed and not sent, by a start or in the dock this one replaces (shell.js remakeDock), is back in the box, which opens to show it: once the dock is in the
-  // page, as a box outside it has no height to fit, and with no focus, as nobody tapped.
-  queueMicrotask(() => {
-    const words = unsent.get();
-    if (!words) return;
-    put(words);
-    openTyping(false);
-  });
+  // What was typed and not sent, by a start or in the dock this one replaces (shell.js remakeDock), is back in the box, which stays closed: the bar shows only where it did
+  // (the user, 2026-11-29: "only be visible in a trip"), nobody counts as typing, and a tap on Type has the words. They hide the suggestions, as words in the box do.
+  input.value = unsent.get();
+  composer.typing(Boolean(input.value));
   return {
     el, avatar, refreshSlots, openTyping,
     /** Files in the box as chips (Ask Shiori about this), with what to suggest under them. @param {import('./composer.js').Attachment[]} items @param {{ suggestions?: string[] }} [o] */
