@@ -3,7 +3,7 @@ import { checkOf, missingOf, there, written, TOP, dropsAtPlace } from '../core/b
 import { BOOKING_FILE, PLAN_FILE, record, kindWord, CARRIERS, partName } from '../core/plan.js';
 import { isGivenFile } from '../core/paths.js';
 import { TIMINGS } from '../core/backup-auto.js';
-import { holdWords, oldHold } from '../core/backup.js';
+import { holdWords } from '../core/backup.js';
 import { languageSettings, tagOf, NO_LANGUAGE } from '../core/languages.js';
 import { storedTexts } from '../core/agent/log.js';
 import { Sentences } from '../core/voice/sentences.js';
@@ -387,9 +387,6 @@ const THIS_ONE = /** @type {Record<string, { after: string, choice: string }>} *
 /** @param {Record<string, any>} table @param {string | undefined} name */
 const byName = (table, name, none = '') => table[name && Object.hasOwn(table, name) ? name : none];
 
-/** An older hold's English, for a line of its own marked lang="en" under placeStatus's; '' for any other. @param {any} target */
-export const holdNote = (target) => (oldHold(target?.hold) ? String(target.hold.message ?? '') : '');
-
 /**
  * A backup place's state in a few words, for its row and its screen (spec §12.4).
  * @param {import('../core/backup-targets.js').Target} target
@@ -404,10 +401,9 @@ export function placeStatus(target, progress, now = Date.now()) {
   const at = target.last ? relTime(target.last.at, now) : '';
   const last = at ? t`Last backup ${at}.` : t`Not backed up yet.`;
   if (h?.kind === 'large') return sentences(last, t`Waiting for your OK to upload ${size(h.bytes)}`);
-  // A hold kept before it said what it was: its English is a line of its own (holdNote).
-  if (oldHold(h)) return sentences(last, t`The last try failed.`);
-  if (h?.kind === 'error') return sentences(last, t`The last try failed: ${holdWords(h, target.name)}`);
   if (!target.checked) return t`Not set up yet: fill it in, then Save and test`;
+  // A passing failure's words end "annai tries again later", which is so only where automatic backups run.
+  if (h?.kind === 'error' && (h.needsYou || target.auto !== 'off')) return sentences(last, t`The last try failed: ${holdWords(h, target.name)}`);
   if (target.auto === 'off') return sentences(last, t`Automatic backups are off`);
   return at ? t`Last backup ${at}` : t`Not backed up yet`;
 }

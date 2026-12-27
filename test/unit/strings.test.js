@@ -61,6 +61,14 @@ test('bare English is found where a screen surely shows it, and /* en */ marks i
   assert.ok(has(problems, 'src/bare.mjs', 5, /bare English "Nothing here yet\."/));
 });
 
+test('a text that holds a source path with its line, as a where cell pasted onto it would, is refused', async () => {
+  await inCopy(async (dir) => {
+    const tsv = `${dir}/l10n/ja.tsv`;
+    await writeFile(tsv, writeTsv(readTsv(await readFile(tsv, 'utf8')).map((r) => (r.line === 2 ? { ...r, text: `${r.text}src/core/backup.js:51` } : r))));
+    assert.ok(has((await check(dir, [])).problems, 'l10n/ja.tsv', 2, /holds a source path/));
+  });
+});
+
 test('a folder in EXTRACTED is every file under it (L5h: all of src/)', async () => {
   const { problems } = await check(FIXTURE, ['src/']);
   assert.ok(has(problems, 'src/bare.mjs', 5, /bare English "Nothing here yet\."/));

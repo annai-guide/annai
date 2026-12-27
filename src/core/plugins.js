@@ -6,6 +6,8 @@ import { normPath } from './paths.js';
 import { ME, SYS, SYS_PLUGINS, SYS_SETTINGS } from './scopes.js';
 import { tracedFetch, withoutSecrets, withoutSecretsIn, shownWithoutSecrets } from './agent/net.js';
 import { addressParts, KEY_BLANK } from './address.js';
+import { ending } from './answer.js';
+import { sendMs } from './llm/uploads.js';
 import { record } from './agent/log.js';
 import { readAppSettings, updateAppSettings, lastAppSettings, APP } from './settings.js';
 import { logEvent } from './events.js';
@@ -993,8 +995,11 @@ export class PluginHost {
         return own ? wake(String(reason)) : theirs(String(reason)).then(wake);
       },
       net: Object.freeze({
-        /** A web request, in the trace as plugin:<id> (spec §5.4). */
-        fetch: (/** @type {string} */ url, /** @type {RequestInit} */ init) => tracedFetch(this.ws.store, SYS, { tool: `plugin:${id}` }, this.#services.fetch)(url, init),
+        /** A web request, in the trace as plugin:<id> (spec §5.4). One of a plugin with a kind of backup place ends when nobody answers it (answer.js): each backup waits for the one before. */
+        fetch: (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
+          const get = tracedFetch(store, SYS, { tool: `plugin:${id}` }, this.#services.fetch);
+          return (registry.entries('storage-type', { all: true }).some((e) => e.pluginId === id) ? ending(get, sendMs) : get)(url, init);
+        },
       }),
       ui: Object.freeze({
         card: (/** @type {any} */ c) => need('notices').card({ title: String(c?.title ?? ''), body: c?.body == null ? undefined : String(c.body), tone: c?.tone, actions: c?.actions, lang: this.langOf(id) }),

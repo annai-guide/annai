@@ -271,7 +271,9 @@ async function boot() {
   updates.agent = agent;
   updates.voice = voice;
   const appended = (/** @type {(evs: any[]) => void} */ fn) => { followers.add(fn); return () => followers.delete(fn); };
-  const shell = startShell(root, { store, ws, registry, plugins, llm, agent, voice, live, awake, pack, ahead, presets, backups, sim, push, updates, chats, appended, moveWaiting, version: VERSION });
+  // Until installed plugins have started, a backup place whose plugin isn't running may be running in a moment: no screen says it isn't.
+  let starting = true;
+  const shell = startShell(root, { store, ws, registry, plugins, llm, agent, voice, live, awake, pack, ahead, presets, backups, sim, push, updates, chats, appended, moveWaiting, pluginsStarting: () => starting, version: VERSION });
   updates.notices = shell.notices;
   // Steering-wheel and headset buttons tap Shiori while voice is on (spec §18, an experiment), as the dock's button: the shell's tap; the stop key is the sign's Stop.
   mediaKeys({ session: /** @type {any} */ (navigator).mediaSession, tap: shell.tap, stop: () => agent.stop(), voice });
@@ -362,6 +364,8 @@ async function boot() {
     if (unloaded.length) offerReload(unloaded);
   }).finally(() => {
     pluginsStarted();
+    starting = false;
+    if (/^#\/(settings|backups)\b/.test(location.hash)) shell.redraw(); // what they say of each backup place is known now
     live.logStart(); // now, not as live mode starts: a plugin that follows the log (Remote trace) is running to see it
     // Not waited for again where no worker took the page.
     (gaveUp ? Promise.resolve() : controllerReady()).then(() => updates.start()).catch(() => {});

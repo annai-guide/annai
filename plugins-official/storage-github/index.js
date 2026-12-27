@@ -8,9 +8,10 @@ import { blobId, treeId, GitPathError, readInOrder, pathWords } from './git.js';
  * token with Contents: Read and write for that repository.
  * @typedef {{ base: string, repo: string, token: string, device: { id: string, label: string }, app: string,
  *   TargetError: any, zip: any, read: (res: Response, how: string, where: string, o?: { max?: number }) => Promise<any>,
- *   net: (url: string, init?: RequestInit) => Promise<Response>, seen: Set<string>, l10n: any }} G
+ *   net: (url: string, init?: RequestInit) => Promise<Response>, seen: Set<string>, l10n: any, signal?: AbortSignal }} G
  *   read: annai's reader of a server's answer: whatever is wrong with an answer is GitHub's doing (a TargetError), never a bug here
- *   seen: blob ids GitHub confirmed in this session, so a later try sends nothing twice; l10n: annai.l10n, its words on annai's screens
+ *   seen: blob ids GitHub confirmed in this session, so a later try sends nothing twice; l10n: annai.l10n, its words on annai's screens;
+ *   signal: the traveller's stop, on every request, so that nothing goes on after it
  * @typedef {{ sha: string, size: number, mode: string }} RemoteFile
  */
 
@@ -43,14 +44,14 @@ const confirmed = new Map();
 /** @param {any} annai */
 export function activate(annai) {
   const { TargetError, zip, readAnswer } = annai.helpers;
-  /** @param {any} c @returns {G} */
-  const client = (c) => {
+  /** @param {any} c @param {{ signal?: AbortSignal }} [o] @returns {G} */
+  const client = (c, o) => {
     const base = String(c.config.api || API).trim().replace(/\/+$/, '');
     const repo = String(c.config.repo ?? '').trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/+$/, '');
     const key = `${base} ${repo}`;
     const seen = confirmed.get(key) ?? new Set();
     confirmed.set(key, seen);
-    return { base, repo, token: String(c.secret.token ?? '').trim(), device: c.device, app: c.app, TargetError, zip, read: readAnswer, net: annai.net.fetch, seen, l10n: annai.l10n };
+    return { base, repo, token: String(c.secret.token ?? '').trim(), device: c.device, app: c.app, TargetError, zip, read: readAnswer, net: annai.net.fetch, seen, l10n: annai.l10n, signal: o?.signal };
   };
   const { t } = annai.l10n;
   return annai.storage.register({
@@ -68,9 +69,9 @@ export function activate(annai) {
     where: (/** @type {any} */ config) => String(config.repo || 'GitHub'),
     check: (/** @type {any} */ c) => check(client(c)),
     list: (/** @type {any} */ c) => list(client(c)),
-    put: (/** @type {any} */ c, /** @type {any} */ archive, /** @type {any} */ o) => put(client(c), archive, o),
-    get: (/** @type {any} */ c, /** @type {string} */ id, /** @type {any} */ o) => get(client(c), id, o),
-    peek: (/** @type {any} */ c, /** @type {string} */ id, /** @type {any} */ o) => peek(client(c), id, o),
+    put: (/** @type {any} */ c, /** @type {any} */ archive, /** @type {any} */ o) => put(client(c, o), archive, o),
+    get: (/** @type {any} */ c, /** @type {string} */ id, /** @type {any} */ o) => get(client(c, o), id, o),
+    peek: (/** @type {any} */ c, /** @type {string} */ id, /** @type {any} */ o) => peek(client(c, o), id),
   });
 }
 
@@ -121,23 +122,36 @@ function asText(bytes) {
 
 /**
  * One request to the repository's API. A wait GitHub asks for is sat out (up to MAX_WAIT), then
- * the request goes again; a longer one ends the backup with TargetError "rate".
+ * the request goes again; a longer one ends the backup with TargetError "rate". One that gets no answer
+ * goes once more: a file and a tree are named by what is in them, a commit's name holds its time too, so a
+ * second one is only left unused, and put sees a branch that the first one had already set. Not an empty
+ * repository's first file (a PUT), which a second one would find there.
  * @param {G} g @param {string} method @param {string} path after /repos/<owner>/<name>
- * @param {{ body?: any, raw?: boolean, signal?: AbortSignal }} [o] @returns {Promise<Response>}
+ * @param {{ body?: any, raw?: boolean }} [o] @returns {Promise<Response>}
  */
-async function call(g, method, path, { body, raw = false, signal } = {}) {
+async function call(g, method, path, { body, raw = false } = {}) {
+  const { signal } = g;
+  let again = method !== 'PUT';
   for (let tries = 1; ; tries++) {
-    const res = await g.net(`${g.base}/repos/${g.repo}${path}`, {
-      method,
-      signal,
-      headers: {
-        authorization: `Bearer ${g.token}`,
-        accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json',
-        'x-github-api-version': '2022-11-28',
-        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-      },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    });
+    /** @type {Response} */
+    let res;
+    try {
+      res = await g.net(`${g.base}/repos/${g.repo}${path}`, {
+        method,
+        signal,
+        headers: {
+          authorization: `Bearer ${g.token}`,
+          accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json',
+          'x-github-api-version': '2022-11-28',
+          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+    } catch (e) {
+      if (!again || signal?.aborted || /** @type {any} */ (e)?.kind === 'redirect') throw e;
+      again = false;
+      continue;
+    }
     const wait = await rateWait(g, res);
     if (wait === null) return res;
     if (wait > MAX_WAIT || tries >= 6) {
@@ -279,9 +293,9 @@ async function start(g) {
 /**
  * Backs up the archive as one commit: its files, plus the README and the like the repository holds.
  * @param {G} g @param {{ blob: Blob }} archive
- * @param {{ base?: string | null, maxUpload?: number, onProgress?: (p: any) => void, signal?: AbortSignal, maxFile?: number }} [o]
+ * @param {{ base?: string | null, maxUpload?: number, onProgress?: (p: any) => void, maxFile?: number }} [o]
  */
-async function put(g, archive, { base = null, maxUpload = Infinity, onProgress = () => {}, signal, maxFile = MAX_FILE } = {}) {
+async function put(g, archive, { base = null, maxUpload = Infinity, onProgress = () => {}, maxFile = MAX_FILE } = {}) {
   const { both, format } = g.l10n;
   const repo = await repoInfo(g);
   // Under its name as it is now: a renamed one's old name is answered with a redirect, which an upload doesn't follow. A read does, in Chromium;
@@ -339,7 +353,7 @@ async function put(g, archive, { base = null, maxUpload = Infinity, onProgress =
       inline.set(e.sha, text);
       room -= e.size;
     } else {
-      await upload(g, e, content, signal);
+      await upload(g, e, content);
     }
     onProgress({ phase: 'uploading', done: i + 1, total: send.length });
   }
@@ -359,18 +373,18 @@ async function put(g, archive, { base = null, maxUpload = Infinity, onProgress =
     : await call(g, 'POST', '/git/refs', { body: { ref: `refs/heads/${branch}`, sha: commitSha } });
   if (moved.status === 422) {
     const [remote] = await list(g).catch(() => []);
-    throw refuse(g, 'newer', both`Another device backed up to ${g.repo} at the same moment.`, { remote: remote ?? { id: '', at: Date.now() } });
-  }
-  if (!moved.ok) throw await failure(g, moved);
+    // This backup itself, where a request whose answer was lost had already set the branch.
+    if (remote?.id !== commitSha) throw refuse(g, 'newer', both`Another device backed up to ${g.repo} at the same moment.`, { remote: remote ?? { id: '', at: Date.now() } });
+  } else if (!moved.ok) throw await failure(g, moved);
   return { id: commitSha, at: Date.parse(String(commit?.author?.date ?? '')) || Date.now(), uploaded: bytes, files: send.length };
 }
 
-/** Sends one file as a blob, unless GitHub has it already (an unfinished try may have left it). @param {G} g @param {{ path: string, sha: string }} e @param {Uint8Array} bytes @param {AbortSignal} [signal] */
-async function upload(g, e, bytes, signal) {
+/** Sends one file as a blob, unless GitHub has it already (an unfinished try may have left it). @param {G} g @param {{ path: string, sha: string }} e @param {Uint8Array} bytes */
+async function upload(g, e, bytes) {
   if (g.seen.has(e.sha)) return;
-  const there = await call(g, 'HEAD', `/git/blobs/${e.sha}`, { signal });
+  const there = await call(g, 'HEAD', `/git/blobs/${e.sha}`);
   if (there.status !== 200) {
-    const res = await call(g, 'POST', '/git/blobs', { body: { content: base64(bytes), encoding: 'base64' }, signal });
+    const res = await call(g, 'POST', '/git/blobs', { body: { content: base64(bytes), encoding: 'base64' } });
     if (res.status !== 201) throw await failure(g, res);
     if ((await g.read(res, 'json', 'GitHub'))?.sha !== e.sha) throw refuse(g, 'other', g.l10n.both`GitHub stored ${shown(e.path)} differently from what annai sent. annai tries again later.`);
   }
@@ -403,14 +417,14 @@ function manifestOf(g, bytes) {
  * What one backup holds, from its annai-archive.json alone: one request, the file at that commit through the contents API
  * (a commit is a ref it takes; the raw media type gives the bytes up to 100 MB), whatever the number of files. The import screen
  * previews with this, and the files come when the user imports (get).
- * @param {G} g @param {string} id @param {{ signal?: AbortSignal }} [o]
+ * @param {G} g @param {string} id
  */
-async function peek(g, id, { signal } = {}) {
+async function peek(g, id) {
   ready(g);
-  signal?.throwIfAborted();
+  g.signal?.throwIfAborted();
   const { both } = g.l10n;
   if (!/^[0-9a-f]{40}$/.test(id)) throw refuse(g, 'missing', both`That backup isn't in ${g.repo} on GitHub.`);
-  const res = await call(g, 'GET', `/contents/${MANIFEST}?ref=${id}`, { raw: true, signal });
+  const res = await call(g, 'GET', `/contents/${MANIFEST}?ref=${id}`, { raw: true });
   if (res.status === 404) throw refuse(g, 'missing', both`That commit isn't an annai backup.`);
   if (!res.ok) throw await failure(g, res);
   return manifestOf(g, /** @type {Uint8Array} */ (await g.read(res, 'bytes', 'GitHub', { max: MANIFEST_MAX })));
@@ -419,32 +433,28 @@ async function peek(g, id, { signal } = {}) {
 /**
  * One backup, as an archive file annai opens on its import screen: the files the backup's
  * annai-archive.json names, read from that commit.
- * @param {G} g @param {string} id @param {{ onProgress?: (p: any) => void, signal?: AbortSignal }} [o]
+ * @param {G} g @param {string} id @param {{ onProgress?: (p: any) => void }} [o]
  */
-async function get(g, id, { onProgress = () => {}, signal } = {}) {
+async function get(g, id, { onProgress = () => {} } = {}) {
   ready(g);
   const { both } = g.l10n;
   const { files } = await snapshot(g, id);
   const m = files.get(MANIFEST);
   if (!m) throw refuse(g, 'missing', both`That commit isn't an annai backup.`);
-  const manifestBytes = await blob(g, m.sha, signal, MANIFEST_MAX);
+  const manifestBytes = await blob(g, m.sha, MANIFEST_MAX);
   const manifest = manifestOf(g, manifestBytes);
   const lists = [manifest?.files, manifest?.blobs, manifest?.extras].map((l) => (Array.isArray(l) ? l : []));
   const named = lists.flat().map((x) => x?.name);
   const names = [...new Set(named.filter((n) => typeof n === 'string' && n !== MANIFEST))];
   for (const name of names) if (!files.has(name)) throw refuse(g, 'missing', both`This backup is damaged: ${shown(name)} is missing from GitHub.`);
-  const out = new g.zip.ZipWriter();
-  await readInOrder(names, (name) => blob(g, /** @type {{ sha: string }} */ (files.get(name)).sha, signal), async (name, bytes, i) => {
-    await out.add(name, bytes, { compress: false });
-    onProgress({ phase: 'downloading', done: i + 1, total: names.length });
-  });
+  const out = await readInOrder(`${g.base} ${g.repo} ${id}`, names, (name) => blob(g, /** @type {{ sha: string }} */ (files.get(name)).sha), { zip: g.zip, signal: g.signal, onProgress });
   await out.add(MANIFEST, manifestBytes, { compress: false });
   return out.finish();
 }
 
-/** One file's bytes, at most max of them (GitHub holds none larger than MAX_FILE). @param {G} g @param {string} sha @param {AbortSignal} [signal] @param {number} [max] */
-async function blob(g, sha, signal, max = MAX_FILE) {
-  const res = await call(g, 'GET', `/git/blobs/${sha}`, { raw: true, signal });
+/** One file's bytes, at most max of them (GitHub holds none larger than MAX_FILE). @param {G} g @param {string} sha @param {number} [max] */
+async function blob(g, sha, max = MAX_FILE) {
+  const res = await call(g, 'GET', `/git/blobs/${sha}`, { raw: true });
   if (!res.ok) throw await failure(g, res);
   return /** @type {Uint8Array} */ (await g.read(res, 'bytes', 'GitHub', { max }));
 }

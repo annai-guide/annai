@@ -1,5 +1,5 @@
 import { SYS_DEVICE, ensureDeviceScope, newId } from './scopes.js';
-import { NotFoundError, readJSONIn } from './workspace.js';
+import { NotFoundError, notJSON, readJSONIn } from './workspace.js';
 
 /**
  * Where this device backs up to (spec §12.4), and what it last did there: one file in this
@@ -12,12 +12,12 @@ import { NotFoundError, readJSONIn } from './workspace.js';
  * @typedef {{ id: string, at: number, device?: string, label?: string, encrypted?: boolean }} RemoteBackup
  *   a backup at a place: its id there, when it was made, and the device that made it, when known
  * @typedef {{ kind: 'newer', remote: RemoteBackup, seen?: boolean, known?: Record<string, number> } | { kind: 'large', bytes: number, at: number }
- *   | { kind: 'error', message: string, at: number, count: number, retryAt: number, needsYou: boolean, said?: import('./backup.js').Said | null, offline?: boolean,
+ *   | { kind: 'error', message: string, at: number, count: number, retryAt: number, needsYou: boolean, said?: import('./backup.js').Said | null,
  *   shown?: string, lang?: string }} Hold
  *   why automatic backups to a place wait: a backup there this device hasn't taken in; an upload too
  *   large to make without asking; or a failure, tried again at retryAt (needsYou: only the user can fix it). A failure's message
  *   is the log's English, or a place's or plugin's own words; said: what one of annai's own was, which the screens' words are
- *   made from (backup.js holdWords); offline: this device was offline, and annai tries again once it's back. shown and lang: a
+ *   made from (backup.js holdWords). shown and lang: a
  *   plugin's own words in the screens' language when it failed (lang), shown only on screens in that language.
  *   seen: the user found the newer backup themselves, testing the place on its screen; known: as LastBackup's, what
  *   "Back up over it" covers
@@ -38,7 +38,7 @@ import { NotFoundError, readJSONIn } from './workspace.js';
 const FILE = '/backups.json';
 
 /** @param {Workspace} ws @returns {Promise<State>} */
-const read = async (ws) => stateOf(await ws.readJSON(SYS_DEVICE, FILE).catch(() => null));
+const read = async (ws) => stateOf(await ws.readJSON(SYS_DEVICE, FILE).catch(notJSON)); // a failed read is no answer: never "no places"
 
 /** What the file holds, as this annai reads it. @param {any} file @returns {State} */
 function stateOf(file) {
@@ -83,7 +83,7 @@ export async function getTarget(ws, id) {
  */
 export async function getTargetAndSecret(ws, id) {
   return ws.store.tx(['files', 'blobs', 'secrets'], 'readonly', async (t) => {
-    const rec = stateOf(await readJSONIn(t, SYS_DEVICE, FILE).catch(() => null)).targets[id];
+    const rec = stateOf(await readJSONIn(t, SYS_DEVICE, FILE).catch(notJSON)).targets[id];
     return rec ? { ...rec, secret: { ...(await t.getSecret(secretId(id))) } } : undefined;
   });
 }

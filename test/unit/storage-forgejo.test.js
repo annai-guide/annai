@@ -250,6 +250,37 @@ test('two devices at the same moment: whichever way the branch moves meanwhile, 
   }
 });
 
+test("another device's change that lands under this one's commit keeps it from being called done: annai says the repository changed, and the next one is whole", async () => {
+  const fj = await startForgejo({ repos: { [REPO]: {} } });
+  try {
+    const { type } = forgejo();
+    const d = await device();
+    const first = await type.put(ctx(fj), await archive(d), opts());
+    await d.ws.write(d.trip, '/notes/new.md', 'One more note', { author: 'user' });
+    // A part of another device's backup, a deletion, lands between this one's look and its commit: the server commits on top of it.
+    fj.beforeChange(() => fj.commitAs(REPO, Object.fromEntries([...fj.files(REPO)].filter(([path]) => !path.endsWith('gate.jpg'))), 'Part of an annai backup from iPad\n\nDevice: phone-b\nannai test\n'));
+    await assert.rejects(type.put(ctx(fj), await archive(d), opts({ base: first.id })), refused('other', /changed while annai backed up/));
+    const next = await type.put(ctx(fj), await archive(d), opts({ base: first.id }));
+    const { ws, id } = await restored(await type.get(ctx(fj), next.id, { onProgress: () => {} }));
+    assert.deepEqual((await ws.read(id, '/files/gate.jpg'))?.bytes, (await d.ws.read(d.trip, '/files/gate.jpg'))?.bytes);
+    // A server whose answer doesn't say what it committed on is taken at its word.
+    const silent = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
+      const res = await browserFetch(url, init);
+      if (init?.method !== 'POST' || res.status !== 201) return res;
+      const made = await res.json();
+      delete made.commit.parents;
+      return new Response(JSON.stringify(made), { status: 201 });
+    };
+    /** @type {any} */
+    let plain = null;
+    activate({ l10n: pluginWords(), helpers: { TargetError, readAnswer, zip: { ZipReader, ZipWriter } }, net: { fetch: silent }, storage: { register: (/** @type {any} */ t) => { plain = t; return () => {}; } } });
+    await d.ws.write(d.trip, '/notes/later.md', 'Later', { author: 'user' });
+    assert.ok((await plain.put(ctx(fj), await archive(d), opts({ base: next.id }))).id);
+  } finally {
+    await fj.stop();
+  }
+});
+
 test('on Gitea, another device that deleted the same file first is a newer backup too, not a missing repository (its 404)', async () => {
   const fj = await startForgejo({ repos: { [REPO]: {} }, flavor: 'gitea' });
   try {
@@ -510,6 +541,28 @@ test('a backup larger than one request goes as several commits; only the last is
   }
 });
 
+test("one file alone whose upload got no answer: a failure of no kind the traveller must mend, its words name the link and the server's limit, and it goes no second time", async () => {
+  for (const size of [2000, 1_000_000]) {
+    const fj = await startForgejo({ repos: { [REPO]: {} } });
+    try {
+      let tries = 0;
+      /** @type {any} */
+      let type = null;
+      const net = { fetch: (/** @type {string} */ url, /** @type {RequestInit} */ init) => (init?.method === 'POST' && String(init.body).includes('/files/big.bin') && ++tries ? Promise.reject(new TypeError('Failed to fetch')) : browserFetch(url, init)) };
+      activate({ l10n: pluginWords(), helpers: { TargetError, readAnswer, zip: { ZipReader, ZipWriter } }, net, storage: { register: (/** @type {any} */ t) => { type = t; return () => {}; } } });
+      const d = await device();
+      const big = new Uint8Array(size);
+      for (let at = 0; at < size; at += 65_536) crypto.getRandomValues(big.subarray(at, at + 65_536));
+      await d.ws.write(d.trip, '/files/big.bin', big, { author: 'user' });
+      await assert.rejects(type.put(ctx(fj), await archive(d), opts({ part: { bytes: 8 * 1024 * 1024, files: 1 } })),
+        (/** @type {any} */ e) => refused('other', /^The upload to \S+ \(\d[\d.]* [kM]B\) didn't go through\. annai tries again later\..*client_max_body_size/)(e), `${size} bytes`);
+      assert.equal(tries, 1, `${size} bytes`);
+    } finally {
+      await fj.stop();
+    }
+  }
+});
+
 test('a request too large for the server, or a proxy in front, goes again in halves; a file too large alone says what to raise', async () => {
   const fj = await startForgejo({ repos: { [REPO]: {} }, maxBody: 12_000 });
   try {
@@ -521,12 +574,22 @@ test('a request too large for the server, or a proxy in front, goes again in hal
     assert.ok(fj.log.some((/** @type {any} */ l) => l.status === 413));
     assert.ok(fj.commits(REPO).length >= 2);
     assert.equal(fj.commits(REPO)[0].sha, put.id);
-    // A photo too large for any request stops the backup with its name and size; what was there stays.
+    // A photo too large for any request stops the backup; what was there stays. A page can't read this proxy's refusal, so the words name the
+    // link and the limit both.
     await d.ws.write(d.trip, '/files/huge.jpg', binary(20_000), { author: 'user' });
-    await assert.rejects(type.put(ctx(fj), await archive(d), opts({ base: put.id })), refused('refused', /didn't take \/files\/huge\.jpg \(20 kB\).*client_max_body_size/));
+    await assert.rejects(type.put(ctx(fj), await archive(d), opts({ base: put.id })), refused('other', /\(20 kB\) didn't go through.*client_max_body_size/));
     assert.equal((await type.list(ctx(fj)))[0].id, put.id);
   } finally {
     await fj.stop();
+  }
+  // A refusal the page can read is the limit's: the backup stops with the file's name and size, and what to raise.
+  const own = await startForgejo({ repos: { [REPO]: {} } });
+  try {
+    const { type } = forgejo();
+    own.answerNext('POST', '/contents', { status: 413, json: { message: 'Request Entity Too Large' } });
+    await assert.rejects(type.put(ctx(own), await archive(await device()), opts({ part: { bytes: 8 * 1024 * 1024, files: 1 } })), refused('refused', /didn't take \S+ \([^)]+\).*client_max_body_size/));
+  } finally {
+    await own.stop();
   }
 });
 
@@ -544,6 +607,11 @@ test('a full account (413 quota), an archived repository (423), a busy server (4
     await assert.rejects(type.put(ctx(fj), a, opts()), refused('refused', /archived/));
     fj.answerNext('GET', `/repos/${REPO}`, { status: 429, headers: { 'retry-after': '120' }, json: { message: 'slow down' } });
     await assert.rejects(type.check(ctx(fj)), (/** @type {any} */ e) => refused('rate')(e) && e.retryAt > Date.now() + 100_000);
+    // Busy with no time named: annai's own wait, which grows, and none made up here.
+    for (const status of [429, 503]) {
+      fj.answerNext('GET', `/repos/${REPO}`, { status, headers: { 'retry-after': 'Sat, 26 Dec 2026 20:00:00 GMT' }, raw: Buffer.from('<html>No server</html>') }); // a date isn't read
+      await assert.rejects(type.check(ctx(fj)), (/** @type {any} */ e) => refused('other', new RegExp(`HTTP ${status}`))(e) && e.retryAt === undefined);
+    }
     /** @type {[string, string, string, number][]} */
     const cases = [['GET', `/repos/${REPO}`, '<html>Bad gateway</html>', 200], ['GET', `/repos/${REPO}`, 'null', 200], ['GET', '/branches/', '{"commit":5}', 200],
       ['GET', '/git/trees/', '{"tree":"x"}', 200], ['POST', '/contents', '{"commit":{}}', 201], ['POST', '/contents', '[]', 201]];

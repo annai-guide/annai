@@ -31,9 +31,9 @@ const prefixOf = (config) => {
 
 /**
  * A refusal of kind: its English for the log and a hold, and the screens' words beside it (annai's shown rule; annai.l10n.both).
- * @param {{ TargetError: any }} c @param {string} kind @param {{ message: string, shown: string }} w @param {object} [extra]
+ * @param {{ TargetError: any }} c @param {string} kind @param {{ message: string, shown: string }} w
  */
-const refuse = (c, kind, w, extra = {}) => new c.TargetError(kind, w.message, { ...extra, shown: w.shown });
+const refuse = (c, kind, w) => new c.TargetError(kind, w.message, { shown: w.shown });
 
 /** @param {any} annai */
 export function activate(annai) {
@@ -104,8 +104,9 @@ function where(s, key) {
 
 /**
  * One signed request (Signature Version 4). A body goes as UNSIGNED-PAYLOAD: hashing a whole archive
- * would need all of it in memory.
+ * would need all of it in memory. One that gets no answer goes once more, but not an upload.
  * @param {S} s @param {string} method @param {string} key @param {{ query?: [string, string][], body?: Blob, signal?: AbortSignal }} [o]
+ * @returns {Promise<Response>}
  */
 async function call(s, method, key, { query = [], body, signal } = {}) {
   const t = where(s, key);
@@ -115,10 +116,14 @@ async function call(s, method, key, { query = [], body, signal } = {}) {
   const { authorization } = await signV4({ method, path: t.path, query, headers, payloadHash, region: s.region, service: 's3', accessKeyId: s.key, secretAccessKey: s.secret, date });
   const qs = query.map(([k, v]) => `${uriEncode(k)}=${uriEncode(v)}`).join('&');
   const { host: _, ...sent } = headers; // the browser sends Host itself
-  return s.net(`${t.origin}${uriEncode(t.path, false)}${qs ? `?${qs}` : ''}`, {
+  const ask = () => s.net(`${t.origin}${uriEncode(t.path, false)}${qs ? `?${qs}` : ''}`, {
     method, signal,
     headers: { ...sent, authorization, ...(body === undefined ? {} : { 'content-type': 'application/octet-stream' }) },
     ...(body === undefined ? {} : { body }),
+  });
+  return ask().catch((e) => {
+    if (body || signal?.aborted) throw e;
+    return ask();
   });
 }
 
@@ -136,7 +141,6 @@ async function failure(s, res) {
   if (code === 'NoSuchBucket') return refuse(s, 'missing', both`There is no bucket ${s.bucket} at ${new URL(s.endpoint).host}. Check the name and the address.`);
   if (code === 'NoSuchKey') return refuse(s, 'missing', both`That backup is no longer in the bucket.`);
   if (code === 'AccessDenied' || res.status === 403) return refuse(s, 'refused', both`The access key isn't allowed to do this in ${s.bucket}. Give it permission to list, read, write and delete objects there.`);
-  if (code === 'SlowDown' || res.status === 503) return refuse(s, 'rate', both`The bucket asked annai to slow down. annai tries again in a few minutes.`, { retryAt: Date.now() + 5 * 60_000 });
   // The bucket's own code, as it gave it.
   return refuse(s, 'other', code ? both`The bucket refused this (HTTP ${res.status}: ${code}). annai tries again later.` : both`The bucket refused this (HTTP ${res.status}). annai tries again later.`);
 }
@@ -149,8 +153,8 @@ async function check(s) {
   try {
     res = await call(s, 'GET', '', { query: [['list-type', '2'], ['max-keys', '1'], ['prefix', s.prefix]] });
   } catch (e) {
-    if (/** @type {any} */ (e)?.name === 'AbortError' || e instanceof s.TargetError) throw e;
-    // To a web page, a bucket without CORS rules looks like no answer at all.
+    // A quiet end is a slow or weak link, and says so itself. To a web page, a bucket without CORS rules looks like no answer at all.
+    if (/** @type {any} */ (e)?.name === 'AbortError' || e instanceof s.TargetError || /** @type {any} */ (e)?.said?.code === 'quiet') throw e;
     throw refuse(s, 'setup', s.l10n.both`annai couldn't reach ${s.bucket}. If this device is online, the bucket doesn't allow browser access yet: paste the rules below into its CORS settings, then test again.`);
   }
   if (!res.ok) throw await failure(s, res);

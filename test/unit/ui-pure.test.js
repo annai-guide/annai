@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { parseHash, redirectOf } from '../../src/ui/router.js';
 import { planRows } from '../../src/core/plan.js';
 import { checkOf, checkWords } from '../../src/core/bookings.js';
-import { relTime, size, dateRange, backupText, formatCost, outcomeText, bookingFacts, checkCount, placeStatus, holdNote, newerText, placeHref, limitFromField, limitField, limitText, localDay, fileLine, recordHref, talkHref } from '../../src/ui/format.js';
+import { relTime, size, dateRange, backupText, formatCost, outcomeText, bookingFacts, checkCount, placeStatus, newerText, placeHref, limitFromField, limitField, limitText, localDay, fileLine, recordHref, talkHref } from '../../src/ui/format.js';
 import { explainStorageFull, explainNotice } from '../../src/ui/storage-full.js';
 import { tellNotOpen } from '../../src/ui/open-trip.js';
 import { StorageFullError } from '../../src/core/errors.js';
@@ -865,13 +865,13 @@ test('a backup place in a few words, and the newer backup at it (spec §12.4)', 
   assert.equal(placeStatus(t({ hold: { kind: 'newer', remote: { id: 'x', at: now, label: 'Android phone' } } }), null, now), 'Paused: there is a newer backup from an Android phone');
   assert.equal(placeStatus(t({ hold: { kind: 'newer', remote: { id: 'x', at: now } } }), null, now), 'Paused: there is a newer backup from another device');
   assert.equal(placeStatus(t({ hold: { kind: 'large', bytes: 150 * 1024 * 1024, at: now } }), null, now), 'Not backed up yet. Waiting for your OK to upload 150 MB');
-  // A hold kept before holds said what they were: its English is a line of its own (holdNote), never inside the sentence.
+  // One kept before holds said what they were, too.
   const old = t({ last, hold: { kind: 'error', message: 'GitHub had a problem.', at: now, count: 1, retryAt: now, needsYou: false } });
-  assert.equal(placeStatus(old, null, now), 'Last backup 2 hours ago. The last try failed.');
-  assert.equal(holdNote(old), 'GitHub had a problem.');
-  const offline = t({ last, hold: { kind: 'error', message: 'GitHub had a problem.', offline: true, at: now, count: 1, retryAt: now, needsYou: false } });
-  assert.equal(placeStatus(offline, null, now), "Last backup 2 hours ago. The last try failed: GitHub had a problem. annai tries again once it's back online.");
-  assert.equal(holdNote(offline), '');
+  assert.equal(placeStatus(old, null, now), 'Last backup 2 hours ago. The last try failed: GitHub had a problem.');
+  // An old failure hides neither that the place isn't set up nor that it is off, where annai tries nothing again; one only the traveller can mend is said.
+  assert.equal(placeStatus({ ...old, checked: null }, null, now), 'Not set up yet: fill it in, then Save and test');
+  assert.equal(placeStatus({ ...old, auto: 'off' }, null, now), 'Last backup 2 hours ago. Automatic backups are off');
+  assert.equal(placeStatus({ ...old, auto: 'off', hold: { ...old.hold, needsYou: true } }, null, now), 'Last backup 2 hours ago. The last try failed: GitHub had a problem.');
   assert.equal(placeStatus(t(), { phase: 'uploading', done: 3, total: 12 }, now), 'Uploading 3 of 12…');
   assert.equal(placeStatus(t(), { phase: 'checking', done: 1, total: 40 }, now), 'Comparing files 1 of 40…');
   assert.equal(placeStatus(t(), { phase: 'building', done: 0, total: 0 }, now), 'Getting the backup ready…');
@@ -894,6 +894,7 @@ test('a backup place in a few words, and the newer backup at it (spec §12.4)', 
 });
 
 test('the trace says what each backup did (spec §15)', () => {
+  assert.equal(traceSummary({ type: 'backup.send', data: { type: 's3', name: 'annai-backup-1.annai.zip' } }), 's3 · annai-backup-1.annai.zip');
   assert.equal(traceSummary({ type: 'backup', data: { type: 'github', reason: 'auto', backup: 'c1', files: 3, uploaded: 2048, ms: 900 } }), 'github · auto · 3 files sent, 2.0 kB · 900 ms');
   assert.equal(traceSummary({ type: 'backup.newer', data: { type: 'github', remote: { id: 'c2', at: 0, label: 'Android phone' } } }), 'github · a newer backup from an Android phone is there');
   assert.equal(traceSummary({ type: 'backup.error', data: { type: 'github', kind: 'auth', message: 'GitHub refused the token.' } }), 'github · auth: GitHub refused the token.');

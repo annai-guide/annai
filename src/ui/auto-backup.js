@@ -1,5 +1,5 @@
 import { startAutoBackup, TIMINGS } from '../core/backup-auto.js';
-import { holdWords, oldHold } from '../core/backup.js';
+import { holdWords } from '../core/backup.js';
 import { connectionOf } from './platform.js';
 import { setPendingImport } from './import-state.js';
 import { t, messageOf } from './dom.js';
@@ -69,11 +69,14 @@ const THIS_DEVICE = {
 /** This device's words, by its noun. @param {string} noun */
 export const thisDevice = (noun) => THIS_DEVICE[noun] ?? THIS_DEVICE.computer;
 
+/** A card's button to the place's page. @param {Ctx} ctx @param {string} id */
+const openPlace = (ctx, id) => ({ label: t`Open Backups`, run: () => ctx.go(placeHref(id)) });
+
 /** The card for what a place waits on. @param {Ctx} ctx @param {Target} target */
 function holdCard(ctx, target) {
   const h = target.hold;
   const me = thisDevice(ctx.backups.noun);
-  const open = { label: t`Open Backups`, run: () => ctx.go(placeHref(target.id)) };
+  const open = openPlace(ctx, target.id);
   if (h?.kind === 'newer') {
     const tree = ctx.backups.typeOf(target.type)?.stores === 'tree';
     // Progress lines stay on the Backups screen; a card's restore says only how it starts, or why it failed.
@@ -95,7 +98,7 @@ function holdCard(ctx, target) {
   } else if (h?.kind === 'error') {
     const where = whereOf(ctx, target);
     ctx.notices.card({ tone: 'warn', title: where === target.name ? t`Backups to ${target.name} stopped` : t`Backups to ${target.name} (${where}) stopped`,
-      ...(oldHold(h) ? { body: t`Open Backups to fix it.`, en: String(h.message ?? '') } : { body: sentences(holdWords(h, target.name), t`Open Backups to fix it.`) }), actions: [open] });
+      body: sentences(holdWords(h, target.name), t`Open Backups to fix it.`), actions: [open] });
   }
 }
 
@@ -105,7 +108,8 @@ function backUpFromCard(ctx, id, o) {
   ctx.backups.backUp(id, o).then(
     () => ctx.notices.toast(t`Backed up.`),
     (/** @type {any} */ e) => {
-      if (e?.name !== 'AbortError') ctx.notices.card({ tone: 'warn', title: t`The backup didn't finish`, body: messageOf(e) });
+      // Their tap took the card that asked, and what it asked may still wait (no connection): the place's page holds the choice.
+      if (e?.name !== 'AbortError') ctx.notices.card({ tone: 'warn', title: t`The backup didn't finish`, body: messageOf(e), actions: [openPlace(ctx, id)] });
     },
   );
 }

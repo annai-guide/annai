@@ -7,7 +7,7 @@ import { createMemoryStore, afterListing } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { forget } from '../../src/core/forget.js';
 import { makeSchemaFor } from '../../src/core/schema.js';
-import { kindOf, ensureBaseScopes, createTrip, removeTrip, backupState, SYS } from '../../src/core/scopes.js';
+import { kindOf, ensureBaseScopes, createTrip, removeTrip, backupState, SYS, SYS_DEVICE } from '../../src/core/scopes.js';
 import { Registry } from '../../src/core/registry.js';
 import { PluginHost } from '../../src/core/plugins.js';
 import { peekArchive, importArchive } from '../../src/core/archive.js';
@@ -96,7 +96,7 @@ test('single writer: a newer backup from another device pauses this one until th
   assert.equal(download.data.backup, 'b2');
 });
 
-test('a failure waits longer each time; one only the user can fix says so; a success clears it', async () => {
+test('a failure waits longer, up to an hour; one only the user can fix says so; a success clears it', async () => {
   const place = memoryPlace();
   const d = await device(place);
   const id = await placeOn(d);
@@ -113,14 +113,14 @@ test('a failure waits longer each time; one only the user can fix says so; a suc
   place.failNext(new TargetError('auth', 'The token was refused.'));
   await assert.rejects(d.backups.backUp(id));
   assert.equal((await hold()).needsYou, true);
-  assert.deepEqual([1, 2, 3, 4, 5, 9].map(retryDelay), [15, 30, 60, 120, 240, 360].map((m) => m * 60_000));
+  assert.deepEqual([1, 2, 3, 4, 5, 9].map(retryDelay), [15, 30, 60, 60, 60, 60].map((m) => m * 60_000));
   await d.backups.backUp(id);
   assert.equal(await hold(), null);
   const errors = await d.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['backup.error'] }));
   assert.deepEqual(errors.map((e) => e.data.kind), ['other', 'other', 'rate', 'auth']);
 });
 
-test("a change on this phone while a backup is built is tried again after the first wait: it doesn't lengthen the wait the place's own failures grew", async () => {
+test('a change on this phone while a backup is built fails it with nothing sent, and it is tried again within the hour, like any other', async () => {
   const place = memoryPlace();
   let racing = false;
   /** @type {Awaited<ReturnType<typeof device>>} */
@@ -140,9 +140,9 @@ test("a change on this phone while a backup is built is tried again after the fi
     assert.deepEqual([(await hold()).count, (await hold()).retryAt - d.now()], [wait / 15, wait * 60_000]);
   }
   racing = true;
-  for (let i = 0; i < 2; i++) {
+  for (const count of [3, 4]) {
     await assert.rejects(d.backups.backUp(id), (e) => e instanceof TargetError && /** @type {any} */ (e).said?.code === 'changed');
-    assert.deepEqual(await hold(), { kind: 'error', message: (await hold()).message, said: { code: 'changed' }, at: d.now(), count: 2, retryAt: d.now() + retryDelay(1), needsYou: false });
+    assert.deepEqual(await hold(), { kind: 'error', message: (await hold()).message, said: { code: 'changed' }, at: d.now(), count, retryAt: d.now() + 3_600_000, needsYou: false });
   }
   assert.equal(place.kept.length, 0, 'nothing was sent');
   racing = false;
@@ -360,37 +360,35 @@ test("M6 fix: a backup place's bug counts against the plugin that registered its
 });
 
 // The emulator pass (m9 #35): Back up now in airplane mode blamed the server's browser access (CORS), and waited 15 minutes.
-test("a backup that fails while this phone is offline says it is offline, not that the place may block web apps, and tries again once it's back", async () => {
+test('Back up now with no connection says so, asks nothing of the place, and leaves what the place waits on as it was: no wait, a newer backup still to choose', async () => {
   let online = true;
   const place = memoryPlace();
   const d = await device(place, 'iPhone', undefined, () => online);
   const id = await placeOn(d);
   await d.backups.check(id);
+  const hold = async () => /** @type {any} */ ((await d.backups.get(id))?.hold);
+  const isOffline = (/** @type {any} */ e) => e.shown === "This phone was offline, so annai couldn't reach this place." && e.message === 'This phone is offline.';
   online = false;
-  place.failNext(new TypeError('Failed to fetch'));
-  await assert.rejects(d.backups.backUp(id), /offline/);
+  await assert.rejects(d.backups.backUp(id), isOffline);
+  assert.equal(await hold(), null);
+  assert.deepEqual(d.backups.running(), []);
   // Save and test says it too.
-  await assert.rejects(d.backups.check(id), (/** @type {any} */ e) => e.shown === "This phone is offline, so annai couldn't reach this place." && e.message === 'This phone is offline.');
-  const rec = (await d.backups.list()).find((t) => t.id === id);
-  assert.equal(rec?.hold?.kind, 'error');
-  const hold = /** @type {any} */ (rec?.hold);
-  // Kept as data, its words made where it is shown (localization L5f); the log and the hold keep English.
-  assert.equal(holdWords(hold), "This phone is offline, so annai couldn't reach this place. annai tries again once it's back online.");
-  assert.equal(hold.message, 'This phone is offline.');
-  assert.deepEqual([hold.said, hold.offline], [{ code: 'offline', noun: 'phone' }, true]);
-  assert.equal(hold.needsYou, false);
-  assert.equal(hold.retryAt, d.now(), 'no 15-minute wait: due again as soon as the connection is');
-  // Review R12: failing offline again and again counts as no failure of the place's: the wait after a real one stays short.
-  place.failNext(new TypeError('Failed to fetch'));
-  await assert.rejects(d.backups.backUp(id), /offline/);
-  assert.equal(/** @type {any} */ ((await d.backups.list()).find((t) => t.id === id)?.hold).count, 0);
-  // Online, an error is the place's own words, and waits as after a first failure.
+  await assert.rejects(d.backups.check(id), isOffline);
+  // Online, an error is the place's own words, and waits; a tap offline after it changes neither.
   online = true;
   place.failNext(new TypeError('Failed to fetch'));
   await assert.rejects(d.backups.backUp(id), /Failed to fetch/);
-  const after = /** @type {any} */ ((await d.backups.list()).find((t) => t.id === id)?.hold);
-  assert.equal(after.count, 1);
-  assert.equal(after.retryAt, d.now() + 15 * 60_000);
+  const failed = await hold();
+  assert.deepEqual([failed.count, failed.retryAt], [1, d.now() + 15 * 60_000]);
+  online = false;
+  await assert.rejects(d.backups.backUp(id), isOffline);
+  assert.deepEqual(await hold(), failed);
+  online = true;
+  place.failNext(new TargetError('newer', 'Another device backed up.', { remote: { id: 'x', at: 1 } }));
+  await assert.rejects(d.backups.backUp(id));
+  online = false;
+  await assert.rejects(d.backups.backUp(id, { over: true }), isOffline);
+  assert.equal((await hold())?.kind, 'newer');
 });
 
 test('a place that can peek tells what a backup holds from its manifest alone; one that cannot gets null (spec §12.4)', async () => {
@@ -510,7 +508,21 @@ test('a cancel that lands while the place is being read stops the download befor
   assert.deepEqual(phone.backups.running(), []);
 });
 
-test('a cancel that lands as the download ends throws the backup away, and the trace says it was stopped', async () => {
+test('a preview the traveller leaves ends at once, whatever its place still waits on', async () => {
+  const place = memoryPlace({ peek: true });
+  const phone = await device(place);
+  const id = await placeOn(phone);
+  await phone.backups.backUp(id);
+  let waiting = false;
+  place.type.peek = () => new Promise(() => { waiting = true; });
+  const leave = new AbortController();
+  const look = phone.backups.peek(id, 'b1', { signal: leave.signal });
+  await until(() => waiting);
+  leave.abort();
+  await assert.rejects(look, { name: 'AbortError' });
+});
+
+test('a cancel that lands as the download ends is a cancel: the backup is thrown away, and the trace tells of no download', async () => {
   const place = memoryPlace();
   const phone = await device(place);
   const id = await placeOn(phone);
@@ -523,8 +535,73 @@ test('a cancel that lands as the download ends throws the backup away, and the t
     return blob;
   });
   await assert.rejects(phone.backups.download(id, 'b1', { signal: stop.signal }), (e) => /** @type {any} */ (e).name === 'AbortError');
-  const [line] = await phone.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['backup.download'] }));
-  assert.deepEqual([line.data.backup, line.data.stopped, line.data.bytes > 0], ['b1', true, true]);
+  assert.deepEqual(await phone.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['backup.download'] })), []);
+  assert.deepEqual(phone.backups.running(), []);
+});
+
+test("every failure waits alike, the link's, the place's or the phone's own: 15 minutes, 30, then an hour each time, and a backup that works starts it over", async () => {
+  const place = memoryPlace();
+  const d = await device(place);
+  const id = await placeOn(d);
+  const hold = async () => /** @type {any} */ ((await d.backups.get(id))?.hold);
+  const unreachable = await tracedFetch(d.store, SYS, { tool: 'plugin:x' }, async () => { throw new TypeError('Failed to fetch'); })('https://dav.example/annai/').catch((e) => e);
+  const said = (/** @type {string} */ code) => Object.assign(new TargetError('other', 'It broke.'), { said: { code, where: 'dav.example' } });
+  for (let round = 0; round < 2; round++) {
+    for (const [i, e] of [unreachable, said('cut'), said('quiet'), said('status'), unreachable].entries()) {
+      place.failNext(e);
+      await assert.rejects(d.backups.backUp(id));
+      assert.deepEqual([(await hold()).kind, (await hold()).count, (await hold()).retryAt - d.now(), (await hold()).needsYou], ['error', i + 1, [15, 30, 60, 60, 60][i] * 60_000, false], e.message);
+    }
+    await d.backups.backUp(id);
+    assert.equal(await hold(), null);
+  }
+});
+
+test('Save and test with nothing new typed leaves a place that works as it is, also when the test finds no link; a new address or sign-in asks for a test', async () => {
+  const place = memoryPlace();
+  const d = await device(place);
+  const id = await placeOn(d);
+  await d.backups.check(id);
+  const checked = async () => (await d.backups.get(id))?.checked;
+  const was = await checked();
+  assert.ok(was);
+  // The place's screen sends every field it has, a field left empty as ''.
+  const { check } = place.type;
+  place.type.check = async () => { throw new TypeError('Failed to fetch'); };
+  await d.backups.update(id, { config: { where: 'here', other: '' }, secret: {}, keep: 5 });
+  await assert.rejects(d.backups.check(id));
+  assert.equal(await checked(), was, 'automatic backups go on');
+  await d.backups.update(id, { secret: { token: TOKEN } });
+  assert.equal(await checked(), was, 'the same token typed again');
+  place.type.check = check;
+  for (const c of [{ config: { where: 'there' } }, { secret: { token: 'another' } }, { config: { other: 'x' } }]) {
+    await d.backups.update(id, c);
+    assert.equal(await checked(), null, JSON.stringify(c));
+    await d.backups.update(id, { secret: { token: TOKEN } });
+    await d.backups.check(id);
+  }
+});
+
+test("a read of this device's places that the phone refuses is no empty list: it fails, and nothing is written over them", async () => {
+  const place = memoryPlace();
+  const d = await device(place);
+  const id = await placeOn(d);
+  await d.backups.check(id);
+  const before = await d.ws.readJSON(SYS_DEVICE, '/backups.json');
+  const tx = /** @type {(...a: any[]) => Promise<any>} */ (d.store.tx.bind(d.store));
+  const refused = Object.assign(new Error('The database is closing.'), { name: 'InvalidStateError' });
+  const no = async () => { throw refused; };
+  // The transaction, or the read in it.
+  for (const how of [no, (/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx(stores, mode, (/** @type {any} */ t) => fn({ ...t, getFile: no }))]) {
+    d.store.tx = /** @type {any} */ (async (/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => (mode === 'readonly' && stores.includes('files') ? how(stores, mode, fn) : tx(stores, mode, fn)));
+    for (const ask of [() => d.backups.list(), () => d.backups.get(id), () => d.backups.backUp(id), () => d.backups.update(id, { auto: 'daily' })]) await assert.rejects(ask(), /The database is closing/);
+  }
+  d.store.tx = /** @type {any} */ (tx);
+  assert.deepEqual(await d.ws.readJSON(SYS_DEVICE, '/backups.json'), before);
+  assert.deepEqual((await d.backups.list()).map((t) => t.id), [id]);
+  // A file that isn't JSON answered: it holds no places.
+  await d.ws.write(SYS_DEVICE, '/backups.json', 'not JSON', { author: 'system', type: 'text/plain' });
+  assert.deepEqual(await d.backups.list(), []);
 });
 
 test("a backup goes where the place was as it began, with the token of there, though the place changes while it is built; the next one goes to the new place", async () => {
