@@ -1265,7 +1265,7 @@ The archive is written as a stream, so photo-heavy trips don't need to fit in me
 - **Recap.** The utility model summarizes the event log, notes and photos into a recap stored as `/trip/recap.md`. Shiori can tell it by voice (Koe, while she is two halves, §6.1).
 - **Replay.** A timeline of the trip:
   - places, Shiori's cards, photos, and the user's messages
-  - the route drawn as an SVG polyline from the location points, using a simple equirectangular projection and no map tiles
+  - the route drawn as an SVG polyline from the location points, using a simple equirectangular projection and no map tiles. A long one is drawn with 1,500 of its points, those without which the dot, going on by the time, would be furthest from where they were then: so it stands at a stop for as long as its words say "Stopped", on a straight road too
   - playback at adjustable speed
 - **The trip's own days** (2026-12-26): the recap and Replay hold what happened on them, never the weeks it was planned in or the time after it.
   - A trip's days are its dates in Details and nothing else, from the start of the first to the end of the last (one with only a first day is that day). They begin in the zone of the earliest time planned or booked on those dates and end in that of the latest (a flight over the date line), else in the trip's. With none on those dates and none of the trip's own (trip.json), nothing says which clock was the trip's, so the day before and the day after count too and a trip far from home isn't cut.

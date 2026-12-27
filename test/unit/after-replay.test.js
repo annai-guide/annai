@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { replayOf, momentAt, entryLine, routeWords, dayBounds, PLAY_SPEEDS } from '../../src/core/after/replay.js';
 import { readJourney } from '../../src/core/after/journey.js';
 import { logEvent } from '../../src/core/events.js';
-import { liveKit, at, iso, LA, BIXBY, HEARST, NEPENTHE } from './live-kit.js';
+import { liveKit, at, iso, off, LA, BIXBY, HEARST, NEPENTHE } from './live-kit.js';
 import { MORNING, road } from './after-kit.js';
 import './screen-kit.js';
 
@@ -61,6 +61,23 @@ test('as the road ends at a place they had arrived at, they are no longer drivin
   await logEvent(k.store, k.trip, { type: 'trigger.fired', data: { type: 'plan', event: 'arrived', place: { name: 'Hearst Castle', ...HEARST } } }, at('18:28'));
   const r = /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(await readJourney({ store: k.store, ws: k.ws, trip: k.trip })));
   assert.deepEqual([momentAt(r, at('18:00')).where, momentAt(r, r.to).where], ['Driving', 'After Hearst Castle']);
+});
+
+test('on a drive of thousands of points the dot stands on its stop\'s ring, on a straight road too, for as long as the words say "Stopped"', async () => {
+  const k = await liveKit({ live: false });
+  await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
+  const [view, end] = [off(BIXBY, 0, -20_000), off(BIXBY, 0, -50_000)];
+  for (const p of [...road(BIXBY, view, at('09:00'), at('09:20'), 1), { ...view, at: at('09:20') }]) await logEvent(k.store, k.trip, { type: 'location', data: { lat: p.lat, lng: p.lng } }, p.at);
+  await logEvent(k.store, k.trip, { type: 'stood', data: {} }, at('10:05'));
+  for (const p of road(view, end, at('10:05:01'), at('10:30'), 1)) await logEvent(k.store, k.trip, { type: 'location', data: { lat: p.lat, lng: p.lng } }, p.at);
+  const r = /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(await readJourney({ store: k.store, ws: k.ws, trip: k.trip })));
+  assert.ok(r.segments[0].length <= 1500);
+  const [x, y] = r.map.xy(view);
+  for (const hm of ['09:20', '09:21', '09:45', '10:04']) {
+    const m = momentAt(r, at(hm));
+    assert.equal(m.where, 'Stopped');
+    assert.ok(Math.hypot(/** @type {any} */ (m.xy)[0] - x, /** @type {any} */ (m.xy)[1] - y) < 9, hm); // the ring's own size on the map
+  }
 });
 
 test('each timeline entry in a few words', async () => {

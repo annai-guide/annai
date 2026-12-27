@@ -60,6 +60,50 @@ test('the drawn route keeps at most 1500 points, its ends, and its shape, quickl
   assert.deepEqual(thin([[{ lat: 1, lng: 1, at: 0 }]]), [[{ lat: 1, lng: 1, at: 0 }]]);
 });
 
+test('the dot goes on the drawn road as they went: it stands at a stop on a straight stretch, waits nine minutes in a queue, and is nowhere far from where they were', () => {
+  // 40 km straight east, a point each 20 m: 20 m/s and then 10; fifty minutes at a stop, `stood` or (an older log) two points; nine in a queue; 30 m aside once.
+  const track = (/** @type {boolean} */ stood) => {
+    /** @type {any[]} */
+    const out = [];
+    let t = at('09:00');
+    for (let m = 0; m <= 40_000; m += 20) {
+      out.push({ ...off(CAMBRIA, m, m === 20_000 ? 30 : 0), at: t });
+      if (m === 12_000) {
+        if (stood) out.at(-1).until = t + 50 * MIN;
+        t += 50 * MIN;
+      }
+      if (m === 31_000) t += 9 * MIN;
+      t += m < 25_000 ? 1000 : 2000;
+    }
+    return out;
+  };
+  for (const stood of [true, false]) {
+    const whole = track(stood);
+    const drawn = thin([whole]);
+    assert.ok(drawn[0].length < 30, `${drawn[0].length} points say it all`);
+    const stop = /** @type {any} */ (legsOf(whole).find((l) => l.kind === 'stay'));
+    assert.ok(stop.to - stop.from >= 50 * MIN);
+    for (const p of whole) for (const t of [p.at, p.until ?? p.at]) assert.ok(meters(/** @type {any} */ (positionAt(drawn, t)), p) <= 10, `${stood} at ${new Date(t).toISOString()}`);
+  }
+});
+
+test('a drawing of at most so many points keeps those without which the dot would be furthest off, and the two ends of every piece, however many the pieces', () => {
+  const p = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ min, /** @type {number} */ until = 0) => ({ ...off(CAMBRIA, x, y), at: min * MIN, ...(until ? { until: until * MIN } : {}) });
+  /** Which of the points a drawing of at most max keeps. @param {any[]} way @param {number} max */
+  const kept = (way, max) => thin([way], max)[0].map((x) => way.indexOf(x));
+  const bend = [p(0, 0, 0), p(1000, 300, 1), p(2000, 900, 2), p(3000, 200, 3), p(4000, 0, 4)]; // 150, 900 and 250 m off
+  assert.deepEqual([5, 4, 3].map((max) => kept(bend, max)), [[0, 1, 2, 3, 4], [0, 2, 3, 4], [0, 2, 4]]);
+  // On a steady way of 100 m a minute, but for a turn of 200 m at 1:20: where they came as if on the way and stayed 50 minutes, or came early and waited nine, that is kept before the turn.
+  assert.deepEqual(kept([p(0, 0, 0), p(1000, 0, 10, 60), p(8000, 200, 80), p(10_000, 0, 100)], 3), [0, 1, 3]);
+  assert.deepEqual(kept([p(0, 0, 0), p(1000, 0, 1, 10), p(8000, 200, 80), p(10_000, 0, 100)], 3), [0, 1, 3]);
+  // 115 m too far north is more than 100 m east of the way, though a degree of longitude is the shorter one.
+  assert.deepEqual(kept([p(0, 0, 0), p(100, 3000, 30), p(0, 7115, 70), p(0, 10_000, 100)], 3), [0, 2, 3]);
+  // Two that need each other go together: the first alone would put the dot 166 m off at the second.
+  assert.deepEqual(kept([p(0, 0, 0), p(1000, -99, 10), p(2000, 100, 20), p(4000, 0, 40)], 3), [0, 3]);
+  const pieces = [0, 1, 2].map((k) => [p(k * 30_000, 0, k * 60), p(k * 30_000 + 500, 90, k * 60 + 1), p(k * 30_000 + 1000, 0, k * 60 + 2)]);
+  assert.deepEqual(thin(pieces, 4).map((s) => s.length), [2, 2, 2]);
+});
+
 test('where the user was at a moment: between points by the time; held during a jump; the ends before and after', () => {
   const drawn = thin(segmentsOf(MORNING));
   const mid = /** @type {{ lat: number, lng: number }} */ (positionAt(drawn, at('09:15')));

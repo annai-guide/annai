@@ -176,58 +176,50 @@ export function legsOf(points) {
   return legs;
 }
 
-/** Meters from p to the line from a to b, in a flat local frame. @param {number[]} p @param {number[]} a @param {number[]} b */
-function off(p, a, b) {
-  const dx = b[0] - a[0];
-  const dy = b[1] - a[1];
-  const l2 = dx * dx + dy * dy;
-  const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
-  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
-}
-
-/** Douglas–Peucker over one piece, without recursion. @param {Point[]} s @param {number[][]} xy @param {number} eps meters */
-function simplify(s, xy, eps) {
-  if (s.length <= 2) return [...s];
-  const keep = new Uint8Array(s.length);
-  keep[0] = 1;
-  keep[s.length - 1] = 1;
+/**
+ * What each point of a piece is worth to its drawing: how many meters Replay's dot, going on by the time, would be off where they were without it. Douglas–Peucker
+ * without recursion, but measured to the dot's place on the line at that time, not to the line: by that, a stop on a straight road would be worth nothing.
+ * Both ends: Infinity; under 5 m, a good GPS position's own error: 0.
+ * @param {Point[]} s @param {number} kx meters in a degree of longitude @returns {Float64Array}
+ */
+function worth(s, kx) {
+  const w = new Float64Array(s.length);
+  w[0] = w[s.length - 1] = Infinity;
   /** @type {[number, number][]} */
   const stack = [[0, s.length - 1]];
   while (stack.length) {
-    const [a, b] = /** @type {[number, number]} */ (stack.pop());
+    const [i, j] = /** @type {[number, number]} */ (stack.pop());
+    const [a, b] = [s[i], s[j]];
+    /** How far from p the dot is at t, going from a to b. @param {Point} p @param {number} t */
+    const off = (p, t) => {
+      const f = along(a, b, t);
+      return Math.hypot((p.lng - a.lng - (b.lng - a.lng) * f) * kx, (p.lat - a.lat - (b.lat - a.lat) * f) * DEG);
+    };
     let best = -1;
-    let far = eps;
-    for (let k = a + 1; k < b; k++) {
-      const d = off(xy[k], xy[a], xy[b]);
+    let far = 5;
+    for (let k = i + 1; k < j; k++) {
+      const p = s[k];
+      const d = p.until ? Math.max(off(p, p.at), off(p, p.until)) : off(p, p.at);
       if (d > far) {
         far = d;
         best = k;
       }
     }
-    if (best >= 0) {
-      keep[best] = 1;
-      stack.push([a, best], [best, b]);
-    }
+    if (best < 0) continue;
+    w[best] = Math.min(far, w[i], w[j]); // never more than what it hangs on
+    stack.push([i, best], [best, j]);
   }
-  return s.filter((_, k) => keep[k]);
+  return w;
 }
 
-/**
- * The track thinned for drawing, piece by piece: Douglas–Peucker, its tolerance doubled
- * until at most max points are left. Every piece keeps its two ends.
- * @param {Point[][]} segments @param {number} [max] @returns {Point[][]}
- */
+/** The track thinned for drawing, piece by piece: the points worth most, at most max in all, and the two ends of every piece. @param {Point[][]} segments @param {number} [max] @returns {Point[][]} */
 export function thin(segments, max = DRAWN) {
   const total = segments.reduce((n, s) => n + s.length, 0);
   if (total <= max) return segments.map((s) => [...s]);
-  const all = segments.flat();
-  const lat0 = all.reduce((sum, p) => sum + p.lat, 0) / all.length;
-  const kx = Math.cos(rad(lat0)) * DEG;
-  const xy = segments.map((s) => s.map((p) => [p.lng * kx, p.lat * DEG]));
-  for (let eps = 5; ; eps *= 2) {
-    const out = segments.map((s, i) => simplify(s, xy[i], eps));
-    if (out.reduce((n, s) => n + s.length, 0) <= max || eps > 1e7) return out;
-  }
+  const kx = Math.cos(rad(segments.flat().reduce((sum, p) => sum + p.lat, 0) / total)) * DEG;
+  const all = segments.map((s) => worth(s, kx));
+  const least = all.flatMap((w) => [...w]).sort((a, b) => b - a)[max];
+  return segments.map((s, i) => s.filter((_, k) => all[i][k] > least || all[i][k] === Infinity));
 }
 
 /** The index of the last point at or before t in a piece (-1 when t is before it). @param {Point[]} s @param {number} t */
