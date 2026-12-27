@@ -14,7 +14,7 @@ import { distance, duration } from '../intl.js';
  * @typedef {{ day: string | null, tz: string, from: number, to: number, segments: Point[][], lengths: number[], map: ReturnType<typeof fit>,
  *   entries: Entry[], stamps: import('./stamps.js').Stamp[], km: number, words: string, all: Entry[], night: Point | undefined }} Replay
  *   lengths: each drawn piece's length on the map; all: the whole trip's entries, which a moment's words are read from; night: where annai last saw them before the
- *   day: the dot's place until the day's first position, off the day's map when that is elsewhere (the map is the day's own road)
+ *   day: the dot's place until the day's first position, off the day's map when that is elsewhere (the map is the day's own road; a day with no position has none, and no dot)
  * @typedef {{ xy: [number, number] | null, index: number, where: string, stamps: number, done: number[] }} Moment
  *   index: the entry last reached (-1: none yet); done: how much of each piece is behind, on the map
  */
@@ -53,7 +53,7 @@ export function replayOf(j, day = null) {
   const lengths = segments.map((s) => s.slice(1).reduce((n, p, i) => n + dist(s[i], p), 0));
   const km = Math.round(entries.reduce((n, e) => n + (e.kind === 'move' ? e.km : 0), 0) * 10) / 10;
   const stamps = j.stamps.filter((s) => inside(s.at));
-  return { day, tz: j.tz, from: Math.min(...times), to: Math.max(...times), segments, lengths, map, entries, stamps, km, words: routeWords({ entries, km, stamps }), all: j.entries, night: b ? j.points.findLast((p) => p.at < b.from) : undefined };
+  return { day, tz: j.tz, from: Math.min(...times), to: Math.max(...times), segments, lengths, map, entries, stamps, km, words: routeWords({ entries, km, stamps }), all: j.entries, night: b && points.length ? j.points.findLast((p) => p.at < b.from) : undefined };
 }
 
 /**
@@ -80,7 +80,7 @@ export function momentAt(r, at) {
   /** @type {any} */
   const stay = r.all.find((e) => e.kind === 'stay' && at >= e.at && at <= e.to);
   /** @type {any} */
-  const move = stay ? null : r.all.find((e) => e.kind === 'move' && at >= e.at && at < e.to); // as it ends they are there
+  const move = stay ? null : r.all.find((e) => e.kind === 'move' && at >= e.at && at < e.to && !e.gap); // as it ends they are there; of one annai saw only in part the words don't say how they went: they may be at breakfast, the drive home long over
   const left = /** @type {any} */ (r.all.findLast((e) => e.kind === 'stay' && e.at <= at))?.name; // the last stop's: one before it isn't where they come from
   const walk = move?.mode === 'walk';
   const where = stay ? (stay.name ? t`At ${stay.name}` : t`Stopped`)

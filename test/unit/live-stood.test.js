@@ -324,6 +324,23 @@ test('a day of short looks only, the phone locked between them, has its tab: its
   assert.deepEqual([momentAt(r, r.from).where, momentAt(r, r.to).where], ['On the way', 'On the way'], 'the trip had begun the day before');
 });
 
+test("before the day's first position the dot is at the last place of the day before, though annai didn't see them there that morning", async () => {
+  const k = await kit({ start: at('18:00') });
+  await k.stay(BIXBY, at('18:00'), at('18:30'), 10);
+  await k.drive(BIXBY, RIVER_INN, at('18:31'), at('19:00'), 10);
+  await k.stay(RIVER_INN, at('19:00'), at('21:30'), 10);
+  await lock(k, at('21:30') + 1000);
+  await logEvent(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { text: 'Good morning' } }, at('08:00', NEXT));
+  await open(k, at('12:00', NEXT));
+  await k.stay(HALL, at('12:00', NEXT) + 3000, at('12:25', NEXT), 10);
+  await lock(k, at('12:25', NEXT) + 1000);
+  const r = /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(await journey(k), NEXT));
+  const m = momentAt(r, r.from);
+  const inn = r.map.xy(RIVER_INN);
+  assert.equal(String(timeIn(r.from, LA)), '08:00');
+  assert.ok(m.xy && Math.hypot(m.xy[0] - inn[0], m.xy[1] - inn[1]) < Math.hypot(...r.map.xy(BIXBY).map((v, i) => v - inn[i])) / 100, String(m.xy));
+});
+
 test("a drive over midnight: the evening's view ends with the day, and the next one begins on the road, driving", async () => {
   const k = await kit({ start: at('22:50'), plan: { inn: item('Test Inn', RIVER_INN, '18:00') } });
   await k.stay(RIVER_INN, at('22:55'), at('23:20'), 20);

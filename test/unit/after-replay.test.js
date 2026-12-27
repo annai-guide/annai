@@ -33,6 +33,7 @@ test('the whole trip, or a day of it: the drawn route, its entries and stamps, a
   const saturday = /** @type {any} */ (replayOf(j, '2026-11-28'));
   assert.deepEqual([saturday.segments, saturday.entries.length, saturday.km], [[], 1, 0]);
   assert.equal(saturday.words, 'No route was recorded. 0 stops and 0 stamps.');
+  assert.equal(momentAt(saturday, saturday.from).xy, null, 'no dot on an empty map');
   assert.equal(replayOf(j, '2026-12-01'), null);
   assert.deepEqual(dayBounds('2026-11-27', LA), { from: Date.parse('2026-11-27T08:00:00Z'), to: Date.parse('2026-11-28T08:00:00Z') });
   assert.deepEqual(PLAY_SPEEDS.map(([v]) => v), [60, 600, 3600]);
@@ -47,7 +48,7 @@ test('what was so at a moment: where, the last entry reached, the stamps so far,
   assert.equal(bridge.stamps, 1);
   assert.equal(/** @type {any} */ (r.entries[bridge.index]).kind, 'said'); // the words at 09:36 were the last thing reached
   const onTheWay = momentAt(r, at('12:00'));
-  assert.equal(onTheWay.where, 'Driving from Bixby Creek Bridge');
+  assert.deepEqual([momentAt(r, at('10:00')).where, onTheWay.where], ['After Bixby Creek Bridge', 'After Bixby Creek Bridge']); // annai saw only a part of this drive
   assert.ok(onTheWay.done[0] > 0 && Math.abs(onTheWay.done[0] - r.lengths[0]) < 1, 'the first piece is all behind, held during the jump');
   const [x, y] = /** @type {[number, number]} */ (onTheWay.xy);
   const [nx, ny] = r.map.xy(NEPENTHE);
