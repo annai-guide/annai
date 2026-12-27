@@ -384,6 +384,15 @@ test('"annai was closed for" counts from the newest thing by time: the line befo
   assert.deepEqual(await since(died, at('12:25')), ['annai was closed for 15 min (since 12:10']);
 });
 
+test("a finished simulation's trip left open with GPS on takes no line of how long they stood on the real road", async () => {
+  const k = await atLunch();
+  await k.ws.patch(k.trip, '/trip.json', { simulation: true }, { author: 'user' });
+  await k.settle();
+  await k.stay(RIVER_INN, at('12:00'), at('12:15'), 10);
+  await lock(k, at('12:15') + 1000);
+  assert.deepEqual(await stood(k), []);
+});
+
 /** The phone has no room for entries of a type, from now on. @param {Kit} k @param {string} type */
 function noRoomFor(k, type) {
   const tx = k.store.tx.bind(k.store);
