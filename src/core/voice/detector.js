@@ -211,15 +211,18 @@ export class Detector {
   /**
    * The microphone is closing: speech still going on becomes a segment, if there is enough of it. A run still held over a guess (the first second after a
    * new microphone's zeros) may be the room alone (a car, a fan): it is judged as its second would be, but by keepDb and with the frames it began with, as a
-   * word cut by the close has had little time to rise and fall. Of 48,735 closes in 54 made-up lines in nine rooms, 0 lost their line so, and 447 by startDb
-   * without those frames; with nobody speaking, 3,846 of 7,650 closes gave a line before, 1,536 since, all in rooms that jump by 6 dB or more (2026-12-26).
+   * word cut by the close has had little time to rise and fall. Measured 2026-12-26 on made-up voices and made-up noise that is at full level from its first
+   * frame, with 0, 20 and 200 ms of it before the zeros: of 48,735 closes (48,837 with sound before the zeros) where a microphone that knows the room hears
+   * one of 54 lines in nine rooms, none lost its line, where a variant tried, startDb without the frames it began with, lost 447; with nobody speaking, 3,846
+   * of 7,650 closes gave a line before, 1,536 since, all in rooms whose level jumps by 6 dB or more.
    * @returns {DetectorEvent[]}
    */
   end() {
     /** @type {DetectorEvent[]} */
     const events = [];
     const s = this.#seg;
-    if (s && this.#guess && level([...s.began, ...s.dbs], this.keepDb)) {
+    // began holds -Infinity for a frame that was not loud, one from before the zeros among them: as the quietest, it would leave no run level.
+    if (s && this.#guess && level([...s.began.filter(Number.isFinite), ...s.dbs], this.keepDb)) {
       this.#seg = null;
       events.push({ type: 'discard' });
     } else if (s) this.#finish(events, 'end');
