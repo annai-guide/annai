@@ -335,6 +335,37 @@ for (const noisy of [false, true]) test(`sound that never stops as she looks som
   assert.deepEqual(await words(k), DONE.slice(0, 2));
 }));
 
+// People talking nearby pause and go on for as long as they talk: each pause ends "their" turn, so a hold counted from the latest one never ran out (her looked-up answer was not said in 40 s, against
+// the user's "live voice does not work consistently", 2026-11-21). It is waited out once: a thinking pause is still safe, and at the next she starts.
+for (const noisy of [false, true]) test(`beside people talking${noisy ? ', in a noisy place' : ''}: her looked-up answer waits out their first pause only, and starts at their second`, () => looking([LOOKS, { ...FOUND, delayMs: 2200 }, WELCOME], async (k) => {
+  k.platform.mic.feed(cat(noisy ? knocks() : quiet(0.6), hum(0.6)), RATE);
+  const played = k.platform.streams.length;
+  await until(() => k.server.ended() === 2, 5000); // all of it has come
+  await wait(200);
+  assert.equal(k.platform.streams.length, played, 'not over them');
+  k.platform.mic.feed(quiet(0.8), RATE); // their first pause
+  await wait(500);
+  assert.equal(k.platform.streams.length, played, 'a thinking pause is waited out');
+  k.platform.mic.feed(hum(0.6), RATE); // they go on
+  await wait(1200); // past the hold after their first pause
+  assert.equal(k.platform.streams.length, played, 'not over them');
+  k.platform.mic.feed(quiet(0.8), RATE); // their second pause
+  await soon(async () => k.platform.streams.length > played, 900); // at once, not 1.2 s after it
+}));
+
+// Sound with a beat, no pause of 0.7 s and loud less than half the time, ran their turn to its cap and began the next too late to count as the same sound (AFTER_CAP_MS): her answer was held cap after cap.
+test('sound with a beat as she looks something up: her answer starts at the cap of their turn', () => looking([LOOKS, { ...FOUND, delayMs: 2200 }, { heard: 'la la' }], async (k) => {
+  const played = k.platform.streams.length;
+  k.platform.mic.feed(knocks(), RATE);
+  const beat = cat(...Array.from({ length: 88 }, () => cat(hum(0.1), quiet(0.15)))); // 22 s: one cap (15 s); a second would come later
+  for (let i = 0; i < beat.length && k.platform.streams.length === played; i += 1600) {
+    k.platform.mic.feed(beat.subarray(i, i + 1600), RATE);
+    await wait(100); // as it comes: fed all at once, the next turn begins with no gap after the cap
+  }
+  await soon(async () => k.platform.streams.length > played, 2000);
+  assert.equal((await k.events(['live.turn'])).filter((/** @type {any} */ e) => e.data.end === 'cap').length, 1);
+}));
+
 test("her answer says nothing about a turn that waits: how loud their voice is isn't learned from it", () => looking([LOOKS, FOUND, { ...WELCOME, delayMs: 600 }], async (k) => {
   const { level } = k.agent.live;
   assert.equal(level.db, null, 'one turn answered: not known yet');

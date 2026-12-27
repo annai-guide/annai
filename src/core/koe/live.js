@@ -22,13 +22,13 @@ import { thrownWords } from '../errors.js';
  * @typedef {import('../agent/loop.js').Wake} Wake
  * @typedef {{ said: string, bytes: number, held: Uint8Array[], stream: import('../voice/platform.js').PlayerStream | null, spoken: boolean, wordAt: number, soundAt: number,
  *   tools: boolean, cut: boolean, whole: boolean, logged: boolean, goesOn: boolean, calls: number, done: boolean, loud: import('./loud.js').Loud, made?: boolean, playedMs?: number, stalled?: boolean, audible?: boolean, playAt?: number, endBy?: any, first?: Wake,
- *   before?: boolean, more?: boolean, due?: { text: string | null } | null }} Turn  one of Koe's; held: its sound until a real word;
+ *   before?: boolean, more?: boolean, pauseAt?: number, due?: { text: string | null } | null }} Turn  one of Koe's; held: its sound until a real word;
  *   stalled: its sound stopped coming out, so its stream was let go, and its words are said by the speech voice;
  *   goesOn: it called a tool it speaks after; calls: its tool calls not answered yet; done: the provider ended it; made: the provider said all of it is made
  *   (its `made`), so no more of it comes (what a call answered without `silent` brings is the next turn, #endNow); loud: where its last loud frame of sound ends (#whole);
  *   playedMs: how much was heard, once its stream was stopped (#heardMs); whole: cut, but all of it was heard (#whole); audible: its sound has started playing, so its words may show; endBy: the timer that ends it if no turnComplete comes (#endLater);
  *   soundAt: when its sound began to arrive; playAt: when its voice began, its stream made (#play), later when it waited for her first word or another voice; first: the first of Kokoro's notes in flight as it began (#settle);
- *   before: an input went in while it was open (#answer), so it began before that input: nothing of it answers a wait (#answers); more: what she says after a look-up (#looksUp); due: the wait it began in, which its first word ends (#tool)
+ *   before: an input went in while it was open (#answer), so it began before that input: nothing of it answers a wait (#answers); more: what she says after a look-up (#looksUp); pauseAt: their first pause since its word came, which its hold counts from (#mayPlay); due: the wait it began in, which its first word ends (#tool)
  * @typedef {{ sent: number, spoke: boolean, timer: any, idle?: boolean }} Mark  an urgent note's (LiveKoe's #urgent); idle: what waited, going in with nothing before it, so its turn is the next to end
  * @typedef {{ text: string, told?: boolean, kokoro?: boolean, wake?: Wake, theirs?: boolean, id?: string | number, images?: { mediaType: string, data: string }[], hear?: Hearing, s?: LiveSession | null, answered?: boolean }} Waiting  what goes into a session, kept until it is over (LiveKoe's #notes);
  *   told: annai's own line, which the log holds none of; kokoro: Kokoro's own note, which its immediate note replaces; wake: a wake with nothing owed (#say), which a close hands on; theirs: their line (send), with its photos, or their spoken turn once it has ended (hear), which goes in as its sound; id: theirs in the log, a line's seq or a spoken turn's id (#connect);
@@ -1742,9 +1742,16 @@ export class LiveKoe {
     if (this.#maySound() && this.#otherVoice()) return false;
     if (this.#speaking && this.#afterCap) return true; // sound that never stops, not someone speaking: she would wait for good
     const now = Date.now();
-    // What they say while she looks something up waits for her answer (#looksUp), so its voice waits while they speak, in a noisy room and with headphones too. In a loud place that lasts as long as the sound does, to their turn's cap (15 s, LiveInput's maxMs).
-    if (this.#input?.hearing && (t.more || this.#looksUp)) return false;
-    return mayPlay(this.#input, { duplex: this.#duplex, sinceEndMs: now - this.#endedAt, sinceWordMs: now - t.wordAt });
+    // What they say while she looks something up waits for her answer (#looksUp), so its voice waits while they speak, in a noisy room and with headphones too: on every route it starts once their speech has ended. The hold
+    // after their turn is waited out once, from their first pause since her word came (pauseAt), so beside people talking she starts at their second one. Sound with no pause ends at the 15-second cap of their turn
+    // (LiveInput's maxMs), whoever makes it: a turn of theirs run to it since her word came holds her no more.
+    const lookUp = t.more || this.#looksUp;
+    if (lookUp && this.#endedAt > t.wordAt) {
+      if (this.#endedBy === 'cap') return true;
+      t.pauseAt ||= this.#endedAt;
+    }
+    if (lookUp && this.#input?.hearing) return false;
+    return mayPlay(this.#input, { duplex: this.#duplex, sinceEndMs: now - (t.pauseAt || this.#endedAt), sinceWordMs: now - t.wordAt });
   }
 
   /** Her waiting voice starts once it may; speech the user began meanwhile starts their turn, which cuts it (#activity). */
