@@ -670,14 +670,15 @@ async function drawTalk(ctx, offs, route) {
   let keep = null;
   // The end of the conversation: the page's foot keeps its last words clear of the dock.
   const atEnd = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 120;
+  let y = 0; // where the page last stood, by its own scroll or put there here
   const toEnd = () => {
     if (!list.isConnected) return; // still being built: the page shows another screen
     keep = toEnd;
     scrollTo(0, document.documentElement.scrollHeight);
+    y = scrollY;
   };
   // A tap on an iPhone's status bar goes to the top with no wheel, touch or key: the page's own scroll, which every move sends, lets the end go when the page
   // has moved up and isn't at its end. One that got shorter moved up and is at its end; one that grew didn't move.
-  let y = 0;
   const scrolled = () => {
     if (keep === toEnd && scrollY < y && !atEnd()) keep = null;
     y = scrollY;

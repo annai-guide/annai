@@ -414,6 +414,30 @@ test("two photos that load one upon the other keep the end, though the first one
   assert.equal(page.scrollY, atItsEnd());
 });
 
+test('the box closes on Send and their line comes in the same frame; a photo above it that loads before that scroll is sent is followed', async () => {
+  const c = await conversation(exchanges(30));
+  await c.draw(true);
+  dock(150);
+  dockTall = 0; // closed: the shell keeps the end, and its scroll is still to be sent
+  toY(height());
+  const [e] = await c.put([{ type: 'msg.user', data: { text: 'here' } }]);
+  for (const fn of [...c.listening]) fn(e);
+  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+  assert.equal(page.scrollY, atItsEnd(), 'their line');
+  lines().at(-2).tall = 350;
+  resized(list());
+  assert.equal(page.scrollY, atItsEnd(), 'the photo');
+});
+
+test('drawn again where it stands, at its end, which sends no scroll: one jump to the top still leaves the end', async () => {
+  const c = await conversation(exchanges(30));
+  await c.draw(true);
+  await c.draw(false);
+  toY(0);
+  grow(700);
+  assert.equal(page.scrollY, 0);
+});
+
 test('a line of hers that comes before the page has seen what took its height at the end is followed too', async () => {
   const c = await conversation(exchanges(30));
   await c.draw(true);
@@ -549,7 +573,6 @@ test('Start fresh goes to its divider, and scrolls no screen they went to while 
 
 test('a conversation whose screen never reaches the page stops listening', async () => {
   const c = await conversation(exchanges(2));
-  heard.clear();
   await renderTalk({ ...c.ctx, moved: true }, { parts: ['talk'] });
   frame();
   assert.equal(c.listening.size, 0);
