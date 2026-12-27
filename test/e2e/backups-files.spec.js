@@ -201,6 +201,27 @@ for (const [label, start, fields, held] of /** @type {const} */ ([
   });
 }
 
+// While installed plugins start, nothing is said of a place's: once they have, the screen open is drawn again (main.js).
+test("a place whose plugin is off: after a reload, Settings says nothing is backed up now, and Backups that the plugin isn't running", async ({ page }) => {
+  const dav = await startWebDAV({ folders: ['/dav/'] });
+  try {
+    await openApp(page);
+    await addPlace(page, 'WebDAV', { 'Folder address': `${dav.origin}/dav/annai`, 'User name': USER, Password: PASSWORD });
+    await page.getByRole('button', { name: 'Save and test' }).click();
+    await expect(page.getByText(/^Works/)).toBeVisible({ timeout: 30_000 });
+    await goToHash(page, '#/plugins/storage-webdav');
+    await page.getByRole('button', { name: 'Turn off' }).click();
+    await expect(page.getByRole('button', { name: 'Turn on' })).toBeVisible();
+    await goToHash(page, '#/settings');
+    await page.reload();
+    await expect(page.getByText('Nothing is backed up automatically now. Open Automatic backups to see why.')).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('link', { name: 'Automatic backups' }).click();
+    await expect(page.getByText("The plugin for WebDAV isn't running, so annai can't back up here.")).toBeVisible();
+  } finally {
+    await dav.stop();
+  }
+});
+
 test("the limit for connections annai can't name is yours: at 0 MB, each automatic backup waits for your OK", async ({ page }) => {
   const dav = await startWebDAV({ folders: ['/dav/'] });
   try {
