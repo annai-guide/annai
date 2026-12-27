@@ -1213,6 +1213,49 @@ for (const [read, first] of /** @type {[boolean, [string, any]][]} */ ([[false, 
   assert.equal(k.sent['model-0']?.length ?? 0, 1);
 });
 
+// Koe · Chat's own order in the race: her word and her note on the second line come in one reply, only once he has told the first (raceTram, 2026-12-27: told in 28 of 28 real test talks).
+test("a spoken second line his request had read, passed on only after he has told the first alone: the note itself wakes nobody, Koe's next word does, and he answers it", async (t) => {
+  useClock(t);
+  let koe = 0;
+  /** @type {any} */
+  let k = null;
+  const notes = async (/** @type {string} */ from) => (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === from).map((/** @type {any} */ e) => e.data.text);
+  k = await agentKit([{ rules: [
+    { match: 'Koe answered the user', times: 1, reply: calls(['tell_koe', { text: 'Parking is free.' }]) },
+    { match: '.', times: 1, reply: { toolCalls: [{ name: 'linger', input: {} }] }, then: calls(['tell_koe', { text: 'Check-in is at 3.' }]) },
+    { match: '.', reply: calls() },
+  ] }], {
+    koe: { talk: { rules: [
+      { match: 'the user spoke', times: 1, reply: calls(['speak', { text: 'Let me check.' }], ['tell_kokoro', { text: 'When is check-in?' }]) },
+      { match: 'the user spoke', times: 1, reply: calls(['speak', { text: 'Checking that too.' }], ['tell_kokoro', { text: 'Is there parking?' }]) },
+      { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Check-in is at 3.' }]) },
+      { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Parking is free.' }]) },
+      { match: '.', reply: calls() },
+    ] } },
+    voice: { speechIn: ['dictation'], dictation: true },
+    // Koe's reply to the second question is slow: it comes once he has told the first.
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId === 'model-koet' && ++koe === 2) for (let i = 0; i < 2000 && !(await notes('kokoro')).length; i++) await new Promise((r) => setTimeout(r, 5));
+    },
+  });
+  k.agent.kokoro.addLoopTools([{ name: 'linger', pluginId: 'core', group: 'Time', description: 'Look something up.', input: { type: 'object' }, run: async () => {
+    for (let i = 0; i < 2000 && (await k.events(['heard'])).length < 2; i++) await new Promise((r) => setTimeout(r, 5));
+    return 'Check-in is at 3; parking is free.';
+  } }]);
+  await k.agent.voice?.unlock?.();
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening');
+  k.platform.dictation.say('when is check-in');
+  await until(() => (k.sent['model-0']?.length ?? 0) === 1, 5000);
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening', 5000);
+  k.platform.dictation.say('is there parking');
+  for (let i = 0; i < 2000 && (await notes('kokoro')).length < 2; i++) await new Promise((r) => setTimeout(r, 5));
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual([await notes('koe'), await notes('kokoro')], [['When is check-in?', 'Is there parking?'], ['Check-in is at 3.', 'Parking is free.']], 'each told once');
+  assert.deepEqual((await k.events(['wake'])).filter((/** @type {any} */ e) => e.data.half === 'kokoro').map((/** @type {any} */ e) => e.data.reasons.map((/** @type {any} */ x) => x.kind)), [['note'], ['cue']]);
+});
+
 // word: Koe's word about the second line came in a reply of its own first, which woke Kokoro ("Koe answered the user").
 for (const word of [false, true]) test(`a spoken second line her request had read, asked about after she has answered both${word ? ', and after a word of Koe\'s own that woke her' : ''}: the question is set aside, and coming back or a reload says no old answer again (typed-now review, Z4)`, async (t) => {
   useClock(t);
