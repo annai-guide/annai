@@ -80,6 +80,16 @@ test("a server that doesn't let web apps call it, or refuses the token, isn't ad
     await page.getByRole('button', { name: 'Add server' }).click();
     await expect(page.getByRole('alert')).toContainText('lets web apps call it (CORS)');
     await expect(page.locator('.card', { hasText: 'closed' })).toHaveCount(0);
+    const keyed = await startMcpServer({ token: TOKEN });
+    try {
+      await page.getByLabel('Name', { exact: true }).fill('keyed');
+      await page.getByLabel('Address').fill(keyed.url);
+      await page.getByRole('button', { name: 'Add server' }).click(); // with no token
+      await expect(page.getByRole('alert')).toContainText("didn't let annai in. Check its key (in its address, its token or its headers)");
+      await expect(page.locator('.card', { hasText: 'keyed' })).toHaveCount(0);
+    } finally {
+      await keyed.stop();
+    }
   } finally {
     await closed.stop();
   }
@@ -139,7 +149,7 @@ test("an MCP tool's image is kept in the trip's files, and Shiori shows it by th
     await expect(page.locator('.convo .card img')).toBeVisible();
     expect(JSON.stringify(llm.bodies('/b/v1/messages')[1])).toContain('kept as /trip/files/trail_map.png');
     await page.goto(trip);
-    // A photo nothing came from is among the trip's photos: in All files, not Files.
+    // A picture nothing came from is in All files, not Files; a server's is no photo of the trip's recap or Replay.
     await allFiles(page);
     await expect(page.getByRole('link', { name: /\/files\/trail_map\.png/ })).toBeVisible();
   } finally {

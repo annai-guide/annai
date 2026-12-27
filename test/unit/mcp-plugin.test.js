@@ -55,9 +55,10 @@ test('a server added with a bearer token: its tools registered as mcp_<server>_<
     assert.deepEqual(await k.store.tx(['secrets'], 'readonly', (t) => t.getSecret('plugin:mcp:trail')), { token: TOKEN });
     const [row] = await k.servers.list();
     assert.deepEqual([row.name, row.auth, row.tools.length], ['trail', 'token', 6]);
-    // Without it, as after a restore that brought the server alone, the card says so.
+    // Without it, as after a restore that brought the server alone, the card says so, and a call says to check the key.
     await k.store.tx(['secrets'], 'readwrite', (t) => t.deleteSecret('plugin:mcp:trail'));
     assert.equal((await k.servers.list())[0].auth, 'gone');
+    await assert.rejects(k.call('mcp_trail_echo', { text: 'tide' }), /The MCP server trail didn't let annai in\. Check its key \(in its address, its token or its headers\) in Settings → Tools → MCP servers\./);
   } finally {
     await s.stop();
   }
@@ -67,8 +68,8 @@ test('a server is checked before it is added; nothing is kept when it fails, and
   const s = await startMcpServer({ token: TOKEN });
   try {
     const k = await kit();
-    await assert.rejects(k.servers.add({ name: 'trail', url: s.url, token: 'wrong-token-00000' }), /refused annai's key/);
-    for (const url of [s.url, `${s.url}?key=an-old-key-12345678`]) await assert.rejects(k.servers.add({ name: 'trail', url }), /didn't let annai in\. If its address has a key in it, that key may be wrong/);
+    await assert.rejects(k.servers.add({ name: 'trail', url: s.url, token: 'wrong-token-00000' }), /didn't let annai in\. Check its key/);
+    for (const url of [s.url, `${s.url}?key=an-old-key-12345678`]) await assert.rejects(k.servers.add({ name: 'trail', url }), /didn't let annai in\. Check its key/);
     await assert.rejects(k.servers.add({ name: 'Trail!', url: s.url }), /lowercase letters, digits and dashes/);
     await assert.rejects(k.servers.add({ name: 'trail', url: 'ftp://x' }), /must start with https:\/\//);
     await assert.rejects(k.servers.add({ name: 'trail', url: s.url, headers: 'no colon here' }), /one line: Name: value/);

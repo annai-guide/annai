@@ -481,7 +481,7 @@ gt9ssw	ok	annai couldn't start	annaiを起動できませんでした	src/app/ma
 imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	滞在した場所の間を車や徒歩で移動した距離、スタンプ、旅程。	src/core/after/recap.js:68	
 13znz09	draft	Shiori's cards and your words from those days, typed or spoken, each shortened.	その期間のShioriのカードと、入力したり話したりした言葉（それぞれ短くしたもの）。	src/core/after/recap.js:69	
 10xm6na	ok	This conversation's notes and memory, and your profile.	この会話のメモと記憶、プロフィール。	src/core/after/recap.js:70	
-12npmnu	draft	Each photo's file name and size, when it was taken, and where, by name or rounded to about 100 m.	各写真のファイル名とサイズ、撮影日時、撮影場所（場所は名前か、約100 m単位に丸めた位置で）。	src/core/after/recap.js:71	
+so1yia	draft	Each photo's file name and size in pixels, when it was taken, and where, by name or rounded to about 100 m.	各写真のファイル名と画像の大きさ、撮影日時、撮影場所（場所は名前か、約100 m単位に丸めた位置で）。	src/core/after/recap.js:71	
 cuixrk	ok	Up to {0} photos, if the model takes photos.	モデルが写真を受け付ける場合、写真を最大{0}枚。	src/core/after/recap.js:72	{0} = RECAP_PHOTOS
 rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	補助とメインのどちらの役割にもモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:185	
 1hy1f74	ok	No model could write it.	どのモデルも振り返りを書けませんでした。	src/core/after/recap.js:186	Note: "it" is the recap (振り返り / 回顾).
@@ -1046,17 +1046,16 @@ x0tv1f	ok	The MCP server {0} answered {1}.	MCPサーバー「{0}」が{1}を返�
 g27u66	ok	The MCP server {0} was removed.	MCPサーバー「{0}」は削除されました。	src/plugins/mcp/client.js:176	{0} = this.server
 3qa9yv	ok	The MCP server {0} said: {1}	MCPサーバー「{0}」からのメッセージ：{1}	src/plugins/mcp/client.js:226	{0} = this.server; {1} = String(said); Note: {1} is the server's own words, as it sent them.
 kslyd9	ok	The MCP server {0} answered with an error.	MCPサーバー「{0}」がエラーを返しました。	src/plugins/mcp/client.js:226	{0} = this.server
-jfyqs1	ok	The MCP server {0} answered with a redirect, which annai doesn't follow with your keys or data. Check its address: a server already added has to be removed and added again to change it.	MCPサーバー「{0}」からリダイレクトが返されました。キーやデータを付けたままリダイレクト先にはアクセスしません。アドレスを確認してください。追加済みのサーバーのアドレスを変えるには、削除してから追加し直す必要があります。	src/plugins/mcp/client.js:249	{0} = this.server
-3m1fxi	ok	annai couldn't reach the MCP server {0}: this device is offline. Try again once it is online.	この端末がオフラインのため、MCPサーバー「{0}」に接続できませんでした。オンラインになってから、もう一度お試しください。	src/plugins/mcp/client.js:254	{0} = this.server
-5hoep6	ok	annai couldn't reach the MCP server {0}. Check its address, that it is running, and that it lets web apps call it (CORS).	MCPサーバー「{0}」に接続できませんでした。アドレス、サーバーが動作しているか、Webアプリからのアクセスを許可しているか（CORS）を確認してください。	src/plugins/mcp/client.js:257	{0} = this.server
-w6u4rv	ok	The MCP server {0} doesn't take requests from annai at {1}: it checks the Origin they come from. Add {2} to the origins it allows.	MCPサーバー「{0}」はリクエストの送信元（Origin）を確認しているため、{1} のannaiからのリクエストを受け付けません。許可する送信元に {2} を追加してください。	src/plugins/mcp/client.js:264	{0} = this.server; {1} = here; {2} = here; Note: {1} and {2} are both annai's own address, such as https://annai.guide.
-1e1o93i	ok	The MCP server {0} doesn't take requests from annai's address: it checks the Origin they come from. Add annai's address to the origins it allows.	MCPサーバー「{0}」はリクエストの送信元（Origin）を確認しているため、annaiのアドレスからのリクエストを受け付けません。許可する送信元にannaiのアドレスを追加してください。	src/plugins/mcp/client.js:265	{0} = this.server
-i7e1pv	draft	The MCP server {0} didn't let annai in. If its address has a key in it, that key may be wrong or no longer work. If not, the server may want you to sign in with an account, which annai can't do: annai works with servers that need no key, or that take a token or headers.	MCPサーバー「{0}」に接続を拒否されました。アドレスにキーが含まれている場合は、そのキーが間違っているか、無効になっている可能性があります。含まれていない場合は、アカウントでのサインインが必要なサーバーかもしれませんが、annaiはサインインに対応していません。使えるのは、キーが不要なサーバーと、トークンまたはヘッダーで接続できるサーバーです。	src/plugins/mcp/client.js:271	{0} = this.server
-igm0pc	ok	The MCP server {0} refused annai's key. Check its token or headers in Settings → Tools → MCP servers.	MCPサーバー「{0}」がannaiのキーを拒否しました。「設定 → ツール → MCPサーバー」で、トークンまたはヘッダーを確認してください。	src/plugins/mcp/client.js:274	{0} = this.server
-1n9ii8g	ok	The MCP server {0} ended annai's session.	MCPサーバー「{0}」がannaiのセッションを終了しました。	src/plugins/mcp/client.js:278	{0} = this.server
-25n9uk	ok	The MCP server {0} started a session annai can't see. It must list Mcp-Session-Id in Access-Control-Expose-Headers.	MCPサーバー「{0}」が開始したセッションをannaiから確認できません。サーバー側でAccess-Control-Expose-HeadersにMcp-Session-Idを含める必要があります。	src/plugins/mcp/client.js:285	{0} = this.server; Note: Header names stay as written: they are what the server is set up with.
-lzl064	ok	The MCP server {0} sent an answer annai can't read.	MCPサーバー「{0}」から、読み取れない応答が届きました。	src/plugins/mcp/client.js:299	{0} = this.server
-1kq4f3c	ok	The MCP server {0} sent more than annai reads ({1} MB).	MCPサーバー「{0}」から、annaiが読み込める上限（{1} MB）を超えるデータが届きました。	src/plugins/mcp/client.js:304	{0} = this.server; {1} = num(ANSWER_MAX / 1_048_576)
+jfyqs1	ok	The MCP server {0} answered with a redirect, which annai doesn't follow with your keys or data. Check its address: a server already added has to be removed and added again to change it.	MCPサーバー「{0}」からリダイレクトが返されました。キーやデータを付けたままリダイレクト先にはアクセスしません。アドレスを確認してください。追加済みのサーバーのアドレスを変えるには、削除してから追加し直す必要があります。	src/plugins/mcp/client.js:248	{0} = this.server
+3m1fxi	ok	annai couldn't reach the MCP server {0}: this device is offline. Try again once it is online.	この端末がオフラインのため、MCPサーバー「{0}」に接続できませんでした。オンラインになってから、もう一度お試しください。	src/plugins/mcp/client.js:253	{0} = this.server
+5hoep6	ok	annai couldn't reach the MCP server {0}. Check its address, that it is running, and that it lets web apps call it (CORS).	MCPサーバー「{0}」に接続できませんでした。アドレス、サーバーが動作しているか、Webアプリからのアクセスを許可しているか（CORS）を確認してください。	src/plugins/mcp/client.js:256	{0} = this.server
+w6u4rv	ok	The MCP server {0} doesn't take requests from annai at {1}: it checks the Origin they come from. Add {2} to the origins it allows.	MCPサーバー「{0}」はリクエストの送信元（Origin）を確認しているため、{1} のannaiからのリクエストを受け付けません。許可する送信元に {2} を追加してください。	src/plugins/mcp/client.js:263	{0} = this.server; {1} = here; {2} = here; Note: {1} and {2} are both annai's own address, such as https://annai.guide.
+1e1o93i	ok	The MCP server {0} doesn't take requests from annai's address: it checks the Origin they come from. Add annai's address to the origins it allows.	MCPサーバー「{0}」はリクエストの送信元（Origin）を確認しているため、annaiのアドレスからのリクエストを受け付けません。許可する送信元にannaiのアドレスを追加してください。	src/plugins/mcp/client.js:264	{0} = this.server
+189pjyu	draft	The MCP server {0} didn't let annai in. Check its key (in its address, its token or its headers) in Settings → Tools → MCP servers. If it has none, the server may want one, or want you to sign in with an account, which annai can't do.	MCPサーバー「{0}」に接続を拒否されました。「設定 → ツール → MCPサーバー」で、キー（アドレス内のキー、トークン、ヘッダー）を確認してください。キーを設定していない場合は、キーが必要か、アカウントでのサインインが必要なサーバーかもしれません。annaiはアカウントでのサインインに対応していません。	src/plugins/mcp/client.js:269	{0} = this.server
+1n9ii8g	ok	The MCP server {0} ended annai's session.	MCPサーバー「{0}」がannaiのセッションを終了しました。	src/plugins/mcp/client.js:273	{0} = this.server
+25n9uk	ok	The MCP server {0} started a session annai can't see. It must list Mcp-Session-Id in Access-Control-Expose-Headers.	MCPサーバー「{0}」が開始したセッションをannaiから確認できません。サーバー側でAccess-Control-Expose-HeadersにMcp-Session-Idを含める必要があります。	src/plugins/mcp/client.js:280	{0} = this.server; Note: Header names stay as written: they are what the server is set up with.
+lzl064	ok	The MCP server {0} sent an answer annai can't read.	MCPサーバー「{0}」から、読み取れない応答が届きました。	src/plugins/mcp/client.js:294	{0} = this.server
+1kq4f3c	ok	The MCP server {0} sent more than annai reads ({1} MB).	MCPサーバー「{0}」から、annaiが読み込める上限（{1} MB）を超えるデータが届きました。	src/plugins/mcp/client.js:299	{0} = this.server; {1} = num(ANSWER_MAX / 1_048_576)
 195b0jb	ok	MCP servers	MCPサーバー	src/plugins/mcp/index.js:26	Note: The glossary's screen name.
 pnu9f5	ok	Tools from MCP servers you add in Settings → Tools.	「設定 → ツール」で追加したMCPサーバーのツール。	src/plugins/mcp/index.js:29	
 hs6d0h	ok	The token has a character a web request can't carry: U+{0}, at character {1}. Copy it again without it.	トークンに、Webリクエストで送れない文字（{1}文字目のU+{0}）が含まれています。その文字を除いてコピーし直してください。	src/plugins/mcp/index.js:56	{0} = code; {1} = n
@@ -2347,23 +2346,23 @@ vam64u	ok	Use the recommended models	おすすめのモデルを使う	src/ui/sc
 1szeqxt	ok	Roles updated.	役割を更新しました。	src/ui/screens/provider.js:679	
 1egvjs1	ok	{0} couldn't be switched on: {1}	{0}をオンにできませんでした：{1}	src/ui/screens/provider.js:680	{0} = f.name; {1} = messageOf(f.error)
 wlh055	ok	Use the {0} models	{0}のモデルを使う	src/ui/screens/provider.js:686	{0} = which
-1qocxbg	ok	Writing it: {0} is reading the conversation. This can take a minute.	作成中：{0}が会話を読んでいます。1分ほどかかることがあります。	src/ui/screens/recap.js:33	{0} = names(m.name)
-1lrfe9k	ok	Write the recap	振り返りを書く	src/ui/screens/recap.js:35	
-h6huep	ok	Write it again	書き直す	src/ui/screens/recap.js:35	
-ez9tf4	ok	The recap is written.	振り返りができました。	src/ui/screens/recap.js:50	
-mm3zdg	ok	The recap wasn't written	振り返りを書けませんでした	src/ui/screens/recap.js:52	
-70ec7n	ok	Shiori is getting ready to tell it.	Shioriが話す準備をしています。	src/ui/screens/recap.js:68	
-3hcj41	ok	Hear Shiori tell it	Shioriに話してもらう	src/ui/screens/recap.js:70	
-1sffr20	draft	No recap yet. annai's utility model writes it from what happened on the dates set in Details: where you stayed and went, the stamps, what you and Shiori said, your notes and some photos.	まだ振り返りはありません。annaiの補助モデルが、「詳細」で設定した日付の間の出来事（滞在した場所や訪れた場所、スタンプ、Shioriとの会話）と、メモ、写真の一部をもとに書きます。	src/ui/screens/recap.js:77	Note: a stay is any stop, so 滞在した, not 泊まった.
-1v25lb0	ok	Written {0}.	作成：{0}。	src/ui/screens/recap.js:78	{0} = relTime(got.entry.modified)
-nsh8oa	ok	Written {0}, then edited by you.	作成：{0}（その後、自分が編集）。	src/ui/screens/recap.js:78	{0} = relTime(got.entry.modified)
-1i1lcq9	ok	Edit	編集	src/ui/screens/recap.js:80	
-1ywsgdu	ok	Replay	リプレイ	src/ui/screens/recap.js:81	
-1xmt4f6	ok	What goes to {0}	{0}に送られるもの	src/ui/screens/recap.js:85	{0} = names(model.name)
-1cw9uku	ok	Add one in Settings → Models.	「設定 → モデル」で追加してください。	src/ui/screens/recap.js:87	
-1izysa3	ok	No model is set up to write it yet.	振り返りを書くモデルがまだ設定されていません。	src/ui/screens/recap.js:87	
+1qocxbg	ok	Writing it: {0} is reading the conversation. This can take a minute.	作成中：{0}が会話を読んでいます。1分ほどかかることがあります。	src/ui/screens/recap.js:34	{0} = names(m.name)
+1lrfe9k	ok	Write the recap	振り返りを書く	src/ui/screens/recap.js:36	
+h6huep	ok	Write it again	書き直す	src/ui/screens/recap.js:36	
+ez9tf4	ok	The recap is written.	振り返りができました。	src/ui/screens/recap.js:51	
+mm3zdg	ok	The recap wasn't written	振り返りを書けませんでした	src/ui/screens/recap.js:53	
+70ec7n	ok	Shiori is getting ready to tell it.	Shioriが話す準備をしています。	src/ui/screens/recap.js:69	
+3hcj41	ok	Hear Shiori tell it	Shioriに話してもらう	src/ui/screens/recap.js:71	
+1j6ngdc	draft	No recap yet. annai's utility model writes it from what happened on the dates set in Details: where you stayed and went, the stamps, what you said, the cards Shiori showed you, your notes and some photos.	まだ振り返りはありません。annaiの補助モデルが、「詳細」で設定した日付の間の出来事（滞在した場所や訪れた場所、スタンプ、入力したり話したりした言葉、Shioriが見せたカード）と、メモ、写真の一部をもとに書きます。	src/ui/screens/recap.js:78	Note: a stay is any stop, so 滞在した, not 泊まった.
+1v25lb0	ok	Written {0}.	作成：{0}。	src/ui/screens/recap.js:79	{0} = relTime(got.entry.modified)
+nsh8oa	ok	Written {0}, then edited by you.	作成：{0}（その後、自分が編集）。	src/ui/screens/recap.js:79	{0} = relTime(got.entry.modified)
+1i1lcq9	ok	Edit	編集	src/ui/screens/recap.js:81	
+1ywsgdu	ok	Replay	リプレイ	src/ui/screens/recap.js:82	
+1xmt4f6	ok	What goes to {0}	{0}に送られるもの	src/ui/screens/recap.js:86	{0} = names(model.name)
+1cw9uku	ok	Add one in Settings → Models.	「設定 → モデル」で追加してください。	src/ui/screens/recap.js:88	
+1izysa3	ok	No model is set up to write it yet.	振り返りを書くモデルがまだ設定されていません。	src/ui/screens/recap.js:88	
 1ryjzrz	ok	Whole trip	旅全体	src/ui/screens/replay.js:42	
-2m5fua	ok	Nothing to replay yet. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.	まだリプレイできるものはありません。GPSがオンの間、annaiは訪れた場所を記録します。Shioriのカードや、送ったメッセージ、写真もここに表示されます。	src/ui/screens/replay.js:46	
+1307k92	draft	Nothing to replay yet on the dates set in Details. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.	「詳細」で設定した日付には、まだリプレイできるものがありません。GPSがオンの間、annaiは訪れた場所を記録します。Shioriのカードや、送ったメッセージ、写真もここに表示されます。	src/ui/screens/replay.js:46	
 wl73p3	ok	The route: {0}	ルート：{0}	src/ui/screens/replay.js:72	{0} = r.words
 15c7htt	ok	You said	自分（音声）	src/ui/screens/replay.js:103	
 1efd4xo	ok	You	自分	src/ui/screens/replay.js:103	

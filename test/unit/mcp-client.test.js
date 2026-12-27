@@ -39,7 +39,7 @@ test('the client reads an SSE answer, skips what the server says on the way, and
 test('what goes wrong is a plain McpError in words: a refused token, an unknown method, a server down, a broken answer', async () => {
   const s = await startMcpServer({ token: TOKEN });
   try {
-    await assert.rejects(client(s.url, 'wrong-token-0000000').listTools({ fetch: get }), (e) => e instanceof McpError && e.kind === 'auth' && /refused annai's key/.test(e.message));
+    await assert.rejects(client(s.url, 'wrong-token-0000000').listTools({ fetch: get }), (e) => e instanceof McpError && e.kind === 'auth' && /didn't let annai in\. Check its key/.test(e.message));
     await assert.rejects(client(s.url).callTool('nope', {}, { fetch: get }), (e) => e instanceof McpError && e.kind === 'server' && /said: /.test(e.message));
   } finally {
     await s.stop();
@@ -53,14 +53,14 @@ test('what goes wrong is a plain McpError in words: a refused token, an unknown 
   await assert.rejects(client('https://mcp.example/mcp').listTools({ fetch: old }), /speaks MCP 2024-11-05/);
 });
 
-test("a server that lets nobody in without a key, or an account (401 or 403), given no token or headers, isn't told as one that refused them: one sentence, true whether its address holds a key or not", async () => {
-  const words = "The MCP server trail didn't let annai in. If its address has a key in it, that key may be wrong or no longer work. If not, the server may want you to sign in with an account, which annai can't do: annai works with servers that need no key, or that take a token or headers.";
+test("a server that doesn't let annai in (401 or 403) is told in one sentence, true whatever was sent: a token, headers, or nothing, its key in the address or not", async () => {
+  const words = "The MCP server trail didn't let annai in. Check its key (in its address, its token or its headers) in Settings → Tools → MCP servers. If it has none, the server may want one, or want you to sign in with an account, which annai can't do.";
   for (const status of [401, 403]) {
     const closed = async () => new Response('{"error":"invalid_token"}', { status, headers: { 'WWW-Authenticate': 'Bearer' } });
-    for (const url of ['https://mcp.example/mcp', 'https://mcp.example/mcp?key=abc123def456', 'https://mcp.example/s/abc123def456ghi789/mcp']) {
-      await assert.rejects(client(url, '').listTools({ fetch: closed }), (e) => e instanceof McpError && e.kind === 'auth' && e.status === status && e.message === words && e.shown === words, url);
+    const headed = new McpClient({ url: 'https://mcp.example/mcp', server: 'trail', auth: async () => ({ 'X-Api-Key': 'abc123def456' }) });
+    for (const c of [client('https://mcp.example/mcp', ''), client('https://mcp.example/mcp?key=abc123def456', ''), client('https://mcp.example/mcp'), headed]) {
+      await assert.rejects(c.listTools({ fetch: closed }), (e) => e instanceof McpError && e.kind === 'auth' && e.status === status && e.message === words && e.shown === words);
     }
-    await assert.rejects(client('https://mcp.example/mcp').listTools({ fetch: closed }), (e) => e instanceof McpError && e.kind === 'auth' && /refused annai's key/.test(e.message), 'one given a token is told to check it');
   }
 });
 
@@ -225,7 +225,7 @@ test("small fixes 12: a server that refuses annai's address (its Origin check, 4
     const keyed = await startMcpServer({ token: TOKEN });
     try {
       const refusing = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => (String(init?.body ?? '').includes('"initialize"') ? new Response('{"error":"forbidden"}', { status: 403 }) : fetch(url, init));
-      await assert.rejects(client(keyed.url).listTools({ fetch: refusing }), (e) => e instanceof McpError && e.kind === 'auth' && /refused annai's key/.test(e.message));
+      await assert.rejects(client(keyed.url).listTools({ fetch: refusing }), (e) => e instanceof McpError && e.kind === 'auth' && /didn't let annai in/.test(e.message));
     } finally {
       await keyed.stop();
     }

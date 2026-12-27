@@ -7,7 +7,8 @@ import { shownWithoutSecrets } from '../../core/agent/net.js';
 import { text } from '../../core/bytes.js';
 import { codec } from '../photo-codec.js';
 import { fileHref, relTime, wording, sentenceGap } from '../format.js';
-import { tripStamps, stampMarks } from '../stamps.js';
+import { stampMarks } from '../stamps.js';
+import { readJourney } from '../../core/after/journey.js';
 import { modelNames } from '../../core/llm/config.js';
 
 /** Recaps being written, by trip: the screen drawn again finds its own, and leaving the screen stops it. @type {Map<string, AbortController>} */
@@ -24,7 +25,7 @@ export async function renderRecap(ctx, route) {
   const scope = ctx.tripScope;
   const got = await ctx.ws.read(id, RECAP_FILE).catch(() => undefined);
   const recap = got ? text(got.bytes) : '';
-  const stamps = await tripStamps(ctx, id);
+  const { stamps } = await readJourney({ store: ctx.store, ws: ctx.ws, trip: id }); // those of the trip's days, as the recap has them; the card counts all
   const cfg = ctx.llm ? await ctx.llm.config().catch(() => null) : null;
   const model = recapModels(cfg)[0] ?? null;
   // By its provider's name too: what goes to it goes to that provider.
@@ -74,7 +75,7 @@ export async function renderRecap(ctx, route) {
     stampMarks(stamps, { max: 24, big: true }),
     recap
       ? h('article', { class: 'recap-text' }, renderMarkdown(recap, wording(await readAppSettings(ctx.ws))(recap)))
-      : h('p', { class: 'empty', text: t`No recap yet. annai's utility model writes it from what happened on the dates set in Details: where you stayed and went, the stamps, what you and Shiori said, your notes and some photos.` }),
+      : h('p', { class: 'empty', text: t`No recap yet. annai's utility model writes it from what happened on the dates set in Details: where you stayed and went, the stamps, what you said, the cards Shiori showed you, your notes and some photos.` }),
     got ? h('p', { class: 'sub', text: got.entry.author === 'user' ? t`Written ${relTime(got.entry.modified)}, then edited by you.` : t`Written ${relTime(got.entry.modified)}.` }) : null,
     h('div', { class: 'acts' }, tell, write,
       recap ? h('a', { class: 'btn', href: fileHref(id, RECAP_FILE, `${trip}/recap`) }, t`Edit`) : null,

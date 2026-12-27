@@ -60,6 +60,8 @@ test("the replay of a trip planned weeks before opens as the trip begins, with i
     await logEvent(store, trip, { type: 'msg.user', actor: 'user', data: { text: 'Plan us a weekend by the sea.' } }, at);
     // GPS left on at home: the first reading after the conversation is opened is kept.
     await logEvent(store, trip, { type: 'location', actor: 'system', data: { lat: 37.9, lng: -122.5, accuracy: 8 } }, at + 60_000);
+    // A stop there that earned a stamp: no day of the trip for that.
+    await logEvent(store, trip, { type: 'trigger.fired', actor: 'system', data: { type: 'plan', event: 'arrived', place: { name: 'Ticket office', lat: 37.9, lng: -122.5 } } }, at + 120_000);
     await ws.write(trip, '/files/confirmation.jpg', await (await fetch('/assets/icons/icon-192.png')).arrayBuffer().then((b) => new Uint8Array(b)), { author: 'user', type: 'image/png', meta: { taken: '2026-11-27T08:00:00' } });
     await ws.write(trip, '/bookings/inn.json', { id: 'inn', kind: 'lodging', status: 'unverified', unsure: [], source: '/trip/files/confirmation.jpg', title: 'Test Harbour Inn', start: { at: '2026-11-27T19:00:00-08:00', tz: 'America/Los_Angeles' } }, { author: 'shiori' });
     store.close();
@@ -71,6 +73,7 @@ test("the replay of a trip planned weeks before opens as the trip begins, with i
   const timeline = page.getByRole('list', { name: 'Timeline' });
   await expect(timeline.getByRole('button')).toHaveCount(7); // the morning's own, as in the test above
   await expect(timeline).not.toContainText('Plan us a weekend');
+  await expect(timeline).not.toContainText('Ticket office');
   await expect(timeline).not.toContainText('confirmation');
   await expect(timeline.getByRole('button', { name: /^09:45\s*Photo 2026-11-27-0945\.jpg/ })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Days' })).toHaveCount(0); // one day: no tabs
@@ -107,7 +110,7 @@ test('a trip with nothing recorded has nothing to replay, and says why', async (
   await openApp(page);
   const trip = await startTrip(page, 'Not yet');
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/replay`);
-  await expect(page.getByText(/^Nothing to replay yet\./)).toBeVisible();
+  await expect(page.getByText(/^Nothing to replay yet on the dates set in Details\./)).toBeVisible();
 });
 
 test("leaving the replay while it is paused on a photo lets the photo's memory go", async ({ page }) => {

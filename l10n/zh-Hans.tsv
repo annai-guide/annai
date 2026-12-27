@@ -476,12 +476,12 @@ gt9ssw	ok	annai couldn't start	annai 无法启动	src/app/main.js:489
 6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	如果反复出现，可能是浏览器阻止了存储（例如在无痕窗口中）。	src/app/main.js:491	
 982hh6	ok	Try again	重试	src/app/main.js:492	
 1u3dm1p	ok	This address holds a name or password before an @. Leave it out.	该地址的 @ 前含有用户名或密码，请将其删除。	src/core/address.js:68	
-1ls5zpx	draft	This conversation's name, dates and time zone, and the travel party: names, ages, interests and who drives.	这段对话的名称、日期和时区，以及同行的人：姓名、年龄、兴趣和谁开车。	src/core/after/recap.js:66	
+1ls5zpx	draft	This conversation's name, dates and time zone, and the travel party: names, ages, interests and who drives.	这段对话的名称、日期和时区，以及同行的人：姓名、年龄、兴趣，以及由谁开车。	src/core/after/recap.js:66	
 1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	停留过的地点和停留时长，用地名表示；没有地名的地点用坐标表示，只精确到约 100 米。绝不发送 GPS 轨迹本身。	src/core/after/recap.js:67	
 imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	地点之间开车或步行的距离、纪念章和行程。	src/core/after/recap.js:68	
 13znz09	draft	Shiori's cards and your words from those days, typed or spoken, each shortened.	那几天里 Shiori 的卡片和你打字或说出的话，每条都会截短。	src/core/after/recap.js:69	
 10xm6na	ok	This conversation's notes and memory, and your profile.	这段对话的笔记和记忆，以及个人资料。	src/core/after/recap.js:70	
-12npmnu	draft	Each photo's file name and size, when it was taken, and where, by name or rounded to about 100 m.	每张照片的文件名和尺寸、拍摄时间和地点：地点用地名，或只精确到约 100 米的坐标。	src/core/after/recap.js:71	
+so1yia	draft	Each photo's file name and size in pixels, when it was taken, and where, by name or rounded to about 100 m.	每张照片的文件名和尺寸、拍摄时间和地点：地点用地名，或只精确到约 100 米的坐标。	src/core/after/recap.js:71	
 cuixrk	ok	Up to {0} photos, if the model takes photos.	最多 {0} 张照片（模型支持照片时）。	src/core/after/recap.js:72	{0} = RECAP_PHOTOS
 rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	“辅助”和“主要”角色都没有设置模型。请在设置 → 模型中添加。	src/core/after/recap.js:185	
 1hy1f74	ok	No model could write it.	所有模型都没能写出回顾。	src/core/after/recap.js:186	Note: "it" is the recap (振り返り / 回顾).
@@ -1046,17 +1046,16 @@ x0tv1f	ok	The MCP server {0} answered {1}.	MCP 服务器“{0}”返回了 {1}�
 g27u66	ok	The MCP server {0} was removed.	MCP 服务器“{0}”已被移除。	src/plugins/mcp/client.js:176	{0} = this.server
 3qa9yv	ok	The MCP server {0} said: {1}	MCP 服务器“{0}”回复：{1}	src/plugins/mcp/client.js:226	{0} = this.server; {1} = String(said); Note: {1} is the server's own words, as it sent them.
 kslyd9	ok	The MCP server {0} answered with an error.	MCP 服务器“{0}”返回了错误。	src/plugins/mcp/client.js:226	{0} = this.server
-jfyqs1	ok	The MCP server {0} answered with a redirect, which annai doesn't follow with your keys or data. Check its address: a server already added has to be removed and added again to change it.	MCP 服务器“{0}”返回了重定向，annai 不会带着你的密钥或数据跳转。请检查它的地址：已添加的服务器要更改地址，须先移除再重新添加。	src/plugins/mcp/client.js:249	{0} = this.server
-3m1fxi	ok	annai couldn't reach the MCP server {0}: this device is offline. Try again once it is online.	这台设备已离线，无法连接 MCP 服务器“{0}”。请联网后重试。	src/plugins/mcp/client.js:254	{0} = this.server
-5hoep6	ok	annai couldn't reach the MCP server {0}. Check its address, that it is running, and that it lets web apps call it (CORS).	无法连接 MCP 服务器“{0}”。请检查地址是否正确、服务器是否在运行，以及是否允许网页应用调用（CORS）。	src/plugins/mcp/client.js:257	{0} = this.server
-w6u4rv	ok	The MCP server {0} doesn't take requests from annai at {1}: it checks the Origin they come from. Add {2} to the origins it allows.	MCP 服务器“{0}”会检查请求来源（Origin），不接受 {1} 上的 annai 发出的请求。请把 {2} 加入它允许的来源列表。	src/plugins/mcp/client.js:264	{0} = this.server; {1} = here; {2} = here; Note: {1} and {2} are both annai's own address, such as https://annai.guide.
-1e1o93i	ok	The MCP server {0} doesn't take requests from annai's address: it checks the Origin they come from. Add annai's address to the origins it allows.	MCP 服务器“{0}”会检查请求来源（Origin），不接受来自 annai 地址的请求。请把 annai 的地址加入它允许的来源列表。	src/plugins/mcp/client.js:265	{0} = this.server
-i7e1pv	draft	The MCP server {0} didn't let annai in. If its address has a key in it, that key may be wrong or no longer work. If not, the server may want you to sign in with an account, which annai can't do: annai works with servers that need no key, or that take a token or headers.	MCP 服务器“{0}”拒绝了 annai 的访问。如果它的地址里带有密钥，可能是密钥有误或已失效。如果没有，它可能需要用账户登录，而 annai 不支持这种登录。annai 可以使用不需要密钥的服务器，或通过令牌、请求头访问的服务器。	src/plugins/mcp/client.js:271	{0} = this.server
-igm0pc	ok	The MCP server {0} refused annai's key. Check its token or headers in Settings → Tools → MCP servers.	MCP 服务器“{0}”拒绝了 annai 的密钥。请在设置 → 工具 → MCP 服务器中检查它的令牌或请求头。	src/plugins/mcp/client.js:274	{0} = this.server
-1n9ii8g	ok	The MCP server {0} ended annai's session.	MCP 服务器“{0}”结束了 annai 的会话。	src/plugins/mcp/client.js:278	{0} = this.server
-25n9uk	ok	The MCP server {0} started a session annai can't see. It must list Mcp-Session-Id in Access-Control-Expose-Headers.	MCP 服务器“{0}”开启了会话，但 annai 读取不到会话 ID。它必须在 Access-Control-Expose-Headers 中列出 Mcp-Session-Id。	src/plugins/mcp/client.js:285	{0} = this.server; Note: Header names stay as written: they are what the server is set up with.
-lzl064	ok	The MCP server {0} sent an answer annai can't read.	MCP 服务器“{0}”发来了 annai 无法读取的回复。	src/plugins/mcp/client.js:299	{0} = this.server
-1kq4f3c	ok	The MCP server {0} sent more than annai reads ({1} MB).	MCP 服务器“{0}”发来的内容超过了 annai 能读取的上限（{1} MB）。	src/plugins/mcp/client.js:304	{0} = this.server; {1} = num(ANSWER_MAX / 1_048_576)
+jfyqs1	ok	The MCP server {0} answered with a redirect, which annai doesn't follow with your keys or data. Check its address: a server already added has to be removed and added again to change it.	MCP 服务器“{0}”返回了重定向，annai 不会带着你的密钥或数据跳转。请检查它的地址：已添加的服务器要更改地址，须先移除再重新添加。	src/plugins/mcp/client.js:248	{0} = this.server
+3m1fxi	ok	annai couldn't reach the MCP server {0}: this device is offline. Try again once it is online.	这台设备已离线，无法连接 MCP 服务器“{0}”。请联网后重试。	src/plugins/mcp/client.js:253	{0} = this.server
+5hoep6	ok	annai couldn't reach the MCP server {0}. Check its address, that it is running, and that it lets web apps call it (CORS).	无法连接 MCP 服务器“{0}”。请检查地址是否正确、服务器是否在运行，以及是否允许网页应用调用（CORS）。	src/plugins/mcp/client.js:256	{0} = this.server
+w6u4rv	ok	The MCP server {0} doesn't take requests from annai at {1}: it checks the Origin they come from. Add {2} to the origins it allows.	MCP 服务器“{0}”会检查请求来源（Origin），不接受 {1} 上的 annai 发出的请求。请把 {2} 加入它允许的来源列表。	src/plugins/mcp/client.js:263	{0} = this.server; {1} = here; {2} = here; Note: {1} and {2} are both annai's own address, such as https://annai.guide.
+1e1o93i	ok	The MCP server {0} doesn't take requests from annai's address: it checks the Origin they come from. Add annai's address to the origins it allows.	MCP 服务器“{0}”会检查请求来源（Origin），不接受来自 annai 地址的请求。请把 annai 的地址加入它允许的来源列表。	src/plugins/mcp/client.js:264	{0} = this.server
+189pjyu	draft	The MCP server {0} didn't let annai in. Check its key (in its address, its token or its headers) in Settings → Tools → MCP servers. If it has none, the server may want one, or want you to sign in with an account, which annai can't do.	MCP 服务器“{0}”拒绝了 annai 的访问。请在“设置 → 工具 → MCP 服务器”中检查它的密钥（地址里的密钥、令牌或请求头）。如果没有设置密钥，它可能需要密钥，或者需要用账户登录，而 annai 不支持账户登录。	src/plugins/mcp/client.js:269	{0} = this.server
+1n9ii8g	ok	The MCP server {0} ended annai's session.	MCP 服务器“{0}”结束了 annai 的会话。	src/plugins/mcp/client.js:273	{0} = this.server
+25n9uk	ok	The MCP server {0} started a session annai can't see. It must list Mcp-Session-Id in Access-Control-Expose-Headers.	MCP 服务器“{0}”开启了会话，但 annai 读取不到会话 ID。它必须在 Access-Control-Expose-Headers 中列出 Mcp-Session-Id。	src/plugins/mcp/client.js:280	{0} = this.server; Note: Header names stay as written: they are what the server is set up with.
+lzl064	ok	The MCP server {0} sent an answer annai can't read.	MCP 服务器“{0}”发来了 annai 无法读取的回复。	src/plugins/mcp/client.js:294	{0} = this.server
+1kq4f3c	ok	The MCP server {0} sent more than annai reads ({1} MB).	MCP 服务器“{0}”发来的内容超过了 annai 能读取的上限（{1} MB）。	src/plugins/mcp/client.js:299	{0} = this.server; {1} = num(ANSWER_MAX / 1_048_576)
 195b0jb	ok	MCP servers	MCP 服务器	src/plugins/mcp/index.js:26	Note: The glossary's screen name.
 pnu9f5	ok	Tools from MCP servers you add in Settings → Tools.	你在设置 → 工具中添加的 MCP 服务器所提供的工具。	src/plugins/mcp/index.js:29	
 hs6d0h	ok	The token has a character a web request can't carry: U+{0}, at character {1}. Copy it again without it.	令牌的第 {1} 个字符（U+{0}）无法放进网页请求。请重新复制，不要带上这个字符。	src/plugins/mcp/index.js:56	{0} = code; {1} = n
@@ -2347,23 +2346,23 @@ vam64u	ok	Use the recommended models	使用推荐模型	src/ui/screens/provider.
 1szeqxt	ok	Roles updated.	已更新角色。	src/ui/screens/provider.js:679	
 1egvjs1	ok	{0} couldn't be switched on: {1}	{0} 无法开启：{1}	src/ui/screens/provider.js:680	{0} = f.name; {1} = messageOf(f.error)
 wlh055	ok	Use the {0} models	使用 {0} 模型	src/ui/screens/provider.js:686	{0} = which
-1qocxbg	ok	Writing it: {0} is reading the conversation. This can take a minute.	撰写中：{0} 正在读取对话，可能需要一分钟。	src/ui/screens/recap.js:33	{0} = names(m.name)
-1lrfe9k	ok	Write the recap	撰写回顾	src/ui/screens/recap.js:35	
-h6huep	ok	Write it again	重新撰写	src/ui/screens/recap.js:35	
-ez9tf4	ok	The recap is written.	回顾已写好。	src/ui/screens/recap.js:50	
-mm3zdg	ok	The recap wasn't written	回顾撰写失败	src/ui/screens/recap.js:52	
-70ec7n	ok	Shiori is getting ready to tell it.	Shiori 正在准备讲述。	src/ui/screens/recap.js:68	
-3hcj41	ok	Hear Shiori tell it	听 Shiori 讲述	src/ui/screens/recap.js:70	
-1sffr20	draft	No recap yet. annai's utility model writes it from what happened on the dates set in Details: where you stayed and went, the stamps, what you and Shiori said, your notes and some photos.	还没有回顾。annai 的辅助模型会根据“详情”中所设日期内的经历来写：停留过和去过的地方、纪念章、你和 Shiori 说过的话，以及笔记和部分照片。	src/ui/screens/recap.js:77	
-1v25lb0	ok	Written {0}.	{0}写成。	src/ui/screens/recap.js:78	{0} = relTime(got.entry.modified)
-nsh8oa	ok	Written {0}, then edited by you.	{0}写成，后来你编辑过。	src/ui/screens/recap.js:78	{0} = relTime(got.entry.modified)
-1i1lcq9	ok	Edit	编辑	src/ui/screens/recap.js:80	
-1ywsgdu	ok	Replay	回放	src/ui/screens/recap.js:81	
-1xmt4f6	ok	What goes to {0}	发送给 {0} 的内容	src/ui/screens/recap.js:85	{0} = names(model.name)
-1cw9uku	ok	Add one in Settings → Models.	请在设置 → 模型中添加。	src/ui/screens/recap.js:87	
-1izysa3	ok	No model is set up to write it yet.	还没有设置用来撰写回顾的模型。	src/ui/screens/recap.js:87	
+1qocxbg	ok	Writing it: {0} is reading the conversation. This can take a minute.	撰写中：{0} 正在读取对话，可能需要一分钟。	src/ui/screens/recap.js:34	{0} = names(m.name)
+1lrfe9k	ok	Write the recap	撰写回顾	src/ui/screens/recap.js:36	
+h6huep	ok	Write it again	重新撰写	src/ui/screens/recap.js:36	
+ez9tf4	ok	The recap is written.	回顾已写好。	src/ui/screens/recap.js:51	
+mm3zdg	ok	The recap wasn't written	回顾撰写失败	src/ui/screens/recap.js:53	
+70ec7n	ok	Shiori is getting ready to tell it.	Shiori 正在准备讲述。	src/ui/screens/recap.js:69	
+3hcj41	ok	Hear Shiori tell it	听 Shiori 讲述	src/ui/screens/recap.js:71	
+1j6ngdc	draft	No recap yet. annai's utility model writes it from what happened on the dates set in Details: where you stayed and went, the stamps, what you said, the cards Shiori showed you, your notes and some photos.	还没有回顾。annai 的辅助模型会根据“详情”中所设日期内的经历来写：停留过和去过的地方、纪念章、你说过的话、Shiori 给你看过的卡片，以及笔记和部分照片。	src/ui/screens/recap.js:78	
+1v25lb0	ok	Written {0}.	{0}写成。	src/ui/screens/recap.js:79	{0} = relTime(got.entry.modified)
+nsh8oa	ok	Written {0}, then edited by you.	{0}写成，后来你编辑过。	src/ui/screens/recap.js:79	{0} = relTime(got.entry.modified)
+1i1lcq9	ok	Edit	编辑	src/ui/screens/recap.js:81	
+1ywsgdu	ok	Replay	回放	src/ui/screens/recap.js:82	
+1xmt4f6	ok	What goes to {0}	发送给 {0} 的内容	src/ui/screens/recap.js:86	{0} = names(model.name)
+1cw9uku	ok	Add one in Settings → Models.	请在设置 → 模型中添加。	src/ui/screens/recap.js:88	
+1izysa3	ok	No model is set up to write it yet.	还没有设置用来撰写回顾的模型。	src/ui/screens/recap.js:88	
 1ryjzrz	ok	Whole trip	全程	src/ui/screens/replay.js:42	
-2m5fua	ok	Nothing to replay yet. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.	还没有可回放的内容。GPS 开启时，annai 会记录你去过的地方；Shiori 的卡片、你的消息和照片也会显示在这里。	src/ui/screens/replay.js:46	
+1307k92	draft	Nothing to replay yet on the dates set in Details. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.	“详情”中所设日期内还没有可回放的内容。GPS 开启时，annai 会记录你去过的地方；Shiori 的卡片、你的消息和照片也会显示在这里。	src/ui/screens/replay.js:46	
 wl73p3	ok	The route: {0}	路线：{0}	src/ui/screens/replay.js:72	{0} = r.words
 15c7htt	ok	You said	你说	src/ui/screens/replay.js:103	
 1efd4xo	ok	You	你	src/ui/screens/replay.js:103	

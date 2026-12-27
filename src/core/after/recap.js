@@ -68,7 +68,7 @@ export const RECAP_SENDS = Object.freeze([
   t`How far you drove or walked between, the stamps, and the itinerary.`,
   t`Shiori's cards and your words from those days, typed or spoken, each shortened.`,
   t`This conversation's notes and memory, and your profile.`,
-  t`Each photo's file name and size, when it was taken, and where, by name or rounded to about 100 m.`,
+  t`Each photo's file name and size in pixels, when it was taken, and where, by name or rounded to about 100 m.`,
   t`Up to ${RECAP_PHOTOS} photos, if the model takes photos.`,
 ]);
 

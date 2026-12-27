@@ -293,10 +293,10 @@ test('all that goes to the model is on the list the Recap screen shows, and noth
   const about = [
     [/name, dates and time zone.*travel party: names, ages, interests and who drives/, ['# Big Sur\n', 'Dates: 2026-11-27 to 2026-11-28.', 'in America/Los_Angeles.', 'Travel party: Alex, driver; Sam, age 12, likes tide pools.']],
     [/Where you stayed and for how long/, ['\n## The way\n', '\n## Days\n']],
-    [/How far you drove or walked.*the stamps, and the itinerary/, ['\n## Stamps (places visited)\n', '\n## The plan\n']],
-    [/Shiori's cards and your words/, ['\n## What was said and shown\n']],
+    [/How far you drove or walked between, the stamps, and the itinerary/, [/\tdrove[^\t\n]*\t\t\d+(\.\d)?\t/, '\n## Stamps (places visited)\n', '\n## The plan\n']],
+    [/Shiori's cards and your words from those days/, ['\n## What was said and shown\n']],
     [/notes and memory, and your profile/, ["\n## The traveler's profile\n", '\n## Notes\n', '\n## Trip memory\n']],
-    [/file name and size, when it was taken, and where, by name or rounded to about 100 m/, ['\n## Photos\n', /2026-11-27 13:00\t\/trip\/files\/IMG_4321\.jpg\tnear 36\.123, -121\.543\t/, /\t3000×1000\n/]],
+    [/file name and size in pixels, when it was taken, and where, by name or rounded to about 100 m/, ['\n## Photos\n', /2026-11-27 13:00\t\/trip\/files\/IMG_4321\.jpg\tnear 36\.123, -121\.543\t/, /\t3000×1000\n/]],
     [/^Up to 6 photos/, []],
   ];
   assert.equal(RECAP_SENDS.length, about.length);
@@ -306,6 +306,9 @@ test('all that goes to the model is on the list the Recap screen shows, and noth
   }
   const headings = parts[0].text.match(/^## .*$/gm);
   assert.deepEqual(headings.filter((/** @type {string} */ h) => !about.some(([, things]) => things.includes(`\n${h}\n`))), [], 'no part of the request without its line');
+  // Its head too: the name, the dates and zone, and the travel party are the first line's; the language to write in says nothing of them.
+  const head = parts[0].text.split('\n## ')[0].split('\n').filter(Boolean);
+  assert.deepEqual(head.filter((/** @type {string} */ l) => !/^(# Big Sur$|Dates: |Travel party: |Write the recap in )/.test(l)), [], 'no line of the head without its line');
   assert.equal(parts.filter((/** @type {any} */ p) => p.type === 'image').length, 6);
 });
 

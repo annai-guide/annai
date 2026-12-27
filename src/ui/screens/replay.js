@@ -43,7 +43,7 @@ export async function renderReplay(ctx, route) {
   ];
   if (!r) {
     return h('div', { class: 'screen replay' }, ...head,
-      h('p', { class: 'empty', text: t`Nothing to replay yet. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.` }));
+      h('p', { class: 'empty', text: t`Nothing to replay yet on the dates set in Details. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.` }));
   }
   const app = await readAppSettings(ctx.ws);
   const hers = wording(app, true);
