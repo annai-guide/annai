@@ -1593,7 +1593,8 @@ export class Halves {
     // Live mode's reminders wait for its own work: Koe never waits long on them. No answer (undefined) is not "none".
     const next = this.next ? await Promise.race([this.next().catch(() => undefined), new Promise((r) => { setTimeout(() => r(undefined), 150); })]) : null;
     const view = await compactView({ ws: this.ws, trip: this.koe.trip, now: now.now, timeZone: now.timeZone, passed: now.passed, next: /** @type {any} */ (next) });
-    const own = this.#types() && !annais(this.koe.kinds) ? /* en */ 'Voice is off: Kokoro tells the user its answers itself, as [said to the user] and [shown to the user]: they have those, so never repeat one; a note it sends you, you still say. Answer yourself, always with speak, only a greeting, or thanks, an “ok” or a “never mind” that answers no question of Shiori\'s (never silence), what they ask again, and what <today> says of the days it shows; everything else, a card or another day too, gets your word or two to hold on, and you pass it on.\n' : '';
+    // Not in a turn that has the voice all the same (the recap asked aloud): told both to tell it and to leave the telling to Kokoro, she read it and told nothing of it in 19 of 30; without this line she told it in 30 of 30 (Gemini 3.5 Flash-Lite, 2026-12-27).
+    const own = this.#types() && now.voice !== 'on' && !annais(this.koe.kinds) ? /* en */ 'Voice is off: Kokoro tells the user its answers itself, as [said to the user] and [shown to the user]: they have those, so never repeat one; a note it sends you, you still say. Answer yourself, always with speak, only a greeting, or thanks, an “ok” or a “never mind” that answers no question of Shiori\'s (never silence), what they ask again, and what <today> says of the days it shows; everything else, a card or another day too, gets your word or two to hold on, and you pass it on.\n' : '';
     return /* en */ `${block}\n${view}\n${own}Kokoro's notes carry id="${this.nonce}".`;
   }
 
