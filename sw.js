@@ -1,7 +1,7 @@
 /* annai service worker: offline app shell, installed plugin files, Android share target (spec §3). */
 const VERSION = '0.1.0';
 // A hash of the SHELL files, written by scripts/stamp.mjs: any change to them makes a new cache.
-const BUILD = 'c0b8267cd493';
+const BUILD = '975387ffa94c';
 const CACHE = `annai-shell-${VERSION}-${BUILD}`;
 const INBOX = 'annai-inbox';
 const PUSH_NEWS = 'annai-push';
@@ -742,7 +742,8 @@ async function showReminder(data) {
   await keepNews({ kind: 'shown', ...info, ...(stale ? { stale: true } : {}), t: Date.now() });
 }
 
-/** How long annai's own saying of a reminder quiets its copy: past it no push service still holds one (push/mirror.js TTL_S, an hour, with room to spare). */
+/** How long annai's own saying of a reminder quiets its copy: the relay tries for an hour (relay.js RETRY_FOR), then the push
+ * service holds what it took for one more (push/mirror.js TTL_S). */
 const SAID_MS = 2 * 3_600_000;
 
 /**

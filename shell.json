@@ -1,5 +1,5 @@
 {
-  "build": "c0b8267cd493",
+  "build": "975387ffa94c",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -238,7 +238,7 @@
     "/src/ui/markdown.js": "001e5d6700df",
     "/src/ui/media-keys.js": "ccbcaec9e9c4",
     "/src/ui/mic-help.js": "845ccacb506a",
-    "/src/ui/model-check.js": "2c0da3f4d82d",
+    "/src/ui/model-check.js": "db14302ddf78",
     "/src/ui/notices.js": "675cb8c94343",
     "/src/ui/offline-pack.js": "5389773cf92a",
     "/src/ui/open-file.js": "0d6655f94391",

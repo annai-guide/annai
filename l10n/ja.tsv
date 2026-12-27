@@ -1451,15 +1451,15 @@ dbbxmt	ok	Test	テスト	src/ui/model-check.js:15
 6w9tb5	ok	Not tested yet.	まだテストしていません。	src/ui/model-check.js:19	
 17f0nyo	ok	Testing: a tiny request, then one with a tool and a small picture…	テスト中：短いリクエスト、続いてツールと小さな画像付きのリクエスト…	src/ui/model-check.js:28	
 rgisri	ok	Opening a live session…	ライブセッションに接続しています…	src/ui/model-check.js:28	
-1btb3mc	ok	It works, with one note:	動作しますが、注意点が1つあります：	src/ui/model-check.js:38	
-1dccge4	ok	Everything works.	すべて正常に動作しています。	src/ui/model-check.js:38	
-gfu8p2	ok	Something needs attention:	確認が必要な点があります：	src/ui/model-check.js:38	
-1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	このブラウザでは、まだ音を再生できません。ページのどこかをタップしてから、もう一度お試しください。	src/ui/model-check.js:42	
-q21uv	ok	Trying each reasoning level…	推論レベルを1つずつ試しています…	src/ui/model-check.js:56	
-19m8h68	ok	Reasoning levels:	推論レベル：	src/ui/model-check.js:59	
-la23qc	ok	This model has no reasoning levels to try.	このモデルには試せる推論レベルがありません。	src/ui/model-check.js:59	
-18nnh3z	ok	{0}: works	{0}：動作します	src/ui/model-check.js:60	{0} = LEVELS[level] ?? level
-edkut8	ok	Test reasoning levels	推論レベルをテスト	src/ui/model-check.js:67	
+1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	このブラウザでは、まだ音を再生できません。ページのどこかをタップしてから、もう一度お試しください。	src/ui/model-check.js:41	
+gfu8p2	ok	Something needs attention:	確認が必要な点があります：	src/ui/model-check.js:41	
+1btb3mc	ok	It works, with one note:	動作しますが、注意点が1つあります：	src/ui/model-check.js:42	
+1dccge4	ok	Everything works.	すべて正常に動作しています。	src/ui/model-check.js:42	
+q21uv	ok	Trying each reasoning level…	推論レベルを1つずつ試しています…	src/ui/model-check.js:55	
+19m8h68	ok	Reasoning levels:	推論レベル：	src/ui/model-check.js:58	
+la23qc	ok	This model has no reasoning levels to try.	このモデルには試せる推論レベルがありません。	src/ui/model-check.js:58	
+18nnh3z	ok	{0}: works	{0}：動作します	src/ui/model-check.js:59	{0} = LEVELS[level] ?? level
+edkut8	ok	Test reasoning levels	推論レベルをテスト	src/ui/model-check.js:66	
 1qfy6dp	ok	Hide	非表示	src/ui/notices.js:160	
 bi2jq4	ok	Show	表示	src/ui/notices.js:160	
 icn7kg	ok	Dismiss all	すべて閉じる	src/ui/notices.js:165	

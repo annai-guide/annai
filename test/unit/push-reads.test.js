@@ -15,7 +15,7 @@ const fileText = (/** @type {Kit} */ k) => k.ws.readText(SYS_DEVICE, FILE);
 const tokens = (/** @type {Kit} */ k) => k.store.tx(['secrets'], 'readonly', (t) => t.getSecret(TOKENS));
 const deletes = (/** @type {Kit} */ k) => k.net.calls.filter((c) => c.method === 'DELETE').length;
 
-/** Notifications on with a copy waiting, and annai having said a reminder on screen this session. @param {Record<string, any>} [plan] */
+/** Notifications on with a copy waiting, a reminder said on screen before. @param {Record<string, any>} [plan] */
 async function running(plan = { tea: TEA }) {
   const k = await pushKit({ plan, live: false });
   await k.mirror.turnOn(RELAY);
@@ -24,7 +24,7 @@ async function running(plan = { tea: TEA }) {
   await k.to(at('10:00'));
   await k.flush();
   assert.equal(k.agent.wakes.length, 1, 'said on the phone');
-  await k.mirror.sync(); // a sync that has seen it
+  await k.mirror.sync();
   return k;
 }
 

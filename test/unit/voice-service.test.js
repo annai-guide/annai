@@ -117,6 +117,14 @@ test("a voice's Test on sound that never runs is refused, and the tap its words 
   assert.deepEqual([k.voice.unlocked, k.voice.stuck], [false, true]);
 });
 
+test("a voice's Test that fails for another reason leaves the sound as it was", async () => {
+  const k = await voiceKit();
+  await k.voice.unlock();
+  k.platform.player.play = /** @type {any} */ (async () => { throw new Error('This clip is broken.'); });
+  await assert.rejects(k.voice.sample('v1', 'A sample.'), { message: 'This clip is broken.' });
+  assert.deepEqual([k.voice.unlocked, k.voice.stuck], [true, false]);
+});
+
 test("a voice that refuses the format it offers is asked for MP3, then WAV, and gets that until annai restarts (Speaches refuses opus and aac)", async () => {
   const k = await voiceKit({ format: 'auto', refuses: ['opus', 'aac'], plays: ['ogg', 'aac', 'mp3', 'wav'] });
   await k.voice.say('Hello.');

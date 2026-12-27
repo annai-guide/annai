@@ -32,12 +32,12 @@ function fakeIndexedDB(files, log = [], count = { walked: 0 }) {
         }
         r.result = {
           close: () => {},
-          transaction: () => {
+          transaction: (/** @type {any} */ names) => {
             /** @type {any} */
             const t = {};
             let open = 0;
             const done = () => { if (--open === 0) later(() => t.oncomplete?.()); };
-            t.objectStore = (/** @type {string} */ store) => ({
+            t.objectStore = (/** @type {string} */ store) => { if (![names].flat().includes(store)) throw new DOMException('Not in this transaction.', 'NotFoundError'); return ({
               get: (/** @type {any} */ key) => {
                 /** @type {any} */
                 const q = {};
@@ -54,10 +54,13 @@ function fakeIndexedDB(files, log = [], count = { walked: 0 }) {
                 if (!log || store !== 'events' || name !== 'type') throw new DOMException('No index of that name.', 'NotFoundError');
                 return {
                   openCursor: (/** @type {any} */ range, /** @type {string} */ direction) => {
-                    const rows = log.filter((e) => e.scope === range.lower[0] && e.type === range.lower[1] && e.seq >= range.lower[2] && e.seq <= range.upper[2])
-                      .sort((a, b) => (direction === 'prev' ? b.seq - a.seq : a.seq - b.seq));
+                    const cmp = (/** @type {any[]} */ a, /** @type {any[]} */ b) => { for (let j = 0; j < Math.min(a.length, b.length); j++) if (a[j] !== b[j]) return a[j] < b[j] ? -1 : 1; return a.length - b.length; };
+                    const key = (/** @type {any} */ e) => [e.scope, e.type, e.seq];
+                    const rows = log.filter((e) => cmp(key(e), range.lower) >= 0 && cmp(key(e), range.upper) <= 0)
+                      .sort((a, b) => (direction === 'prev' ? cmp(key(b), key(a)) : cmp(key(a), key(b))));
                     /** @type {any} */
                     const q = {};
+                    if (log.some((e) => e.broken)) { later(() => { q.error = new DOMException('Connection lost.', 'UnknownError'); q.onerror?.(); }); return q; }
                     let i = 0;
                     const step = () => later(() => {
                       q.result = i < rows.length ? { value: rows[i], continue: () => { i++; step(); } } : null;
@@ -69,7 +72,7 @@ function fakeIndexedDB(files, log = [], count = { walked: 0 }) {
                   },
                 };
               },
-            });
+            }); };
             return t;
           },
         };
@@ -135,7 +138,7 @@ async function swKit({ windows = 0, focusFails = false, device = /** @type {Reco
 
 /** The worker on this kit's phone as it is now: its database holds the kit's /push.json and its logs, and its clock is the kit's. @param {any} k */
 async function onPhone(k) {
-  const log = (await k.store.tx(['scopes', 'events'], 'readonly', async (/** @type {any} */ t) => Promise.all((await t.listScopes()).map((/** @type {any} */ s) => t.listEvents(s.id))))).flat();
+  const log = (await k.store.tx(['scopes', 'files', 'events'], 'readonly', async (/** @type {any} */ t) => Promise.all((await t.scopesWithData()).map((/** @type {any} */ id) => t.listEvents(id))))).flat();
   return swKit({ device: { '/push.json': await k.ws.readText(SYS_DEVICE, '/push.json') }, log, now: () => k.clock.now() });
 }
 
@@ -459,6 +462,7 @@ test("a copy is one annai said only by that very key, in its own conversation's 
   assert.equal(await quietWith([fired(1, 'trip-1|w-1|1764266400000'), fired(2, 'trip-1|w-10'), fired(3, 'me|w-1')]), false, 'keys that only look alike');
   assert.equal(await quietWith([fired(1, 'trip-1|w-1', 0, 'trip-2'), fired(2, 'trip-1|w-1', 0, 'me')]), false, "another conversation's log");
   assert.equal(await quietWith([fired(1, 'trip-1|w-1', 0, 'trip-1', 'reminder')]), false, 'a firing says it, no other entry');
+  assert.equal(await quietWith([fired(1, 'trip-1|w-1', 0, 'trip-1', 'wake')]), false, 'a type that sorts after the firings');
   assert.equal(await quietWith([]), false);
   assert.equal(await quietWith(null), false, 'a log it cannot read: the copy sounds');
   // annai's own test and "notifications are on" are never stale.
@@ -498,4 +502,8 @@ test('under Japanese screens a "coming up" push is Japanese end to end: live mod
   } finally {
     setWords('en', null);
   }
+});
+
+test('a log whose read fails: shown all the same, and it sounds', { timeout: 5000 }, async () => {
+  assert.equal(await quietWith([{ broken: true }]), false);
 });

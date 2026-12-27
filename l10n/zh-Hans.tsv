@@ -1451,15 +1451,15 @@ dbbxmt	ok	Test	测试	src/ui/model-check.js:15
 6w9tb5	ok	Not tested yet.	尚未测试。	src/ui/model-check.js:19	
 17f0nyo	ok	Testing: a tiny request, then one with a tool and a small picture…	测试中：先发一个很小的请求，再发一个带工具和小图片的请求…	src/ui/model-check.js:28	
 rgisri	ok	Opening a live session…	正在开启实时会话…	src/ui/model-check.js:28	
-1btb3mc	ok	It works, with one note:	可以使用，有一点需要注意：	src/ui/model-check.js:38	
-1dccge4	ok	Everything works.	一切正常。	src/ui/model-check.js:38	
-gfu8p2	ok	Something needs attention:	有问题需要处理：	src/ui/model-check.js:38	
-1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	浏览器暂时不允许播放声音。请先轻点页面任意位置，再试一次。	src/ui/model-check.js:42	
-q21uv	ok	Trying each reasoning level…	正在逐一尝试推理级别…	src/ui/model-check.js:56	
-19m8h68	ok	Reasoning levels:	推理级别：	src/ui/model-check.js:59	
-la23qc	ok	This model has no reasoning levels to try.	这个模型没有可尝试的推理级别。	src/ui/model-check.js:59	
-18nnh3z	ok	{0}: works	{0}：可用	src/ui/model-check.js:60	{0} = LEVELS[level] ?? level
-edkut8	ok	Test reasoning levels	测试推理级别	src/ui/model-check.js:67	
+1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	浏览器暂时不允许播放声音。请先轻点页面任意位置，再试一次。	src/ui/model-check.js:41	
+gfu8p2	ok	Something needs attention:	有问题需要处理：	src/ui/model-check.js:41	
+1btb3mc	ok	It works, with one note:	可以使用，有一点需要注意：	src/ui/model-check.js:42	
+1dccge4	ok	Everything works.	一切正常。	src/ui/model-check.js:42	
+q21uv	ok	Trying each reasoning level…	正在逐一尝试推理级别…	src/ui/model-check.js:55	
+19m8h68	ok	Reasoning levels:	推理级别：	src/ui/model-check.js:58	
+la23qc	ok	This model has no reasoning levels to try.	这个模型没有可尝试的推理级别。	src/ui/model-check.js:58	
+18nnh3z	ok	{0}: works	{0}：可用	src/ui/model-check.js:59	{0} = LEVELS[level] ?? level
+edkut8	ok	Test reasoning levels	测试推理级别	src/ui/model-check.js:66	
 1qfy6dp	ok	Hide	隐藏	src/ui/notices.js:160	
 bi2jq4	ok	Show	显示	src/ui/notices.js:160	
 icn7kg	ok	Dismiss all	全部关闭	src/ui/notices.js:165	
