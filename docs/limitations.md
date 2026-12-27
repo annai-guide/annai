@@ -2110,24 +2110,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the user meets one, or the trace shows these shapes in her real lines (count them when the trace is next read for another reason; no separate run); the fixes then: CommonMark's delimiter pass with the digit rule, or a web address that ends at a space (as before star-codes-next), or tap-to-call for phone and mail links (needs an iPhone check).
 - **Approved:** 2026-11-25, chief's decision C236 (Q-X option (1)); undo: "build the CommonMark pass", or "a web address ends at a space". Widened to Shiori's own reminders where nothing is drawn, with the clause on wake lines written before that update, chief's decision C237 (2026-11-25, not the user's words, Q-Y option (1); undo: "show her reminders as written" for the widening, "read old wake lines plain too" for the clause). Her typed lines and questions, and which addresses stay as written: chief's decision C1571, 2026-12-26 (not the user's words, Q-JH 1).
 
-### Words typed with photos aren't on the screen while the photos are kept
-- **Kind:** deferred.
-- **What the traveller sees:** they type a line, add photos and tap Send: for the seconds annai keeps the photos (5 to 8 s for four) the box is empty and the conversation doesn't show the line yet; the photos' names stay over the box, and the dock says "Keeping 1 of 4…". Then line and photos come together. If it fails, the words are back in the box.
-- **Why:** the box is cleared as the words are taken, so that words given back are never mixed with them. As in the released version.
-- **Revisit when:** the next version: the words stay in the box, which takes no typing meanwhile, and go once the photos are in (src/ui/dock.js, `done`), with what gives them back.
-
-### The conversation ends well above the dock
-- **Kind:** deferred.
-- **What the traveller sees:** at a conversation's end about 150 px stay empty between the last line and the dock: room for four more lines of hers.
-- **Why:** two margins add up: every screen's foot (96 px, for a button that home has) and the room over the dock for what she is working on (52 px). As in the released version.
-- **Revisit when:** the next version: a smaller foot on the conversation only, looked at with the working line and her bubble showing.
-
-### A photo that takes its height just as the type box closes can leave her next line below the screen
-- **Kind:** deferred.
-- **What the traveller sees:** at a conversation's end something taller than about 120 px appears in the very frame in which the type box closes or her bubble goes: the page stays a little short of its end, and her next line is not followed until they scroll to the end, or say or type something. Three readers looked for an everyday case in the code and found none; it was made in a test, never seen in a browser or on a phone.
-- **Why:** annai learns from the page's own scroll whether they left the end, and that word comes a frame after the page got shorter. Two parts know of the page's end (the conversation, and what puts the page back as the dock changes).
-- **Revisit when:** the next version: one owner, src/ui/at-end.js (tried once: about ten lines there, three fewer in the conversation); first the turn of the phone in WebKit, whose rule it touches.
-
 ### A reader whose record lacks a limit its provider enforces refuses the first photo it is sent, or every one in two cases
 - **Kind:** known limitation.
 - **What the traveller sees:** not the user's setup (Claude sees photos and reads PDFs itself; an iPhone makes JPEG). When the main model sees no photos (or reads no PDFs) and a reader role's model reads for it, a reader whose record doesn't state a limit its server has (a model added by hand has none; Gemini's and OpenRouter's Gemma chat models state none) refuses the first photo, or the pages of the first PDF reading that need it (a server that takes no WebP, on Android or desktop Chrome, say); the next reader is asked, and with none the model is told "It couldn't be described" with the provider's words. Since reader-limits-next a refusal the rules read is saved on the reader's record, so the next photo and "read it again" fit, with two exceptions where each photo is refused again: a task helper's photos when every model of the half sees photos, and a refusal the rules can't read. Each refusal costs one request and no wrong answer; the fix in hand is that model's Photo limits on its page in Settings → Models.

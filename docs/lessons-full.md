@@ -2161,3 +2161,10 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: the view cut the track and the rows at midnight and then had to guess what the night had left behind.
 - Lesson: when a view shows a part of something, let it pick what to show, and read what was so at a moment from the whole. A look from the top, by someone who had no part in the fixes, found it after the third round; five rules went for one.
 - API changes: `replayOf`'s result has `all` (the trip's entries) and `night` (the last place before the day); `positionAt` is null before the first position.
+
+## 2026-12-27 Remember the place, not that it was so
+- Changed: src/ui/at-end.js is the one owner of "the page is at its end". It remembers where the page last stood at its end, and the conversation asks it as its list grows; the conversation's own hold, with its four listeners for a wheel, a touch, a key and a scroll, is gone. A conversation of two lines or more ends 68 px above the dock (148 before), and the words sent with photos stay in the box, as its placeholder, until the photos are kept.
+- Why we had to change: three rounds of fixes in a row found something where the two owners met. The conversation learned from an event, a frame late, that the page was no longer where it had put it; a finger's drag at the end let the hold go and nothing took it up again.
+- Original design was wrong because: both kept a flag, "at its end", and a flag needs an event for each way in which it stops being true. A place needs none: the page stands there or it doesn't.
+- Lesson: keep a value that can be held against now in place of a flag. What was missed at first, all where the page fits the screen and "where it stood" is 0: 0 also means a page at its top, so whatever asks says which (a line to keep in view, a line they read higher up, an empty conversation).
+- API changes: `keepAtEnd` returns `toEnd()` and `held()` beside `keep(change, whole)`, and is handed on as `ctx.pageEnd`; for the screens of annai's own, not for plugins.
