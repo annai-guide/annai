@@ -32,7 +32,7 @@ type or paste on each phone.
 - [ ] Ask: "Show me the trail map." A small image comes back (Trace → Tools: the result holds an image).
 - [ ] Trace → Web: each request to `<machine>…/mcp` (status 200 or 202), under the tool's name; no token anywhere in them (open a few).
 - [ ] Switch `mcp_trail_echo` off; ask for the echo again: she says she can't, or uses another way; Trace → Models: the request has no `mcp_trail_echo`.
-- [ ] A wrong token: add a second server `wrong` with the same address and a wrong token: "refused annai's key", and nothing is added.
+- [ ] A wrong token: add a second server `wrong` with the same address and a wrong token: "The MCP server wrong didn't let annai in. Check its key …", and nothing is added.
 - [ ] A key in the address: add `zap` at `<stand-in>/api/s/abc123def456ghi789/mcp` (the stand-in answers any address ending in /mcp). Its card shows `…/api/s/«key»/mcp`; ask for its echo; Trace → Web shows `«key»` in its place, never `abc123def456ghi789`. Remove `zap`.
 - [ ] An address with `name:password@` before the host is refused, and the screen says to use the Token or Headers field.
 - [ ] Stop the stand-in for a moment; ask for the echo: she says the server can't be reached. Start it again: the next call works (a new session).

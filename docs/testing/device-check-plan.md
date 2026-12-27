@@ -208,7 +208,7 @@ Claude starts the stand-in: `node scripts/mcp-stand-in.mjs --port 8798 --token <
 - [ ] **m8 #11**: "Show me the trail map": a small image; the result holds an image. How: screen; Trace → Tools.
 - [ ] **m8 #12**: Trace → Web: each request to `…/mcp` (200 or 202) under the tool's name; no token in them. How: Trace; key search in storage and a Trace export.
 - [ ] **m8 #13**: `mcp_trail_echo` switched off: she can't, or finds another way; the request has no `mcp_trail_echo`. How: Trace → Models.
-- [ ] **m8 #14**: A second server `wrong`, same address, wrong token: "refused annai's key", and nothing is added. How: screen.
+- [ ] **m8 #14**: A second server `wrong`, same address, wrong token: "The MCP server wrong didn't let annai in. Check its key …", and nothing is added. How: screen.
 - [ ] **m8 #15**: `zap` at `<stand-in>/api/s/abc123def456ghi789/mcp`: its card shows `…/api/s/«key»/mcp`; its echo works; Trace → Web shows `«key»`, never `abc123def456ghi789`; remove `zap`. How: screen; Trace.
 - [ ] **m8 #16**: An address with `name:password@` before the host is refused, and points to the Token or Headers field. How: screen.
 - [ ] **m8 #17**: Stand-in stopped: "the server can't be reached"; started again: the next call works (a new session). How: Claude stops and starts it; screen.
