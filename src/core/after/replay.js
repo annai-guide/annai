@@ -113,7 +113,7 @@ export function entryLine(e, tz) {
     const name = e.name ?? t`A stop`;
     // An arrival the road shows no stay for (the track ended there): when it came.
     if (e.to <= e.at) return { when: at, text: e.stamp ? t`${name} · arrived · stamp` : t`${name} · arrived` };
-    const long = e.unseen?.length ? t`${span(e.to - e.at)} (partly unseen: the phone was locked)` : span(e.to - e.at);
+    const long = e.unseen?.length ? t`${span(e.to - e.at)} (partly unseen)` : span(e.to - e.at);
     return { when: `${at}–${timeIn(e.to, tz)}`, text: e.stamp ? t`${name} · ${long} · stamp` : `${name} · ${long}` };
   }
   if (e.kind === 'move') {

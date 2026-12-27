@@ -14,7 +14,7 @@ import { liveKit, at, off, LA, BIXBY, RIVER_INN, NEPENTHE, HEARST } from './live
  */
 const NEXT = '2026-11-28';
 const MIN = 60_000;
-const UNSEEN = ' (partly unseen: the phone was locked)';
+const UNSEEN = ' (partly unseen)';
 
 /** @param {any} [o] */
 async function kit(o = {}) {
@@ -142,7 +142,7 @@ test('a night at the hotel is one stop, partly unseen; out all day from it with 
   await out.stay(RIVER_INN, at('21:00', NEXT) + 5000, at('21:05', NEXT), 10);
   await lock(out, at('21:05', NEXT) + 1000);
   assert.deepEqual(await stops(out), [`20:54–21:04 A stop · 24 hr, 10 min${UNSEEN}`]);
-  assert.match(recapText(await journey(out)), /^2026-11-27\t20:54\t2026-11-28 21:04\tstayed \(partly unseen: the phone was locked or annai closed\)\t/m, 'the day it ended on');
+  assert.match(recapText(await journey(out)), /^2026-11-27\t20:54\t2026-11-28 21:04\tstayed \(partly unseen\)\t/m, 'the day it ended on');
 });
 
 test('a night followed by breakfast 350 m away, first opened there: the way to it says it was not all seen', async () => {

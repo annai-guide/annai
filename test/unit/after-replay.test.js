@@ -76,8 +76,8 @@ test('each timeline entry in a few words', async () => {
   assert.equal(entryLine({ kind: 'stay', at: at('10:00'), to: at('10:30'), lat: 1, lng: 1, name: null, stamp: null }, LA).text, 'A stop · 30 min');
   /** @type {[number, number][]} */
   const unseen = [[at('11:00'), at('12:30')]];
-  assert.equal(entryLine({ kind: 'stay', at: at('10:00'), to: at('15:30'), lat: 1, lng: 1, name: null, stamp: null, unseen }, LA).text, 'A stop · 5 hr, 30 min (partly unseen: the phone was locked)');
-  assert.equal(entryLine({ kind: 'stay', at: at('10:00'), to: at('15:30'), lat: 1, lng: 1, name: 'Inn', stamp: { name: 'Inn', lat: 1, lng: 1, at: at('10:00') }, unseen }, LA).text, 'Inn · 5 hr, 30 min (partly unseen: the phone was locked) · stamp');
+  assert.equal(entryLine({ kind: 'stay', at: at('10:00'), to: at('15:30'), lat: 1, lng: 1, name: null, stamp: null, unseen }, LA).text, 'A stop · 5 hr, 30 min (partly unseen)');
+  assert.equal(entryLine({ kind: 'stay', at: at('10:00'), to: at('15:30'), lat: 1, lng: 1, name: 'Inn', stamp: { name: 'Inn', lat: 1, lng: 1, at: at('10:00') }, unseen }, LA).text, 'Inn · 5 hr, 30 min (partly unseen) · stamp');
   assert.equal(entryLine({ kind: 'stay', at: at('10:00'), to: at('10:30'), lat: 1, lng: 1, name: null, stamp: null, unseen: [] }, LA).text, 'A stop · 30 min');
   assert.equal(routeWords({ entries: [], km: 0, stamps: [] }), 'No route was recorded. 0 stops and 0 stamps.');
   // An arrival the road shows no stay for (7a Task 5): when it came, not a stay of no time.

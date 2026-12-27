@@ -483,12 +483,12 @@ imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	�
 10xm6na	ok	This conversation's notes and memory, and your profile.	この会話のメモと記憶、プロフィール。	src/core/after/recap.js:71	
 1dfn9hz	ok	Each photo's file name and size in pixels, its date and time, and where, by name or rounded to about 100 m.	各写真のファイル名と画像の大きさ、日付と時刻、場所（名前か、約100 m単位に丸めた位置で）。	src/core/after/recap.js:72	
 cuixrk	ok	Up to {0} photos, if the model takes photos.	モデルが写真を受け付ける場合、写真を最大{0}枚。	src/core/after/recap.js:73	{0} = RECAP_PHOTOS
-rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	補助とメインのどちらの役割にもモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:193	
-1hy1f74	ok	No model could write it.	どのモデルも振り返りを書けませんでした。	src/core/after/recap.js:194	Note: "it" is the recap (振り返り / 回顾).
-h5o9ec	ok	Check Settings → Models, then try again.	「設定 → モデル」を確認してから、もう一度お試しください。	src/core/after/recap.js:194	
-1ocmp3v	ok	Try again in a while.	しばらくしてからもう一度お試しください。	src/core/after/recap.js:196	
-11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	振り返りを書くモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:212	
-tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	モデルから空の振り返りが返ってきました。もう一度試すか、「設定 → モデル」で補助の役割の先頭に別のモデルを置いてください。	src/core/after/recap.js:256	
+rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	補助とメインのどちらの役割にもモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:192	
+1hy1f74	ok	No model could write it.	どのモデルも振り返りを書けませんでした。	src/core/after/recap.js:193	Note: "it" is the recap (振り返り / 回顾).
+h5o9ec	ok	Check Settings → Models, then try again.	「設定 → モデル」を確認してから、もう一度お試しください。	src/core/after/recap.js:193	
+1ocmp3v	ok	Try again in a while.	しばらくしてからもう一度お試しください。	src/core/after/recap.js:195	
+11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	振り返りを書くモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:211	
+tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	モデルから空の振り返りが返ってきました。もう一度試すか、「設定 → モデル」で補助の役割の先頭に別のモデルを置いてください。	src/core/after/recap.js:255	
 1sob3wf	ok	1 hour a second	1秒で1時間	src/core/after/replay.js:22	Note: a playback speed: one hour of the trip a second.
 6jq1bh	ok	1 minute a second	1秒で1分	src/core/after/replay.js:22	
 7013qq	ok	10 minutes a second	1秒で10分	src/core/after/replay.js:22	
@@ -509,7 +509,7 @@ tzwrpj	ok	After {0}	{0}を出発後	src/core/after/replay.js:97	{0} = prev.name
 1rgnrl8	ok	A stop	立ち寄り先	src/core/after/replay.js:113	
 1ml0xuv	ok	{0} · arrived · stamp	{0} · 到着 · スタンプ	src/core/after/replay.js:115	{0} = name
 4wysut	ok	{0} · arrived	{0} · 到着	src/core/after/replay.js:115	{0} = name
-gobqla	ok	{0} (partly unseen: the phone was locked)	{0}（画面ロック中のため一部記録なし）	src/core/after/replay.js:116	{0} = span(e.to - e.at)
+1q312rk	ok	{0} (partly unseen)	{0}（一部記録なし）	src/core/after/replay.js:116	{0} = span(e.to - e.at)
 esglmt	ok	{0} · {1} · stamp	{0} · {1} · スタンプ	src/core/after/replay.js:117	{0} = name; {1} = long
 1mng1sm	ok	Walked {0} · {1} (partly unseen: the phone was locked)	徒歩で{0} · {1}（画面ロック中のため一部記録なし）	src/core/after/replay.js:121	{0} = far; {1} = long
 2xd7wx	ok	Walked {0} · {1}	徒歩で{0} · {1}	src/core/after/replay.js:121	{0} = far; {1} = long
