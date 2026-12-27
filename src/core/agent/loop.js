@@ -1601,6 +1601,8 @@ export class Agent {
 
   /** Kokoro has told something since their last words, all read (Transcript.told): one her transcript takes only once her call is over counts too (observe). */
   get toldAll() { return this.transcript.told && !this.#inbox.some(({ e }) => e.type === 'msg.user' || (e.type === 'heard' && !e.data?.dismissed)); }
+  /** How far its transcript has taken the log in: what the other half writes while a call of this one runs waits for the call's end (observe). */
+  get readTo() { return this.#seen; }
 
   /** Queues a wake and starts a turn, past the budgets (admit); her add-on only with nothing in its way (part 2, §3.2). @param {Wake} w */
   enqueue(w) {

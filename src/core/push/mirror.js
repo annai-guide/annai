@@ -21,8 +21,9 @@ import { thrownWords } from '../errors.js';
  * @typedef {import('../live/live.js').Mirrored} Mirrored
  * @typedef {{ endpoint: string, p256dh: Uint8Array, auth: Uint8Array }} Sub  the phone's push subscription
  * @typedef {{ supported: () => 'yes' | 'install' | 'no', permission: () => string, ask: () => Promise<string>,
- *   get: () => Promise<Sub | null>, subscribe: (key: string) => Promise<Sub>, unsubscribe: () => Promise<void> }} Source
- *   the phone's push subscription and notification permission (src/ui/push.js; a fake in tests)
+ *   get: () => Promise<Sub | null>, subscribe: (key: string) => Promise<Sub>, unsubscribe: () => Promise<void>,
+ *   show: (title: string, o: { body: string, tag: string, data: any }) => Promise<void> }} Source
+ *   the phone's push subscription, notification permission and a notification of the page's own (src/ui/push.js; a fake in tests)
  * @typedef {{ reminders: (o?: { waiting: Set<string>, held: (says: Map<string, string>) => void }) => Promise<Mirrored[] | null>, onReminders: (fn: (level: 'calm' | 'prompt' | 'urgent') => void) => () => void }} LiveLike
  * @typedef {{ id: string, due: number, sendAt: number, hash: string, scope: string, says?: string, sending?: boolean }} Item
  *   a reminder at the relay; says: the digest of what its plan said of it, while it was wanted (hash holds the screens' language and the trip's
@@ -366,6 +367,30 @@ export class PushMirror {
       const payload = await encryptPush(sub, utf8(JSON.stringify({ v: 1, key: `test|${rand}`, title: /* en */ 'annai', body: t`A test: reminders reach this phone through the relay.`, test: true })), { pad: PAD });
       await this.#client(st.relay).schedule({ endpoint: sub.endpoint, key: st.key, id: rand, token: random(32), sendAt: this.clock.now() + TEST_IN_MS, ttl: 600, payload });
     });
+  }
+
+  /**
+   * Reminders annai has in hand as it goes out of view, shown by the page itself, with sound, a connection or none, each under its copy's name: one the relay still sends comes
+   * quietly (sw.js). Not in the queue, which a request that hangs holds up; and read all at once, as the page may be frozen any moment. One the phone won't show stops no other.
+   * @param {import('../live/live.js').InHand[]} list @returns {Promise<string[]>} the names of those shown
+   */
+  async handOver(list) {
+    if (!list.length || this.#erased || this.source.permission() !== 'granted') return [];
+    const on = this.ws.readJSON(SYS_DEVICE, FILE).then((/** @type {any} */ v) => v?.on === true, () => false);
+    /** @type {Map<string, string>} */
+    const titles = new Map();
+    const shown = await Promise.all(list.map(async ({ key, scope, watch, body, owed }) => {
+      try {
+        const title = await this.#title(scope, titles).catch(() => t`Reminder`);
+        if (!(await on)) return [];
+        await this.source.show(title, { body: body.slice(0, 500), tag: key, data: { key, scope, watch, ...(owed ? { owed } : {}) } });
+        return [key];
+      } catch (e) {
+        console.warn(/* en */ 'push: the phone did not show a reminder', e);
+        return [];
+      }
+    }));
+    return shown.flat();
   }
 
   /**

@@ -72,6 +72,10 @@ export function browserSource() {
       const s = await (await registration()).pushManager.getSubscription();
       return s ? subOf(s) : null;
     },
+    // renotify: it sounds over one of its name still there too (Chromium; Safari knows no such option, and shows the two side by side).
+    async show(title, o) {
+      await (await registration()).showNotification(title, /** @type {NotificationOptions} */ ({ icon: '/assets/icons/icon-192.png', renotify: true, ...o }));
+    },
     async subscribe(key) {
       if (stand) {
         dropped = false;
@@ -144,8 +148,19 @@ export function onReminderOpened(fn) {
   });
 }
 
+/** annai's notifications on the phone now. */
+const showing = async () => (await (await worker())?.getNotifications?.()) ?? [];
+
 /** Closes the notifications for reminders annai already said on screen, or every one (no keys: Erase). @param {string[]} [keys] */
 export async function closeNotifications(keys) {
   if (keys && !keys.length) return;
-  for (const n of (await (await worker())?.getNotifications?.()) ?? []) if (!keys || keys.includes(n.tag)) n.close();
+  for (const n of await showing()) if (!keys || keys.includes(n.tag)) n.close();
+}
+
+/**
+ * Closes the notifications of the reminders annai still owed as it showed them (PushMirror.handOver), but for those it owes yet. Told from the notification itself, so one from
+ * before a page start goes too, and one the phone wouldn't close (WebKit closes none in its first 30 s) goes the next time. @param {string[]} owed their names
+ */
+export async function closeGiven(owed) {
+  for (const n of await showing()) if (n.data?.owed && !owed.includes(n.tag)) n.close();
 }

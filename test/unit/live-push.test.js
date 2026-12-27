@@ -232,13 +232,14 @@ test('opened while annai is on screen: a catch-up wake at once; another trip\'s 
   assert.match(k.agent.wakes[1].text, /"Skis\."/);
 });
 
-test("a notification for a reminder annai already said on screen is a double: the news names it, so the page closes it", async () => {
+test("a notification for a reminder annai already said on screen is a double: the log says so to the service worker, whose news marks it, and the page closes it", async () => {
   const k = await liveKit({ live: false });
   const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
   const v = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('11:00') }, fallback: 'Walk.' });
   await k.to(at('10:00'));
+  assert.deepEqual(await saidOf(k), [`${k.trip}|${w.id}`]);
   const doubles = await arrives(k.live, [
-    { kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, t: at('10:00:30') },
+    { kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, stale: true, t: at('10:00:30') },
     { kind: 'shown', key: `${k.trip}|${v.id}`, scope: k.trip, watch: v.id, t: at('10:00:30') },
   ]);
   assert.deepEqual(doubles, [`${k.trip}|${w.id}`]);
@@ -270,7 +271,8 @@ test('a reminder said in a catch-up counts as said: its notification arriving la
   k.sensors.visible(true); // the catch-up says both
   await k.settle();
   assert.equal(k.agent.wakes.at(-1)?.kind, 'catch-up');
-  const later = await arrives(k.live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, t: at('10:20:10') }]);
+  assert.deepEqual(await saidOf(k), [`${k.trip}|${w.id}`, `${k.trip}|${v.id}`]);
+  const later = await arrives(k.live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, stale: true, t: at('10:20:10') }]);
   assert.deepEqual(later, [`${k.trip}|${w.id}`]);
 });
 
@@ -326,7 +328,7 @@ test('a reminder given on screen with no connection is said; its copy that comes
   await k.settle();
   await k.to(at('10:00'));
   assert.deepEqual(await saidOf(k), [`${k.trip}|${w.id}`]);
-  assert.deepEqual(await arrives(k.live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, t: at('10:00:30') }]), [`${k.trip}|${w.id}`]);
+  assert.deepEqual(await arrives(k.live, [{ kind: 'shown', key: `${k.trip}|${w.id}`, scope: k.trip, watch: w.id, stale: true, t: at('10:00:30') }]), [`${k.trip}|${w.id}`]);
   k.live.dispose();
 });
 

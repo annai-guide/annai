@@ -1,0 +1,608 @@
+// A reminder is given once the trip's log owes it no more (Transcript.owedReminders). What it still owes as annai goes out of view, annai's own page hands to the phone at
+// that moment, as a notification with sound, under the name its copy at the relay has (spec §11.6). Everything of annai's here is the real one: live mode's engine, the push
+// mirror over the relay's own code, the loop, both halves and the live session, and the page's side of notifications (src/ui/push.js) over a phone that treats a
+// notification's tag and its first seconds as the two engines do (their source, read 2026-12-27). Trips, places and words are made up.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { agentKit, until, idleAtOnce, raw } from './agent-kit.js';
+import { liveKit, tone, soon, texts } from './koe-live-kit.js';
+import { fakeSensors, at, iso, LA } from './live-kit.js';
+import { relayRig, fakeSource } from './push-kit.js';
+import { Live } from '../../src/core/live/live.js';
+import { PushMirror } from '../../src/core/push/mirror.js';
+import { ManualClock } from '../../src/core/live/clock.js';
+import { Halves } from '../../src/core/agent/halves.js';
+import { selfTools } from '../../src/core/agent/self-tools.js';
+import { sensors as phoneSensors } from '../../src/plugins/sensors/index.js';
+import * as push from '../../src/ui/push.js';
+import { createTrip, setTripStatus, SYS_DEVICE } from '../../src/core/scopes.js';
+import { updateAppSettings } from '../../src/core/settings.js';
+
+const TEXT = 'Leave for the ferry by 10:15';
+const sleep = { name: 'sleep', input: {} };
+const asleep = { toolCalls: [sleep] };
+const says = (/** @type {string} */ text) => ({ toolCalls: [{ name: 'speak', input: { text } }, sleep] });
+const pause = (ms = 60) => new Promise((r) => setTimeout(r, ms));
+const never = () => new Promise(() => {});
+/** Kokoro's call never answers; Koe's does. @param {any} c */
+const kokoroThinks = (c) => (c.model.providerId === 'model-0' ? never() : Promise.resolve());
+/** @param {boolean} on */
+const hidden = (on) => { if (on) Object.defineProperty(globalThis, 'document', { configurable: true, value: { visibilityState: 'hidden' } }); else delete /** @type {any} */ (globalThis).document; };
+
+/**
+ * A phone's notifications, for the page's own side of them. chromium: a tag names one notification, and one that takes its place sounds only with `renotify`; webkit: a tag
+ * replaces nothing, and none closes in its first 30 s. rings: those that sounded; there: those on the phone now; slow: showing waits for it; refuses: showing fails.
+ * @param {() => number} now @param {'chromium' | 'webkit'} [engine]
+ */
+function phone(now, engine = 'chromium') {
+  /** @type {{ title: string, body: string, tag: string, data: any, silent?: boolean, at: number }[]} */
+  let list = [];
+  const p = {
+    /** @type {any[]} */
+    rings: [], there: () => list.map((n) => n.tag), slow: /** @type {Promise<unknown> | null} */ (null), refuses: false, worker: true, permission: 'granted',
+    /** What the service worker shows, as the page does. @param {string} title @param {any} o */
+    async show(title, o) {
+      if (p.permission !== 'granted') throw new TypeError('No notification permission has been granted for this origin.');
+      if (o.renotify && !o.tag) throw new TypeError('Notifications which set the renotify flag must specify a non-empty tag.');
+      if (p.slow) await p.slow;
+      if (p.refuses) throw new TypeError('Registration does not have an active worker');
+      const had = engine === 'chromium' && list.some((n) => n.tag === o.tag);
+      if (had) list = list.filter((n) => n.tag !== o.tag);
+      const n = { title, body: o.body, tag: o.tag, data: o.data, ...(o.silent ? { silent: true } : {}), at: now() };
+      list.push(n);
+      if (!o.silent && (!had || o.renotify)) p.rings.push(n);
+    },
+    done: () => { delete /** @type {any} */ (globalThis.navigator).serviceWorker; delete /** @type {any} */ (globalThis).Notification; },
+  };
+  const registration = {
+    showNotification: (/** @type {string} */ title, /** @type {any} */ o) => p.show(title, o),
+    getNotifications: async () => list.map((n) => ({ ...n, close: () => { if (engine === 'chromium' || now() - n.at >= 30_000) list = list.filter((x) => x !== n); } })),
+  };
+  Object.defineProperty(globalThis.navigator, 'serviceWorker', { configurable: true, value: { get ready() { return p.worker ? Promise.resolve(registration) : never(); }, getRegistration: async () => (p.worker ? registration : undefined) } });
+  Object.defineProperty(globalThis, 'Notification', { configurable: true, value: { get permission() { return p.permission; } } });
+  return p;
+}
+
+/**
+ * annai on that phone, a reminder set for 10:00, as main.js wires it.
+ * @param {any} k @param {{ gps?: boolean, notifications?: boolean, when?: any, hang?: boolean, engine?: 'chromium' | 'webkit', watch?: boolean, start?: number }} [o] hang: the relay's call-off hangs
+ */
+async function annai(k, { gps = false, notifications = true, when, hang = false, engine = 'chromium', watch = true, start = at('09:59') } = {}) {
+  const clock = new ManualClock(start);
+  const sensors = fakeSensors(k.registry);
+  if (gps) await updateAppSettings(k.ws, { live: { on: true } });
+  const p = phone(() => clock.now(), engine);
+  const rig = await relayRig(() => clock.now());
+  const page = push.browserSource();
+  const source = { ...fakeSource(rig.service), permission: () => p.permission, show: page.show };
+  /** @type {any} */
+  let mirror = null;
+  /** @type {unknown[]} */
+  const problems = [];
+  const make = (/** @type {any} */ agent) => new Live({
+    store: k.store, ws: k.ws, registry: k.registry, agent, clock, timeZone: () => LA, problem: (e) => problems.push(e),
+    handOver: async (list) => (mirror ? mirror.handOver(list) : []), closeGiven: (owed) => { push.closeGiven(owed).catch(() => {}); },
+  });
+  const live = make(k.agent);
+  mirror = new PushMirror({ store: k.store, ws: k.ws, live, source: /** @type {any} */ (source), fetch: rig.relayFetch, clock });
+  await live.start();
+  await live.settled();
+  await mirror.start();
+  if (notifications) await mirror.turnOn();
+  const w = watch ? await live.setWatch(k.trip, { when: when ?? { type: 'time', at: iso('10:00') }, fallback: TEXT }) : /** @type {any} */ ({ id: '' });
+  await live.settled();
+  await mirror.settled();
+  if (hang) rig.net.hold = never(); // and the mirror's queue with it
+  return {
+    live, clock, sensors, w, mirror, rig, phone: p, problems, make, key: `${k.trip}|${w.id}`,
+    /** Goes out of view, as main.js and the phone's sensors do it. */
+    hide: async () => { hidden(true); k.agent.hush('away'); sensors.visible(false); await pause(300); },
+    back: async () => { hidden(false); sensors.visible(true); k.agent.shown?.(); await pause(200); },
+    due: async (t = at('10:00')) => { await clock.advanceTo(t, () => live.settled()); await pause(200); },
+    /** The names annai's log says it said or handed over: a copy the relay sends for one comes quietly (sw.js). */
+    said: async () => (await k.events(['trigger.fired'])).map((/** @type {any} */ e) => e.data.said),
+    /** Her calls that never answer are stopped too, or their time limits keep the run from ending. */
+    stop: async () => { hidden(false); p.done(); mirror.dispose(); live.dispose(); k.agent.leaving(); k.agent.stop(); await rig.service.stop(); },
+  };
+}
+const owed = (/** @type {any} */ k) => k.agent.transcript.owedReminders.filter((/** @type {any} */ r) => !r.answer).map((/** @type {any} */ r) => r.text);
+const bodies = (/** @type {any} */ e) => e.phone.rings.map((/** @type {any} */ r) => r.body);
+
+const HANGS = /** @type {[string, any][]} */ ([
+  ['Kokoro alone', { halves: true }],
+  ['Koe · Chat, voice off', { koe: { type: [asleep] } }],
+  ['Koe · Chat, voice on', { koe: { type: [asleep] }, voice: {} }],
+]);
+for (const [name, opts] of HANGS) {
+  test(`${name}, her answer still to come as annai goes out of view: the phone rings once, though the relay's call-off hangs, and not again at a second glance`, async () => {
+    const k = await agentKit([[asleep, asleep]], { ...opts, hold: never });
+    const e = await annai(k, { hang: true });
+    try {
+      await e.due();
+      await e.hide();
+      assert.deepEqual(e.phone.rings.map((r) => [r.title, r.body, r.tag, r.data.scope, r.data.watch]), [['Big Sur', TEXT, e.key, k.trip, e.w.id]]);
+      assert.deepEqual(await e.said(), [e.key], "a copy that still comes finds it in the log, under the same name: it comes quietly");
+      assert.deepEqual(owed(k), [TEXT], 'a ring gives nothing: the next open still shows it');
+      await e.back();
+      await e.hide();
+      assert.equal(e.phone.rings.length, 1);
+      assert.deepEqual(e.problems, []);
+    } finally { await e.stop(); }
+  });
+}
+
+test('put away in the very moment it comes due: it rings once', async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k);
+  try {
+    const due = e.clock.advanceTo(at('10:00'));
+    await Promise.resolve();
+    hidden(true);
+    k.agent.hush('away');
+    e.sensors.visible(false); // live mode is still making it
+    await due;
+    await e.live.settled();
+    await pause(200);
+    assert.deepEqual(bodies(e), [TEXT]);
+    assert.deepEqual(await e.said(), [e.key]);
+  } finally { await e.stop(); }
+});
+
+test('locked, unlocked and locked again while the phone is still slow to show it, and the page told twice each time (visibilitychange, pagehide): it rings once', async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k);
+  try {
+    await e.due();
+    let up = () => {};
+    e.phone.slow = new Promise((r) => { up = () => r(undefined); });
+    for (const v of [false, false, true, false, false]) e.sensors.visible(v);
+    await pause(100);
+    up();
+    await pause(200);
+    assert.deepEqual(bodies(e), [TEXT]);
+    assert.equal(e.live.shown, false);
+  } finally { await e.stop(); }
+});
+
+test("the phone's own events: a page that goes into the back-forward cache rings once, and back from it a reminder given closes its notification", async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k);
+  try {
+    const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    const win = new EventTarget();
+    const visibility = phoneSensors(/** @type {any} */ ({ document: doc, window: win, navigator: {} })).find((s) => s.kind === 'visibility');
+    k.registry.add('test', 'sensor', visibility);
+    await e.due();
+    doc.visibilityState = 'hidden';
+    doc.dispatchEvent(new Event('visibilitychange'));
+    win.dispatchEvent(new Event('pagehide'));
+    await pause(200);
+    assert.deepEqual(bodies(e), [TEXT]);
+    await k.agent.log({ type: 'reminder', actor: 'system', data: { watch: e.w.id, text: TEXT } }); // annai's card came while no one looked
+    await pause(100);
+    assert.deepEqual(e.phone.there(), [e.key], 'out of view nothing closes: a card there reached no one');
+    doc.visibilityState = 'visible';
+    win.dispatchEvent(new Event('pageshow'));
+    await pause(200);
+    assert.deepEqual(e.phone.there(), []);
+  } finally { await e.stop(); }
+});
+
+for (const [why, off, o] of /** @type {[string, (p: any) => void, any][]} */ ([
+  ['notifications are off in annai', () => {}, { notifications: false }],
+  ['the phone took the permission back', (p) => { p.permission = 'denied'; }, {}],
+  ['the phone never asked for the permission', (p) => { p.permission = 'default'; }, {}],
+  ['the phone refuses to show it', (p) => { p.refuses = true; }, {}],
+])) {
+  test(`${why}: nothing rings, nobody is told of a problem, and it stays owed`, async () => {
+    const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+    const e = await annai(k, o);
+    try {
+      await e.due();
+      off(e.phone);
+      await e.hide();
+      assert.deepEqual(bodies(e), []);
+      assert.deepEqual(e.problems, []);
+      assert.deepEqual(owed(k), [TEXT]);
+      if (o.notifications === false) return;
+      e.phone.permission = 'granted';
+      e.phone.refuses = false;
+      await e.back();
+      await e.hide();
+      assert.deepEqual(bodies(e), [TEXT], 'and one the phone did not take rings the next time');
+    } finally { await e.stop(); }
+  });
+}
+
+test('everything is being erased: nothing rings', async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k);
+  try {
+    await e.due();
+    await e.mirror.erase();
+    await e.hide();
+    assert.deepEqual(bodies(e), []);
+  } finally { await e.stop(); }
+});
+
+// Both halves start at once on a reminder: Koe has said it long before Kokoro is done, and his transcript takes her line in only once his call is over.
+for (const voice of [undefined, {}]) {
+  test(`Koe · Chat${voice ? '' : ', voice off,'} has just said it while Kokoro still thinks: nothing rings`, async () => {
+    const k = await agentKit([[asleep]], { koe: { type: [says('Time to go.'), asleep] }, ...(voice ? { voice } : {}), hold: kokoroThinks });
+    const e = await annai(k);
+    try {
+      await e.due();
+      await soon(async () => (await k.events(['out.speak'])).length === 1, 5000);
+      await e.hide();
+      assert.deepEqual(bodies(e), []);
+    } finally { await e.stop(); }
+  });
+}
+
+test('Kokoro is at work on their question, Koe answers something else, and a reminder comes due: it rings, whichever half read the log last', async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k);
+  try {
+    k.agent.send('Where do we eat tonight?');
+    await soon(async () => (await k.events(['msg.user'])).length === 1, 5000);
+    await e.due();
+    await e.hide();
+    assert.deepEqual(bodies(e), [TEXT]);
+  } finally { await e.stop(); }
+});
+
+test("annai's own card came (her model refuses): nothing rings", async () => {
+  const k = await agentKit([{ rules: [{ match: '.', reply: { error: { status: 401 } } }] }], { halves: true });
+  const e = await annai(k);
+  try {
+    const cards = raw(k);
+    await e.due();
+    await until(() => cards.some((c) => c.title === 'Reminder'));
+    await idleAtOnce(k);
+    await e.hide();
+    assert.deepEqual(bodies(e), []);
+  } finally { await e.stop(); }
+});
+
+test('no connection, and quiet hours: annai shows it at once by itself, so nothing rings', async () => {
+  for (const how of ['offline', 'quiet hours']) {
+    const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+    if (how === 'quiet hours') await updateAppSettings(k.ws, { shiori: { budgets: { quietHours: { from: '00:00', to: '23:59' } } } });
+    const e = await annai(k);
+    try {
+      if (how === 'offline') e.sensors.online(false);
+      await e.due();
+      assert.equal((await k.events(['reminder'])).length, 1, how);
+      await e.hide();
+      assert.deepEqual(bodies(e), [], how);
+    } finally { await e.stop(); }
+  }
+});
+
+test("with no connection, one she was still thinking about as the link went: it rings (the page's own notification needs none)", async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k);
+  try {
+    await e.due();
+    e.rig.net.offline = true;
+    e.sensors.online(false);
+    await e.hide();
+    assert.deepEqual(bodies(e), [TEXT]);
+  } finally { await e.stop(); }
+});
+
+test("an answer of Kokoro's that Koe never said is no reminder: nothing rings", async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k, { watch: false });
+  try {
+    await k.agent.channel.send('kokoro', 'Tell them the inn is open until ten.', 'append', 'tool', undefined, undefined, 'The inn is open until ten.');
+    await pause(100);
+    assert.equal(k.agent.transcript.owedReminders.length, 1, 'it is owed');
+    await e.hide();
+    assert.deepEqual(bodies(e), []);
+  } finally { await e.stop(); }
+});
+
+test('a reminder of another conversation: annai shows it at once, so nothing rings', async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k, { watch: false });
+  try {
+    const other = await createTrip(k.ws, { title: 'Carmel' });
+    await e.live.tripsChanged();
+    await e.live.setWatch(other, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
+    await e.due();
+    await e.hide();
+    assert.deepEqual(bodies(e), []);
+  } finally { await e.stop(); }
+});
+
+test('another conversation is being opened as annai goes out of view: it rings under its own conversation, never the one that opens', async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k);
+  try {
+    const other = await createTrip(k.ws, { title: 'Carmel' });
+    await e.due();
+    const real = k.store.tx.bind(k.store);
+    let go = () => {};
+    const gate = new Promise((r) => { go = () => r(undefined); });
+    // The conversation that opens is slow to read.
+    /** @type {any} */ (k.store).tx = (/** @type {any} */ s, /** @type {any} */ m, /** @type {any} */ fn) => real(s, m, (/** @type {any} */ t) => fn(new Proxy(t, { get: (o, n) => (n === 'listEvents' ? async (/** @type {any[]} */ ...a) => { if (a[0] === other && m === 'readonly') await gate; return o.listEvents(...a); } : o[n]) })));
+    k.agent.open(other).catch(() => {});
+    assert.equal(k.agent.target, other);
+    assert.equal(k.agent.scope, k.trip);
+    e.sensors.visible(false);
+    await pause(20);
+    go();
+    await pause(200);
+    assert.deepEqual(e.phone.rings.map((r) => [r.title, r.tag, r.data.scope]), [['Big Sur', e.key, k.trip]]);
+  } finally { await e.stop(); }
+});
+
+test('an archived trip reminds of nothing, and a simulation of nothing real, in its run and after: nothing rings', async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k);
+  try {
+    await e.due();
+    assert.deepEqual(owed(k), [TEXT]);
+    const end = await e.live.simulate({ clock: new ManualClock(at('10:00')), timeZone: () => LA, trip: k.trip });
+    e.live.visible(false);
+    await pause(100);
+    assert.deepEqual(bodies(e), [], 'in its run');
+    await end();
+    await k.ws.write(k.trip, '/trip.json', { ...await k.ws.readJSON(k.trip, '/trip.json'), simulation: true }, { author: 'system' });
+    await e.live.settled();
+    await e.hide();
+    assert.deepEqual(bodies(e), [], 'the trip a simulation leaves');
+    await k.ws.write(k.trip, '/trip.json', { ...await k.ws.readJSON(k.trip, '/trip.json'), simulation: false }, { author: 'system' });
+    await setTripStatus(k.store, k.trip, 'archived');
+    await e.live.tripsChanged();
+    await e.back();
+    await e.hide();
+    assert.deepEqual(bodies(e), [], 'archived');
+    await setTripStatus(k.store, k.trip, 'active');
+    await e.live.tripsChanged();
+    await e.back();
+    await e.hide();
+    assert.deepEqual(bodies(e), [TEXT], 'and as it reminds again, it rings');
+  } finally { await e.stop(); }
+});
+
+test("a reminder of the plan's rings under its copy's name, also when its item was moved since", async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  await k.ws.write(k.trip, '/plan/tea.json', { id: 'tea', title: 'Tea at the inn', fixed: true, start: { at: iso('10:15'), tz: LA } }, { author: 'user' });
+  const e = await annai(k, { watch: false });
+  try {
+    const copy = /** @type {any} */ ((await e.live.reminders())?.find((r) => r.watch === 'plan:tea:coming-up'));
+    await e.due();
+    await k.ws.write(k.trip, '/plan/tea.json', { id: 'tea', title: 'Tea at the inn', fixed: true, start: { at: iso('16:00'), tz: LA } }, { author: 'user' });
+    await e.live.settled();
+    await e.hide();
+    assert.deepEqual(e.phone.rings.map((r) => [r.tag, r.data.watch]), [[copy.key, 'plan:tea:coming-up']]);
+    assert.match(e.phone.rings[0].body, /^In 15 min: Tea at the inn/);
+    assert.deepEqual(await e.said(), [copy.key]);
+  } finally { await e.stop(); }
+});
+
+test('a reminder that repeats rings again at its next time, over the one still on the phone', async () => {
+  const k = await agentKit([[asleep, asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k, { when: { type: 'every', minutes: 30 } });
+  try {
+    await e.due(at('10:30'));
+    await e.hide();
+    await e.back();
+    await e.due(at('11:01'));
+    await e.hide();
+    assert.deepEqual(bodies(e), [TEXT, TEXT]);
+    assert.deepEqual(e.phone.there(), [e.key]);
+  } finally { await e.stop(); }
+});
+
+test("one that repeats every minute: a ring doesn't count as its next time's", async () => {
+  const k = await agentKit([[asleep, asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k, { when: { type: 'every', minutes: 1 } });
+  try {
+    await e.due(at('10:00'));
+    await e.hide();
+    await e.back();
+    /** @type {any[]} */
+    const wakes = [];
+    const wake = k.agent.wake.bind(k.agent);
+    k.agent.wake = (/** @type {any} */ w) => { wakes.push(w); return wake(w); };
+    await e.due(at('10:01:01'));
+    assert.deepEqual(wakes.flatMap((w) => w.fallbacks.map((/** @type {any} */ f) => f.text)), [TEXT], 'the next is owed as ever');
+  } finally { await e.stop(); }
+});
+
+// Koe · Live.
+test("Koe · Live, still connecting: it rings; annai's card on the hidden page takes no notification down, and back in view it goes", async () => {
+  const k = await liveKit([{ said: 'Time to go.', audio: tone(1) }]);
+  const e = await annai(k);
+  try {
+    await k.voice.unlock();
+    k.llm.live = never;
+    await e.due();
+    await e.hide();
+    assert.deepEqual(bodies(e), [TEXT]);
+    assert.deepEqual(e.phone.there(), [e.key]);
+    assert.deepEqual(owed(k), [], 'the card came on the hidden page, as before');
+    await e.back();
+    assert.deepEqual(e.phone.there(), [], 'it is in the chat');
+  } finally { await e.stop(); await k.done(); }
+});
+
+test('Koe · Live in the middle of saying it: it rings; back in view she says it whole, and its notification goes', async () => {
+  const k = await liveKit([{ said: 'Time to go to the ferry, it leaves at half past.', audio: tone(8) }, { said: 'Time to go to the ferry.', audio: tone(0.2) }], { pace: 1 });
+  const e = await annai(k);
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    await e.due();
+    await soon(async () => texts(k).length === 1);
+    await until(() => k.platform.streams.length === 1, 30_000);
+    await pause(1000);
+    await e.hide();
+    assert.deepEqual(bodies(e), [TEXT]);
+    await e.back();
+    assert.deepEqual(e.phone.there(), [e.key], 'not given yet');
+    await soon(async () => (await k.events(['reminder.told'])).length === 1, 20_000);
+    await pause(50);
+    assert.deepEqual(e.phone.there(), []);
+    await e.hide();
+    assert.equal(e.phone.rings.length, 1);
+  } finally { await e.stop(); await k.done(); }
+});
+
+test('Koe · Live said it whole while Kokoro still thinks: nothing rings', async () => {
+  const k = await liveKit([{ said: 'Time to go.', audio: tone(0.2) }], { hold: never });
+  const e = await annai(k);
+  try {
+    await k.voice.unlock();
+    await e.due();
+    await soon(async () => (await k.events(['reminder.told'])).length === 1);
+    await e.hide();
+    assert.deepEqual(bodies(e), []);
+  } finally { await e.stop(); await k.done(); }
+});
+
+// GPS on: a catch-up waits up to 15 s for a fix before it makes what it found.
+for (const live of [false, true]) {
+  test(`found by a catch-up that waits for a fix${live ? ' (Koe · Live)' : ''}, its copy's call-off hanging, put away before the fix: it rings once, the log says so, and Shiori owes nothing for it`, async () => {
+    const k = live ? await liveKit([{ said: 'Time to go.', audio: tone(0.2) }]) : await agentKit([[asleep, asleep]], { koe: { type: [asleep] }, hold: never });
+    const e = await annai(k, { gps: true, hang: true });
+    try {
+      if (live) await k.voice.unlock();
+      const cards = raw(k);
+      await e.hide();
+      await e.clock.advanceTo(at('10:00:10'), () => e.live.settled());
+      await e.back();
+      assert.deepEqual(await e.said(), [], 'not made yet');
+      await e.hide();
+      assert.deepEqual(bodies(e), [TEXT]);
+      assert.deepEqual(await e.said(), [e.key], 'so its copy, which the relay still sends, comes quietly');
+      assert.deepEqual(cards.filter((c) => c.title === 'Reminder'), []);
+      assert.deepEqual(owed(k), []);
+      const [wake] = await k.events(['wake']);
+      assert.match(JSON.stringify(wake.data), /its notification was shown at 10:00/);
+      await e.back();
+      assert.deepEqual(e.phone.there(), [e.key], "nothing in annai shows it, so it stays on the phone, as a copy that rang does");
+      await e.hide();
+      assert.equal(e.phone.rings.length, 1);
+    } finally { await e.stop(); if (live) await /** @type {any} */ (k).done(); }
+  });
+}
+
+test('found by a catch-up, and the phone refuses to show it: annai still owes it, and its copy may sound', async () => {
+  const k = await agentKit([[asleep, asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k, { gps: true });
+  try {
+    await e.hide();
+    await e.clock.advanceTo(at('10:00:10'), () => e.live.settled());
+    await e.back();
+    e.phone.refuses = true;
+    await e.hide();
+    assert.deepEqual(bodies(e), []);
+    assert.deepEqual(owed(k), [TEXT]);
+    assert.deepEqual(await e.said(), [undefined]);
+  } finally { await e.stop(); }
+});
+
+// The notification's end.
+test('she says it when they look again: its notification goes, on an iPhone at the first look after its first 30 seconds (WebKit closes none before)', async () => {
+  for (const engine of /** @type {const} */ (['chromium', 'webkit'])) {
+    let go = () => {};
+    const gate = new Promise((r) => { go = () => r(undefined); });
+    const k = await agentKit([[asleep, asleep]], { koe: { type: [says('Time to go.'), asleep, asleep] }, hold: (c) => (c.model.providerId === 'model-koe' ? gate : never()) });
+    const e = await annai(k, { engine });
+    try {
+      await e.due();
+      await e.hide();
+      await e.back();
+      assert.deepEqual(e.phone.there(), [e.key], `${engine}: still owed`);
+      go();
+      await soon(async () => (await k.events(['out.speak'])).length === 1, 5000);
+      await pause(50);
+      assert.deepEqual(e.phone.there(), engine === 'chromium' ? [] : [e.key], engine);
+      await e.hide();
+      assert.deepEqual(bodies(e), [TEXT], engine);
+      await e.clock.advanceTo(at('10:01'), () => e.live.settled());
+      await e.back();
+      assert.deepEqual(e.phone.there(), [], engine);
+    } finally { await e.stop(); }
+  }
+});
+
+test('the page dies after the ring: the next start shows it once, its notification goes, and nothing rings again', async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k);
+  try {
+    await e.due();
+    await e.hide();
+    e.live.dispose();
+    hidden(false);
+    await e.clock.advanceTo(at('10:05'));
+    const agent = new Halves({ store: k.store, ws: k.ws, llm: { ...k.llm, call: never }, registry: k.registry, codec: k.codec, voice: null, timeZone: () => 'UTC', secondMs: 10 });
+    agent.addLoopTools(selfTools(agent.kokoro));
+    /** @type {any[]} */
+    const cards = [];
+    agent.on('notice', (n) => cards.push(n));
+    const opening = agent.open(k.trip);
+    const live = e.make(agent);
+    await live.start();
+    await opening;
+    await pause(100);
+    assert.deepEqual(cards.filter((c) => c.title === 'Reminder').map((c) => c.body), [TEXT]);
+    assert.deepEqual(e.phone.there(), []);
+    live.visible(false);
+    await pause(100);
+    assert.equal(e.phone.rings.length, 1);
+    live.dispose();
+  } finally { await e.stop(); }
+});
+
+test("only annai's own go: a copy that rang while annai was away stays on the phone when they look, as before", async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k, { watch: false });
+  try {
+    await e.phone.show('Big Sur', { body: 'Tea time.', tag: `${k.trip}|w-tea`, data: { key: `${k.trip}|w-tea`, scope: k.trip, watch: 'w-tea', at: 1 } });
+    await e.hide();
+    await e.back();
+    assert.deepEqual(e.phone.there(), [`${k.trip}|w-tea`]);
+  } finally { await e.stop(); }
+});
+
+test('no worker yet for the page: nothing rings, live mode goes on, and it stays owed', async (t) => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k);
+  try {
+    await e.due();
+    e.phone.worker = false;
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    e.sensors.visible(false);
+    for (let i = 0; i < 50; i++) await new Promise((r) => setImmediate(r));
+    t.mock.timers.tick(10_000); // the page's own limit on waiting for it
+    t.mock.timers.reset();
+    await e.live.settled();
+    assert.deepEqual(bodies(e), []);
+    assert.deepEqual(e.problems, []);
+    assert.deepEqual(owed(k), [TEXT]);
+    assert.equal(e.live.shown, false);
+  } finally { await e.stop(); }
+});
+
+test('the title is the trip\'s name, else "Reminder"; words as long as a page end at 500 characters', async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k);
+  try {
+    const long = `Leave. ${'x'.repeat(600)}`;
+    /** @type {any[]} */
+    const list = [{ key: 'me|w-1', scope: 'me', watch: 'w-1', body: long }, { key: 'gone|w-2', scope: 'gone', watch: 'w-2', body: 'Tea time.', owed: true }];
+    assert.deepEqual(await e.mirror.handOver(list), ['me|w-1', 'gone|w-2']);
+    assert.deepEqual(e.phone.rings.map((r) => [r.title, r.body, r.data]), [
+      ['Reminder', long.slice(0, 500), { key: 'me|w-1', scope: 'me', watch: 'w-1' }],
+      ['Reminder', 'Tea time.', { key: 'gone|w-2', scope: 'gone', watch: 'w-2', owed: true }],
+    ]);
+    assert.deepEqual(await e.mirror.handOver([]), []);
+    await k.ws.write(SYS_DEVICE, '/push.json', { on: false }, { author: 'system' });
+    assert.deepEqual(await e.mirror.handOver(list), []);
+  } finally { await e.stop(); }
+});
