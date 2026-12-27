@@ -128,6 +128,16 @@ test("a voice that refuses the format it offers is asked for MP3, then WAV, and 
   assert.deepEqual(chosen.asked, ['opus'], 'a format the user chose is left alone');
 });
 
+test("a voice that refuses every format was refused for something else (a voice's name it doesn't know): once that is put right it is asked for its smallest format again, not for WAV until annai restarts (sound-start 15.4)", async () => {
+  const refuses = ['opus', 'mp3', 'wav'];
+  const k = await voiceKit({ format: 'auto', refuses, plays: ['ogg', 'mp3', 'wav'] });
+  await assert.rejects(k.voice.sample('v1', 'A sample.'), /Invalid request/);
+  assert.deepEqual(k.asked.splice(0), ['opus', 'mp3', 'wav']);
+  refuses.length = 0; // the name is put right
+  await k.voice.sample('v1', 'A sample.');
+  assert.deepEqual(k.asked, ['opus']);
+});
+
 test("a server that answers a 400 naming instructions is asked again without the style, once, and gets none until annai restarts (phone1-voices)", async () => {
   const k = await voiceKit({ style: 'calm, warm and friendly', refusal: 'Unrecognized request argument supplied: instructions' });
   await k.voice.say('Hello.');

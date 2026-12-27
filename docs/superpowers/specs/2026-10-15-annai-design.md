@@ -937,7 +937,7 @@ The user: "use the most efficient codec each provider supports … to cut down d
   3. WAV, which annai always makes itself.
 
   The choice is made at run time, by trying, never by the browser's name.
-- **Speech out:** a voice whose `format` is `auto` is asked for the smallest format it offers that the phone plays. A voice that refuses it (Speaches refuses Opus and AAC) is asked for MP3, then WAV, until annai restarts.
+- **Speech out:** a voice whose `format` is `auto` is asked for the smallest format it offers that the phone plays. A voice that refuses it (Speaches refuses Opus and AAC) is asked for MP3, then WAV, and gets the one that worked until annai restarts; one that refuses them all was refused for something else, and is asked for the smallest again.
 - **Reliability:**
   - A failed upload is sent again by the one rule chat's sends follow (§9.6): a dropped reply (`network`) or a server error twice more, after 1 and 3 seconds; an overloaded server twice, after half a second and a second and a half; a rate limit never (the model rests for what it asked); a dropped reply or a failure to connect not again while the device is offline, and only till 4 s after the link's first failure (§9.6). The same bytes each time. A turn that's stopped stops them (a Stop comes before any of it, even a failure that lands as the traveller stops, and ends a wait at once: §9.6), and rests no model.
   - A transcription model that refuses any other format gets WAV at once (whisper.cpp's server says only "Invalid request"). A chat model gets it when its refusal names the audio or its format. If WAV works, that model gets WAV until annai restarts; if WAV is refused too, it fails as before.
