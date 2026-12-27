@@ -147,7 +147,7 @@ function followClock(ctx, screen, o, places, follow, stop) {
   const at = location.hash;
   const redraw = () => {
     if (!screen.isConnected || location.hash !== at) return; // gone, or going: a redraw now would send a tap's move back
-    ctx.render();
+    ctx.redraw(); // nobody asked: it waits for a press to end, or the row pressed would be another by its release
   };
   const clock = ctx.live?.clock ?? realClock();
   const next = Math.min(nextDay(o.now, o.zone), ...o.due);

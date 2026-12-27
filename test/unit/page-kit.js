@@ -80,7 +80,7 @@ export class PageElement extends PageNode {
     this.classList = {
       add: (/** @type {string[]} */ ...c) => { this.className = [...new Set([...names(), ...c])].join(' '); },
       remove: (/** @type {string[]} */ ...c) => { this.className = names().filter((x) => !c.includes(x)).join(' '); },
-      toggle: () => {},
+      toggle: (/** @type {string} */ c, on = !names().includes(c)) => { this.classList[on ? 'add' : 'remove'](c); },
       contains: (/** @type {string} */ c) => names().includes(c),
     };
   }
