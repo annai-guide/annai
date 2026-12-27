@@ -106,9 +106,11 @@ export function legsOf(points) {
   const runs = [];
   for (let i = 0; i < n;) {
     let j = i;
-    /** Whether the run goes on past j: the next point lies near its first, or was a wrong one, with a point near its first within a minute of it. */
+    /** Whether point k lies near the run's first. @param {number} k */
+    const near = (k) => meters(points[i], points[k]) <= STAY_M;
+    /** Whether the run goes on past j: the next point is near, or was a wrong one, with a near one within a minute of it. */
     const goesOn = () => {
-      for (let k = j + 1; k < n && (k === j + 1 || points[k].at - points[j + 1].at < MIN); k++) if (meters(points[i], points[k]) <= STAY_M) return true;
+      for (let k = j + 1; k < n && (k === j + 1 || points[k].at - points[j + 1].at < MIN); k++) if (near(k)) return true;
       return false;
     };
     while (goesOn()) j++;
@@ -116,8 +118,8 @@ export function legsOf(points) {
       const before = runs.at(-1);
       /** How long point k waited for the next; the run's last, until annai last saw them there. @param {number} k */
       const wait = (k) => (k < j ? points[k + 1].at : till(points[j])) - points[k].at;
-      let best = i;
-      for (let k = i + 1; k <= j; k++) if (wait(k) > wait(best)) best = k;
+      let best = i; // never a wrong position, however long the phone held it
+      for (let k = i + 1; k <= j; k++) if (near(k) && wait(k) > wait(best)) best = k;
       // The stop before, with nothing between and in the same place, is this one: a position that wandered off for a while cut it in two.
       if (before && before.j === i - 1 && meters(points[before.best], points[best]) <= SAME_M) {
         if (wait(best) > wait(before.best)) before.best = best;

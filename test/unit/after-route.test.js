@@ -136,6 +136,12 @@ test('a point they were at a moment after a long wait 150 m back does not name t
   assert.deepEqual(staysOf(visit(0, 0, 50), visit(150, 53, 54), visit(10_000, 180)), [[0, 0, 54]]);
 });
 
+test('a wrong position does not name the stop, held longer than any right one', () => {
+  // Strolling 25 m to and fro for 12 minutes, a point each 20 s; 40 s of it the phone says 400 m off.
+  const stroll = Array.from({ length: 36 }, (_, k) => visit(k % 2 * 25, (k > 9 ? k + 2 : k) / 3));
+  assert.deepEqual(staysOf(...stroll.slice(0, 10), visit(400, 10 / 3), ...stroll.slice(10)).map(([m]) => m <= 25), [true]);
+});
+
 test("a way's speed is not told by a short first step out of a stop; it is by the road's first step, and by a long one out", () => {
   const modes = (/** @type {any[]} */ ...points) => legsOf(points).filter((l) => l.kind === 'move').map((l) => [l.from / MIN, /** @type {any} */ (l).mode]);
   const stop = [visit(0, 0), visit(100, 1, 20)];
