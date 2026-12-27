@@ -2147,3 +2147,17 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: annai read the whole answer for two facts at its end, the new commit's id and the commit before it, as if they could be had nowhere else.
 - Lesson: when only one fact of a large answer is needed, cancel it and ask for that fact by a small request of its own (in a browser that is a question for permission and, on HTTP/1.1, a new connection: time, hardly any data). One's own change can be told without its id by the state it stands on. Looking further back than the newest one would take this device's own late upload for the backup.
 - API changes: none for a plugin; the plugin guide says how to let a large answer go. A commit of another device on top of annai's is now told as "changed" and backed up again within the hour, where the version before called that backup done.
+
+## 2026-12-27 A record is thinned by what each of its readers would miss
+- Changed: a long way in Replay is drawn with the points without which the dot, going on by the time, would be furthest from where they were then, in place of those without which the line would lose its shape. And a way annai saw nothing of is an entry of its own (`unseen`: from, to), "Went on · 2 hr, 55 min unseen".
+- Why we had to change: on a long straight drive the dot left a stop while the words said "Stopped", up to 8 km on a made-up fortnight; a flight with the phone locked was a hole between two stops.
+- Original design was wrong because: the track was thinned for the line alone, and the dot reads the same points by their time; a stop on a straight road adds nothing to a line.
+- Lesson: leave out of a record only what none of its readers would miss, measured by what each takes from it. A list of points to keep for the second reader (the stops) would have been one more rule, and left the dot wrong between them.
+- API changes: `legsOf` and a journey's entries have a third kind, `unseen`; whoever lists them by kind says what it does with one it doesn't know.
+
+## 2026-12-27 A part's view picks what it shows, and reads what was so from the whole
+- Changed: a day's own Replay takes the words and the dot's place at a moment from the whole trip; the day picks its rows, its map and the two ends of its slider.
+- Why we had to change: the new row for a way annai saw nothing of can begin a day; the dot then stood at a place they reached hours later. Three rounds of fixes (leave the row out of the slider, borrow the night's last point, end the slider when annai last saw them) each mended one day and spoiled another.
+- Original design was wrong because: the view cut the track and the rows at midnight and then had to guess what the night had left behind.
+- Lesson: when a view shows a part of something, let it pick what to show, and read what was so at a moment from the whole. A look from the top, by someone who had no part in the fixes, found it after the third round; five rules went for one.
+- API changes: `replayOf`'s result has `all` (the trip's entries) and `night` (the last place before the day); `positionAt` is null before the first position.

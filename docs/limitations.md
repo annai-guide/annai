@@ -2760,30 +2760,25 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** the ask joins the turn under way, and that turn has no voice.
 - **Revisit when:** the next version: a recap asked aloud takes a turn of its own.
 
-### A way annai saw nothing of has no row in the recap and Replay
+### A look at the gate or in the arrival hall tells a whole flight as a walk or a drive
 - **Kind:** deferred.
-- **What the traveller sees:** annai open at the airport, the phone locked for the flight, and a look at the other end: "A stop · 40 min" at the airport, then the next stop, with nothing between. The same for a taxi or a walk of a kilometer or more with the phone locked. The version before told one long "Drove" over the way to the airport and the flight.
-- **Why:** how far and how fast is not known of what annai didn't see, so "Drove" or "Walked" would be made up. The row needs a word of its own.
-- **Revisit when:** the next version: a row "went on · 2 hr, 55 min (partly unseen)", with no distance.
+- **What the traveller sees:** annai looked at for a few hundred meters of the walk to the gate, the phone locked for the flight: "Walked 0.3 mi · 3 hr, 15 min (partly unseen)", or "Drove 0.1 mi", where a flight annai saw nothing of says "Went on · 2 hr, 55 min unseen" (since 2026-12-27). The same with 150 m seen in the arrival hall between a flight and a taxi.
+- **Why:** a way is told whole, by the part annai saw; under 100 m seen counts as nothing seen.
+- **Revisit when:** the next change to how a way is read: a way told in pieces, the seen and the unseen, without a row for each time the phone is locked on a day's drive.
 
 ### A stop that isn't on the plan can take the name of a plan place near by
-- **Kind:** deferred.
-- **What the traveller sees:** lunch at a place that isn't on the plan, 150 m from a garden that is: the recap and Replay call it "Garden", with the garden's stamp. As before; since 2026-12-27 the nearest place names a stop, not the first one annai said they reached, so a place on the plan has its own name.
-- **Why:** a plan place's position is often not where they sit or park (a viewpoint's car park 250 m off), so a shorter reach than 300 m would leave such stops without a name.
-- **Revisit when:** the next version: a shorter reach where the plan's place has been named by a stop of its own.
-
-### Replay's dot can leave a stop while its words say "Stopped"
-- **Kind:** deferred.
-- **What the traveller sees:** on a long drive with a stop at a straight stretch of road, Replay says "Stopped" while its dot moves on along the road, up to some kilometers from the stop, and comes back.
-- **Why:** a road of thousands of points is drawn with fewer, and the point where they stood can be one that is left out.
-- **Revisit when:** the next version: the drawing keeps each point they stood at for ten minutes or more.
+- **Kind:** known limitation.
+- **What the traveller sees:** lunch at a place that isn't on the plan, 150 m from a garden that is, is called "Garden" in the recap and Replay, with the garden's stamp.
+- **Why:** the log can't tell it from the garden's far end, and a plan place's position is often not where they sit or park (a viewpoint's car park 250 m off); each rule counted on 720 made-up days took right names away with the wrong ones.
+- **Revisit when:** a traveller reads a wrong name; then "Near Garden" for a stop more than 100 m from the place.
+- **Approved:** 2026-12-27, chief's decision C1608 (not the user's words), Q-JN option (a); undo: "build Near Garden now".
 
 ### The recap and Replay tell a stop as far as annai saw it
 - **Kind:** known limitation.
-- **What the traveller sees:** annai lists a stop from when it first saw them there to when it last did. Where they lock the phone soon after they sit down and next open annai somewhere else, a long lunch reads short, or isn't listed when annai saw less than ten minutes of it. A stop says '(partly unseen)' where annai wasn't looking for an hour or more in one go; it can't say whether they were out in between, and a trip's first stop can lack the mark. Indoors, where the phone's position wanders 50 m or more, one lunch can be two rows of the same place. **Worse than before 2026-12-27:** (1) a walk right after a stop is told too short on a phone that gives no speed (a walk of six minutes as 'less than a minute', before as three), because annai still sees them at the stop for its first 100 m; (2) a night at the inn with a breakfast some 140 m off can be two rows of the inn with a walk between, before one; (3) a night in a room nearer to tomorrow's planned cafe than to the inn's own point can take the cafe's name, before the inn's; (4) of a trip recorded before, the very last stop, where GPS was switched off there, reads 'arrived' with no length, or isn't there where the plan has no such place.
+- **What the traveller sees:** annai lists a stop from when it first saw them there to when it last did. Where they lock the phone soon after they sit down and next open annai somewhere else, a long lunch reads short, or isn't listed when annai saw less than ten minutes of it. A stop says '(partly unseen)' where annai wasn't looking for an hour or more in one go; it can't say whether they were out in between, and a trip's first stop can lack the mark. Indoors, where the phone's position wanders 50 m or more, one lunch can be two rows of the same place. **Worse than before 2026-12-27:** (1) a walk right after a stop is told too short on a phone that gives no speed (a walk of six minutes as 'less than a minute', before as three), because annai still sees them at the stop for its first 100 m; (2) a night at the inn with a breakfast some 140 m off can be two rows of the inn with a walk between, before one; (3) a night in a room nearer to tomorrow's planned cafe than to the inn's own point can take the cafe's name, before the inn's; (4) of a trip recorded before, the very last stop, where GPS was switched off there, reads 'arrived' with no length, or isn't there where the plan has no such place. One wrong position a kilometer or more off, with the phone locked before or after it, can make a 'Went on' that never was. On a trip recorded before 2026-12-27 'unseen' can take in minutes in which annai was looking.
 - **Why:** annai writes down when it last saw them, not where they were when it didn't look; each rule that was tried to close one of these opened another.
 - **Revisit when:** a traveller misses a stop or reads a wrong one, or a phone gives positions with the screen locked.
-- **Approved:** 2026-12-27, chief's decision C1594 (not the user's words), Q-JL option (a), with its four cases; undo: "another round on the recap's stops", or for (4) alone "read the GPS switch again for an old trip's last stop".
+- **Approved:** 2026-12-27, chief's decision C1594 (not the user's words), Q-JL option (a), with its four cases; its last two sentences on "Went on" the same day, C1608; undo: "another round on the recap's stops", or for (4) alone "read the GPS switch again for an old trip's last stop".
 
 ### A reminder due as the phone is put away can lose its sound
 - **Kind:** deferred.
