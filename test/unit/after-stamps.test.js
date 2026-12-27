@@ -90,7 +90,14 @@ test("a trip that names no zone has one all the same, its plan's: its card and R
   assert.deepEqual([j.tz, j.stamps.length, (await tripStamps({ store: k.store, ws: k.ws }, k.trip)).length], [TOKYO, 1, 1]);
 });
 
-test("a trip's zone is its first when that is one, else its plan's first that is, else the phone's: a name that is no zone is passed over", async () => {
+test("a trip's zone is its first when that is one, else its plan's first that is, else the phone's: a name that is no zone is passed over", async (t) => {
+  // The phone's zone for this test, put back as it ends: the public repo's checks run in UTC.
+  const was = process.env.TZ;
+  process.env.TZ = LA;
+  t.after(() => {
+    if (was === undefined) delete process.env.TZ;
+    else process.env.TZ = was;
+  });
   const { tripClock } = await import('../../src/core/after/stamps.js');
   const k = await liveKit({ live: false, plan: { a: { title: 'A', fixed: false, start: { at: iso('09:00'), tz: 'Nowhere/City' } }, b: { title: 'B', fixed: false, start: { at: iso('10:00'), tz: 'Asia/Tokyo' } } } });
   await k.ws.patch(k.trip, '/trip.json', { timezones: ['Elsewhere/Town'] }, { author: 'user' });
