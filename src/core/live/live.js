@@ -1793,8 +1793,7 @@ export class Live {
     const found = (this.#catch?.fired ?? []).filter((x) => reminds(x.watch) && !atEnd(x.watch) && this.#shownFor(x) === undefined)
       .map((x) => ({ key: this.#keyOf(x.scope, x.watch), scope: x.scope, watch: x.watch.id, body: plainReminder(fallbackOf(x)) }));
     if (looked) this.close([...this.#rang].filter((key) => ![...owed, ...found].some((x) => x.key === key)));
-    const list = [...owed.filter((x) => !this.#notified.has(x.key) && this.#rows.has(x.scope) && !this.#still.has(x.scope)), ...found].filter((x) => !this.#rang.has(x.key));
-    for (const x of list) this.#rang.add(x.key);
+    const list = [...owed.filter((x) => !this.#notified.has(x.key) && this.#rows.has(x.scope) && !this.#still.has(x.scope)), ...found].filter((x) => !this.#rang.has(x.key) && this.#rang.add(x.key)); // marked here: a repeating one can be both owed and found
     this.handOver(list).then((keys) => { for (const { key } of list) if (!keys.includes(key)) this.#rang.delete(key); }, (e) => this.#fail(e));
   }
 

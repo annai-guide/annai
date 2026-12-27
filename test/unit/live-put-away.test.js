@@ -495,6 +495,19 @@ test('a reminder that repeats rings again at its next time, over the one still o
   }
 });
 
+test('one that repeats, still owed as its next time is found on coming back: put away before the fix, it rings once for that time', async () => {
+  const k = await agentKit([[asleep, asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k, { gps: true, when: { type: 'every', minutes: 30 } });
+  try {
+    await e.due(at('10:30'));
+    await e.hide();
+    await e.clock.advanceTo(at('11:01'), () => e.live.settled());
+    await e.back();
+    await e.hide();
+    assert.deepEqual(bodies(e), [TEXT, TEXT], 'once at 10:30, once now: it is owed and found under one name');
+  } finally { await e.stop(); }
+});
+
 test("one that repeats every minute: a ring doesn't count as its next time's", async () => {
   const k = await agentKit([[asleep, asleep]], { koe: { type: [asleep] }, hold: never });
   const e = await annai(k, { when: { type: 'every', minutes: 1 } });
@@ -593,7 +606,7 @@ for (const live of [false, true]) {
       go();
       await reading;
       await e.live.settled();
-      assert.deepEqual(await e.said(), [undefined], 'made off screen, so as before its entry says nothing was said: its copy sounds too, if it gets through');
+      assert.deepEqual(await e.said(), [undefined], 'made off screen, so as before its entry says nothing was said: its copy sounds too, if it gets through (on an iPhone; Chromium puts it in the first one\'s place without a sound)');
       await e.copy();
       await e.back();
       await soon(async () => (await k.events(['reminder', 'reminder.told', 'out.speak'])).length > 0); // her turn or her card: it is in annai
@@ -681,39 +694,38 @@ test('she says it when they look again: its notification goes as annai is next p
       await e.back();
       await e.hide();
       assert.deepEqual(e.phone.there(), [], engine);
+      // Its quiet copy only now: it waits for the next put-away too.
+      await e.back();
+      await e.copy();
+      await e.clock.advanceTo(at('10:02'), () => e.live.settled());
+      await push.closeNotifications(await e.live.newsArrived()); // as main.js takes the worker's message
+      assert.deepEqual(e.phone.there(), [e.key], engine);
+      await e.hide();
+      assert.deepEqual([e.phone.there(), bodies(e)], [[], [TEXT]], engine);
     } finally { await e.stop(); }
   }
 });
 
 // A quiet copy of one annai has yet to give: the page closes doubles by their name, which is the ring's too.
-for (const [engine, how] of /** @type {const} */ ([['webkit', 'as annai is away, and their look reads it'], ['chromium', 'as they look on']])) {
-  test(`the relay's quiet copy of one still owed comes ${how} (${engine}): nothing is taken off the phone; once it is given, the next put-away takes all of its name`, async () => {
-    const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
-    const e = await annai(k, { engine });
-    const onScreen = engine === 'chromium';
-    try {
-      await e.due();
-      await e.hide();
-      await e.clock.advanceTo(at('10:01'), () => e.live.settled()); // past WebKit's 30 s: it would close them now
-      if (!onScreen) await e.copy();
-      await e.back();
-      if (onScreen) {
-        await e.copy();
-        await push.closeNotifications(await e.live.newsArrived()); // as main.js takes the worker's message
-      }
-      const there = engine === 'webkit' ? [e.key, e.key] : [e.key]; // WebKit replaces none by its name
-      assert.deepEqual(e.phone.there(), there, 'still owed');
-      await e.hide();
-      assert.deepEqual(e.phone.there(), there);
-      assert.equal(e.phone.rings.length, 1);
-      await e.back();
-      await k.agent.log({ type: 'reminder', actor: 'system', data: { watch: e.w.id, text: TEXT } });
-      await e.clock.advanceTo(at('10:02'), () => e.live.settled()); // the copy's own 30 s
-      await e.hide();
-      assert.deepEqual(e.phone.there(), []);
-    } finally { await e.stop(); }
-  });
-}
+test("the relay's quiet copy of one that rang and is still owed comes as annai is away: their look takes nothing off the phone; once it is given, the next put-away takes all of its name", async () => {
+  const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
+  const e = await annai(k, { engine: 'webkit' });
+  try {
+    await e.due();
+    await e.hide();
+    await e.clock.advanceTo(at('10:01'), () => e.live.settled()); // past WebKit's 30 s: it would close them now
+    await e.copy();
+    await e.back();
+    assert.deepEqual(e.phone.there(), [e.key, e.key], 'still owed (WebKit replaces none by its name)');
+    await e.hide();
+    assert.deepEqual([e.phone.there(), e.phone.rings.length], [[e.key, e.key], 1]);
+    await e.back();
+    await k.agent.log({ type: 'reminder', actor: 'system', data: { watch: e.w.id, text: TEXT } });
+    await e.clock.advanceTo(at('10:02'), () => e.live.settled()); // the copy's own 30 s
+    await e.hide();
+    assert.deepEqual(e.phone.there(), []);
+  } finally { await e.stop(); }
+});
 
 test("the relay's quiet copy of one annai never rang, still owed, comes as they look on: it is taken off the phone; put away before it is given, it rings", async () => {
   const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
@@ -721,7 +733,6 @@ test("the relay's quiet copy of one annai never rang, still owed, comes as they 
   try {
     await e.due();
     await e.copy();
-    await e.clock.advanceTo(at('10:01'), () => e.live.settled()); // past WebKit's 30 s
     assert.deepEqual(e.phone.there(), [e.key]);
     await push.closeNotifications(await e.live.newsArrived()); // as main.js takes the worker's message
     assert.deepEqual([e.phone.there(), e.phone.rings.length], [[], 0], 'annai is giving it: nothing of it is left on the phone');

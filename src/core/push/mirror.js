@@ -371,7 +371,7 @@ export class PushMirror {
 
   /**
    * Reminders annai has in hand as it goes out of view, shown by the page itself, with sound, a connection or none, each under its copy's name: one the relay still sends comes
-   * quietly (sw.js). Not in the queue, which a request that hangs holds up; and read all at once, as the page may be frozen any moment. One the phone won't show stops no other.
+   * quietly where annai had made it with the page in view (sw.js). Not in the queue, which a request that hangs holds up; and read all at once, as the page may be frozen any moment. One the phone won't show stops no other.
    * @param {import('../live/live.js').InHand[]} list @returns {Promise<string[]>} the names of those shown
    */
   async handOver(list) {

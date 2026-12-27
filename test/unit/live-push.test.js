@@ -296,8 +296,8 @@ test('a reminder in a catch-up that ended with the page out of view was not said
 });
 
 // said-mark-b (the design check's route B): the said mark has one write point, #made with the page in view. With no data a catch-up that ends out of
-// view gives its reminders as cards at once (the chat keeps them), but no one saw them, so they don't count as said: the relay's copy, sent after the
-// traveller has left, is the only notice that reached them, and it is shown (with sound), not closed as a double.
+// view gives its reminders as cards at once (the chat keeps them), but no one saw them, so they don't count as said: a copy the relay sends after the
+// traveller has left is shown with sound, beside the page's own ring as they left (live-put-away.test.js; this kit hands nothing to the phone).
 test('an offline glance that ends out of view gave the card but did not say it: the relay\'s copy will sound', async () => {
   const k = await liveKit();
   const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
