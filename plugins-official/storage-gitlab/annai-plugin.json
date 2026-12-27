@@ -1,7 +1,7 @@
 {
   "id": "storage-gitlab",
   "name": "GitLab",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "api": 2,
   "entry": "index.js",
   "description": "Backs up everything to a private project on gitlab.com or a GitLab server of your own, one archive file per backup in the project's package registry.",

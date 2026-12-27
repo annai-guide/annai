@@ -340,7 +340,7 @@ const cardsShown = (page) => page.evaluate(async () => {
       actions: [{ label: t`Back up now`, primary: true, run }, { label: t`Open Backups`, run }] }),
     reload: (n) => n.card(reloadCard(['Gemini API', 'OpenRouter'], run)),
     titleOnly: (n) => n.card({ tone: 'warn', title: t`Some plugins weren't updated` }),
-    stopped: (n) => n.card({ tone: 'warn', title: t`Backups to ${'GitHub'} stopped`, body: t`Open Backups to fix it.`, en: 'GitHub answered 409 Conflict: the branch main was updated by another device while this one was uploading, and the upload was refused. Back up again once the other device has finished.', actions: [{ label: t`Open Backups`, run }] }),
+    stopped: (n) => n.card({ tone: 'warn', title: t`Backups to ${'GitHub'} stopped`, body: sentences('GitHub answered 409 Conflict: the branch main was updated by another device while this one was uploading, and the upload was refused. Back up again once the other device has finished.', t`Open Backups to fix it.`), actions: [{ label: t`Open Backups`, run }] }),
     stack: (n) => { for (let i = 0; i < 2; i++) n.card({ tone: 'warn', title: t`Something went wrong`, body: t`annai kept running. The details are in Trace.` }); },
   };
   /** @type {string[]} */

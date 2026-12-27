@@ -1,5 +1,6 @@
 import { t } from './l10n.js';
 import { size } from './intl.js';
+import { anySignal } from './signals.js';
 
 /**
  * What was wrong with reaching a server or with its answer, as data (an error carries it as said): where is the server as the user knows
@@ -30,7 +31,7 @@ export function answerWords(s) {
 const fault = (en, said) => Object.assign(new Error(en), { said, shown: answerWords(said) });
 
 /**
- * How long a server may go with nothing coming for any request annai makes to it through quietly, answers and parts of bodies alike:
+ * How long a server may go with nothing coming for any request annai makes to it through quietly or ending, answers and parts of bodies alike:
  * past it, every request to it still waiting ends. A fetch has no limit of its own: on a connection that goes dead (open, sending
  * nothing) an official install and the line behind it (dl-limit-next, 2026-11-17), and an install from an address, its Update and the
  * update checks that ask it (addr-limit-next, 2026-11-18), waited until annai was restarted.
@@ -81,6 +82,57 @@ const waiting = new Map();
  * @param {(res: Response) => Promise<T>} read @param {RequestInit} [init] @returns {Promise<T>}
  */
 export async function quietly(get, url, read, init = {}) {
+  const { signal, heard, wait } = silence(url);
+  const res = await wait(() => get(url, { ...init, signal }));
+  if (!res.ok || !res.body) return wait(() => read(res));
+  // Each part of the body that comes starts the silence again.
+  const body = res.body.pipeThrough(new TransformStream({ transform: (part, out) => { heard(); out.enqueue(part); } }));
+  return wait(() => read(new Response(body, { headers: res.headers })));
+}
+
+/**
+ * get with quietly's end, for one handed to code that reads its answers itself (a backup place's plugin, plugins.js): a fetch still, whose answer comes,
+ * and each part of its body, or it throws that the server stopped answering. A body's silence counts only while its reader waits for a part, so an answer
+ * nobody reads to its end leaves nothing behind. A page sees nothing of an upload while it goes up, so a body has its own time on top: sending says how
+ * long its bytes may take (llm/uploads.js, sendMs). init's own signal ends the request as before, at once.
+ * The answer is made anew around the server's body, and says of itself what a fetch's does. One that can't be made so is given on as it is: a browser
+ * hands a body on where a Response may not have one, with a 204, 205 or 304 (Chromium and WebKit) and with a redirect it didn't follow (WebKit, status 0).
+ * Node gives null there, so only a test's stand-in shows it. highWaterMark 0: nothing is taken from the server's body until the reader asks, so an
+ * answer given on is still whole.
+ * @param {(url: string, init: RequestInit) => Promise<Response>} get @param {(bytes: number) => number} sending
+ * @returns {(url: string, init?: RequestInit) => Promise<Response>}
+ */
+export const ending = (get, sending) => async (url, init = {}) => {
+  const { signal, wait } = silence(url);
+  // A form's bytes are its fields': a Blob made of the form itself holds only the form's name.
+  const up = init.body == null ? 0 : sending(new Blob(init.body instanceof FormData ? [...init.body.values()] : [/** @type {BlobPart} */ (init.body)]).size);
+  const res = await wait(() => get(url, { ...init, signal: init.signal ? anySignal([init.signal, signal]) : signal }), QUIET_MS + up);
+  const { body } = res;
+  if (!body) return res;
+  /** @type {ReadableStreamDefaultReader<Uint8Array> | undefined} */
+  let parts;
+  const reader = () => (parts ??= body.getReader());
+  try {
+    const made = new Response(new ReadableStream({
+      pull: async (out) => {
+        const { done, value } = await wait(() => reader().read());
+        if (done) out.close();
+        else out.enqueue(value);
+      },
+      cancel: (why) => reader().cancel(why),
+    }, { highWaterMark: 0 }), res);
+    return Object.defineProperties(made, { url: { value: res.url }, redirected: { value: res.redirected }, type: { value: res.type } });
+  } catch {
+    return res;
+  }
+};
+
+/**
+ * One request's count of its server's silence: wait gives what work gives, unless nothing comes from the server for ms first; then signal, the request's,
+ * ends it, and wait throws why, whatever work does. heard: something came from the server.
+ * @param {string} url
+ */
+function silence(url) {
   /** @type {URL | null} */
   let at = null;
   try {
@@ -90,43 +142,45 @@ export async function quietly(get, url, read, init = {}) {
   }
   const key = at?.origin ?? '';
   const where = at?.host ?? url;
-  const server = waiting.get(key) ?? new Set();
-  waiting.set(key, server);
   const heard = () => {
-    for (const startOver of server) startOver();
+    for (const startOver of waiting.get(key) ?? []) startOver();
   };
   const stop = new AbortController();
-  /** @type {() => void} */
-  let unhook = () => {};
-  /** Rejects with the end's reason; the first race below handles it. @type {Promise<never>} */
-  const ended = new Promise((_, end) => {
-    const onAbort = () => end(stop.signal.reason);
-    stop.signal.addEventListener('abort', onAbort, { once: true });
-    unhook = () => stop.signal.removeEventListener('abort', onAbort);
-  });
-  /** @type {ReturnType<typeof setTimeout> | undefined} */
-  let timer;
-  const startOver = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => stop.abort(fault(/* en */ `${where} stopped answering: nothing came for ${QUIET_MS / 1000} seconds.`, { code: 'quiet', where })), QUIET_MS);
+  const { signal } = stop;
+  /** @template T @param {() => Promise<T>} work @param {number} [ms] @returns {Promise<T>} */
+  const wait = async (work, ms = QUIET_MS) => {
+    const server = waiting.get(key) ?? new Set();
+    waiting.set(key, server);
+    /** @type {() => void} */
+    let unhook = () => {};
+    /** Rejects with the end's reason. @type {Promise<never>} */
+    const ended = new Promise((_, end) => {
+      const onAbort = () => end(signal.reason);
+      signal.addEventListener('abort', onAbort, { once: true });
+      unhook = () => signal.removeEventListener('abort', onAbort);
+    });
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let timer;
+    const startOver = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => stop.abort(fault(/* en */ `${where} stopped answering: nothing came for ${Math.round(ms / 1000)} seconds.`, { code: 'quiet', where })), ms);
+    };
+    server.add(startOver);
+    startOver();
+    try {
+      const got = await Promise.race([work(), ended]);
+      heard();
+      return got;
+    } catch (e) {
+      throw signal.aborted ? signal.reason : e;
+    } finally {
+      unhook();
+      server.delete(startOver);
+      if (!server.size) waiting.delete(key);
+      clearTimeout(timer);
+    }
   };
-  server.add(startOver);
-  startOver();
-  try {
-    const res = await Promise.race([get(url, { ...init, signal: stop.signal }), ended]);
-    heard();
-    if (!res.ok || !res.body) return await Promise.race([read(res), ended]);
-    // Each part of the body that comes starts the silence again.
-    const body = res.body.pipeThrough(new TransformStream({ transform: (part, out) => { heard(); out.enqueue(part); } }));
-    return await Promise.race([read(new Response(body, { headers: res.headers })), ended]);
-  } catch (e) {
-    throw stop.signal.aborted ? stop.signal.reason : e;
-  } finally {
-    unhook();
-    server.delete(startOver);
-    if (!server.size) waiting.delete(key);
-    clearTimeout(timer);
-  }
+  return { signal, heard, wait };
 }
 
 /** The most of a server's answer annai reads as JSON: 8 MiB. */

@@ -1096,10 +1096,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### With Koe · Live, on a poor link an answer can come late
 - **Kind:** known limitation.
-- **What the traveller sees:** when the link dies annai notices about 9 s after a 2 s question and about 25 s after an 11 s one, a minute or more after half a minute of talk or music without a stop, and then asks again on a new connection. When a link only turns very slow in the middle (about 70 kbit/s), annai takes it for dead once: the answer comes about half a minute after a short question, two minutes after a long one, a minute and a half after a photo. (Real Gemini 3.8 Live, 59 runs, 2026-12-23.)
+- **What the traveller sees:** when the link dies annai notices about 9 s after a 2 s question and about 25 s after an 11 s one, a minute or more after half a minute of talk or music without a stop, and then asks again on a new connection. When a link only turns very slow in the middle (about 70 kbit/s), annai takes it for dead once: the answer comes about half a minute after a short question, two minutes after a long one, a minute and a half after a photo. (Real Gemini 3.8 Live, 59 runs, 2026-12-23.) After a photo sent with a typed line, a link that dies is noticed later still, by the time the photo is given to go up: up to about 20 s, and 40 s or more where the link was slow as the talk began. annai allows for it even once her answer has shown that the photo arrived.
 - **Why:** waiting less cuts links that are only slow; waiting more slows every dead one. annai allows for 128 kbit/s.
 - **Revisit when:** annai can measure a session's upload as it goes.
-- **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HH option (a); undo: "build the upload measuring for poor links first".
+- **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HH option (a); undo: "build the upload measuring for poor links first". The sentence on a photo sent with a typed line: 2026-12-26, chief's decision C1551 (not the user's words), Q-JE option (a); undo: "build the count".
 
 ### With Koe · Live, other people's talk cuts her answer, and she takes a short line of theirs for yours
 - **Kind:** known limitation.
@@ -1913,12 +1913,39 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller reports a reminder heard twice after a takeover.
 - **Approved:** chief's decision C187 (2026-11-22, not the user's words). The rest of the entry it was part of (C156) ended on 2026-12-24, when the tab taken over began to load again (chief's order of 2026-12-24). Reworded 2026-12-25: chief's decision C1399 (not the user's words).
 
+### On the move with GPS on, no automatic backup starts
+- **Kind:** known limitation.
+- **What the traveller sees:** "Last backup 9 hours ago" after a day's drive with annai open, with nothing failed. A backup can start once they have stopped for two minutes with annai on screen; Backups says so, and Back up now works at any time.
+- **Why:** each point GPS keeps is a change, and a backup waits for two minutes without one. On the road the link is worst, and every upload may cost mobile data.
+- **Revisit when:** a traveller loses something of a drive that a backup on the way would have kept.
+- **Approved:** chief's decision C1552 (2026-12-26, not the user's words), Q-JF 1, option (a); undo: "let GPS points alone not count as changes".
+
+### An import cut by closing annai leaves what it had stored until a trip is removed
+- **Kind:** known limitation.
+- **What the traveller sees:** room used that belongs to nothing on any screen. Importing the same backup again takes it up; else it goes when any trip is removed.
+- **Why:** content is stored before anything names it, so nothing half imported ever shows. Looking for leftovers at each start would ask it of every stored file, for a rare case.
+- **Revisit when:** a phone's storage shows far more than its trips hold.
+- **Approved:** chief's decision C1552 (2026-12-26, not the user's words), Q-JF 2, option (a); undo: "a sweep at each start".
+
+### A whole-file backup place needs a link that holds for the whole transfer
+- **Kind:** known limitation.
+- **What the traveller sees:** GitLab, a bucket (S3) and WebDAV take each backup as one file, sending and restoring; a transfer the link breaks starts over. A lost upload is tried again after 15 minutes, then 30, then once an hour while annai is on screen, and each try sends again what had not arrived: here the whole file. On a connection annai can't name (an iPhone's) one try is of at most 25 MB of new files, or the limit they set for the place: up to three tries in the first hour, one an hour after that. A try cut off by closing annai isn't counted: the next opening tries again. 25 MB take 50 minutes at 70 kbit/s and 3 and a half at 1 Mbit/s; under about 70 kbit/s none arrives. Settings goes on saying that annai backs up there; the place's own line and "Last backup" show that it didn't. After a Stop of theirs, automatic ones to that place wait an hour, while annai stays open. Some servers (rclone's WebDAV) keep half a file and list it first until this phone's next good backup: opened, it says that it is damaged, and the one below it opens. GitHub keeps the photos that arrived (the text goes last, up to 4 MB in one piece), Forgejo and Gitea each part of up to 8 MB. A git place is sent about a third more than the files' size, and what the link keeps losing goes up more than once a try: at GitHub a large photo, or a long conversation's text, twice; at Forgejo or Gitea a large photo three times or more. A place that refuses a backup once it was sent (out of space, or too large for it) is sent it again as often, until that is mended.
+- **Why:** resuming needs another protocol at each kind of server, and state on both sides.
+- **Revisit when:** a traveller's backups to such a place don't arrive for days.
+- **Approved:** chief's decision C1552 (2026-12-26, not the user's words), Q-JF 3, option (a); undo: "build resuming for <place>". How long it waits between tries: asked of chief on 2026-12-26, not decided yet, Q-JG.
+
+### A backup to Forgejo or Gitea comes down again as it goes up
+- **Kind:** deferred.
+- **What the traveller sees:** a backup there costs about twice its size: the server's answer to each upload repeats every file in it (measured on a real Forgejo: 6.1 MB up, 6.1 MB down), over mobile data too.
+- **Why:** the answer's one useful part is the new commit and the one before it, by which annai knows that nothing of another device came in between.
+- **Revisit when:** the next version, first of its builds: let the answer go as it begins and read the commit from the branch, with the same check on the commit before it.
+
 ### A Backup or Share during which two changes land fails with Try again
 - **Kind:** known limitation.
-- **What the traveller sees:** a Backup or Share during which two changes land (two pack downloads ending, or one ending and a file deleted for good or a trip removed, within one export) fails with "Something on this device changed while exporting, so nothing was exported. Try again."; automatic backups try again by themselves after 15 minutes, without lengthening their wait.
+- **What the traveller sees:** a Backup or Share during which two changes land (two pack downloads ending, or one ending and a file deleted for good or a trip removed, within one export) fails with "Something on this device changed while exporting, so nothing was exported. Try again."; automatic backups try again by themselves, within the hour.
 - **Why:** an export lists everything at one moment, then reads each file, and starts again once when a change anywhere on the phone frees what it listed; one fresh start covers one change, and an unbounded retry could hang an export behind a fault. The time for two changes to land is the whole export (measured 2026-12-24 on a server, about 3 s for 600 MB of files; a phone not measured), where it was one trip's reading before the one listing.
 - **Revisit when:** a traveller meets it.
-- **Approved:** chief's decision C157 (2026-11-20, not the user's words), accepted as recommended.
+- **Approved:** chief's decision C157 (2026-11-20, not the user's words), accepted as recommended; how long the automatic ones wait, asked of chief on 2026-12-26, not decided yet, Q-JG.
 
 ### Two devices hand a trip over through a backup place; they don't sync
 - **Kind:** known limitation.

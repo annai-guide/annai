@@ -37,11 +37,16 @@ export function waitingWords(app, plugins) {
 
 /**
  * Backups' line: the kinds of place backed up to automatically, each once (a place is named by its kind, so two WebDAV places are one
- * WebDAV). @param {{ name?: string, auto: string }[]} places Backups' list
+ * WebDAV). A place counts once it is set up and its plugin runs, and not while it waits for the user (a newer backup, a large one, a failure
+ * only they can mend). null: nothing is said, as installed plugins are still starting, and one that isn't running yet may be in a moment.
+ * @param {Pick<import('../../core/backup-targets.js').Target, 'type' | 'name' | 'auto' | 'checked' | 'hold'>[]} places Backups' list
+ * @param {(type: string) => unknown} typeOf the running kind of a place; nothing where its plugin isn't running @param {boolean} [starting]
  */
-export function backupLine(places) {
-  const kinds = [...new Set(places.filter((p) => p.auto !== 'off').map((p) => String(p.name)))];
-  return kinds.length ? t`Backing up automatically to ${list(kinds, 'plain')}.` : t`No automatic backups yet. Add a place to back up to, such as a private GitHub repository.`;
+export function backupLine(places, typeOf, starting = false) {
+  if (starting && !places.every((p) => typeOf(p.type))) return null;
+  const runs = places.filter((p) => typeOf(p.type) && p.auto !== 'off' && p.checked && (!p.hold || (p.hold.kind === 'error' && !p.hold.needsYou)));
+  if (runs.length) return t`Backing up automatically to ${list([...new Set(runs.map((p) => String(p.name)))], 'plain')}.`;
+  return places.length ? t`Nothing is backed up automatically now. Open Automatic backups to see why.` : t`No automatic backups yet. Add a place to back up to, such as a private GitHub repository.`;
 }
 
 /** @param {string} line @param {string} href @param {string} label */
@@ -52,7 +57,8 @@ export async function renderSettings(ctx) {
   const st = await storageStatus();
   const app = await readAppSettings(ctx.ws);
   const exportSlot = h('div', {});
-  const places = ctx.backups ? await ctx.backups.list() : [];
+  const places = ctx.backups ? await ctx.backups.list().catch(() => null) : []; // null: the phone refused the read, so Settings says nothing of them
+  const backedUp = places && backupLine(places, (type) => ctx.backups?.typeOf(type), ctx.pluginsStarting?.());
   const waits = waitingWords(Boolean(ctx.updates.waiting), await ctx.updates.plugins().catch(() => []));
   /** @type {Record<string, () => Promise<any> | any>} */
   const sections = {
@@ -64,7 +70,7 @@ export async function renderSettings(ctx) {
     notifications: () => section(t`Notifications`, ...goTo(t`Reminders while annai is closed, through the push relay, and what it learns.`, '#/notifications', t`Notifications`)),
     backup: () => section(t`Backup`,
       h('p', { class: 'sub', text: app.lastExportAt ? t`Last export ${relTime(app.lastExportAt)}.` : t`No export yet. Export regularly: annai keeps everything on this device.` }),
-      h('p', { class: 'sub', text: backupLine(places) }),
+      backedUp && h('p', { class: 'sub', text: backedUp }),
       h('div', { class: 'acts' }, h('button', {
         class: 'btn', type: 'button',
         onclick: () => exportSlot.replaceChildren(exportPanel(ctx, { kind: 'everything' })),

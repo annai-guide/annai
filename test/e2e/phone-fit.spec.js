@@ -243,13 +243,11 @@ test('review S1: scrolled down, a card coming or going keeps the screen where it
   await openApp(page, '#/settings');
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
   await page.evaluate(() => scrollTo(0, 400));
-  const mark = () => page.evaluate(() => {
-    const el = [...document.querySelectorAll('main.view a[href]')].find((e) => e.getBoundingClientRect().top > 200);
-    el?.setAttribute('data-mark', '');
-    return el?.getBoundingClientRect().top ?? -1;
-  });
-  const at = () => page.evaluate(() => document.querySelector('[data-mark]')?.getBoundingClientRect().top ?? -1);
-  const was = await mark();
+  // Found by its address, not marked: Settings is drawn again once the installed plugins have started (main.js), and stays where it was too.
+  const link = await page.evaluate(() => [...document.querySelectorAll('main.view a[href]')].find((e) => e.getBoundingClientRect().top > 200)?.getAttribute('href') ?? '');
+  const at = () => page.evaluate((href) => document.querySelector(`main.view a[href="${href}"]`)?.getBoundingClientRect().top ?? -1, link);
+  const was = await at();
+  expect(was).toBeGreaterThan(200);
   await raiseCard(page);
   await expect(page.locator('.notice')).toHaveCount(1);
   expect(Math.abs(await at() - was)).toBeLessThanOrEqual(1);

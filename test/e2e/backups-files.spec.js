@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { openApp, pastWelcome, allFiles, startTrip, goToHash } from './helpers.js';
+import { readFile } from 'node:fs/promises';
+import { openApp, pastWelcome, allFiles, startTrip, goToHash, waitForServiceWorker, pickFile } from './helpers.js';
 import { startS3, ACCESS, SECRET } from '../fakes/s3.js';
 import { startWebDAV, USER, PASSWORD } from '../fakes/webdav.js';
 import { startGitLab, PROJECT, TOKEN } from '../fakes/gitlab.js';
+import { ZipWriter } from '../../src/core/zip.js';
 
 /** Automatic backups on a short clock. @param {import('@playwright/test').Page} page */
 async function fastBackups(page) {
@@ -23,7 +25,7 @@ async function tripWithNote(page, title, path, content) {
   await page.getByRole('button', { name: 'Create' }).click();
   await page.getByLabel('Content').fill(content);
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await expect(page.getByText('Saved', { exact: true }).last()).toBeVisible(); // two trips made one after the other leave two
 }
 
 /**
@@ -163,7 +165,84 @@ test('WebDAV: automatic backups go to a folder annai makes, and any of them open
   }
 });
 
-test("the limit for connections annai can't name is yours: at 0 MB, each automatic backup waits for your OK", async ({ page }) => {
+// A deletion is answered 204 at both, which a real engine hands on with a body where Node hands none: each older backup goes with one request.
+for (const [label, start, fields, held] of /** @type {const} */ ([
+  ['WebDAV', () => startWebDAV({ folders: ['/dav/'] }), (/** @type {any} */ s) => ({ 'Folder address': `${s.origin}/dav/annai`, 'User name': USER, Password: PASSWORD }), (/** @type {any} */ s) => s.files().size],
+  ['S3-compatible storage', () => startS3({ buckets: ['trips'] }), (/** @type {any} */ s) => ({ 'S3 address': s.origin, Region: 'us-east-1', Bucket: 'trips', 'Access key ID': ACCESS, 'Secret access key': SECRET }), (/** @type {any} */ s) => s.objects('trips').size],
+])) {
+  test(`${label}: with one backup kept, each older one goes with one request, and no error is noted`, async ({ page }) => {
+    const server = await start();
+    const uploads = () => server.log.filter((/** @type {any} */ r) => r.method === 'PUT' && r.status < 300).length;
+    const deletes = () => server.log.filter((/** @type {any} */ r) => r.method === 'DELETE');
+    try {
+      await fastBackups(page);
+      await openApp(page);
+      await tripWithNote(page, 'Kyoto', '/notes/fushimi.md', 'Fushimi Inari at dawn');
+      await addPlace(page, label, fields(server));
+      await page.getByLabel("Keep this many of this device's backups here").fill('1');
+      await page.getByRole('button', { name: 'Save and test' }).click();
+      await expect.poll(uploads, { timeout: 30_000 }).toBeGreaterThanOrEqual(1);
+      for (const title of ['Nara', 'Uji']) {
+        const before = uploads();
+        await tripWithNote(page, title, '/notes/day.md', title);
+        await expect.poll(uploads, { timeout: 30_000 }).toBeGreaterThan(before);
+      }
+      await expect.poll(() => [held(server), uploads() - deletes().length], { timeout: 30_000 }).toEqual([1, 1]);
+      expect(new Set(deletes().map((/** @type {any} */ r) => r.path)).size).toBe(deletes().length);
+      expect(deletes().every((/** @type {any} */ r) => r.status === 204)).toBe(true);
+      await goToHash(page, '#/backups');
+      await page.getByRole('link', { name: new RegExp(`^${label} · `) }).click();
+      await expect(page.locator('.screen')).toContainText('Last backup');
+      await expect(page.locator('.screen')).not.toContainText('The last try failed');
+      await goToHash(page, '#/trace');
+      await expect(page.locator('.trace li', { hasText: 'deleted an older backup' }).first()).toBeVisible();
+      await expect(page.locator('.trace li', { hasText: '· prune:' })).toHaveCount(0);
+    } finally {
+      await server.stop();
+    }
+  });
+}
+
+/** The fixture plugin whose start the page can hold (form-keep.spec.js), as a zip. */
+async function slowZip() {
+  const z = new ZipWriter();
+  for (const name of ['annai-plugin.json', 'index.js']) await z.add(`slow/${name}`, new Uint8Array(await readFile(new URL(`../fixtures/plugins/slow/${name}`, import.meta.url))));
+  return Buffer.from(await z.finish().arrayBuffer());
+}
+
+// While installed plugins start, nothing is said of a place's: once they have, the screen open is drawn again (main.js).
+test("a place whose plugin is off: after a reload, Settings says nothing is backed up now, and Backups that the plugin isn't running", async ({ page }) => {
+  const dav = await startWebDAV({ folders: ['/dav/'] });
+  try {
+    await openApp(page);
+    await waitForServiceWorker(page);
+    await pickFile(page, { name: 'slow.zip', mimeType: 'application/zip', buffer: await slowZip() });
+    await page.getByRole('button', { name: 'Install anyway' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Plugins' })).toBeVisible();
+    await addPlace(page, 'WebDAV', { 'Folder address': `${dav.origin}/dav/annai`, 'User name': USER, Password: PASSWORD });
+    await page.getByRole('button', { name: 'Save and test' }).click();
+    await expect(page.getByText(/^Works/)).toBeVisible({ timeout: 30_000 });
+    await goToHash(page, '#/plugins/storage-webdav');
+    await page.getByRole('button', { name: 'Turn off' }).click();
+    await expect(page.getByRole('button', { name: 'Turn on' })).toBeVisible();
+    await goToHash(page, '#/settings');
+    // From the next load on, the plugins are still starting until the slow one's start is let go.
+    await page.addInitScript(() => { /** @type {any} */ (globalThis).__hold = true; });
+    await page.reload();
+    const line = page.getByText('Nothing is backed up automatically now. Open Automatic backups to see why.');
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible({ timeout: 30_000 });
+    await page.waitForFunction(() => typeof (/** @type {any} */ (globalThis)).__release === 'function');
+    await expect(line).toHaveCount(0);
+    await page.evaluate(() => (/** @type {any} */ (globalThis)).__release());
+    await expect(line).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('link', { name: 'Automatic backups' }).click();
+    await expect(page.getByText("The plugin for WebDAV isn't running, so annai can't back up here.")).toBeVisible();
+  } finally {
+    await dav.stop();
+  }
+});
+
+test("the limit for connections annai can't name is yours: at 0 MB, each automatic backup waits for your OK, also one given with no connection", async ({ page, context }) => {
   const dav = await startWebDAV({ folders: ['/dav/'] });
   try {
     await fastBackups(page);
@@ -178,7 +257,17 @@ test("the limit for connections annai can't name is yours: at 0 MB, each automat
     await page.getByRole('button', { name: 'Save and test' }).click();
     await expect(page.getByText('A large backup is waiting')).toBeVisible({ timeout: 30_000 });
     expect(dav.files().size).toBe(0);
+    await page.evaluate(() => { location.hash = '#/trips'; });
+    await context.setOffline(true);
     await page.locator('.notices').getByRole('button', { name: 'Back up now' }).click();
+    const failed = page.locator('.notice', { hasText: "The backup didn't finish" });
+    await expect(failed).toContainText("offline, so annai couldn't reach this place.");
+    await expect(page.getByText('A large backup is waiting')).toHaveCount(0);
+    await context.setOffline(false);
+    // The card that asked went with the tap: this one leads to the page that still asks.
+    await failed.getByRole('button', { name: 'Open Backups' }).click();
+    await expect(page.getByText(/Waiting for your OK to upload/)).toBeVisible();
+    await page.getByRole('region', { name: 'A large backup' }).getByRole('button', { name: 'Back up now' }).click();
     await expect.poll(() => dav.files().size, { timeout: 30_000 }).toBe(1);
   } finally {
     await dav.stop();

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createTrip, removeTrip, SYS } from '../../src/core/scopes.js';
 import { logEvent } from '../../src/core/events.js';
 import { TIMINGS, dueNow, changedSince, holdKey, startAutoBackup } from '../../src/core/backup-auto.js';
-import { memoryPlace, device, placeOn } from './backup-kit.js';
+import { TargetError } from '../../src/core/storage-types.js';
+import { memoryPlace, memoryFilePlace, device, placeOn, until } from './backup-kit.js';
 
 const H = 3_600_000;
 /** A place as dueNow sees it. @param {Record<string, any>} [o] @returns {any} */
@@ -53,10 +54,15 @@ test('dueNow: daily or after changes, on Wi-Fi, with annai open, and only when s
   const error = { kind: 'error', message: 'x', at: 0, count: 1, retryAt: 11 * H, needsYou: false };
   assert.equal(why(dueNow(place({ hold: error }), 'tree', env())), 'waiting to try again');
   assert.equal(why(dueNow(place({ hold: { ...error, retryAt: 9 * H } }), 'tree', env())), 'run Infinity');
-  const large = { kind: 'large', bytes: 9e7, at: 10 * H - 2 * 60_000 };
-  assert.equal(why(dueNow(place({ hold: large }), 'tree', env({ connection: 'unknown' }))), 'waiting for your OK');
+  const large = { kind: 'large', bytes: 9e7, at: 10 * H - 10 * 60_000 };
+  assert.equal(why(dueNow(place({ hold: large }), 'tree', env({ connection: 'unknown' }))), 'waiting for your OK', 'also after a change since annai asked');
   assert.equal(why(dueNow(place({ hold: large }), 'tree', env())), 'run Infinity');
-  assert.equal(why(dueNow(place({ hold: { ...large, at: 10 * H - 10 * 60_000 } }), 'tree', env({ connection: 'unknown' }))), `run ${TIMINGS.askAbove}`, 'it changed since annai asked');
+  assert.equal(why(dueNow(place({ hold: large, mobileData: true }), 'tree', env({ connection: 'unknown' }))), 'run Infinity');
+  assert.equal(why(dueNow(place({ hold: large, askAbove: 9e7 }), 'tree', env({ connection: 'unknown' }))), 'run 90000000', 'a limit raised far enough is an OK');
+  // A plugin that refuses without saying the size waits for them too, not a card and an archive every minute; on Wi-Fi it goes.
+  const unsized = { ...large, bytes: 0 };
+  assert.deepEqual([why(dueNow(place({ hold: unsized }), 'tree', env({ connection: 'unknown' }))), why(dueNow(place({ hold: unsized }), 'tree', env()))], ['waiting for your OK', 'run Infinity']);
+  assert.equal(why(dueNow(place({ hold: large, askAbove: null }), 'tree', env({ connection: 'unknown' }))), 'run Infinity');
   assert.equal(holdKey(place()), null);
   assert.equal(holdKey(place({ hold: { kind: 'newer', remote: { id: 'b9', at: 0 } } })), 'bt-1 newer b9');
   assert.equal(holdKey(place({ hold: { kind: 'newer', remote: { id: 'b9', at: 0 }, seen: true } })), null, 'the user found it testing the place, on its screen');
@@ -124,6 +130,281 @@ test('startAutoBackup backs up what is due, and tells of each new hold once', as
     assert.equal(shared.kept.length, 3);
   } finally {
     auto.stop();
+  }
+});
+
+test("a backup too large to send without asking is asked about once: one card, and nothing is built again after each change while it stands", async () => {
+  const shared = memoryPlace();
+  const d = await device(shared);
+  const id = await placeOn(d);
+  await d.backups.check(id);
+  let tried = 0;
+  const { put } = shared.type;
+  shared.type.put = async (/** @type {any} */ ...a) => {
+    tried++;
+    return /** @type {any} */ (put)(...a);
+  };
+  /** @type {string[]} */
+  const cards = [];
+  let ahead = 0;
+  let connection = /** @type {any} */ ('unknown');
+  const auto = startAutoBackup({
+    backups: d.backups, store: d.store, timings: { ...TIMINGS, tickMs: 24 * H, askAbove: 10 }, now: () => Date.now() + ahead,
+    env: () => ({ visible: true, connection }), onHold: (t) => cards.push(`${t.id} ${t.hold?.kind}`),
+  });
+  /** A change, and annai's look at it two quiet minutes later. @param {number} n */
+  const change = async (n) => {
+    await d.ws.write(d.trip, '/notes/x.md', `x ${n}`, { author: 'user' });
+    ahead += TIMINGS.quietMs + 1000;
+    await auto.tick();
+  };
+  try {
+    for (let i = 0; i < 4; i++) {
+      d.later(TIMINGS.quietMs + 1000);
+      await change(i);
+    }
+    assert.deepEqual([cards, tried, shared.kept.length], [[`${id} large`], 1, 0]);
+    // Their OK sends it, and the next one too large is asked about again.
+    await d.backups.backUp(id);
+    ahead += 2 * H;
+    await change(5);
+    assert.deepEqual([cards.length, tried, shared.kept.length], [2, 3, 1]);
+    // On Wi-Fi it goes by itself.
+    connection = 'wifi';
+    await auto.tick();
+    assert.deepEqual([cards.length, tried, shared.kept.length], [2, 4, 2]);
+  } finally {
+    auto.stop();
+  }
+});
+
+test("after the traveller's Stop no automatic backup starts there for an hour; Back up now works at once, and a restore that goes first is no Stop of theirs", async () => {
+  const shared = memoryPlace();
+  const d = await device(shared);
+  const id = await placeOn(d);
+  await d.backups.check(id);
+  let release = shared.pause();
+  const auto = startAutoBackup({
+    backups: d.backups, store: d.store, timings: { ...TIMINGS, tickMs: 24 * H }, now: () => Date.now() + TIMINGS.quietMs + 1000,
+    env: () => ({ visible: true, connection: 'wifi' }), onHold: () => {},
+  });
+  const change = (/** @type {string} */ words) => d.ws.write(d.trip, '/notes/x.md', words, { author: 'user' });
+  try {
+    await until(() => shared.waiting() === 1);
+    d.backups.stop(id);
+    await auto.tick();
+    release();
+    await auto.tick();
+    assert.equal(shared.kept.length, 0, 'not the same upload again a minute later');
+    d.later(H - 1000);
+    await auto.tick();
+    assert.equal(shared.kept.length, 0);
+    await d.backups.backUp(id);
+    assert.equal(shared.kept.length, 1, 'Back up now works at once');
+    d.later(2000);
+    await change('after the hour');
+    await auto.tick();
+    assert.equal(shared.kept.length, 2);
+    await change('more');
+    release = shared.pause();
+    const running = auto.tick();
+    await until(() => shared.waiting() === 2);
+    await d.backups.download(id, 'b1');
+    await running;
+    release();
+    await auto.tick();
+    assert.equal(shared.kept.length, 3, 'the backup a restore went before goes on at the next look');
+    // Nor is a Stop of a download: it says nothing of backing up.
+    const open = shared.pauseGets();
+    const got = d.backups.download(id, 'b1');
+    await until(() => d.backups.progress(id)?.phase === 'downloading');
+    d.backups.stop(id);
+    await assert.rejects(got, { name: 'AbortError' });
+    open();
+    await change('after a download was stopped');
+    await auto.tick();
+    assert.equal(shared.kept.length, 4);
+  } finally {
+    auto.stop();
+  }
+});
+
+/**
+ * annai's looks, on Wi-Fi, two quiet minutes after the last change: one at once, as on opening.
+ * @param {Awaited<ReturnType<typeof device>>} d @param {() => number} [now] @param {(t: any) => void} [onHold]
+ */
+const looking = (d, now = () => Date.now(), onHold = () => {}) => startAutoBackup({
+  backups: d.backups, store: d.store, timings: { ...TIMINGS, tickMs: 24 * H }, now: () => now() + TIMINGS.quietMs + 1000,
+  env: () => ({ visible: true, connection: 'wifi' }), onHold,
+});
+/** Long enough for a look to reach its places, on a store in memory. */
+const aWhile = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+test("a look starts nothing while a Back up now runs, yet tells of what another place waits on; after their Stop of it, the looks that follow don't start the same upload", async () => {
+  const shared = memoryPlace();
+  const d = await device(shared);
+  const id = await placeOn(d);
+  await d.backups.check(id);
+  const other = await placeOn(d); // one with a newer backup to say: held, so no look starts anything there
+  shared.failNext(new TargetError('newer', 'Another device backed up.', { remote: { id: 'x', at: 1 } }));
+  await assert.rejects(d.backups.backUp(other));
+  /** @type {string[]} */
+  const told = [];
+  const release = shared.pause();
+  const byHand = d.backups.backUp(id);
+  await until(() => shared.waiting() === 1);
+  const auto = looking(d, undefined, (t) => told.push(t.id)); // the minute's look, or coming back on screen, while the upload by hand is under way
+  try {
+    await auto.tick(); // that look, to its end
+    assert.deepEqual(told, [other], 'the card comes while the upload runs');
+    d.backups.stop(id);
+    await assert.rejects(byHand, { name: 'AbortError' });
+    await aWhile();
+    release();
+    await auto.tick();
+    await auto.tick();
+    assert.deepEqual([shared.waiting(), shared.kept.length], [1, 0]);
+  } finally {
+    auto.stop();
+  }
+});
+
+test('a whole file sent by hand that is lost is not sent again at once by a look that came while it went: the wait the loss set holds', async () => {
+  const place = memoryFilePlace();
+  const d = await device(place);
+  const id = await d.backups.add('memory-file');
+  await d.backups.check(id);
+  let puts = 0;
+  let lose = () => {};
+  /** The first upload waits to be lost; any after it is lost at once. */
+  const lost = new Promise((resolve) => { lose = () => resolve(undefined); });
+  place.type.put = async () => {
+    puts++;
+    await lost;
+    throw Object.assign(new TargetError('other', 'It broke.'), { said: { code: 'cut', where: 'dav.example' } });
+  };
+  const byHand = d.backups.backUp(id);
+  await until(() => puts === 1);
+  const auto = looking(d, d.now); // by the clock the hold's wait is set by
+  try {
+    await aWhile();
+    lose();
+    await assert.rejects(byHand);
+    await aWhile();
+    await auto.tick();
+    assert.deepEqual([puts, /** @type {any} */ ((await d.backups.get(id))?.hold).count], [1, 1]);
+  } finally {
+    auto.stop();
+  }
+});
+
+test("a look that backed one place up starts nothing for the next while a Back up now of it, asked meanwhile, runs", async () => {
+  const shared = memoryPlace();
+  const d = await device(shared);
+  const first = await placeOn(d);
+  const second = await placeOn(d);
+  await d.backups.check(first);
+  await d.backups.check(second);
+  /** @type {(() => void)[]} */
+  const letGo = [];
+  const { put } = shared.type;
+  shared.type.put = async (c, a, o) => {
+    await new Promise((resolve, reject) => {
+      letGo.push(() => resolve(undefined));
+      o.signal.addEventListener('abort', () => reject(o.signal.reason), { once: true });
+    });
+    return put(c, a, o);
+  };
+  const auto = looking(d);
+  try {
+    await until(() => letGo.length === 1); // the look's own, to the first place
+    const byHand = d.backups.backUp(second);
+    letGo[0]();
+    await until(() => letGo.length === 2); // by hand, to the second
+    await aWhile();
+    d.backups.stop(second);
+    await assert.rejects(byHand, { name: 'AbortError' });
+    await aWhile();
+    assert.equal(letGo.length, 2);
+  } finally {
+    letGo.forEach((go) => go());
+    auto.stop();
+  }
+});
+
+test("what they change at a place while the look uploads to another holds: turned off, off on mobile data, or removed, it gets no backup, and the next place does", async () => {
+  for (const [what, connection, start, change] of /** @type {const} */ ([
+    ['its automatic backups turned off', 'wifi', {}, (/** @type {any} */ d, /** @type {string} */ id) => d.backups.update(id, { auto: 'off' })],
+    ['"Also over mobile data" turned off', 'cellular', { mobileData: true }, (/** @type {any} */ d, /** @type {string} */ id) => d.backups.update(id, { mobileData: false })],
+    ['removed', 'wifi', {}, (/** @type {any} */ d, /** @type {string} */ id) => d.backups.remove(id)],
+  ])) {
+    const shared = memoryPlace();
+    const d = await device(shared);
+    /** @type {string[]} */
+    const ids = [];
+    for (const where of ['a', 'b', 'c']) {
+      const id = await placeOn(d);
+      await d.backups.update(id, { config: { where }, ...start });
+      await d.backups.check(id);
+      ids.push(id);
+    }
+    /** @type {string[]} */
+    const to = [];
+    let letGo = () => {};
+    const held = new Promise((resolve) => { letGo = () => resolve(undefined); });
+    const { put } = shared.type;
+    shared.type.put = async (c, a, o) => {
+      to.push(c.config.where);
+      if (to.length === 1) await held;
+      return put(c, a, o);
+    };
+    const auto = startAutoBackup({
+      backups: d.backups, store: d.store, timings: { ...TIMINGS, tickMs: 24 * H }, now: () => Date.now() + TIMINGS.quietMs + 1000,
+      env: () => ({ visible: true, connection }), onHold: () => {},
+    });
+    try {
+      await until(() => to.length === 1); // the first place's upload is under way
+      await change(d, ids[1]);
+      letGo();
+      await auto.tick(); // the same look, to its end
+      assert.deepEqual(to, ['a', 'c'], what);
+    } finally {
+      letGo();
+      auto.stop();
+    }
+  }
+});
+
+test('on a phone too full to keep anything, a backup that went up without being kept as one goes again after an hour, not at each look', async () => {
+  for (const [kind, shared] of /** @type {const} */ ([['a whole file', memoryFilePlace()], ['a git place', memoryPlace()]])) {
+    const d = await device(shared);
+    let full = false;
+    const { store } = /** @type {any} */ (d); // the backups' store and the workspace's
+    const tx = store.tx.bind(store);
+    store.tx = (/** @type {any} */ names, /** @type {string} */ mode, /** @type {any} */ fn) => (full && mode === 'readwrite' ? Promise.reject(new DOMException('full', 'QuotaExceededError')) : tx(names, mode, fn));
+    const id = kind === 'a git place' ? await placeOn(d) : await d.backups.add(shared.type.type);
+    await d.backups.check(id);
+    let sent = 0;
+    const { put } = shared.type;
+    shared.type.put = async (/** @type {any[]} */ ...a) => { sent++; return /** @type {any} */ (put)(...a); };
+    full = true;
+    let looks = 0;
+    const auto = startAutoBackup({
+      backups: d.backups, store: d.store, timings: { ...TIMINGS, tickMs: 24 * H }, now: () => d.now() + TIMINGS.quietMs + 1000,
+      env: () => ({ visible: true, connection: 'unknown' }), onHold: () => {},
+    });
+    try {
+      for (; looks < 10; looks++) {
+        await auto.tick();
+        d.later(60_000);
+      }
+      assert.equal(sent, 1, kind);
+      d.later(H);
+      await auto.tick();
+      assert.equal(sent, 2, `${kind}, an hour later`);
+    } finally {
+      auto.stop();
+    }
   }
 });
 

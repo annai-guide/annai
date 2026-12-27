@@ -70,12 +70,70 @@ test('a WebDAV folder (made when missing) takes backups as files, lists them new
   }
 });
 
+test('Stop reaches the request under way: the upload and the download carry it', async () => {
+  const dav = await startWebDAV({ folders: ['/dav/', '/dav/annai/'] });
+  try {
+    const { type, sent } = davType();
+    const stop = new AbortController();
+    const name = named(Date.UTC(2026, 9, 16, 10), 'phone0000a');
+    await type.put(ctx(dav), { blob: new Blob(['x']), name, manifest: {} }, { ...opts, signal: stop.signal });
+    await type.get(ctx(dav), name, { ...opts, signal: stop.signal });
+    assert.deepEqual(sent.map((s) => [s.init.method, s.init.signal === stop.signal]), [['PUT', true], ['GET', true]]);
+  } finally {
+    await dav.stop();
+  }
+});
+
 test('a folder that was removed is made again at the next backup', async () => {
   const dav = await startWebDAV({ folders: ['/dav/'] });
   try {
     const { type } = davType();
     assert.deepEqual(await type.list(ctx(dav)), [], 'no folder yet: no backups');
     await type.put(ctx(dav), { blob: new Blob(['x']), name: named(1_800_000_000_000, 'phone0000a'), manifest: {} }, opts);
+    assert.ok(dav.dirs().has('/dav/annai/'));
+  } finally {
+    await dav.stop();
+  }
+});
+
+test("a folder that is gone and can't be made again is told as Save and test tells it, and needs the traveller", async () => {
+  const dav = await startWebDAV({ folders: ['/dav/', '/dav/trips/', '/dav/trips/annai/'] });
+  try {
+    const { type } = davType();
+    const at = ctx(dav, { url: `${dav.origin}/dav/trips/annai` });
+    const put = () => type.put(at, { blob: new Blob(['x']), name: named(1_800_000_000_000, 'phone0000a'), manifest: {} }, opts);
+    // Its folder and the one above it were removed: some servers answer the upload and the making with a 409, others with a 404.
+    dav.remove('/dav/trips/');
+    await assert.rejects(put(), refused('missing', /^The folder above 127\.0\.0\.1:\d+\/dav\/trips\/annai\/ doesn't exist on the server/));
+    dav.garbleNext({ method: 'MKCOL', status: 404, body: '' });
+    await assert.rejects(put(), refused('missing', /^The folder above /));
+    dav.garbleNext({ method: 'MKCOL', status: 403, body: '' });
+    await assert.rejects(put(), refused('refused', /doesn't let this user change the folder/));
+    dav.garbleNext({ method: 'MKCOL', status: 404, body: '' });
+    await assert.rejects(type.check(at), refused('missing', /^The folder above /));
+  } finally {
+    await dav.stop();
+  }
+});
+
+test("a folder's making whose answer was lost is asked for once: a second one would be refused, as the folder is there", async () => {
+  const dav = await startWebDAV({ folders: ['/dav/'] });
+  try {
+    let asked = 0;
+    /** @type {any} */
+    let type = null;
+    activate({
+      l10n: pluginWords(),
+      helpers: { TargetError, readAnswer, xml: { elements: xmlElements, text: xmlText }, backupFiles: { name: backupFileName, parse: parseBackupFileName } },
+      net: { fetch: async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
+        const res = await fetch(url, init);
+        if (init.method === 'MKCOL' && ++asked) throw new TypeError('Failed to fetch');
+        return res;
+      } },
+      storage: { register: (/** @type {any} */ t) => { type = t; return () => {}; } },
+    });
+    await assert.rejects(type.put(ctx(dav), { blob: new Blob(['x']), name: named(1_800_000_000_000, 'phone0000a'), manifest: {} }, opts), /Failed to fetch/);
+    assert.equal(asked, 1);
     assert.ok(dav.dirs().has('/dav/annai/'));
   } finally {
     await dav.stop();
@@ -91,6 +149,11 @@ test('what a WebDAV server refuses comes back in plain words, with what to do', 
     await assert.rejects(type.check(ctx(dav, { url: 'http://example.com/dav/' })), refused('setup', /https/));
     await assert.rejects(type.check(ctx(dav, { user: '' })), refused('setup', /user name/));
     await assert.rejects(type.get(ctx(dav), named(1, 'phone0000a'), opts), refused('missing', /no longer in the folder/));
+    // Busy, or a proxy with nothing behind it: annai's own wait, which grows, and no time made up here.
+    for (const status of [429, 503]) {
+      dav.garbleNext({ method: 'PROPFIND', status, body: 'busy' });
+      await assert.rejects(type.list(ctx(dav)), (/** @type {any} */ e) => refused('other', new RegExp(`HTTP ${status}\\)\\. annai tries again later`))(e) && e.retryAt === undefined);
+    }
   } finally {
     await dav.stop();
   }

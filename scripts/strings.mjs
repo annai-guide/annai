@@ -682,6 +682,8 @@ export async function check(root, files = EXTRACTED, { glossaryAll = false } = {
       }
     }
     for (const r of rows) {
+      // A `where` cell pasted onto a text would put a source path on the screen.
+      if (/\/[\w.-]+\.m?js:\d/.test(r.text)) bag.push({ file, line: r.line, message: `${tag}'s text for "${r.en}" holds a source path: take it out` });
       if (needed.has(r.key)) continue;
       if (r.state === 'retired') {
         if (!r.text || !RETIRED.test(r.note)) bag.push({ file, line: r.line, message: `${tag}'s retired row for "${r.en}" needs its text and a note saying until when: "retired: <plugin> <version> says it; delete this row when <version> is out of use"` });

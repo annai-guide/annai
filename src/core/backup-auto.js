@@ -72,15 +72,16 @@ export function dueNow(t, stores, env, timings = TIMINGS) {
   if (h?.kind === 'newer') /* en */ return no('a newer backup is there');
   if (h?.kind === 'error' && env.now < h.retryAt) /* en */ return no('waiting to try again');
   const free = env.connection === 'wifi' || t.mobileData;
-  const changedSinceAsked = h?.kind === 'large' && env.lastChangeAt !== null && env.lastChangeAt > h.at;
-  if (h?.kind === 'large' && !free && !changedSinceAsked) /* en */ return no('waiting for your OK');
+  // Where the browser can't say whether it is on Wi-Fi, the place's own limit (the user's), or annai's.
+  const limit = free || t.askAbove === null ? Infinity : t.askAbove ?? timings.askAbove;
+  // Asked once, and nothing is built meanwhile, whatever changes: only their OK, Wi-Fi or a higher limit lets it go.
+  // One whose plugin said no size (0) is over any limit there is.
+  if (h?.kind === 'large' && (h.bytes || Infinity) > limit) /* en */ return no('waiting for your OK');
   if (env.connection === 'cellular' && !t.mobileData) /* en */ return no('waiting for Wi-Fi');
   if (!env.changed) /* en */ return no('nothing changed');
   if (env.lastChangeAt !== null && env.now - env.lastChangeAt < timings.quietMs) /* en */ return no('changes still coming');
   if (t.last && env.now - t.last.at < timings.gapMs[stores][t.auto === 'daily' ? 'daily' : 'changes']) /* en */ return no('backed up recently');
-  // Where the browser can't say whether it is on Wi-Fi, the place's own limit (the user's), or annai's.
-  const limit = t.askAbove === null ? Infinity : t.askAbove ?? timings.askAbove;
-  return { run: true, maxUpload: free ? Infinity : limit };
+  return { run: true, maxUpload: limit };
 }
 
 /** What a place waits on that the user should hear of, as a key to tell it once by; null for nothing. @param {Target} t */
@@ -106,13 +107,20 @@ export function startAutoBackup({ backups, store, env, onHold, timings = TIMINGS
   /** @type {Set<string>} */
   const told = new Set();
   async function run() {
-    for (const t of await backups.list()) {
+    for (const { id } of await backups.list()) {
       if (stopped) return;
+      // Read again: what they changed while the places before it uploaded holds (its automatic backups, its mobile data, the place itself).
+      const t = await backups.get(id);
+      if (!t) continue;
       const type = backups.typeOf(t.type);
       if (!type) continue;
       const { changed, lastChangeAt } = await changedSince(store, t.last?.seqs ?? null, now());
       const due = dueNow(t, type.stores, { ...env(), now: now(), changed, lastChangeAt }, timings);
-      if (due.run) await backups.backUp(t.id, { reason: 'auto', maxUpload: due.maxUpload }).catch(() => {});
+      if (!due.run) continue;
+      // Nothing automatic waits its turn behind a backup or a download: it would start the moment that one ends, though they stopped it, or
+      // though it failed and set a wait. The next look decides anew. Read here, with nothing awaited before the backup is asked for.
+      if (backups.running().length) break;
+      if (!backups.stoppedLately(t.id)) await backups.backUp(t.id, { reason: 'auto', maxUpload: due.maxUpload }).catch(() => {});
     }
     for (const t of await backups.list()) {
       const key = holdKey(t);

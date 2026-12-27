@@ -105,6 +105,11 @@ export async function startWebDAV({ folders = ['/dav/'], cors = true } = {}) {
     garbleNext: (g) => { garble = g; },
     /** A file another device or program put there. @param {string} path @param {string | Buffer} data */
     putAs: (path, data) => { files.set(path, { data: Buffer.from(data), modified: new Date() }); },
+    /** A folder somebody removed there, with all in it. @param {string} path ending in "/" */
+    remove: (path) => {
+      for (const d of [...dirs]) if (d.startsWith(path)) dirs.delete(d);
+      for (const f of [...files.keys()]) if (f.startsWith(path)) files.delete(f);
+    },
     stop: () => new Promise((resolve) => {
       server.closeAllConnections?.();
       server.close(() => resolve(undefined));

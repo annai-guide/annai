@@ -59,8 +59,8 @@ export async function renderTrips(ctx) {
 async function drawTrips(ctx, follow, stop) {
   const { active, archived } = await listTrips(ctx.store);
   const settings = await readAppSettings(ctx.ws);
-  const places = ctx.backups ? await ctx.backups.list() : [];
-  const latest = places.filter((/** @type {any} */ p) => p.last).sort((/** @type {any} */ a, /** @type {any} */ b) => b.last.at - a.last.at)[0];
+  const places = ctx.backups ? await ctx.backups.list().catch(() => null) : []; // null, a read the phone refused: home opens without its backup line
+  const latest = (places ?? []).filter((/** @type {any} */ p) => p.last).sort((/** @type {any} */ a, /** @type {any} */ b) => b.last.at - a.last.at)[0];
   /** due: when a card's Next stops being next, pushed by the happening cards as they are drawn. */
   const o = { say: wording(settings), hers: wording(settings, true), now: nowOf(ctx.live), zone: ctx.live?.timeZone?.() ?? deviceZone(), due: /** @type {number[]} */ ([]), since: /** @type {Since[]} */ ([]), backups: /** @type {Backups} */ (new Map()) };
   // `me`'s old lines are a row of their own, by the last line the user said there (the user, 2026-11-05, "Read-only row"); with none, there is nothing of theirs to read back.
@@ -99,8 +99,8 @@ async function drawTrips(ctx, follow, stop) {
       ? fold('archived', h('summary', { text: t`Archived (${archived.length})` }), h('ul', { class: 'cards' }, ...archivedCards))
       : null,
     h('div', { class: 'acts' }, openFileButton(ctx), h('a', { class: 'btn', href: '#/import' }, t`Open a link`)),
-    saved ? since(o, h('p', { class: 'sub' }), saved.at, saved.words) : h('p', { class: 'sub', text: t`No backup yet. Export everything from Settings, or set up automatic backups there.` }));
-  followClock(ctx, screen, o, places, follow, stop);
+    places && (saved ? since(o, h('p', { class: 'sub' }), saved.at, saved.words) : h('p', { class: 'sub', text: t`No backup yet. Export everything from Settings, or set up automatic backups there.` })));
+  followClock(ctx, screen, o, places ?? [], follow, stop);
   return screen;
 }
 

@@ -39,9 +39,9 @@ const shownOf = (url) => {
 
 /**
  * A refusal of kind: its English for the log and a hold, and the screens' words beside it (annai's shown rule; annai.l10n.both).
- * @param {{ TargetError: any }} c @param {string} kind @param {{ message: string, shown: string }} w @param {object} [extra]
+ * @param {{ TargetError: any }} c @param {string} kind @param {{ message: string, shown: string }} w
  */
-const refuse = (c, kind, w, extra = {}) => new c.TargetError(kind, w.message, { ...extra, shown: w.shown });
+const refuse = (c, kind, w) => new c.TargetError(kind, w.message, { shown: w.shown });
 
 /** @param {any} annai */
 export function activate(annai) {
@@ -96,12 +96,20 @@ function base64(bytes) {
   return btoa(s);
 }
 
-/** One request to the folder (name: a file in it, or "" for the folder). @param {W} w @param {string} method @param {string} name @param {{ body?: BodyInit, headers?: Record<string, string>, signal?: AbortSignal }} [o] */
+/**
+ * One request to the folder (name: a file in it, or "" for the folder). One that gets no answer goes once more, but not an upload, nor a folder's making,
+ * which a second one would find made. @param {W} w @param {string} method @param {string} name
+ * @param {{ body?: BodyInit, headers?: Record<string, string>, signal?: AbortSignal }} [o] @returns {Promise<Response>}
+ */
 function call(w, method, name, { body, headers = {}, signal } = {}) {
-  return w.net(w.url + (name ? encodeURIComponent(name) : ''), {
+  const ask = () => w.net(w.url + (name ? encodeURIComponent(name) : ''), {
     method, signal,
     headers: { authorization: `Basic ${base64(enc.encode(`${w.user}:${w.password}`))}`, ...headers },
     ...(body === undefined ? {} : { body }),
+  });
+  return ask().catch((e) => {
+    if (method === 'PUT' || method === 'MKCOL' || signal?.aborted || /** @type {any} */ (e)?.kind === 'redirect') throw e;
+    return ask();
   });
 }
 
@@ -116,8 +124,14 @@ function failure(w, res) {
   if (res.status === 403) return refuse(w, 'refused', both`${host} doesn't let this user change the folder. Use a folder the user may write to.`);
   if (res.status === 404) return refuse(w, 'missing', both`That backup is no longer in the folder.`);
   if (res.status === 507) return refuse(w, 'refused', both`${host} is out of space. Free some there, or keep fewer backups.`);
-  if (res.status === 429 || res.status === 503) return refuse(w, 'rate', both`${host} is busy. annai tries again in a few minutes.`, { retryAt: Date.now() + 5 * 60_000 });
   return refuse(w, 'other', both`${host} refused this (HTTP ${res.status}). annai tries again later.`);
+}
+
+/** Makes the folder, or says why it can't be made. @param {W} w @param {AbortSignal} [signal] */
+async function makeFolder(w, signal) {
+  const made = await call(w, 'MKCOL', '', { signal });
+  if (made.status === 409 || made.status === 404) throw refuse(w, 'missing', w.l10n.both`The folder above ${shownOf(w.url)} doesn't exist on the server, so annai can't make this one. Check the address.`);
+  if (made.status !== 201) throw failure(w, made);
 }
 
 /** @param {W} w */
@@ -128,14 +142,12 @@ async function check(w) {
   try {
     res = await propfind(w, '0');
   } catch (e) {
-    if (/** @type {any} */ (e)?.name === 'AbortError' || /** @type {any} */ (e)?.kind === 'redirect') throw e;
-    // To a web page, a server that doesn't allow browser access looks like no answer at all.
+    // A quiet end is a slow or weak link, and says so itself. To a web page, a server that doesn't allow browser access looks like no answer at all.
+    if (/** @type {any} */ (e)?.name === 'AbortError' || /** @type {any} */ (e)?.kind === 'redirect' || /** @type {any} */ (e)?.said?.code === 'quiet') throw e;
     throw refuse(w, 'setup', w.l10n.both`annai couldn't reach ${new URL(w.url).host}. If this device is online, the server doesn't allow browser access yet: see what it needs below, then test again.`);
   }
   if (res.status === 404) {
-    const made = await call(w, 'MKCOL', '');
-    if (made.status === 409) throw refuse(w, 'missing', w.l10n.both`The folder above ${shownOf(w.url)} doesn't exist on the server, so annai can't make this one. Check the address.`);
-    if (made.status !== 201) throw failure(w, made);
+    await makeFolder(w);
     return { note: w.l10n.t`Works: annai made the folder ${shownOf(w.url)} and can keep its backups there.` };
   }
   if (res.status !== 207) throw failure(w, res);
@@ -172,7 +184,8 @@ async function put(w, archive, { onProgress = () => {}, signal } = {}) {
   let res = await send();
   if (res.status === 404 || res.status === 409) {
     // The folder is gone: make it, then send again.
-    if ((await call(w, 'MKCOL', '')).status === 201) res = await send();
+    await makeFolder(w, signal);
+    res = await send();
   }
   if (res.status !== 200 && res.status !== 201 && res.status !== 204) throw failure(w, res);
   onProgress({ phase: 'uploading', done: 1, total: 1 });

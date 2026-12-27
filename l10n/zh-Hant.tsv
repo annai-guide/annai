@@ -310,80 +310,81 @@ storage-forgejo:xu3q4t	ok	Type the owner and the repository's name, for example 
 storage-forgejo:qnr55p	ok	Check the branch's name, or leave it empty for the repository's own.	請檢查分支名稱，或留空以使用儲存庫的預設分支。	plugins-official/storage-forgejo/index.js:210	
 storage-forgejo:nb61qg	ok	Paste an access token for the repository, then save.	請貼上該儲存庫的存取權杖，然後儲存。	plugins-official/storage-forgejo/index.js:211	
 storage-forgejo:921ywo	ok	The access token has letters no token has. Paste it again, then save.	存取權杖含有無效字元。請重新貼上，然後儲存。	plugins-official/storage-forgejo/index.js:212	
-storage-forgejo:1hwhu5k	ok	{0} didn't accept the access token. Make a new one, paste it here, and save.	{0} 不接受這個存取權杖。請建立新的，貼到這裡並儲存。	plugins-official/storage-forgejo/index.js:255	{0} = g.host
-storage-forgejo:zgntl5	ok	The access token isn't allowed to change {0} on {1}. Make one with Repository: Read and write, and check that the branch isn't protected.	這個存取權杖無權修改 {1} 上的 {0}。請建立一個具有 Repository: Read and write 權限的權杖，並確認該分支沒有設定分支保護。	plugins-official/storage-forgejo/index.js:256	{0} = named(g); {1} = g.host
-storage-forgejo:gpe7i2	ok	There is no repository {0} on {1} that this token can see. Create a private repository named {2} there first (annai doesn't make one), or check the owner and the name.	在 {1} 上找不到這個權杖能看到的儲存庫 {0}。請先在那裡建立一個名為 {2} 的私人儲存庫（annai 不會自動建立），或檢查擁有者和名稱。	plugins-official/storage-forgejo/index.js:257	{0} = named(g); {1} = g.host; {2} = g.repo
-storage-forgejo:d13y2m	ok	Your account on {0} is out of space: its quota is used up. Free some there, or ask whoever runs the server for more, then back up again.	{0} 上的帳號空間已滿，配額已用完。請在那裡清出一些空間，或請伺服器管理員提高配額，然後再備份一次。	plugins-official/storage-forgejo/index.js:258	{0} = g.host
-storage-forgejo:1ceq40h	ok	{0} on {1} is archived, so nothing can be added to it. Unarchive it in the repository's settings, or choose another.	{1} 上的 {0} 已封存，無法再新增內容。請在儲存庫設定中取消封存，或選擇其他儲存庫。	plugins-official/storage-forgejo/index.js:259	{0} = named(g); {1} = g.host
-storage-forgejo:14cnjoa#other	ok	{0} is busy. annai tries again in about # minutes.	{0} 正忙，約 # 分鐘後自動重試。	plugins-official/storage-forgejo/index.js:265	plural; # = m; {0} = g.host; English: "{0} is busy. annai tries again in about # minute." (one), "{0} is busy. annai tries again in about # minutes." (other)
-storage-forgejo:d276v8	ok	{0} had a problem (HTTP {1}: {2}). annai tries again later.	{0} 出了問題（HTTP {1}：{2}）。稍後會自動重試。	plugins-official/storage-forgejo/index.js:269	{0} = g.host; {1} = res.status; {2} = said
-storage-forgejo:s23xfw	ok	{0} had a problem (HTTP {1}). annai tries again later.	{0} 出了問題（HTTP {1}）。稍後會自動重試。	plugins-official/storage-forgejo/index.js:269	{0} = g.host; {1} = res.status
-storage-forgejo:1wxl4rv	ok	{0} refused this (HTTP {1}: {2}). annai tries again later.	{0} 拒絕了這次請求（HTTP {1}：{2}）。稍後會自動重試。	plugins-official/storage-forgejo/index.js:270	{0} = g.host; {1} = res.status; {2} = said
-storage-forgejo:h8lnld	ok	{0} refused this (HTTP {1}). annai tries again later.	{0} 拒絕了這次請求（HTTP {1}）。稍後會自動重試。	plugins-official/storage-forgejo/index.js:270	{0} = g.host; {1} = res.status
-storage-forgejo:15txwh7	ok	{0} on {1} is public, so anyone could read your trips there. Make it private (the repository's settings), or choose a private repository.	{1} 上的 {0} 是公開儲存庫，任何人都能讀取存在那裡的旅行。請在儲存庫設定中把它設為私人，或選擇一個私人儲存庫。	plugins-official/storage-forgejo/index.js:287	{0} = r.full_name; {1} = g.host
-storage-forgejo:cbvpyg	ok	The access token can read {0} but not change it. Make one with Repository: Read and write.	這個存取權杖只能讀取 {0}，無法修改。請建立一個具有 Repository: Read and write 權限的權杖。	plugins-official/storage-forgejo/index.js:290	{0} = r.full_name
-storage-forgejo:1wtqmrj	ok	{0} has no branch {1}. Leave Branch empty to use {2}, or make the branch on {3} first.	{0} 沒有分支 {1}。請把「分支」留空以使用 {2}，或先在 {3} 上建立該分支。	plugins-official/storage-forgejo/index.js:299	{0} = repo.full_name; {1} = branch; {2} = repo.default_branch; {3} = g.host
-storage-forgejo:et4che	ok	The access token can't list repositories on {0}. Make one with Repository: Read and write, and paste it here.	這個存取權杖無法列出 {0} 上的儲存庫。請建立一個具有 Repository: Read and write 權限的權杖，並貼到這裡。	plugins-official/storage-forgejo/index.js:327	{0} = g.host
-storage-forgejo:1qf9gnl#other	ok	This token can change # private repositories on {0}. Choose the one for annai's backups, or type its owner and name.	這個權杖可以修改 {0} 上的 # 個私人儲存庫。請選擇用於 annai 備份的那個，或填寫它的擁有者和名稱。	plugins-official/storage-forgejo/index.js:344	plural; # = pool.length; {0} = g.host; English: "This token can change # private repository on {0}. Choose the one for annai's backups, or type its owner and name." (one), "This token can change # private repositories on {0}. Choose the one for annai's backups, or type its owner and name." (other)
-storage-forgejo:11h7pl0	ok	There is no private repository named {0} on {1} that this token can change. Create it there first (annai doesn't make one), or check the name.	在 {1} 上找不到這個權杖能修改、名為 {0} 的私人儲存庫。請先在那裡建立（annai 不會自動建立），或檢查名稱。	plugins-official/storage-forgejo/index.js:349	{0} = g.repo; {1} = g.host
-storage-forgejo:1nnora8	ok	This token can't change any private repository of {0} on {1}. Create a private repository there first, named annai-backup for example (annai doesn't make one), then Save and test again.	這個權杖無法修改 {1} 上 {0} 的任何私人儲存庫。請先在那裡建立一個私人儲存庫，例如命名為 annai-backup（annai 不會自動建立），然後再點一次「儲存並測試」。	plugins-official/storage-forgejo/index.js:350	{0} = g.owner; {1} = g.host
-storage-forgejo:1fgblug	ok	This token can't change any private repository on {0}. Create a private repository there first, named annai-backup for example (annai doesn't make one), then Save and test again.	這個權杖無法修改 {0} 上的任何私人儲存庫。請先在那裡建立一個私人儲存庫，例如命名為 annai-backup（annai 不會自動建立），然後再點一次「儲存並測試」。	plugins-official/storage-forgejo/index.js:351	{0} = g.host
-storage-forgejo:bycc1b	ok	Works: annai can reach {0} on {1}, a private repository.	測試通過：可以存取 {1} 上的私人儲存庫 {0}。	plugins-official/storage-forgejo/index.js:364	{0} = r.full_name; {1} = g.host
-storage-forgejo:1ihsbj	ok	It is the only private repository of {0} this token can change, so annai filled it in.	這是該權杖在 {0} 名下唯一能修改的私人儲存庫，已自動填入。	plugins-official/storage-forgejo/index.js:366	{0} = filled.of
-storage-forgejo:2o5148	ok	annai filled in its owner, {0}.	已自動填入擁有者：{0}。	plugins-official/storage-forgejo/index.js:366	{0} = filled.owner
-storage-forgejo:gg50v4	ok	It is the only private repository this token can change, so annai filled it in.	這是該權杖唯一能修改的私人儲存庫，已自動填入。	plugins-official/storage-forgejo/index.js:367	
-storage-forgejo:1i52hlb	ok	{0} holds more files than annai reads, so annai can't use it. Choose a new private repository.	{0} 中的檔案數量超出了 annai 能讀取的上限，無法使用。請選擇一個新的私人儲存庫。	plugins-official/storage-forgejo/index.js:390	{0} = named(g)
-storage-forgejo:1qqlp9q	ok	{0} holds other files ({1}), so annai won't back up into it. Make a new private repository for annai's backups.	{0} 裡已有其他檔案（{1}），無法用來備份。請為 annai 的備份建立一個私人儲存庫。	plugins-official/storage-forgejo/index.js:483	{0} = name; {1} = g.l10n.format.list(foreign.slice(0, 3), 'plain')
-storage-forgejo:998w7o	ok	There is a newer backup in {0}.	{0} 中有較新的備份。	plugins-official/storage-forgejo/index.js:511	{0} = repo.full_name
-storage-forgejo:zy9dwb	ok	annai sends files of up to {0} to this kind of place, and {1} is {2}. Remove it from annai, or back up to another kind of place.	annai 傳送到這類備份位置的檔案最大為 {0}，而 {1} 有 {2}。請把它從 annai 中移除，或改用其他類型的備份位置。	plugins-official/storage-forgejo/index.js:523	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
-storage-forgejo:8wvxp8	ok	This backup has no annai-archive.json, so annai didn't send it. annai tries again later.	這個備份缺少 annai-archive.json，所以沒有上傳。稍後會自動重試。	plugins-official/storage-forgejo/index.js:552	
-storage-forgejo:1cm4kmv	ok	This backup would upload {0}.	此次備份將上傳 {0}。	plugins-official/storage-forgejo/index.js:560	{0} = format.size(bytes)
-storage-forgejo:1q8ijd2	ok	{0} didn't take {1} ({2}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.	{0} 拒收了 {1}（{2}），因為它或它前面的代理伺服器不接受這麼大的上傳。請調高上傳上限（nginx 為 client_max_body_size），然後再備份一次。	plugins-official/storage-forgejo/index.js:603	{0} = g.host; {1} = shown(op.path); {2} = format.size(op.size)
-storage-forgejo:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台裝置在同一時刻備份到了 {0}。	plugins-official/storage-forgejo/index.js:611	{0} = repo.full_name
-storage-forgejo:gtzba8	ok	{0} changed while annai backed up. annai tries again later.	備份期間 {0} 發生了變化。稍後會自動重試。	plugins-official/storage-forgejo/index.js:612	{0} = repo.full_name
-storage-forgejo:1wsxcht	ok	The branch {0} of {1} was deleted while annai backed up to it, so this backup stopped. Make it again on {2}, or leave Branch empty to back up to {3}, then back up again.	備份期間 {1} 的分支 {0} 被刪除了，這次備份已停止。請在 {2} 上重新建立該分支，或把「分支」留空以備份到 {3}，然後再備份一次。	plugins-official/storage-forgejo/index.js:616	{0} = branch; {1} = repo.full_name; {2} = g.host; {3} = repo.default_branch
-storage-forgejo:18ueum0	ok	That backup isn't in {0} on {1}.	{1} 上的 {0} 中沒有這個備份。	plugins-official/storage-forgejo/index.js:645	{0} = named(g); {1} = g.host
-storage-forgejo:1spzqqr	ok	That commit is only part of a backup that was cut off half way, so it can't be opened. Open a whole backup instead.	這個提交屬於一次中途中斷的備份，只有一部分，無法開啟。請開啟完整的備份。	plugins-official/storage-forgejo/index.js:650	
-storage-forgejo:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此備份已損壞，無法讀取其中的 annai-archive.json。	plugins-official/storage-forgejo/index.js:659	
-storage-forgejo:9mtyxq	ok	That commit isn't an annai backup.	這個提交不是 annai 的備份。	plugins-official/storage-forgejo/index.js:676	
-storage-forgejo:1vyk6qz	ok	This backup is damaged: {0} is missing from {1}.	此備份已損壞，{1} 中缺少 {0}。	plugins-official/storage-forgejo/index.js:698	{0} = shown(name); {1} = named(g)
+storage-forgejo:1hwhu5k	ok	{0} didn't accept the access token. Make a new one, paste it here, and save.	{0} 不接受這個存取權杖。請建立新的，貼到這裡並儲存。	plugins-official/storage-forgejo/index.js:257	{0} = g.host
+storage-forgejo:zgntl5	ok	The access token isn't allowed to change {0} on {1}. Make one with Repository: Read and write, and check that the branch isn't protected.	這個存取權杖無權修改 {1} 上的 {0}。請建立一個具有 Repository: Read and write 權限的權杖，並確認該分支沒有設定分支保護。	plugins-official/storage-forgejo/index.js:258	{0} = named(g); {1} = g.host
+storage-forgejo:gpe7i2	ok	There is no repository {0} on {1} that this token can see. Create a private repository named {2} there first (annai doesn't make one), or check the owner and the name.	在 {1} 上找不到這個權杖能看到的儲存庫 {0}。請先在那裡建立一個名為 {2} 的私人儲存庫（annai 不會自動建立），或檢查擁有者和名稱。	plugins-official/storage-forgejo/index.js:259	{0} = named(g); {1} = g.host; {2} = g.repo
+storage-forgejo:d13y2m	ok	Your account on {0} is out of space: its quota is used up. Free some there, or ask whoever runs the server for more, then back up again.	{0} 上的帳號空間已滿，配額已用完。請在那裡清出一些空間，或請伺服器管理員提高配額，然後再備份一次。	plugins-official/storage-forgejo/index.js:260	{0} = g.host
+storage-forgejo:1ceq40h	ok	{0} on {1} is archived, so nothing can be added to it. Unarchive it in the repository's settings, or choose another.	{1} 上的 {0} 已封存，無法再新增內容。請在儲存庫設定中取消封存，或選擇其他儲存庫。	plugins-official/storage-forgejo/index.js:261	{0} = named(g); {1} = g.host
+storage-forgejo:14cnjoa#other	ok	{0} is busy. annai tries again in about # minutes.	{0} 正忙，約 # 分鐘後自動重試。	plugins-official/storage-forgejo/index.js:267	plural; # = m; {0} = g.host; English: "{0} is busy. annai tries again in about # minute." (one), "{0} is busy. annai tries again in about # minutes." (other)
+storage-forgejo:d276v8	ok	{0} had a problem (HTTP {1}: {2}). annai tries again later.	{0} 出了問題（HTTP {1}：{2}）。稍後會自動重試。	plugins-official/storage-forgejo/index.js:271	{0} = g.host; {1} = res.status; {2} = said
+storage-forgejo:s23xfw	ok	{0} had a problem (HTTP {1}). annai tries again later.	{0} 出了問題（HTTP {1}）。稍後會自動重試。	plugins-official/storage-forgejo/index.js:271	{0} = g.host; {1} = res.status
+storage-forgejo:1wxl4rv	ok	{0} refused this (HTTP {1}: {2}). annai tries again later.	{0} 拒絕了這次請求（HTTP {1}：{2}）。稍後會自動重試。	plugins-official/storage-forgejo/index.js:272	{0} = g.host; {1} = res.status; {2} = said
+storage-forgejo:h8lnld	ok	{0} refused this (HTTP {1}). annai tries again later.	{0} 拒絕了這次請求（HTTP {1}）。稍後會自動重試。	plugins-official/storage-forgejo/index.js:272	{0} = g.host; {1} = res.status
+storage-forgejo:15txwh7	ok	{0} on {1} is public, so anyone could read your trips there. Make it private (the repository's settings), or choose a private repository.	{1} 上的 {0} 是公開儲存庫，任何人都能讀取存在那裡的旅行。請在儲存庫設定中把它設為私人，或選擇一個私人儲存庫。	plugins-official/storage-forgejo/index.js:289	{0} = r.full_name; {1} = g.host
+storage-forgejo:cbvpyg	ok	The access token can read {0} but not change it. Make one with Repository: Read and write.	這個存取權杖只能讀取 {0}，無法修改。請建立一個具有 Repository: Read and write 權限的權杖。	plugins-official/storage-forgejo/index.js:292	{0} = r.full_name
+storage-forgejo:1wtqmrj	ok	{0} has no branch {1}. Leave Branch empty to use {2}, or make the branch on {3} first.	{0} 沒有分支 {1}。請把「分支」留空以使用 {2}，或先在 {3} 上建立該分支。	plugins-official/storage-forgejo/index.js:301	{0} = repo.full_name; {1} = branch; {2} = repo.default_branch; {3} = g.host
+storage-forgejo:et4che	ok	The access token can't list repositories on {0}. Make one with Repository: Read and write, and paste it here.	這個存取權杖無法列出 {0} 上的儲存庫。請建立一個具有 Repository: Read and write 權限的權杖，並貼到這裡。	plugins-official/storage-forgejo/index.js:329	{0} = g.host
+storage-forgejo:1qf9gnl#other	ok	This token can change # private repositories on {0}. Choose the one for annai's backups, or type its owner and name.	這個權杖可以修改 {0} 上的 # 個私人儲存庫。請選擇用於 annai 備份的那個，或填寫它的擁有者和名稱。	plugins-official/storage-forgejo/index.js:346	plural; # = pool.length; {0} = g.host; English: "This token can change # private repository on {0}. Choose the one for annai's backups, or type its owner and name." (one), "This token can change # private repositories on {0}. Choose the one for annai's backups, or type its owner and name." (other)
+storage-forgejo:11h7pl0	ok	There is no private repository named {0} on {1} that this token can change. Create it there first (annai doesn't make one), or check the name.	在 {1} 上找不到這個權杖能修改、名為 {0} 的私人儲存庫。請先在那裡建立（annai 不會自動建立），或檢查名稱。	plugins-official/storage-forgejo/index.js:351	{0} = g.repo; {1} = g.host
+storage-forgejo:1nnora8	ok	This token can't change any private repository of {0} on {1}. Create a private repository there first, named annai-backup for example (annai doesn't make one), then Save and test again.	這個權杖無法修改 {1} 上 {0} 的任何私人儲存庫。請先在那裡建立一個私人儲存庫，例如命名為 annai-backup（annai 不會自動建立），然後再點一次「儲存並測試」。	plugins-official/storage-forgejo/index.js:352	{0} = g.owner; {1} = g.host
+storage-forgejo:1fgblug	ok	This token can't change any private repository on {0}. Create a private repository there first, named annai-backup for example (annai doesn't make one), then Save and test again.	這個權杖無法修改 {0} 上的任何私人儲存庫。請先在那裡建立一個私人儲存庫，例如命名為 annai-backup（annai 不會自動建立），然後再點一次「儲存並測試」。	plugins-official/storage-forgejo/index.js:353	{0} = g.host
+storage-forgejo:bycc1b	ok	Works: annai can reach {0} on {1}, a private repository.	測試通過：可以存取 {1} 上的私人儲存庫 {0}。	plugins-official/storage-forgejo/index.js:366	{0} = r.full_name; {1} = g.host
+storage-forgejo:1ihsbj	ok	It is the only private repository of {0} this token can change, so annai filled it in.	這是該權杖在 {0} 名下唯一能修改的私人儲存庫，已自動填入。	plugins-official/storage-forgejo/index.js:368	{0} = filled.of
+storage-forgejo:2o5148	ok	annai filled in its owner, {0}.	已自動填入擁有者：{0}。	plugins-official/storage-forgejo/index.js:368	{0} = filled.owner
+storage-forgejo:gg50v4	ok	It is the only private repository this token can change, so annai filled it in.	這是該權杖唯一能修改的私人儲存庫，已自動填入。	plugins-official/storage-forgejo/index.js:369	
+storage-forgejo:1i52hlb	ok	{0} holds more files than annai reads, so annai can't use it. Choose a new private repository.	{0} 中的檔案數量超出了 annai 能讀取的上限，無法使用。請選擇一個新的私人儲存庫。	plugins-official/storage-forgejo/index.js:392	{0} = named(g)
+storage-forgejo:1qqlp9q	ok	{0} holds other files ({1}), so annai won't back up into it. Make a new private repository for annai's backups.	{0} 裡已有其他檔案（{1}），無法用來備份。請為 annai 的備份建立一個私人儲存庫。	plugins-official/storage-forgejo/index.js:485	{0} = name; {1} = g.l10n.format.list(foreign.slice(0, 3), 'plain')
+storage-forgejo:998w7o	ok	There is a newer backup in {0}.	{0} 中有較新的備份。	plugins-official/storage-forgejo/index.js:513	{0} = repo.full_name
+storage-forgejo:zy9dwb	ok	annai sends files of up to {0} to this kind of place, and {1} is {2}. Remove it from annai, or back up to another kind of place.	annai 傳送到這類備份位置的檔案最大為 {0}，而 {1} 有 {2}。請把它從 annai 中移除，或改用其他類型的備份位置。	plugins-official/storage-forgejo/index.js:525	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
+storage-forgejo:8wvxp8	ok	This backup has no annai-archive.json, so annai didn't send it. annai tries again later.	這個備份缺少 annai-archive.json，所以沒有上傳。稍後會自動重試。	plugins-official/storage-forgejo/index.js:554	
+storage-forgejo:1cm4kmv	ok	This backup would upload {0}.	此次備份將上傳 {0}。	plugins-official/storage-forgejo/index.js:562	{0} = format.size(bytes)
+storage-forgejo:gtzba8	ok	{0} changed while annai backed up. annai tries again later.	備份期間 {0} 發生了變化。稍後會自動重試。	plugins-official/storage-forgejo/index.js:568	{0} = repo.full_name
+storage-forgejo:en3lsw	ok	The upload to {0} ({1}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).	向 {0} 上傳的檔案（{1}）沒有傳完。稍後會自動重試。如果網路正常卻一直失敗，表示該伺服器或它前面的代理伺服器不接受這麼大的上傳，需要調高上傳上限（nginx 為 client_max_body_size）。	plugins-official/storage-forgejo/index.js:613	{0} = g.host; {1} = format.size(op.size)
+storage-forgejo:1q8ijd2	ok	{0} didn't take {1} ({2}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.	{0} 拒收了 {1}（{2}），因為它或它前面的代理伺服器不接受這麼大的上傳。請調高上傳上限（nginx 為 client_max_body_size），然後再備份一次。	plugins-official/storage-forgejo/index.js:615	{0} = g.host; {1} = shown(op.path); {2} = format.size(op.size)
+storage-forgejo:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台裝置在同一時刻備份到了 {0}。	plugins-official/storage-forgejo/index.js:623	{0} = repo.full_name
+storage-forgejo:1wsxcht	ok	The branch {0} of {1} was deleted while annai backed up to it, so this backup stopped. Make it again on {2}, or leave Branch empty to back up to {3}, then back up again.	備份期間 {1} 的分支 {0} 被刪除了，這次備份已停止。請在 {2} 上重新建立該分支，或把「分支」留空以備份到 {3}，然後再備份一次。	plugins-official/storage-forgejo/index.js:628	{0} = branch; {1} = repo.full_name; {2} = g.host; {3} = repo.default_branch
+storage-forgejo:18ueum0	ok	That backup isn't in {0} on {1}.	{1} 上的 {0} 中沒有這個備份。	plugins-official/storage-forgejo/index.js:646	{0} = named(g); {1} = g.host
+storage-forgejo:1spzqqr	ok	That commit is only part of a backup that was cut off half way, so it can't be opened. Open a whole backup instead.	這個提交屬於一次中途中斷的備份，只有一部分，無法開啟。請開啟完整的備份。	plugins-official/storage-forgejo/index.js:651	
+storage-forgejo:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此備份已損壞，無法讀取其中的 annai-archive.json。	plugins-official/storage-forgejo/index.js:660	
+storage-forgejo:9mtyxq	ok	That commit isn't an annai backup.	這個提交不是 annai 的備份。	plugins-official/storage-forgejo/index.js:677	
+storage-forgejo:1vyk6qz	ok	This backup is damaged: {0} is missing from {1}.	此備份已損壞，{1} 中缺少 {0}。	plugins-official/storage-forgejo/index.js:699	{0} = shown(name); {1} = named(g)
 storage-github:@name	ok	GitHub	GitHub	plugins-official/storage-github/annai-plugin.json:3	
 storage-github:@description	ok	Backs up everything to a private GitHub repository: each backup is a commit, and only changed files are uploaded.	把所有內容備份到 GitHub 私人儲存庫。每次備份就是一次提交，只上傳有變更的檔案。	plugins-official/storage-github/annai-plugin.json:7	
 storage-github:1yf590i	ok	git can't hold "{0}": it has an empty, "." or ".." part. Rename it in annai, then back up again.	「{0}」無法存入 git，因為路徑中有空的部分，或有名為「.」或「..」的部分。請在 annai 中重新命名後再備份。	plugins-official/storage-github/git.js:28	{0} = e.path
 storage-github:19v5czl	ok	git can't hold "{0}": nothing in it may be called .git. Rename it in annai, then back up again.	「{0}」無法存入 git，因為路徑中的任何部分都不能命名為 .git。請在 annai 中重新命名後再備份。	plugins-official/storage-github/git.js:29	{0} = e.path
 storage-github:1nsr5as	ok	git can't hold both a file and a folder called "{0}". Rename it in annai, then back up again.	git 中不能同時有名為「{0}」的檔案和資料夾。請在 annai 中重新命名後再備份。	plugins-official/storage-github/git.js:30	{0} = e.path
 storage-github:s5vfq7	ok	"{0}" is in the backup twice. Rename it in annai, then back up again.	「{0}」在備份中出現了兩次。請在 annai 中重新命名後再備份。	plugins-official/storage-github/git.js:31	{0} = e.path
-storage-github:1s7ad9x	ok	Repository	儲存庫	plugins-official/storage-github/index.js:61	
-storage-github:1rjv5la	ok	GitHub API address	GitHub API 網址	plugins-official/storage-github/index.js:62	
-storage-github:z1mfie	ok	Access token	存取權杖	plugins-official/storage-github/index.js:64	
-storage-github:1arxyaq	ok	Make a new private repository on GitHub for annai's backups. Then make a fine-grained access token for that repository only, with Contents: Read and write, and paste it here. The token stays on this device; it is never in a backup.	請在 GitHub 上為 annai 的備份建立一個私人儲存庫，再建立一個僅限該儲存庫、權限為 Contents: Read and write 的 fine-grained 存取權杖，貼到這裡。權杖只會儲存在此裝置上，絕不會包含在備份中。	plugins-official/storage-github/index.js:65	
-storage-github:1jsrg21	ok	Make a token on GitHub	在 GitHub 上建立權杖	plugins-official/storage-github/index.js:67	
-storage-github:1vrp0o9	ok	GitHub answered something annai can't read. annai tries again later.	GitHub 傳回了無法讀取的內容。稍後會自動重試。	plugins-official/storage-github/index.js:93	
-storage-github:1afchmy#other	ok	GitHub asked annai to slow down. The backup carries on by itself in about # minutes.	GitHub 表示請求過於頻繁。備份會在約 # 分鐘後自動繼續。	plugins-official/storage-github/index.js:147	plural; # = m; English: "GitHub asked annai to slow down. The backup carries on by itself in about # minute." (one), "GitHub asked annai to slow down. The backup carries on by itself in about # minutes." (other)
-storage-github:dcbxnt	ok	GitHub didn't accept the access token. Make a new one, paste it here, and save.	GitHub 不接受這個存取權杖。請建立新的，貼到這裡並儲存。	plugins-official/storage-github/index.js:173	
-storage-github:ns1rz6	ok	The access token isn't allowed to do this in {0}. Give it Contents: Read and write for this repository.	這個存取權杖無權在 {0} 中執行此操作。請為它授予此儲存庫的 Contents: Read and write 權限。	plugins-official/storage-github/index.js:174	{0} = g.repo
-storage-github:1duy7cy	ok	annai can't find {0} on GitHub. Check the name, and that the token has access to it.	在 GitHub 上找不到 {0}。請檢查名稱是否正確，以及權杖是否有權存取該儲存庫。	plugins-official/storage-github/index.js:175	{0} = g.repo
-storage-github:1vg2u06	ok	GitHub had a problem (HTTP {0}). annai tries again later.	GitHub 出了問題（HTTP {0}）。稍後會自動重試。	plugins-official/storage-github/index.js:176	{0} = res.status
-storage-github:1f6pfhd	ok	GitHub refused this (HTTP {0}). annai tries again later.	GitHub 拒絕了這次請求（HTTP {0}）。稍後會自動重試。	plugins-official/storage-github/index.js:178	{0} = res.status
-storage-github:5ydf76	ok	GitHub refused this (HTTP {0}: {1}). annai tries again later.	GitHub 拒絕了這次請求（HTTP {0}：{1}）。稍後會自動重試。	plugins-official/storage-github/index.js:178	{0} = res.status; {1} = said
-storage-github:iahjh1	ok	Check GitHub's API address: it must be a web address that starts with https://.	請檢查 GitHub API 網址，必須以 https:// 開頭。	plugins-official/storage-github/index.js:201	
-storage-github:1ffp47z	ok	Write the repository as owner/name, for example you/annai-backup.	請依「擁有者/儲存庫名稱」的格式填寫儲存庫，例如 you/annai-backup。	plugins-official/storage-github/index.js:202	
-storage-github:nb61qg	ok	Paste an access token for the repository, then save.	請貼上該儲存庫的存取權杖，然後儲存。	plugins-official/storage-github/index.js:203	
-storage-github:1j97ilg	ok	{0} is public, so anyone could read your trips there. Make it private on GitHub (the repository's Settings, then Change visibility), or choose a private repository.	{0} 是公開儲存庫，任何人都能看到裡面的旅行。請在 GitHub 上把它設為私人（儲存庫的 Settings → Change visibility），或改用私人儲存庫。	plugins-official/storage-github/index.js:213	{0} = r.full_name; Note: Settings and Change visibility are GitHub's own English menu names, kept as GitHub shows them.
-storage-github:9ozxm2	ok	The access token can read {0} but not change it. Give it Contents: Read and write.	這個存取權杖只能讀取 {0}，無法修改。請為它授予 Contents: Read and write 權限。	plugins-official/storage-github/index.js:215	{0} = r.full_name
-storage-github:12syvsv	ok	Works: annai can reach {0}, a private repository.	測試通過：可以存取私人儲存庫 {0}。	plugins-official/storage-github/index.js:224	{0} = r.full_name
-storage-github:1qqlp9q	ok	{0} holds other files ({1}), so annai won't back up into it. Make a new private repository for annai's backups.	{0} 裡已有其他檔案（{1}），無法用來備份。請為 annai 的備份建立一個私人儲存庫。	plugins-official/storage-github/index.js:240	{0} = g.repo; {1} = g.l10n.format.list(foreign.slice(0, 3), 'plain')
-storage-github:flhq1f	ok	{0} holds more files than GitHub lists at once, so annai can't use it. Choose a new private repository.	{0} 裡的檔案數量超過 GitHub 一次能列出的上限，無法使用。請改用新的私人儲存庫。	plugins-official/storage-github/index.js:249	{0} = g.repo
-storage-github:998w7o	ok	There is a newer backup in {0}.	{0} 中有較新的備份。	plugins-official/storage-github/index.js:301	{0} = g.repo
-storage-github:iwos7u	ok	GitHub can't hold files over {0}, and {1} is {2}. Remove it from annai, or back up to another kind of place.	GitHub 無法存放超過 {0} 的檔案，而 {1} 有 {2}。請在 annai 中移除它，或改用其他類型的備份位置。	plugins-official/storage-github/index.js:312	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
-storage-github:1cm4kmv	ok	This backup would upload {0}.	此次備份將上傳 {0}。	plugins-official/storage-github/index.js:331	{0} = format.size(bytes)
-storage-github:11dzsyr	ok	GitHub stored this backup differently from what annai sent, so annai didn't keep it. annai tries again later.	GitHub 上儲存的內容與傳送的不一致，因此沒有保留這次備份。稍後會自動重試。	plugins-official/storage-github/index.js:353	
-storage-github:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台裝置在同一時間也備份到了 {0}。	plugins-official/storage-github/index.js:362	{0} = g.repo
-storage-github:1gk4xqa	ok	GitHub stored {0} differently from what annai sent. annai tries again later.	GitHub 上儲存的 {0} 與傳送的不一致。稍後會自動重試。	plugins-official/storage-github/index.js:375	{0} = shown(e.path)
-storage-github:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此備份已損壞，無法讀取其中的 annai-archive.json。	plugins-official/storage-github/index.js:398	
-storage-github:12lsnri	ok	That backup isn't in {0} on GitHub.	GitHub 上的 {0} 中沒有這個備份。	plugins-official/storage-github/index.js:412	{0} = g.repo
-storage-github:9mtyxq	ok	That commit isn't an annai backup.	這個提交不是 annai 的備份。	plugins-official/storage-github/index.js:414	
-storage-github:1n7ook3	ok	This backup is damaged: {0} is missing from GitHub.	此備份已損壞，GitHub 上缺少 {0}。	plugins-official/storage-github/index.js:435	{0} = shown(name)
+storage-github:1s7ad9x	ok	Repository	儲存庫	plugins-official/storage-github/index.js:62	
+storage-github:1rjv5la	ok	GitHub API address	GitHub API 網址	plugins-official/storage-github/index.js:63	
+storage-github:z1mfie	ok	Access token	存取權杖	plugins-official/storage-github/index.js:65	
+storage-github:1arxyaq	ok	Make a new private repository on GitHub for annai's backups. Then make a fine-grained access token for that repository only, with Contents: Read and write, and paste it here. The token stays on this device; it is never in a backup.	請在 GitHub 上為 annai 的備份建立一個私人儲存庫，再建立一個僅限該儲存庫、權限為 Contents: Read and write 的 fine-grained 存取權杖，貼到這裡。權杖只會儲存在此裝置上，絕不會包含在備份中。	plugins-official/storage-github/index.js:66	
+storage-github:1jsrg21	ok	Make a token on GitHub	在 GitHub 上建立權杖	plugins-official/storage-github/index.js:68	
+storage-github:1vrp0o9	ok	GitHub answered something annai can't read. annai tries again later.	GitHub 傳回了無法讀取的內容。稍後會自動重試。	plugins-official/storage-github/index.js:94	
+storage-github:1afchmy#other	ok	GitHub asked annai to slow down. The backup carries on by itself in about # minutes.	GitHub 表示請求過於頻繁。備份會在約 # 分鐘後自動繼續。	plugins-official/storage-github/index.js:161	plural; # = m; English: "GitHub asked annai to slow down. The backup carries on by itself in about # minute." (one), "GitHub asked annai to slow down. The backup carries on by itself in about # minutes." (other)
+storage-github:dcbxnt	ok	GitHub didn't accept the access token. Make a new one, paste it here, and save.	GitHub 不接受這個存取權杖。請建立新的，貼到這裡並儲存。	plugins-official/storage-github/index.js:187	
+storage-github:ns1rz6	ok	The access token isn't allowed to do this in {0}. Give it Contents: Read and write for this repository.	這個存取權杖無權在 {0} 中執行此操作。請為它授予此儲存庫的 Contents: Read and write 權限。	plugins-official/storage-github/index.js:188	{0} = g.repo
+storage-github:1duy7cy	ok	annai can't find {0} on GitHub. Check the name, and that the token has access to it.	在 GitHub 上找不到 {0}。請檢查名稱是否正確，以及權杖是否有權存取該儲存庫。	plugins-official/storage-github/index.js:189	{0} = g.repo
+storage-github:1vg2u06	ok	GitHub had a problem (HTTP {0}). annai tries again later.	GitHub 出了問題（HTTP {0}）。稍後會自動重試。	plugins-official/storage-github/index.js:190	{0} = res.status
+storage-github:1f6pfhd	ok	GitHub refused this (HTTP {0}). annai tries again later.	GitHub 拒絕了這次請求（HTTP {0}）。稍後會自動重試。	plugins-official/storage-github/index.js:192	{0} = res.status
+storage-github:5ydf76	ok	GitHub refused this (HTTP {0}: {1}). annai tries again later.	GitHub 拒絕了這次請求（HTTP {0}：{1}）。稍後會自動重試。	plugins-official/storage-github/index.js:192	{0} = res.status; {1} = said
+storage-github:iahjh1	ok	Check GitHub's API address: it must be a web address that starts with https://.	請檢查 GitHub API 網址，必須以 https:// 開頭。	plugins-official/storage-github/index.js:215	
+storage-github:1ffp47z	ok	Write the repository as owner/name, for example you/annai-backup.	請依「擁有者/儲存庫名稱」的格式填寫儲存庫，例如 you/annai-backup。	plugins-official/storage-github/index.js:216	
+storage-github:nb61qg	ok	Paste an access token for the repository, then save.	請貼上該儲存庫的存取權杖，然後儲存。	plugins-official/storage-github/index.js:217	
+storage-github:1j97ilg	ok	{0} is public, so anyone could read your trips there. Make it private on GitHub (the repository's Settings, then Change visibility), or choose a private repository.	{0} 是公開儲存庫，任何人都能看到裡面的旅行。請在 GitHub 上把它設為私人（儲存庫的 Settings → Change visibility），或改用私人儲存庫。	plugins-official/storage-github/index.js:227	{0} = r.full_name; Note: Settings and Change visibility are GitHub's own English menu names, kept as GitHub shows them.
+storage-github:9ozxm2	ok	The access token can read {0} but not change it. Give it Contents: Read and write.	這個存取權杖只能讀取 {0}，無法修改。請為它授予 Contents: Read and write 權限。	plugins-official/storage-github/index.js:229	{0} = r.full_name
+storage-github:12syvsv	ok	Works: annai can reach {0}, a private repository.	測試通過：可以存取私人儲存庫 {0}。	plugins-official/storage-github/index.js:238	{0} = r.full_name
+storage-github:1qqlp9q	ok	{0} holds other files ({1}), so annai won't back up into it. Make a new private repository for annai's backups.	{0} 裡已有其他檔案（{1}），無法用來備份。請為 annai 的備份建立一個私人儲存庫。	plugins-official/storage-github/index.js:254	{0} = g.repo; {1} = g.l10n.format.list(foreign.slice(0, 3), 'plain')
+storage-github:flhq1f	ok	{0} holds more files than GitHub lists at once, so annai can't use it. Choose a new private repository.	{0} 裡的檔案數量超過 GitHub 一次能列出的上限，無法使用。請改用新的私人儲存庫。	plugins-official/storage-github/index.js:263	{0} = g.repo
+storage-github:998w7o	ok	There is a newer backup in {0}.	{0} 中有較新的備份。	plugins-official/storage-github/index.js:315	{0} = g.repo
+storage-github:iwos7u	ok	GitHub can't hold files over {0}, and {1} is {2}. Remove it from annai, or back up to another kind of place.	GitHub 無法存放超過 {0} 的檔案，而 {1} 有 {2}。請在 annai 中移除它，或改用其他類型的備份位置。	plugins-official/storage-github/index.js:326	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
+storage-github:1cm4kmv	ok	This backup would upload {0}.	此次備份將上傳 {0}。	plugins-official/storage-github/index.js:345	{0} = format.size(bytes)
+storage-github:11dzsyr	ok	GitHub stored this backup differently from what annai sent, so annai didn't keep it. annai tries again later.	GitHub 上儲存的內容與傳送的不一致，因此沒有保留這次備份。稍後會自動重試。	plugins-official/storage-github/index.js:367	
+storage-github:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台裝置在同一時間也備份到了 {0}。	plugins-official/storage-github/index.js:377	{0} = g.repo
+storage-github:1gk4xqa	ok	GitHub stored {0} differently from what annai sent. annai tries again later.	GitHub 上儲存的 {0} 與傳送的不一致。稍後會自動重試。	plugins-official/storage-github/index.js:389	{0} = shown(e.path)
+storage-github:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此備份已損壞，無法讀取其中的 annai-archive.json。	plugins-official/storage-github/index.js:412	
+storage-github:12lsnri	ok	That backup isn't in {0} on GitHub.	GitHub 上的 {0} 中沒有這個備份。	plugins-official/storage-github/index.js:426	{0} = g.repo
+storage-github:9mtyxq	ok	That commit isn't an annai backup.	這個提交不是 annai 的備份。	plugins-official/storage-github/index.js:428	
+storage-github:1n7ook3	ok	This backup is damaged: {0} is missing from GitHub.	此備份已損壞，GitHub 上缺少 {0}。	plugins-official/storage-github/index.js:449	{0} = shown(name)
 storage-gitlab:@name	ok	GitLab	GitLab	plugins-official/storage-gitlab/annai-plugin.json:3	
 storage-gitlab:@description	ok	Backs up everything to a private project on gitlab.com or a GitLab server of your own, one archive file per backup in the project's package registry.	把所有內容備份到 gitlab.com 或自己的 GitLab 伺服器上的私人專案，每次備份是一個封存檔，儲存在該專案的套件儲存庫中。	plugins-official/storage-gitlab/annai-plugin.json:7	
 storage-gitlab:10zu182	ok	Project address	專案網址	plugins-official/storage-gitlab/index.js:43	
@@ -393,20 +394,20 @@ storage-gitlab:gc2q3i	ok	Make a token on gitlab.com	在 gitlab.com 上建立權�
 storage-gitlab:en3lsw	ok	The upload to {0} ({1}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).	上傳到 {0} 的備份（{1}）沒有完成。稍後會自動重試。如果網路正常卻一直失敗，表示該伺服器或它前面的代理伺服器不接受這麼大的上傳，需要調高上傳上限（nginx 為 client_max_body_size）。	plugins-official/storage-gitlab/index.js:65	{0} = g.host; {1} = g.l10n.format.size(body.size)
 storage-gitlab:jhjnhq	ok	Paste the project's address as your browser shows it. It starts with https://, for example https://gitlab.com/you/annai-backup.	請貼上瀏覽器中顯示的專案網址，以 https:// 開頭，例如 https://gitlab.com/you/annai-backup。	plugins-official/storage-gitlab/index.js:75	
 storage-gitlab:ojdgi8	ok	Paste the access token, then save.	請貼上存取權杖，然後儲存。	plugins-official/storage-gitlab/index.js:76	
-storage-gitlab:pxfi4s	ok	annai couldn't reach {0}. annai tries again later. If this device is online, open {1} in its browser: it must open with no warning, and with no sign-in page but GitLab's own.	無法連線到 {0}。稍後會自動重試。如果這台裝置已連網，請用瀏覽器開啟 {1}：開啟時不能有警告，也不能先出現 GitLab 以外的登入頁面。	plugins-official/storage-gitlab/index.js:87	{0} = g.host; {1} = g.host
-storage-gitlab:1kq74nl	ok	{0} didn't answer as GitLab does. Check the project's address. If that server has a sign-in page of its own in front, annai can't get past it.	{0} 的回應不像是 GitLab 的。請檢查專案網址。如果該伺服器前面另有登入頁面，annai 無法通過。	plugins-official/storage-gitlab/index.js:105	{0} = g.host
-storage-gitlab:1gc7g85	ok	{0} sent annai on to another address, and annai doesn't take your access token there. If the project was renamed or moved, paste its new address.	{0} 要把 annai 轉到另一個網址，但 annai 不會把存取權杖傳送到那裡。如果專案改過名稱或移動過，請貼上新的網址。	plugins-official/storage-gitlab/index.js:110	{0} = g.host
-storage-gitlab:1010b33	ok	{0} didn't accept the access token. It may have expired: make a new one, paste it here, and save.	{0} 不接受這個存取權杖，可能是已經過期。請建立新的，貼到這裡並儲存。	plugins-official/storage-gitlab/index.js:111	{0} = g.host
-storage-gitlab:14e2cbv	ok	annai can't find the project {0} on {1}. Check its address, that the access token is for this project, and that the server has packages turned on.	在 {1} 上找不到專案 {0}。請檢查網址是否正確、存取權杖是否用於這個專案，以及伺服器是否已開啟套件功能。	plugins-official/storage-gitlab/index.js:112	{0} = g.path; {1} = g.host
-storage-gitlab:1fff607	ok	{0} is busy or has a problem (HTTP {1}). annai tries again later.	{0} 忙碌中或出了問題（HTTP {1}）。稍後會自動重試。	plugins-official/storage-gitlab/index.js:113	{0} = g.host; {1} = res.status
-storage-gitlab:1r4gtq4	ok	{0} didn't allow this in {1} ({2}). The access token must be for this project, with Project: Read and Package: Create, Read and Delete. A project access token needs the Maintainer role.	{0} 不允許在 {1} 中執行此操作（{2}）。存取權杖必須用於這個專案，並具有 Project: Read 和 Package: Create、Read、Delete 權限。專案存取權杖需要 Maintainer 角色。	plugins-official/storage-gitlab/index.js:118	{0} = g.host; {1} = g.path; {2} = why
-storage-gitlab:ttwlp7	ok	{0} refused this ({1}). annai tries again later.	{0} 拒絕了這次請求（{1}）。稍後會自動重試。	plugins-official/storage-gitlab/index.js:119	{0} = g.host; {1} = why
-storage-gitlab:10t651r	ok	{0} isn't private, so other people could read your trips there. Make it private on GitLab (the project's Settings → General → Visibility, project features, permissions), or use a private project.	{0} 不是私人專案，其他人可能讀到存在那裡的旅行。請在 GitLab 上把它設為私人（專案的 Settings → General → Visibility, project features, permissions），或改用私人專案。	plugins-official/storage-gitlab/index.js:129	{0} = g.path
-storage-gitlab:9oq2hm	ok	Anyone can download packages from {0}, though the project is private, so anyone could read your trips there. On GitLab, turn off "Allow anyone to pull from package registry" (the project's Settings → General → Visibility, project features, permissions).	{0} 雖然是私人專案，但任何人都能下載其中的套件，也就能讀到存在那裡的旅行。請在 GitLab 上關閉「Allow anyone to pull from package registry」（專案的 Settings → General → Visibility, project features, permissions）。	plugins-official/storage-gitlab/index.js:131	{0} = g.path
-storage-gitlab:1heyq70	ok	The package registry of {0} is off, and annai keeps its backups there. Turn it on in GitLab: the project's Settings → General → Visibility, project features, permissions.	備份要儲存在 {0} 的套件儲存庫中，但它已關閉。請在 GitLab 上開啟它：專案的 Settings → General → Visibility, project features, permissions。	plugins-official/storage-gitlab/index.js:132	{0} = g.path
-storage-gitlab:13vihea	ok	Works: annai can keep its backups in {0}, a private project.	測試通過：可以把備份儲存在私人專案 {0} 中。	plugins-official/storage-gitlab/index.js:161	{0} = g.path
-storage-gitlab:m2sjsg	ok	{0} keeps its files in another store, and annai doesn't take your access token there, so it can't get backups back. Whoever runs that server can turn on proxy_download for packages. A backup already there can be downloaded on GitLab, under the project's Deploy → Package registry, and imported here as a file.	{0} 把檔案存放在另一處儲存空間中，而 annai 不會把存取權杖傳送到那裡，所以無法取回備份。該伺服器的管理員可以為套件開啟 proxy_download。已經存在那裡的備份，可以在 GitLab 上從專案的 Deploy → Package registry 下載，再以檔案匯入 annai。	plugins-official/storage-gitlab/index.js:195	{0} = g.host
-storage-gitlab:1eilvh7	ok	That backup is no longer in {0}.	這個備份已不在 {0} 中。	plugins-official/storage-gitlab/index.js:196	{0} = g.path
+storage-gitlab:pxfi4s	ok	annai couldn't reach {0}. annai tries again later. If this device is online, open {1} in its browser: it must open with no warning, and with no sign-in page but GitLab's own.	無法連線到 {0}。稍後會自動重試。如果這台裝置已連網，請用瀏覽器開啟 {1}：開啟時不能有警告，也不能先出現 GitLab 以外的登入頁面。	plugins-official/storage-gitlab/index.js:88	{0} = g.host; {1} = g.host
+storage-gitlab:1kq74nl	ok	{0} didn't answer as GitLab does. Check the project's address. If that server has a sign-in page of its own in front, annai can't get past it.	{0} 的回應不像是 GitLab 的。請檢查專案網址。如果該伺服器前面另有登入頁面，annai 無法通過。	plugins-official/storage-gitlab/index.js:106	{0} = g.host
+storage-gitlab:1gc7g85	ok	{0} sent annai on to another address, and annai doesn't take your access token there. If the project was renamed or moved, paste its new address.	{0} 要把 annai 轉到另一個網址，但 annai 不會把存取權杖傳送到那裡。如果專案改過名稱或移動過，請貼上新的網址。	plugins-official/storage-gitlab/index.js:111	{0} = g.host
+storage-gitlab:1010b33	ok	{0} didn't accept the access token. It may have expired: make a new one, paste it here, and save.	{0} 不接受這個存取權杖，可能是已經過期。請建立新的，貼到這裡並儲存。	plugins-official/storage-gitlab/index.js:112	{0} = g.host
+storage-gitlab:14e2cbv	ok	annai can't find the project {0} on {1}. Check its address, that the access token is for this project, and that the server has packages turned on.	在 {1} 上找不到專案 {0}。請檢查網址是否正確、存取權杖是否用於這個專案，以及伺服器是否已開啟套件功能。	plugins-official/storage-gitlab/index.js:113	{0} = g.path; {1} = g.host
+storage-gitlab:1fff607	ok	{0} is busy or has a problem (HTTP {1}). annai tries again later.	{0} 忙碌中或出了問題（HTTP {1}）。稍後會自動重試。	plugins-official/storage-gitlab/index.js:114	{0} = g.host; {1} = res.status
+storage-gitlab:1r4gtq4	ok	{0} didn't allow this in {1} ({2}). The access token must be for this project, with Project: Read and Package: Create, Read and Delete. A project access token needs the Maintainer role.	{0} 不允許在 {1} 中執行此操作（{2}）。存取權杖必須用於這個專案，並具有 Project: Read 和 Package: Create、Read、Delete 權限。專案存取權杖需要 Maintainer 角色。	plugins-official/storage-gitlab/index.js:119	{0} = g.host; {1} = g.path; {2} = why
+storage-gitlab:ttwlp7	ok	{0} refused this ({1}). annai tries again later.	{0} 拒絕了這次請求（{1}）。稍後會自動重試。	plugins-official/storage-gitlab/index.js:120	{0} = g.host; {1} = why
+storage-gitlab:10t651r	ok	{0} isn't private, so other people could read your trips there. Make it private on GitLab (the project's Settings → General → Visibility, project features, permissions), or use a private project.	{0} 不是私人專案，其他人可能讀到存在那裡的旅行。請在 GitLab 上把它設為私人（專案的 Settings → General → Visibility, project features, permissions），或改用私人專案。	plugins-official/storage-gitlab/index.js:130	{0} = g.path
+storage-gitlab:9oq2hm	ok	Anyone can download packages from {0}, though the project is private, so anyone could read your trips there. On GitLab, turn off "Allow anyone to pull from package registry" (the project's Settings → General → Visibility, project features, permissions).	{0} 雖然是私人專案，但任何人都能下載其中的套件，也就能讀到存在那裡的旅行。請在 GitLab 上關閉「Allow anyone to pull from package registry」（專案的 Settings → General → Visibility, project features, permissions）。	plugins-official/storage-gitlab/index.js:132	{0} = g.path
+storage-gitlab:1heyq70	ok	The package registry of {0} is off, and annai keeps its backups there. Turn it on in GitLab: the project's Settings → General → Visibility, project features, permissions.	備份要儲存在 {0} 的套件儲存庫中，但它已關閉。請在 GitLab 上開啟它：專案的 Settings → General → Visibility, project features, permissions。	plugins-official/storage-gitlab/index.js:133	{0} = g.path
+storage-gitlab:13vihea	ok	Works: annai can keep its backups in {0}, a private project.	測試通過：可以把備份儲存在私人專案 {0} 中。	plugins-official/storage-gitlab/index.js:162	{0} = g.path
+storage-gitlab:m2sjsg	ok	{0} keeps its files in another store, and annai doesn't take your access token there, so it can't get backups back. Whoever runs that server can turn on proxy_download for packages. A backup already there can be downloaded on GitLab, under the project's Deploy → Package registry, and imported here as a file.	{0} 把檔案存放在另一處儲存空間中，而 annai 不會把存取權杖傳送到那裡，所以無法取回備份。該伺服器的管理員可以為套件開啟 proxy_download。已經存在那裡的備份，可以在 GitLab 上從專案的 Deploy → Package registry 下載，再以檔案匯入 annai。	plugins-official/storage-gitlab/index.js:196	{0} = g.host
+storage-gitlab:1eilvh7	ok	That backup is no longer in {0}.	這個備份已不在 {0} 中。	plugins-official/storage-gitlab/index.js:197	{0} = g.path
 storage-s3:@name	ok	S3-compatible storage	S3 相容儲存	plugins-official/storage-s3/annai-plugin.json:3	
 storage-s3:@description	ok	Backs up everything to a bucket on AWS S3, Cloudflare R2, Backblaze B2 or any S3-compatible storage, one archive file per backup.	將所有內容備份到 AWS S3、Cloudflare R2、Backblaze B2 或其他 S3 相容儲存服務的儲存貯體，每次備份產生一個封存檔。	plugins-official/storage-s3/annai-plugin.json:7	
 storage-s3:1viru9x	ok	S3-compatible storage	S3 相容儲存	plugins-official/storage-s3/index.js:55	
@@ -421,18 +422,18 @@ storage-s3:57z8dw	ok	Paste these rules into the bucket's CORS settings. On AWS: 
 storage-s3:8661z	ok	Check the S3 address: it must be a web address that starts with https://.	請檢查 S3 網址，必須以 https:// 開頭。	plugins-official/storage-s3/index.js:91	
 storage-s3:10a1q42	ok	Check the bucket's name: lowercase letters, digits, dots and dashes.	請檢查儲存貯體名稱：只能用小寫字母、數字、點和連字元。	plugins-official/storage-s3/index.js:92	
 storage-s3:mr2ov4	ok	Paste the access key ID and the secret access key, then save.	請貼上存取金鑰 ID 和私密存取金鑰，然後儲存。	plugins-official/storage-s3/index.js:93	
-storage-s3:1p9jl62	ok	{0} didn't accept the access key. Check the key ID and the secret, then save.	{0} 不接受這個存取金鑰。請檢查金鑰 ID 和私密金鑰，然後儲存。	plugins-official/storage-s3/index.js:130	{0} = s.bucket
-storage-s3:9x4rxt	ok	{0} is in the region {1}. Set Region to {2}, then save.	{0} 位於區域 {1}。請把「區域」設為 {2}，然後儲存。	plugins-official/storage-s3/index.js:133	{0} = s.bucket; {1} = region; {2} = region
-storage-s3:lemzpr	ok	{0} is in another region. Set Region to the bucket's region, then save.	{0} 位於另一個區域。請把「區域」設為儲存貯體所在的區域，然後儲存。	plugins-official/storage-s3/index.js:133	{0} = s.bucket
-storage-s3:15c84vt	ok	This device's clock is more than 15 minutes off, so the bucket refused it. Set the clock to the network's time, then try again.	本機時鐘誤差超過 15 分鐘，儲存貯體因此拒絕了請求。請將時間設為自動與網路同步，然後再試一次。	plugins-official/storage-s3/index.js:135	
-storage-s3:j42moo	ok	There is no bucket {0} at {1}. Check the name and the address.	{1} 上沒有儲存貯體 {0}。請檢查名稱和網址。	plugins-official/storage-s3/index.js:136	{0} = s.bucket; {1} = new URL(s.endpoint).host
-storage-s3:1svwfg6	ok	That backup is no longer in the bucket.	這個備份已不在儲存貯體中。	plugins-official/storage-s3/index.js:137	
-storage-s3:jz3aga	ok	The access key isn't allowed to do this in {0}. Give it permission to list, read, write and delete objects there.	此存取金鑰無權在 {0} 中執行該操作。請授予它在該儲存貯體中列出、讀取、寫入和刪除物件的權限。	plugins-official/storage-s3/index.js:138	{0} = s.bucket
-storage-s3:1ytxnj0	ok	The bucket asked annai to slow down. annai tries again in a few minutes.	儲存貯體要求降低請求頻率，幾分鐘後會自動重試。	plugins-official/storage-s3/index.js:139	
-storage-s3:1oijivd	ok	The bucket refused this (HTTP {0}). annai tries again later.	儲存貯體拒絕了這次請求（HTTP {0}）。稍後會自動重試。	plugins-official/storage-s3/index.js:141	{0} = res.status
-storage-s3:1yhneka	ok	The bucket refused this (HTTP {0}: {1}). annai tries again later.	儲存貯體拒絕了這次請求（HTTP {0}：{1}）。稍後會自動重試。	plugins-official/storage-s3/index.js:141	{0} = res.status; {1} = code
-storage-s3:14d0hy0	ok	annai couldn't reach {0}. If this device is online, the bucket doesn't allow browser access yet: paste the rules below into its CORS settings, then test again.	無法連線到 {0}。如果這台裝置已連網，表示儲存貯體尚未允許瀏覽器存取。請將下方規則貼到它的 CORS 設定中，然後重新測試。	plugins-official/storage-s3/index.js:154	{0} = s.bucket
-storage-s3:3rdj3o	ok	Works: annai can reach {0} and keep its backups in {1}.	測試通過：可以存取 {0}，備份會儲存在 {1} 中。	plugins-official/storage-s3/index.js:157	{0} = s.bucket; {1} = s.prefix
+storage-s3:1p9jl62	ok	{0} didn't accept the access key. Check the key ID and the secret, then save.	{0} 不接受這個存取金鑰。請檢查金鑰 ID 和私密金鑰，然後儲存。	plugins-official/storage-s3/index.js:135	{0} = s.bucket
+storage-s3:9x4rxt	ok	{0} is in the region {1}. Set Region to {2}, then save.	{0} 位於區域 {1}。請把「區域」設為 {2}，然後儲存。	plugins-official/storage-s3/index.js:138	{0} = s.bucket; {1} = region; {2} = region
+storage-s3:lemzpr	ok	{0} is in another region. Set Region to the bucket's region, then save.	{0} 位於另一個區域。請把「區域」設為儲存貯體所在的區域，然後儲存。	plugins-official/storage-s3/index.js:138	{0} = s.bucket
+storage-s3:15c84vt	ok	This device's clock is more than 15 minutes off, so the bucket refused it. Set the clock to the network's time, then try again.	本機時鐘誤差超過 15 分鐘，儲存貯體因此拒絕了請求。請將時間設為自動與網路同步，然後再試一次。	plugins-official/storage-s3/index.js:140	
+storage-s3:j42moo	ok	There is no bucket {0} at {1}. Check the name and the address.	{1} 上沒有儲存貯體 {0}。請檢查名稱和網址。	plugins-official/storage-s3/index.js:141	{0} = s.bucket; {1} = new URL(s.endpoint).host
+storage-s3:1svwfg6	ok	That backup is no longer in the bucket.	這個備份已不在儲存貯體中。	plugins-official/storage-s3/index.js:142	
+storage-s3:jz3aga	ok	The access key isn't allowed to do this in {0}. Give it permission to list, read, write and delete objects there.	此存取金鑰無權在 {0} 中執行該操作。請授予它在該儲存貯體中列出、讀取、寫入和刪除物件的權限。	plugins-official/storage-s3/index.js:143	{0} = s.bucket
+storage-s3:1ytxnj0	retired	The bucket asked annai to slow down. annai tries again in a few minutes.	儲存貯體要求降低請求頻率，幾分鐘後會自動重試。	plugins-official/storage-s3/index.js:144	retired: storage-s3 0.2.3 says it; delete this row when 0.2.3 is out of use
+storage-s3:1oijivd	ok	The bucket refused this (HTTP {0}). annai tries again later.	儲存貯體拒絕了這次請求（HTTP {0}）。稍後會自動重試。	plugins-official/storage-s3/index.js:145	{0} = res.status
+storage-s3:1yhneka	ok	The bucket refused this (HTTP {0}: {1}). annai tries again later.	儲存貯體拒絕了這次請求（HTTP {0}：{1}）。稍後會自動重試。	plugins-official/storage-s3/index.js:145	{0} = res.status; {1} = code
+storage-s3:14d0hy0	ok	annai couldn't reach {0}. If this device is online, the bucket doesn't allow browser access yet: paste the rules below into its CORS settings, then test again.	無法連線到 {0}。如果這台裝置已連網，表示儲存貯體尚未允許瀏覽器存取。請將下方規則貼到它的 CORS 設定中，然後重新測試。	plugins-official/storage-s3/index.js:158	{0} = s.bucket
+storage-s3:3rdj3o	ok	Works: annai can reach {0} and keep its backups in {1}.	測試通過：可以存取 {0}，備份會儲存在 {1} 中。	plugins-official/storage-s3/index.js:161	{0} = s.bucket; {1} = s.prefix
 storage-webdav:@name	ok	WebDAV	WebDAV	plugins-official/storage-webdav/annai-plugin.json:3	
 storage-webdav:@description	ok	Backs up everything to a folder on a WebDAV server that allows browser access, one archive file per backup.	把所有內容備份到 WebDAV 伺服器上的資料夾（伺服器須允許瀏覽器存取），每次備份存成一個封存檔。	plugins-official/storage-webdav/annai-plugin.json:7	
 storage-webdav:1jyz6k5	ok	Folder address	資料夾網址	plugins-official/storage-webdav/index.js:57	
@@ -442,38 +443,38 @@ storage-webdav:xbula4	ok	Use a folder of its own for annai's backups; annai make
 storage-webdav:1awrada	ok	The server must answer requests from {0} with these headers, and answer OPTIONS requests without asking for a password. For Apache with mod_headers, in the folder's configuration:	伺服器必須對來自 {0} 的請求傳回以下標頭，並且不需密碼就能回應 OPTIONS 請求。如果使用含 mod_headers 的 Apache，請在該資料夾的設定中加入：	plugins-official/storage-webdav/index.js:64	{0} = origin
 storage-webdav:ytgds7	ok	Check the folder's address: it must be a web address that starts with https://.	請檢查資料夾網址，必須是以 https:// 開頭的網址。	plugins-official/storage-webdav/index.js:88	
 storage-webdav:7ozv75	ok	Type the user name and the password, then save.	請填寫使用者名稱和密碼，然後儲存。	plugins-official/storage-webdav/index.js:89	
-storage-webdav:i775ni	ok	{0} didn't accept the user name and password. Check them, then save.	{0} 不接受這組使用者名稱和密碼。請檢查後再儲存。	plugins-official/storage-webdav/index.js:115	{0} = host
-storage-webdav:13udcwn	ok	{0} doesn't let this user change the folder. Use a folder the user may write to.	{0} 不允許此使用者修改這個資料夾。請改用該使用者有寫入權限的資料夾。	plugins-official/storage-webdav/index.js:116	{0} = host
-storage-webdav:fc4qro	ok	That backup is no longer in the folder.	這個備份已不在資料夾中。	plugins-official/storage-webdav/index.js:117	
-storage-webdav:iwsy5a	ok	{0} is out of space. Free some there, or keep fewer backups.	{0} 的儲存空間已滿。請清出一些空間，或減少保留的備份數量。	plugins-official/storage-webdav/index.js:118	{0} = host
-storage-webdav:pc1rn5	ok	{0} is busy. annai tries again in a few minutes.	{0} 正忙，幾分鐘後會自動重試。	plugins-official/storage-webdav/index.js:119	{0} = host
-storage-webdav:h8lnld	ok	{0} refused this (HTTP {1}). annai tries again later.	{0} 拒絕了這次請求（HTTP {1}）。稍後會自動重試。	plugins-official/storage-webdav/index.js:120	{0} = host; {1} = res.status
-storage-webdav:ibf8pj	ok	annai couldn't reach {0}. If this device is online, the server doesn't allow browser access yet: see what it needs below, then test again.	無法連線到 {0}。如果這台裝置已連網，表示伺服器尚未允許瀏覽器存取。請依下方說明設定後再測試一次。	plugins-official/storage-webdav/index.js:133	{0} = new URL(w.url).host
-storage-webdav:kpd7yy	ok	The folder above {0} doesn't exist on the server, so annai can't make this one. Check the address.	伺服器上沒有 {0} 的上層資料夾，因此無法建立這個資料夾。請檢查網址。	plugins-official/storage-webdav/index.js:137	{0} = shownOf(w.url)
-storage-webdav:nr7x2z	ok	Works: annai made the folder {0} and can keep its backups there.	測試通過：已建立資料夾 {0}，可以在其中儲存備份。	plugins-official/storage-webdav/index.js:139	{0} = shownOf(w.url)
-storage-webdav:1hxwq6b	ok	Works: annai can keep its backups in {0}.	測試通過：可以把備份儲存在 {0} 中。	plugins-official/storage-webdav/index.js:142	{0} = shownOf(w.url)
+storage-webdav:i775ni	ok	{0} didn't accept the user name and password. Check them, then save.	{0} 不接受這組使用者名稱和密碼。請檢查後再儲存。	plugins-official/storage-webdav/index.js:123	{0} = host
+storage-webdav:13udcwn	ok	{0} doesn't let this user change the folder. Use a folder the user may write to.	{0} 不允許此使用者修改這個資料夾。請改用該使用者有寫入權限的資料夾。	plugins-official/storage-webdav/index.js:124	{0} = host
+storage-webdav:fc4qro	ok	That backup is no longer in the folder.	這個備份已不在資料夾中。	plugins-official/storage-webdav/index.js:125	
+storage-webdav:iwsy5a	ok	{0} is out of space. Free some there, or keep fewer backups.	{0} 的儲存空間已滿。請清出一些空間，或減少保留的備份數量。	plugins-official/storage-webdav/index.js:126	{0} = host
+storage-webdav:h8lnld	ok	{0} refused this (HTTP {1}). annai tries again later.	{0} 拒絕了這次請求（HTTP {1}）。稍後會自動重試。	plugins-official/storage-webdav/index.js:127	{0} = host; {1} = res.status
+storage-webdav:pc1rn5	retired	{0} is busy. annai tries again in a few minutes.	{0} 正忙，幾分鐘後會自動重試。	plugins-official/storage-webdav/index.js:127	retired: storage-webdav 0.2.3 says it; delete this row when 0.2.3 is out of use; {0} = host
+storage-webdav:kpd7yy	ok	The folder above {0} doesn't exist on the server, so annai can't make this one. Check the address.	伺服器上沒有 {0} 的上層資料夾，因此無法建立這個資料夾。請檢查網址。	plugins-official/storage-webdav/index.js:133	{0} = shownOf(w.url)
+storage-webdav:ibf8pj	ok	annai couldn't reach {0}. If this device is online, the server doesn't allow browser access yet: see what it needs below, then test again.	無法連線到 {0}。如果這台裝置已連網，表示伺服器尚未允許瀏覽器存取。請依下方說明設定後再測試一次。	plugins-official/storage-webdav/index.js:147	{0} = new URL(w.url).host
+storage-webdav:nr7x2z	ok	Works: annai made the folder {0} and can keep its backups there.	測試通過：已建立資料夾 {0}，可以在其中儲存備份。	plugins-official/storage-webdav/index.js:151	{0} = shownOf(w.url)
+storage-webdav:1hxwq6b	ok	Works: annai can keep its backups in {0}.	測試通過：可以把備份儲存在 {0} 中。	plugins-official/storage-webdav/index.js:154	{0} = shownOf(w.url)
 1aajvdy	ok	Opening annai…	正在開啟 annai…	src/app/boot.js:37	
 1v76pcd	ok	annai is open in another tab	annai 已在另一個分頁中開啟	src/app/main.js:94	
 cohfbh	ok	Only one copy of annai runs at a time, so your trips stay consistent.	同一時間只能執行一個 annai，以確保旅行資料一致。	src/app/main.js:95	
 u0vojx	ok	Use it here	在這裡使用	src/app/main.js:96	
-fki4un	ok	Notifications	通知	src/app/main.js:285	
-1clzv4	ok	Settings → Models changed	設定 → 模型有變動	src/app/main.js:288	
-1ak3i8g	ok	annai now sets up providers: one address and one key for all a provider offers. Your endpoints ({0}) and their keys were removed. Add them again in Settings → Models.	annai 現在改以供應商來設定：一個供應商只需一個網址和一個金鑰，即可使用它提供的所有功能。你原本的端點（{0}）及其金鑰已移除，請在設定 → 模型中再新增一次。	src/app/main.js:289	{0} = list(moved.names, 'plain')
-whpd9d	ok	Open Models	前往模型設定	src/app/main.js:290	
-10renyj	ok	Plugins	外掛程式	src/app/main.js:301	
-1sp21de	ok	A new version of the {0} personality	性格「{0}」有新版本	src/app/main.js:408	{0} = o.name
-1yoe82	ok	Yours has your own edits, so it was kept as it is.	你的版本裡有你自己的修改，所以已保留原樣。	src/app/main.js:409	
-1n8cxuc	ok	Compare	比較	src/app/main.js:411	
-rzp4o3	ok	Keep mine	保留我的	src/app/main.js:412	
-1j662as	ok	Let Shiori merge	讓 Shiori 合併	src/app/main.js:413	
-x0ig66	ok	Something went wrong	出了點問題	src/app/main.js:469	
-1oy79dy	ok	annai kept running. The details are in Trace.	annai 仍在執行，詳情見「記錄」。	src/app/main.js:470	
-c5yzsu	ok	annai kept running, but couldn't write down what happened, so it isn't in Trace either. If it keeps happening, close annai and open it again.	annai 仍在執行，但沒能記下發生了什麼，所以「記錄」裡也沒有。如果反覆出現，請關閉 annai 再重新開啟。	src/app/main.js:470	
-11n1kcg	ok	Open Trace	開啟記錄	src/app/main.js:471	
-gt9ssw	ok	annai couldn't start	annai 無法啟動	src/app/main.js:485	
-1vecqk6	ok	There's no room left	儲存空間不足	src/app/main.js:486	Note: a card's title, and the start screen's words: the phone (or annai's share of it) has no room left, for a save, a removal or a read alike; 儲存空間 as the glossary's Storage.
-6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	如果反覆出現，可能是瀏覽器阻止了儲存（例如在無痕視窗中）。	src/app/main.js:487	
-982hh6	ok	Try again	重試	src/app/main.js:488	
+fki4un	ok	Notifications	通知	src/app/main.js:287	
+1clzv4	ok	Settings → Models changed	設定 → 模型有變動	src/app/main.js:290	
+1ak3i8g	ok	annai now sets up providers: one address and one key for all a provider offers. Your endpoints ({0}) and their keys were removed. Add them again in Settings → Models.	annai 現在改以供應商來設定：一個供應商只需一個網址和一個金鑰，即可使用它提供的所有功能。你原本的端點（{0}）及其金鑰已移除，請在設定 → 模型中再新增一次。	src/app/main.js:291	{0} = list(moved.names, 'plain')
+whpd9d	ok	Open Models	前往模型設定	src/app/main.js:292	
+10renyj	ok	Plugins	外掛程式	src/app/main.js:303	
+1sp21de	ok	A new version of the {0} personality	性格「{0}」有新版本	src/app/main.js:412	{0} = o.name
+1yoe82	ok	Yours has your own edits, so it was kept as it is.	你的版本裡有你自己的修改，所以已保留原樣。	src/app/main.js:413	
+1n8cxuc	ok	Compare	比較	src/app/main.js:415	
+rzp4o3	ok	Keep mine	保留我的	src/app/main.js:416	
+1j662as	ok	Let Shiori merge	讓 Shiori 合併	src/app/main.js:417	
+x0ig66	ok	Something went wrong	出了點問題	src/app/main.js:473	
+1oy79dy	ok	annai kept running. The details are in Trace.	annai 仍在執行，詳情見「記錄」。	src/app/main.js:474	
+c5yzsu	ok	annai kept running, but couldn't write down what happened, so it isn't in Trace either. If it keeps happening, close annai and open it again.	annai 仍在執行，但沒能記下發生了什麼，所以「記錄」裡也沒有。如果反覆出現，請關閉 annai 再重新開啟。	src/app/main.js:474	
+11n1kcg	ok	Open Trace	開啟記錄	src/app/main.js:475	
+gt9ssw	ok	annai couldn't start	annai 無法啟動	src/app/main.js:489	
+1vecqk6	ok	There's no room left	儲存空間不足	src/app/main.js:490	Note: a card's title, and the start screen's words: the phone (or annai's share of it) has no room left, for a save, a removal or a read alike; 儲存空間 as the glossary's Storage.
+6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	如果反覆出現，可能是瀏覽器阻止了儲存（例如在無痕視窗中）。	src/app/main.js:491	
+982hh6	ok	Try again	重試	src/app/main.js:492	
 1u3dm1p	ok	This address holds a name or password before an @. Leave it out.	這個網址的 @ 前面含有使用者名稱或密碼，請將它刪除。	src/core/address.js:68	
 1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	停留過的地點和停留時間，以地名表示；沒有地名的地點以座標表示，只精確到約 100 公尺。絕不傳送 GPS 軌跡本身。	src/core/after/recap.js:63	
 imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	地點之間開車或步行的距離、紀念章和行程。	src/core/after/recap.js:64	
@@ -604,14 +605,14 @@ mowdsi	ok	Read {0}, last talked {1}?	允許 Shiori 讀取「{0}」（上次對�
 c9wfke	ok	Not now	現在不要	src/core/agent/trip-tools.js:406	Note: 現在不要, as Taiwan's iPhone says Not Now.
 nfb55e	ok	Allow	允許	src/core/agent/trip-tools.js:406	
 n6hn1l	ok	Open	開啟	src/core/agent/trip-tools.js:511	
-18t4zpf	ok	annai couldn't reach {0}. Is the device offline, or the server down?	無法連線到 {0}。是裝置離線了，還是伺服器出了問題？	src/core/answer.js:20	{0} = where
-1u9lurh	ok	annai couldn't reach {0} ({1}). Is the device offline, or the server down?	無法連線到 {0}（{1}）。是裝置離線了，還是伺服器出了問題？	src/core/answer.js:20	{0} = where; {1} = s.info; Note: {1} is the browser's own words, often English.
-15czcef	ok	{0} answered {1}.	{0} 傳回了 {1}。	src/core/answer.js:21	{0} = where; {1} = s.status; Note: {1} is an HTTP status code.
-1nhf5ew	ok	{0} sent an answer annai can't read.	{0} 傳回了 annai 無法讀取的內容。	src/core/answer.js:22	{0} = where
-17yvnnz	ok	{0} sent more than annai reads ({1}).	{0} 傳回的內容超過了讀取上限（{1}）。	src/core/answer.js:23	{0} = where; {1} = size(s.mb * 1_048_576)
-15p0pru	ok	{0} answered with a redirect, which annai doesn't follow with your keys or data. Check its address.	{0} 傳回了重新導向，annai 不會帶著你的金鑰或資料跳轉。請檢查它的網址。	src/core/answer.js:24	{0} = where
-1q02dxp	ok	{0} stopped answering. Check the connection and try again.	{0} 沒有回應。請檢查網路連線，然後重試。	src/core/answer.js:25	{0} = where; Note: {0} is a site's host name (trails.example), whose server took annai's request and then sent nothing for 20 seconds, so annai stopped waiting; shown under Get it, on a failed update's card and in a check's list.
-9rf9qv	ok	{0}'s answer was cut off.	{0} 的回覆被截斷了。	src/core/answer.js:26	{0} = where
+18t4zpf	ok	annai couldn't reach {0}. Is the device offline, or the server down?	無法連線到 {0}。是裝置離線了，還是伺服器出了問題？	src/core/answer.js:21	{0} = where
+1u9lurh	ok	annai couldn't reach {0} ({1}). Is the device offline, or the server down?	無法連線到 {0}（{1}）。是裝置離線了，還是伺服器出了問題？	src/core/answer.js:21	{0} = where; {1} = s.info; Note: {1} is the browser's own words, often English.
+15czcef	ok	{0} answered {1}.	{0} 傳回了 {1}。	src/core/answer.js:22	{0} = where; {1} = s.status; Note: {1} is an HTTP status code.
+1nhf5ew	ok	{0} sent an answer annai can't read.	{0} 傳回了 annai 無法讀取的內容。	src/core/answer.js:23	{0} = where
+17yvnnz	ok	{0} sent more than annai reads ({1}).	{0} 傳回的內容超過了讀取上限（{1}）。	src/core/answer.js:24	{0} = where; {1} = size(s.mb * 1_048_576)
+15p0pru	ok	{0} answered with a redirect, which annai doesn't follow with your keys or data. Check its address.	{0} 傳回了重新導向，annai 不會帶著你的金鑰或資料跳轉。請檢查它的網址。	src/core/answer.js:25	{0} = where
+1q02dxp	ok	{0} stopped answering. Check the connection and try again.	{0} 沒有回應。請檢查網路連線，然後重試。	src/core/answer.js:26	{0} = where; Note: {0} is a site's host name (trails.example), whose server took annai's request and then sent nothing for 20 seconds, so annai stopped waiting; shown under Get it, on a failed update's card and in a check's list.
+9rf9qv	ok	{0}'s answer was cut off.	{0} 的回覆被截斷了。	src/core/answer.js:27	{0} = where
 1im1t3t	ok	Enter a passphrase to encrypt the file.	請輸入密碼片語來加密檔案。	src/core/archive-crypto.js:66	
 1bw0b6k	ok	This file is not encrypted.	這個檔案沒有加密。	src/core/archive-crypto.js:90	
 1nzwtma	ok	This file is damaged.	這個檔案已損壞。	src/core/archive-crypto.js:91	
@@ -638,25 +639,25 @@ lfeohr#other	ok	This file is damaged: {0} are missing.	此檔案已損壞，缺�
 syvqmc	ok	This file is damaged: its plugin list is not readable.	此檔案已損壞，無法讀取其中的外掛程式清單。	src/core/archive.js:946	
 qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	匯入期間，此檔案的部分內容已從本裝置中刪除，因此沒有匯入任何內容。請重新匯入。	src/core/archive.js:994	
 cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	匯入期間，此檔案要替換的內容在本裝置上發生了變化，因此沒有匯入任何內容。請重新匯入。	src/core/archive.js:995	
-e0756x	ok	annai tries again later.	稍後會自動重試。	src/core/backup.js:44	
-pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0} 的外掛程式沒有在執行。請到設定 → 備份中進入這個備份位置，開啟外掛程式。	src/core/backup.js:46	{0} = name; Note: "it" is the plugin: the backup place's screen turns its plugin on.
-al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	請輸入 {0} 加密備份的密碼片語，然後儲存。	src/core/backup.js:47	{0} = name
-1cm4kmv	ok	This backup would upload {0}.	此次備份將上傳 {0}。	src/core/backup.js:48	{0} = size(s.bytes ?? 0)
-3t4mx2	ok	There is a newer backup at {0}.	{0} 上有較新的備份。	src/core/backup.js:49	{0} = name
-1r146xn	ok	This phone is offline, so annai couldn't reach this place.	這支手機已離線，無法連線到這個備份位置。	src/core/backup.js:51	
-1skrtkx	ok	This iPad is offline, so annai couldn't reach this place.	這台 iPad 已離線，無法連線到這個備份位置。	src/core/backup.js:52	
-1ymfft0	ok	This computer is offline, so annai couldn't reach this place.	這台電腦已離線，無法連線到這個備份位置。	src/core/backup.js:53	
-bbv043	ok	This device is offline, so annai couldn't reach this place.	這台裝置已離線，無法連線到這個備份位置。	src/core/backup.js:54	
-1oqcoyx	ok	annai tries again once it's back online.	恢復連網後會自動重試。	src/core/backup.js:84	
-16b3dai	ok	That backup place was removed.	該備份位置已被移除。	src/core/backup.js:185	
-mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	無法啟動這類備份位置的外掛程式。請重試。	src/core/backup.js:393	
-lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	請輸入以 MB 為單位的數字，留空則不限。	src/core/backup.js:410	
-1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	請把使用者名稱和密碼填在各自的欄位中，不要寫進網址裡。	src/core/backup.js:421	
-tzkuq7	ok	Type a passphrase for the encrypted backups, then save.	請輸入加密備份的密碼片語，然後儲存。	src/core/backup.js:429	
-230717	ok	API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.	API 金鑰只能放在加密備份中。請先勾選「用密碼片語加密備份」。	src/core/backup.js:430	Note: the checkbox's own words; keep them as its row says them.
-107ikf9	ok	Works.	測試通過。	src/core/backup.js:472	Note: the result of Save and test when the place says nothing itself.
-1w4k6nl	ok	This backup was made by a newer annai: update annai first.	這個備份是用較新版本的 annai 建立的，請先更新 annai。	src/core/backup.js:522	
-173rmiu	ok	This backup is damaged.	此備份已損壞。	src/core/backup.js:523	
+e0756x	ok	annai tries again later.	稍後會自動重試。	src/core/backup.js:45	
+pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0} 的外掛程式沒有在執行。請到設定 → 備份中進入這個備份位置，開啟外掛程式。	src/core/backup.js:47	{0} = name; Note: "it" is the plugin: the backup place's screen turns its plugin on.
+al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	請輸入 {0} 加密備份的密碼片語，然後儲存。	src/core/backup.js:48	{0} = name
+1cm4kmv	ok	This backup would upload {0}.	此次備份將上傳 {0}。	src/core/backup.js:49	{0} = size(s.bytes ?? 0)
+3t4mx2	ok	There is a newer backup at {0}.	{0} 上有較新的備份。	src/core/backup.js:50	{0} = name
+1o94t94	ok	An earlier backup from this device arrived at {0} while this one was on its way, so this one didn't go.	本次備份傳送途中，這台裝置先前的一次備份傳到了 {0}，所以本次沒有完成。	src/core/backup.js:51	{0} = name
+1nyo846	ok	This phone was offline, so annai couldn't reach this place.	因這支手機處於離線狀態，未能連線到這個備份位置。	src/core/backup.js:53	
+1hup9ss	ok	This iPad was offline, so annai couldn't reach this place.	因這台 iPad 處於離線狀態，未能連線到這個備份位置。	src/core/backup.js:54	
+1nmp8kr	ok	This computer was offline, so annai couldn't reach this place.	因這台電腦處於離線狀態，未能連線到這個備份位置。	src/core/backup.js:55	
+1ifacum	ok	This device was offline, so annai couldn't reach this place.	因這台裝置處於離線狀態，未能連線到這個備份位置。	src/core/backup.js:56	
+16b3dai	ok	That backup place was removed.	該備份位置已被移除。	src/core/backup.js:189	
+mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	無法啟動這類備份位置的外掛程式。請重試。	src/core/backup.js:422	
+lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	請輸入以 MB 為單位的數字，留空則不限。	src/core/backup.js:439	
+1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	請把使用者名稱和密碼填在各自的欄位中，不要寫進網址裡。	src/core/backup.js:450	
+tzkuq7	ok	Type a passphrase for the encrypted backups, then save.	請輸入加密備份的密碼片語，然後儲存。	src/core/backup.js:459	
+230717	ok	API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.	API 金鑰只能放在加密備份中。請先勾選「用密碼片語加密備份」。	src/core/backup.js:460	Note: the checkbox's own words; keep them as its row says them.
+107ikf9	ok	Works.	測試通過。	src/core/backup.js:502	Note: the result of Save and test when the place says nothing itself.
+1w4k6nl	ok	This backup was made by a newer annai: update annai first.	這個備份是用較新版本的 annai 建立的，請先更新 annai。	src/core/backup.js:553	
+173rmiu	ok	This backup is damaged.	此備份已損壞。	src/core/backup.js:554	
 1lbu7g8	ok	Photo · {0}	照片 · {0}	src/core/chats.js:132	{0} = time
 1nqtd5y	ok	Voice · {0}	語音 · {0}	src/core/chats.js:133	{0} = time
 146ozuk	ok	New conversation	新對話	src/core/chats.js:134	
@@ -900,18 +901,18 @@ sksosh	ok	Car	租車	src/core/plan.js:84	Note: A kind of booking: a car, nearly 
 jn2a2i	ok	Pick up · {0}	取車 · {0}	src/core/plan.js:420	{0} = name; Note: Taiwan wording; a rental car's pick-up, its first row on the Plan.
 1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	無法辨識時區「{0}」，改以 {1} 顯示。	src/core/plan.js:486	{0} = String(own ?? ''); {1} = fallbackTz
 vveb0v	ok	Its date or time is missing.	時間不明。	src/core/plan.js:653	Note: Taiwan wording; under a booking in "Not on a day" whose departure, check-in or start is missing.
-o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	「{0}」已被 annai 自身的某個部分使用，不能用作技能名稱。	src/core/plugins.js:210	{0} = id; Note: {0} is the skill's name.
-1fdobr5	ok	It has the same id as a plugin built into annai.	與 annai 內建外掛程式的 ID 相同。	src/core/plugins.js:211	
-wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名稱「{0}」與 annai 或其某個部分的名稱相同。請聯絡作者改名。	src/core/plugins.js:215	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
-rlwbhq	ok	It says annai made it, but annai didn't. Ask its author to give their own name.	它的作者寫著「annai」，但並非 annai 製作。請聯絡作者改用自己的名字。	src/core/plugins.js:218	
-15gukav	ok	A plugin with this id is installed already. Remove it first.	已安裝了相同 ID 的外掛程式，請先移除。	src/core/plugins.js:223	
-masbkh	ok	A skill with this id is installed already. Remove it first.	已安裝了相同 ID 的技能，請先移除。	src/core/plugins.js:223	
-1idb6oe	ok	{0} is handed the keys you give it, so the one used is annai's own, else the one installed first.	{0} 會拿到你提供的金鑰，所以會優先使用 annai 內建的；沒有的話，就用最先安裝的那個。	src/core/plugins.js:274	{0} = name
-7ot8m8	ok	{0} is annai's own, so no plugin replaces it.	{0} 是 annai 內建的，外掛程式不能取代它。	src/core/plugins.js:276	{0} = name
-1bqqotu	ok	The key in its address isn't kept on this phone. Install it again from its address.	網址中的金鑰沒有儲存在這支手機上。請從該網址重新安裝。	src/core/plugins.js:381	
-1863007	ok	It is being removed.	正在移除。	src/core/plugins.js:480	Note: Remove → 移除, as annai's Remove buttons say.
-12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	儲存的是 MCP 伺服器，而不是設定。要移除伺服器，請前往該伺服器的頁面。	src/core/plugins.js:649	Note: Remove → 移除, as annai's Remove buttons say.
-1k8fwg2#other	ok	It didn't finish within # seconds.	# 秒內未完成。	src/core/plugins.js:872	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
+o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	「{0}」已被 annai 自身的某個部分使用，不能用作技能名稱。	src/core/plugins.js:212	{0} = id; Note: {0} is the skill's name.
+1fdobr5	ok	It has the same id as a plugin built into annai.	與 annai 內建外掛程式的 ID 相同。	src/core/plugins.js:213	
+wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名稱「{0}」與 annai 或其某個部分的名稱相同。請聯絡作者改名。	src/core/plugins.js:217	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
+rlwbhq	ok	It says annai made it, but annai didn't. Ask its author to give their own name.	它的作者寫著「annai」，但並非 annai 製作。請聯絡作者改用自己的名字。	src/core/plugins.js:220	
+15gukav	ok	A plugin with this id is installed already. Remove it first.	已安裝了相同 ID 的外掛程式，請先移除。	src/core/plugins.js:225	
+masbkh	ok	A skill with this id is installed already. Remove it first.	已安裝了相同 ID 的技能，請先移除。	src/core/plugins.js:225	
+1idb6oe	ok	{0} is handed the keys you give it, so the one used is annai's own, else the one installed first.	{0} 會拿到你提供的金鑰，所以會優先使用 annai 內建的；沒有的話，就用最先安裝的那個。	src/core/plugins.js:276	{0} = name
+7ot8m8	ok	{0} is annai's own, so no plugin replaces it.	{0} 是 annai 內建的，外掛程式不能取代它。	src/core/plugins.js:278	{0} = name
+1bqqotu	ok	The key in its address isn't kept on this phone. Install it again from its address.	網址中的金鑰沒有儲存在這支手機上。請從該網址重新安裝。	src/core/plugins.js:383	
+1863007	ok	It is being removed.	正在移除。	src/core/plugins.js:482	Note: Remove → 移除, as annai's Remove buttons say.
+12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	儲存的是 MCP 伺服器，而不是設定。要移除伺服器，請前往該伺服器的頁面。	src/core/plugins.js:651	Note: Remove → 移除, as annai's Remove buttons say.
+1k8fwg2#other	ok	It didn't finish within # seconds.	# 秒內未完成。	src/core/plugins.js:874	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
 u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知已開啟。annai 關閉時，提醒會像這樣推播給你。	src/core/push/mirror.js:76	
 1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知已重新開啟：annai 關閉時，提醒會像這樣推播給你。	src/core/push/mirror.js:77	
 dcq7bh	ok	annai has a reminder for you. Open annai to see it.	你有一則提醒，開啟 annai 即可查看。	src/core/push/mirror.js:84	Note: a notification for a reminder the phone couldn't read.
@@ -1087,20 +1088,20 @@ qe6isd	ok	annai can't tell whether this phone is on Wi-Fi, so larger backups wai
 17c0bbv	ok	annai can't tell whether this iPad is on Wi-Fi, so larger backups wait for your OK.	無法判斷這台 iPad 是否連著 Wi-Fi，所以較大的備份要等你同意後才上傳。	src/ui/auto-backup.js:66	
 1900dh1	ok	Back up this computer over it	用這台電腦的備份覆蓋它	src/ui/auto-backup.js:67	
 iubvos	ok	annai can't tell whether this computer is on Wi-Fi, so larger backups wait for your OK.	無法判斷這台電腦是否連著 Wi-Fi，所以較大的備份要等你同意後才上傳。	src/ui/auto-backup.js:67	
-1jhhbi	ok	Open Backups	開啟備份設定	src/ui/auto-backup.js:76	
-8dbjq	ok	A newer backup is on {0}	{0} 上有較新的備份	src/ui/auto-backup.js:82	{0} = target.name
-1g7wii9	ok	Import it as a copy	作為副本匯入	src/ui/auto-backup.js:85	
-1ndbdgm	ok	A large backup is waiting	有一個較大的備份等待上傳	src/ui/auto-backup.js:91	
-1nj869p	ok	This backup uploads {0} to {1}.	這次備份要上傳 {0} 到 {1}。	src/ui/auto-backup.js:92	{0} = size(h.bytes); {1} = target.name
-1lm8hbn	ok	Back up now	立即備份	src/ui/auto-backup.js:93	
-1m6y9c0	ok	Backups to {0} ({1}) stopped	{0}（{1}）的備份已停止	src/ui/auto-backup.js:97	{0} = target.name; {1} = where
-54wd1u	ok	Backups to {0} stopped	{0} 的備份已停止	src/ui/auto-backup.js:97	{0} = target.name
-arudmh	ok	Open Backups to fix it.	請到備份設定中處理。	src/ui/auto-backup.js:98	
-y3yg69	ok	Backing up…	正在備份…	src/ui/auto-backup.js:104	
-zsz4na	ok	Backed up.	備份完成。	src/ui/auto-backup.js:106	
-183eg6b	ok	The backup didn't finish	備份未完成	src/ui/auto-backup.js:108	
-rs50uy	ok	Opening the backup…	正在開啟備份…	src/ui/auto-backup.js:125	
-12sejli	ok	Waiting for the backup that's running to finish…	正在等待目前的備份完成…	src/ui/auto-backup.js:144	
+1jhhbi	ok	Open Backups	開啟備份設定	src/ui/auto-backup.js:73	
+8dbjq	ok	A newer backup is on {0}	{0} 上有較新的備份	src/ui/auto-backup.js:85	{0} = target.name
+1g7wii9	ok	Import it as a copy	作為副本匯入	src/ui/auto-backup.js:88	
+1ndbdgm	ok	A large backup is waiting	有一個較大的備份等待上傳	src/ui/auto-backup.js:94	
+1nj869p	ok	This backup uploads {0} to {1}.	這次備份要上傳 {0} 到 {1}。	src/ui/auto-backup.js:95	{0} = size(h.bytes); {1} = target.name
+1lm8hbn	ok	Back up now	立即備份	src/ui/auto-backup.js:96	
+1m6y9c0	ok	Backups to {0} ({1}) stopped	{0}（{1}）的備份已停止	src/ui/auto-backup.js:100	{0} = target.name; {1} = where
+54wd1u	ok	Backups to {0} stopped	{0} 的備份已停止	src/ui/auto-backup.js:100	{0} = target.name
+arudmh	ok	Open Backups to fix it.	請到備份設定中處理。	src/ui/auto-backup.js:101	
+y3yg69	ok	Backing up…	正在備份…	src/ui/auto-backup.js:107	
+zsz4na	ok	Backed up.	備份完成。	src/ui/auto-backup.js:109	
+183eg6b	ok	The backup didn't finish	備份未完成	src/ui/auto-backup.js:112	
+rs50uy	ok	Opening the backup…	正在開啟備份…	src/ui/auto-backup.js:129	
+12sejli	ok	Waiting for the backup that's running to finish…	正在等待目前的備份完成…	src/ui/auto-backup.js:148	
 151rypw#other	ok	# photos	# 張照片	src/ui/bring-in.js:50	plural; # = n; English: "# photo" (one), "# photos" (other); Note: with the space after the number (zh-style 7); it sits inside 新增 {0} and 已新增 {0}, which keep their space before the value.
 1lybcwo#other	ok	Added # photos	已新增 # 張照片	src/ui/bring-in.js:50	plural; # = n; English: "Added # photo" (one), "Added # photos" (other); Note: a toast after photos were shared to annai and added.
 1az0mug	ok	Added a file	已新增一個檔案	src/ui/bring-in.js:51	Note: a toast after one file was shared to annai and added.
@@ -1330,19 +1331,18 @@ vqd7xg	ok	Import it as a copy to bring its trips here, or back up this phone ove
 nmyapy	ok	Import it as a copy to bring its trips here, or back up this iPad over it.	可以作為副本匯入，把其中的旅行帶到這裡；也可以用這台 iPad 的備份覆蓋它。	src/ui/format.js:384	
 hqymxl	ok	Import it as a copy to bring its trips here, or back up this computer over it.	可以作為副本匯入，把其中的旅行帶到這裡；也可以用這台電腦的備份覆蓋它。	src/ui/format.js:385	
 wn3ejs	ok	That was after this computer's last backup.	這比這台電腦上次備份的時間更晚。	src/ui/format.js:385	
-1n6qjpw	ok	Working…	正在處理…	src/ui/format.js:400	
-1sw982j	ok	Last backup {0}.	上次備份：{0}。	src/ui/format.js:405	{0} = at; Note: The same line as "Last backup {0}", with a full stop because another sentence follows it.
-d1smo3	ok	Not backed up yet.	尚未備份。	src/ui/format.js:405	
-10ouos4	ok	Waiting for your OK to upload {0}	正在等待你同意上傳 {0}	src/ui/format.js:406	{0} = size(h.bytes)
-nbshf0	ok	The last try failed.	上次嘗試失敗了。	src/ui/format.js:408	Note: the reason follows on a line of its own, in English: a hold kept before annai spoke other languages.
-osg3je	ok	The last try failed: {0}	上次嘗試失敗：{0}	src/ui/format.js:409	{0} = holdWords(h, target.name)
-1qmdzit	ok	Not set up yet: fill it in, then Save and test	尚未設定：請填寫後點「儲存並測試」	src/ui/format.js:410	Note: "Save and test" is the backup place's button.
-1e2pygg	ok	Automatic backups are off	自動備份已關閉	src/ui/format.js:411	
-173tgfr	ok	Last backup {0}	上次備份：{0}	src/ui/format.js:412	{0} = at
-1uajbr3	ok	Not backed up yet	尚未備份	src/ui/format.js:412	
-1j5k2vf	ok	Automatic backups there are paused, so neither device overwrites the other.	那裡的自動備份已暫停，以免兩台裝置互相覆蓋。	src/ui/format.js:424	
-hmr3pn	ok	The other backup stays in its history.	另一個備份仍會保留在歷史中。	src/ui/format.js:424	
-8091b1	ok	no limit	不限	src/ui/format.js:449	
+1n6qjpw	ok	Working…	正在處理…	src/ui/format.js:397	
+1sw982j	ok	Last backup {0}.	上次備份：{0}。	src/ui/format.js:402	{0} = at; Note: The same line as "Last backup {0}", with a full stop because another sentence follows it.
+d1smo3	ok	Not backed up yet.	尚未備份。	src/ui/format.js:402	
+10ouos4	ok	Waiting for your OK to upload {0}	正在等待你同意上傳 {0}	src/ui/format.js:403	{0} = size(h.bytes)
+1qmdzit	ok	Not set up yet: fill it in, then Save and test	尚未設定：請填寫後點「儲存並測試」	src/ui/format.js:404	Note: "Save and test" is the backup place's button.
+osg3je	ok	The last try failed: {0}	上次嘗試失敗：{0}	src/ui/format.js:406	{0} = holdWords(h, target.name)
+1e2pygg	ok	Automatic backups are off	自動備份已關閉	src/ui/format.js:407	
+173tgfr	ok	Last backup {0}	上次備份：{0}	src/ui/format.js:408	{0} = at
+1uajbr3	ok	Not backed up yet	尚未備份	src/ui/format.js:408	
+1j5k2vf	ok	Automatic backups there are paused, so neither device overwrites the other.	那裡的自動備份已暫停，以免兩台裝置互相覆蓋。	src/ui/format.js:420	
+hmr3pn	ok	The other backup stays in its history.	另一個備份仍會保留在歷史中。	src/ui/format.js:420	
+8091b1	ok	no limit	不限	src/ui/format.js:445	
 lpx0cl#other	ok	# trips and conversations	# 個旅行和對話	src/ui/import-state.js:48	plural; # = titles.length; English: "# trip or conversation" (one), "# trips and conversations" (other); Note: a git backup's preview, from its manifest alone, can't tell trips from chats: this is the one row they fold under; also the toast "Imported # trips and conversations" when the user left the import screen (import-state.js).
 12lprg	ok	Imported {0} from {1}.	已從 {1} 匯入 {0}。	src/ui/import-state.js:49	{0} = what; {1} = place
 1hzaym7	ok	Imported {0}.	已匯入 {0}。	src/ui/import-state.js:49	{0} = what
@@ -1462,9 +1462,9 @@ icn7kg	ok	Dismiss all	全部關閉	src/ui/notices.js:165
 1w0wlmk#other	ok	Show the # cards: {0}	顯示 # 張卡片：{0}	src/ui/notices.js:179	plural; # = n; {0} = title; English: "Show the # card: {0}" (one), "Show the # cards: {0}" (other)
 1wucd5m#other	ok	Hide the # cards: {0}	隱藏 # 張卡片：{0}	src/ui/notices.js:179	plural; # = n; {0} = title; English: "Hide the # card: {0}" (one), "Hide the # cards: {0}" (other)
 1dg2v9a#other	ok	Dismiss all # cards: {0}	關閉全部 # 張卡片：{0}	src/ui/notices.js:180	plural; # = n; {0} = title; English: "Dismiss the # card: {0}" (one), "Dismiss all # cards: {0}" (other)
-18u3mqg	ok	Less	收起	src/ui/notices.js:264	Note: Closes a long card back to three lines.
-lz65mo	ok	More	展開	src/ui/notices.js:264	Note: Opens a long card to its full height.
-an1pf7	ok	Dismiss	關閉	src/ui/notices.js:274	
+18u3mqg	ok	Less	收起	src/ui/notices.js:263	Note: Closes a long card back to three lines.
+lz65mo	ok	More	展開	src/ui/notices.js:263	Note: Opens a long card to its full height.
+an1pf7	ok	Dismiss	關閉	src/ui/notices.js:272	
 16ujpkf#other	ok	# Wikipedia summaries	# 篇 Wikipedia 摘要	src/ui/offline-pack.js:15	plural; # = m.summaries; English: "# Wikipedia summary" (one), "# Wikipedia summaries" (other)
 18s5rc#other	ok	# places	# 個地點	src/ui/offline-pack.js:15	plural; # = m.places; English: "# place" (one), "# places" (other)
 1bid1z0#other	ok	# Wikivoyage guides	# 篇 Wikivoyage 指南	src/ui/offline-pack.js:15	plural; # = m.guides.length; English: "# Wikivoyage guide" (one), "# Wikivoyage guides" (other)
@@ -1688,61 +1688,62 @@ e7ctat	ok	From an iPhone	來自 iPhone	src/ui/screens/backups.js:15
 3k42nl	ok	Getting it ready…	正在準備…	src/ui/screens/backups.js:39	
 c65xlw	ok	Backups	備份	src/ui/screens/backups.js:50	
 y0zviv	ok	annai backs up everything on this device to the places you add here, while annai is open: after changes, once a day or only when you ask, as each place is set. Automatic backups use Wi-Fi, and mobile data only where a place allows it; where the browser can't tell which (Safari on iPhone), each place sets how large a backup may go without asking. Your API keys stay on this device, unless you include them in an encrypted backup.	annai 開啟期間，會把此裝置上的所有內容備份到你在這裡新增的備份位置。何時備份（有變更後、每天一次或僅限手動）由各個備份位置分別設定。自動備份使用 Wi-Fi，只有允許使用行動數據的備份位置才會用行動數據。瀏覽器無法分辨目前的連線類型時（iPhone 上的 Safari），可以為每個備份位置設定不經確認就能上傳的備份大小。除非選擇將 API 金鑰放進加密備份，否則它們只會留在此裝置上。	src/ui/screens/backups.js:51	Note: 僅限手動 is the place's Off ("only when you ask": 立即備份).
-n9d7fo	ok	No backup places yet.	還沒有備份位置。	src/ui/screens/backups.js:57	
-gqqie4	ok	Add a place	新增位置	src/ui/screens/backups.js:59	
-t3jn1u	ok	Add a place to back up to	新增備份位置	src/ui/screens/backups.js:59	
-a3z2xh	ok	annai couldn't load the kinds of backup places. Check the connection, then open this screen again.	無法載入備份位置類型。請檢查網路連線，然後重新開啟此頁面。	src/ui/screens/backups.js:60	
-112uufk	ok	Back to Backups	返回備份	src/ui/screens/backups.js:66	
-1kdmc2z	ok	This backup place was removed	此備份位置已移除	src/ui/screens/backups.js:66	
-1k7hmqc	ok	Turning it on…	正在開啟…	src/ui/screens/backups.js:103	
-14tfw5g	ok	Turn it on	開啟	src/ui/screens/backups.js:111	
-m8ft8e	ok	The plugin for {0} isn't running, so annai can't back up here.	{0} 的外掛程式沒有在執行，所以無法備份到這裡。	src/ui/screens/backups.js:113	{0} = target.name
-zkviy	ok	Plugin	外掛程式	src/ui/screens/backups.js:113	
-1yxhxra	ok	not set	未設定	src/ui/screens/backups.js:129	
-8rf2wi	ok	saved (type a new one to replace it)	已儲存（輸入新值即可取代）	src/ui/screens/backups.js:129	
-raudcs	ok	Encrypt backups with a passphrase	用密碼片語加密備份	src/ui/screens/backups.js:132	
-13qje2w	ok	Include API keys (only in encrypted backups)	包含 API 金鑰（僅限加密備份）	src/ui/screens/backups.js:135	
-75wjfp	ok	Testing…	正在測試…	src/ui/screens/backups.js:156	
-ebg9wq	ok	Keep 1 to 30 backups.	備份數量須在 1 到 30 之間。	src/ui/screens/backups.js:166	
-1gcdel3	ok	Save and test	儲存並測試	src/ui/screens/backups.js:180	
-wcqrhx	ok	A newer backup	較新的備份	src/ui/screens/backups.js:183	
-1eedj8v	ok	A newer backup is here	這裡有較新的備份	src/ui/screens/backups.js:184	
-xvbztk	ok	A backup is already here	這裡已有備份	src/ui/screens/backups.js:184	
-1n4xwcb	ok	A large backup	較大的備份	src/ui/screens/backups.js:190	
-7hmq4d	ok	This backup uploads {0}.	這次備份要上傳 {0}。	src/ui/screens/backups.js:191	{0} = size(hold.bytes)
-111408e	ok	Back up automatically	自動備份	src/ui/screens/backups.js:194	
-15ywqaa	ok	After changes, within the hour	有變更後，一小時內	src/ui/screens/backups.js:195	
-tp830y	ok	After changes, at most every 6 hours	有變更後，最多每 6 小時一次	src/ui/screens/backups.js:195	
-1u04fpp	ok	Once a day	每天一次	src/ui/screens/backups.js:196	
-3tlu3u	ok	Off	關閉	src/ui/screens/backups.js:197	
-1tdau7e	ok	Also over mobile data	使用行動數據時也備份	src/ui/screens/backups.js:199	
-uhtk71	ok	No limit	不限	src/ui/screens/backups.js:201	
-b69cje	ok	Looking…	正在尋找…	src/ui/screens/backups.js:213	
-fdmwqv	ok	There are no backups here yet.	這裡還沒有備份。	src/ui/screens/backups.js:216	
-1lytj2u	ok	not encrypted	未加密	src/ui/screens/backups.js:219	Note: beside a backup in a place's list, whose file name says it is a plain one.
-17hpvne	ok	Show the backups here	查看這裡的備份	src/ui/screens/backups.js:226	
-lqkwe8	ok	How to set it up	如何設定	src/ui/screens/backups.js:229	
-14gwhko	ok	Where	位置	src/ui/screens/backups.js:233	
-15pm71a	ok	More	進階設定	src/ui/screens/backups.js:236	context: advanced fields; Note: A backup place's advanced fields, folded under this summary; not the long card's 展開.
-6yqmdh	ok	Passphrase	密碼片語	src/ui/screens/backups.js:240	
-bdzmld	ok	Keep the passphrase somewhere safe: without it, these backups can't be opened. annai keeps it on this device, so it can back up by itself.	請妥善保管密碼片語，沒有它就無法開啟這些備份。annai 會把它儲存在此裝置上，以便自動備份。	src/ui/screens/backups.js:241	
-1y9yr80	draft	This device's unencrypted backups already here stay until newer ones take their place; unencrypted backups this device didn't make stay until you delete them.	此裝置之前存在這裡的未加密備份，會保留到被新備份取代為止；不是此裝置製作的未加密備份會一直保留，除非你自己刪除。	src/ui/screens/backups.js:242	
-1l5dtm7	ok	Keep this many of this device's backups here	此裝置在這裡保留的備份數	src/ui/screens/backups.js:244	
-552cet	ok	After each backup, older ones this device made here are deleted. Other devices' backups are never deleted.	每次備份後，會刪除此裝置在這裡的較舊備份。其他裝置的備份絕不會被刪除。	src/ui/screens/backups.js:245	
-1s1rj6y	ok	Backups here aren't encrypted: whoever can open this repository can read them. Your API keys never go into them.	這裡的備份沒有加密，能開啟此儲存庫的人都可以讀取。API 金鑰絕不會包含在內。	src/ui/screens/backups.js:246	
-l5nax	ok	When	時間	src/ui/screens/backups.js:250	
-xxa9v2	ok	Upload without asking up to, MB	無需詢問即可上傳的上限（MB）	src/ui/screens/backups.js:252	
-4fiyr5	ok	Restore	還原	src/ui/screens/backups.js:258	
-12kqj5m	ok	Open a backup from here on the import screen, where you choose what comes in.	在匯入頁面開啟這裡的備份，由你選擇匯入哪些內容。	src/ui/screens/backups.js:260	
-yzcijn	ok	Browser access	瀏覽器存取	src/ui/screens/backups.js:282	
-s6g5lw	ok	Copy	複製	src/ui/screens/backups.js:297	
-15ef6mt	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups go without asking, whatever their size. Type a number to set a limit.	此瀏覽器不會告知 annai 是否連著 Wi-Fi，所以自動備份不論大小都會直接進行，不會詢問。輸入數字即可設定上限。	src/ui/screens/backups.js:307	
-9nqmyo	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups go without asking, whatever their size. Type a number to set a limit.	有些瀏覽器（如 iPhone 上的 Safari）不會告知 annai 是否連著 Wi-Fi，在這些瀏覽器上，自動備份不論大小都會直接進行，不會詢問。輸入數字即可設定上限。	src/ui/screens/backups.js:308	
-w51f7d	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups larger than {0} wait for your OK, unless "Also over mobile data" is on. Leave it empty for no limit.	此瀏覽器不會告知 annai 是否連著 Wi-Fi，所以大於 {0} 的自動備份會等你同意，除非開啟了「使用行動數據時也備份」。留空則不限。	src/ui/screens/backups.js:311	{0} = most
-1rx8b6y	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups larger than {0} wait for your OK, unless "Also over mobile data" is on. Leave it empty for no limit.	有些瀏覽器（如 iPhone 上的 Safari）不會告知 annai 是否連著 Wi-Fi，在這些瀏覽器上，大於 {0} 的自動備份會等你同意，除非開啟了「使用行動數據時也備份」。留空則不限。	src/ui/screens/backups.js:312	{0} = most
-9patw8	ok	annai stops backing up here. The backups already there stay.	將不再備份到這裡。這裡已有的備份會保留。	src/ui/screens/backups.js:318	
-1hx8faa	ok	Tap again to remove it	再點一次即可移除	src/ui/screens/backups.js:319	
-78xlh8	ok	Remove this place	移除此位置	src/ui/screens/backups.js:319	
+rxh1v9	ok	While GPS follows you on the move, automatic backups wait until you have stopped for two minutes.	GPS 開啟且在移動時，自動備份會等停下滿兩分鐘後再進行。	src/ui/screens/backups.js:52	
+m8ft8e	ok	The plugin for {0} isn't running, so annai can't back up here.	{0} 的外掛程式沒有在執行，所以無法備份到這裡。	src/ui/screens/backups.js:57	{0} = p.name
+n9d7fo	ok	No backup places yet.	還沒有備份位置。	src/ui/screens/backups.js:58	
+gqqie4	ok	Add a place	新增位置	src/ui/screens/backups.js:60	
+t3jn1u	ok	Add a place to back up to	新增備份位置	src/ui/screens/backups.js:60	
+a3z2xh	ok	annai couldn't load the kinds of backup places. Check the connection, then open this screen again.	無法載入備份位置類型。請檢查網路連線，然後重新開啟此頁面。	src/ui/screens/backups.js:61	
+112uufk	ok	Back to Backups	返回備份	src/ui/screens/backups.js:67	
+1kdmc2z	ok	This backup place was removed	此備份位置已移除	src/ui/screens/backups.js:67	
+1k7hmqc	ok	Turning it on…	正在開啟…	src/ui/screens/backups.js:101	
+14tfw5g	ok	Turn it on	開啟	src/ui/screens/backups.js:109	
+zkviy	ok	Plugin	外掛程式	src/ui/screens/backups.js:112	
+1yxhxra	ok	not set	未設定	src/ui/screens/backups.js:128	
+8rf2wi	ok	saved (type a new one to replace it)	已儲存（輸入新值即可取代）	src/ui/screens/backups.js:128	
+raudcs	ok	Encrypt backups with a passphrase	用密碼片語加密備份	src/ui/screens/backups.js:131	
+13qje2w	ok	Include API keys (only in encrypted backups)	包含 API 金鑰（僅限加密備份）	src/ui/screens/backups.js:134	
+75wjfp	ok	Testing…	正在測試…	src/ui/screens/backups.js:155	
+ebg9wq	ok	Keep 1 to 30 backups.	備份數量須在 1 到 30 之間。	src/ui/screens/backups.js:165	
+1gcdel3	ok	Save and test	儲存並測試	src/ui/screens/backups.js:179	
+wcqrhx	ok	A newer backup	較新的備份	src/ui/screens/backups.js:182	
+1eedj8v	ok	A newer backup is here	這裡有較新的備份	src/ui/screens/backups.js:183	
+xvbztk	ok	A backup is already here	這裡已有備份	src/ui/screens/backups.js:183	
+1n4xwcb	ok	A large backup	較大的備份	src/ui/screens/backups.js:189	
+7hmq4d	ok	This backup uploads {0}.	這次備份要上傳 {0}。	src/ui/screens/backups.js:190	{0} = size(hold.bytes)
+111408e	ok	Back up automatically	自動備份	src/ui/screens/backups.js:193	
+15ywqaa	ok	After changes, within the hour	有變更後，一小時內	src/ui/screens/backups.js:194	
+tp830y	ok	After changes, at most every 6 hours	有變更後，最多每 6 小時一次	src/ui/screens/backups.js:194	
+1u04fpp	ok	Once a day	每天一次	src/ui/screens/backups.js:195	
+3tlu3u	ok	Off	關閉	src/ui/screens/backups.js:196	
+1tdau7e	ok	Also over mobile data	使用行動數據時也備份	src/ui/screens/backups.js:198	
+uhtk71	ok	No limit	不限	src/ui/screens/backups.js:200	
+b69cje	ok	Looking…	正在尋找…	src/ui/screens/backups.js:212	
+fdmwqv	ok	There are no backups here yet.	這裡還沒有備份。	src/ui/screens/backups.js:215	
+1lytj2u	ok	not encrypted	未加密	src/ui/screens/backups.js:218	Note: beside a backup in a place's list, whose file name says it is a plain one.
+17hpvne	ok	Show the backups here	查看這裡的備份	src/ui/screens/backups.js:225	
+lqkwe8	ok	How to set it up	如何設定	src/ui/screens/backups.js:228	
+14gwhko	ok	Where	位置	src/ui/screens/backups.js:232	
+15pm71a	ok	More	進階設定	src/ui/screens/backups.js:235	context: advanced fields; Note: A backup place's advanced fields, folded under this summary; not the long card's 展開.
+6yqmdh	ok	Passphrase	密碼片語	src/ui/screens/backups.js:239	
+bdzmld	ok	Keep the passphrase somewhere safe: without it, these backups can't be opened. annai keeps it on this device, so it can back up by itself.	請妥善保管密碼片語，沒有它就無法開啟這些備份。annai 會把它儲存在此裝置上，以便自動備份。	src/ui/screens/backups.js:240	
+1y9yr80	draft	This device's unencrypted backups already here stay until newer ones take their place; unencrypted backups this device didn't make stay until you delete them.	此裝置之前存在這裡的未加密備份，會保留到被新備份取代為止；不是此裝置製作的未加密備份會一直保留，除非你自己刪除。	src/ui/screens/backups.js:241	
+1l5dtm7	ok	Keep this many of this device's backups here	此裝置在這裡保留的備份數	src/ui/screens/backups.js:243	
+552cet	ok	After each backup, older ones this device made here are deleted. Other devices' backups are never deleted.	每次備份後，會刪除此裝置在這裡的較舊備份。其他裝置的備份絕不會被刪除。	src/ui/screens/backups.js:244	
+1s1rj6y	ok	Backups here aren't encrypted: whoever can open this repository can read them. Your API keys never go into them.	這裡的備份沒有加密，能開啟此儲存庫的人都可以讀取。API 金鑰絕不會包含在內。	src/ui/screens/backups.js:245	
+l5nax	ok	When	時間	src/ui/screens/backups.js:249	
+xxa9v2	ok	Upload without asking up to, MB	無需詢問即可上傳的上限（MB）	src/ui/screens/backups.js:251	
+4fiyr5	ok	Restore	還原	src/ui/screens/backups.js:257	
+12kqj5m	ok	Open a backup from here on the import screen, where you choose what comes in.	在匯入頁面開啟這裡的備份，由你選擇匯入哪些內容。	src/ui/screens/backups.js:259	
+yzcijn	ok	Browser access	瀏覽器存取	src/ui/screens/backups.js:281	
+s6g5lw	ok	Copy	複製	src/ui/screens/backups.js:296	
+15ef6mt	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups go without asking, whatever their size. Type a number to set a limit.	此瀏覽器不會告知 annai 是否連著 Wi-Fi，所以自動備份不論大小都會直接進行，不會詢問。輸入數字即可設定上限。	src/ui/screens/backups.js:306	
+9nqmyo	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups go without asking, whatever their size. Type a number to set a limit.	有些瀏覽器（如 iPhone 上的 Safari）不會告知 annai 是否連著 Wi-Fi，在這些瀏覽器上，自動備份不論大小都會直接進行，不會詢問。輸入數字即可設定上限。	src/ui/screens/backups.js:307	
+w51f7d	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups larger than {0} wait for your OK, unless "Also over mobile data" is on. Leave it empty for no limit.	此瀏覽器不會告知 annai 是否連著 Wi-Fi，所以大於 {0} 的自動備份會等你同意，除非開啟了「使用行動數據時也備份」。留空則不限。	src/ui/screens/backups.js:310	{0} = most
+1rx8b6y	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups larger than {0} wait for your OK, unless "Also over mobile data" is on. Leave it empty for no limit.	有些瀏覽器（如 iPhone 上的 Safari）不會告知 annai 是否連著 Wi-Fi，在這些瀏覽器上，大於 {0} 的自動備份會等你同意，除非開啟了「使用行動數據時也備份」。留空則不限。	src/ui/screens/backups.js:311	{0} = most
+9patw8	ok	annai stops backing up here. The backups already there stay.	將不再備份到這裡。這裡已有的備份會保留。	src/ui/screens/backups.js:317	
+1hx8faa	ok	Tap again to remove it	再點一次即可移除	src/ui/screens/backups.js:318	
+78xlh8	ok	Remove this place	移除此位置	src/ui/screens/backups.js:318	
 7862xj	ok	It may have been deleted or renamed.	可能已被刪除或重新命名。	src/ui/screens/booking.js:33	Note: Taiwan wording: 重新命名.
 mpbd6l	ok	This file can't be found	找不到此檔案	src/ui/screens/booking.js:33	Note: the heading of the details screen for a file that is not there (a link to a deleted file); the sentence "It may have been deleted or renamed." follows.
 14y1329	ok	It may have been deleted or renamed. The itinerary lists the bookings there are.	可能已被刪除或重新命名。現有的預訂都列在行程中。	src/ui/screens/booking.js:34	
@@ -2397,70 +2398,71 @@ n67yk1	ok	Copied.	已複製。	src/ui/screens/sees.js:48
 wllyue	ok	Copying didn't work here. Select the text on this screen instead.	無法複製。請直接選取畫面上的文字。	src/ui/screens/sees.js:50	
 17z59l7	ok	Plugin updates are ready: {0}.	有可用的外掛程式更新：{0}。	src/ui/screens/settings.js:35	{0} = list(plugins.map(offeredName), 'plain')
 1ltn2ct	ok	A new version of annai is ready.	annai 的新版本已就緒。	src/ui/screens/settings.js:35	
-2i7wwt	ok	No automatic backups yet. Add a place to back up to, such as a private GitHub repository.	還沒有設定自動備份。請新增一個備份位置，例如 GitHub 私人儲存庫。	src/ui/screens/settings.js:44	
-zi2agh	ok	Backing up automatically to {0}.	自動備份到 {0}。	src/ui/screens/settings.js:44	{0} = list(kinds, 'plain')
-k12u1x	ok	Updates	更新	src/ui/screens/settings.js:59	
-1gxx7pi	ok	annai looks for new versions of itself and its plugins when it starts and when you come back to it. Check now, or see which build is running.	annai 每次啟動或你切換回來時，都會檢查它本身和外掛程式有沒有新版本。可以立即檢查，或查看目前執行的建置版本。	src/ui/screens/settings.js:60	
-1qdizmy	ok	The providers and models Shiori uses, the order each role tries them in, what she has spent and may spend a day, the cache, and when she summarizes.	Shiori 使用的供應商和模型、各角色嘗試模型的順序、已花費的金額和每日上限、快取，以及何時總結。	src/ui/screens/settings.js:62	
-1kkulsa	ok	Voice	語音	src/ui/screens/settings.js:63	context: screen
-qhwigq	ok	How Shiori speaks and hears you, with a test for each.	Shiori 說話和聽你說話的方式，各自都能測試。	src/ui/screens/settings.js:63	
-1mys0wo	ok	Reminders while annai is closed, through the push relay, and what it learns.	annai 關閉時透過推播中繼傳送的提醒，以及中繼會得知哪些資訊。	src/ui/screens/settings.js:64	
-1vex33	ok	Backup	備份	src/ui/screens/settings.js:65	
-1fpvmy8	ok	No export yet. Export regularly: annai keeps everything on this device.	還沒有匯出過。所有內容都儲存在此裝置上，請定期匯出。	src/ui/screens/settings.js:66	
-rpzgfn	ok	Last export {0}.	上次匯出：{0}。	src/ui/screens/settings.js:66	{0} = relTime(app.lastExportAt)
-1tpqgk3	ok	Automatic backups	自動備份	src/ui/screens/settings.js:71	
-17ls74b	ok	An export someone sent you, or a backup to bring back:	別人傳來的匯出檔案，或要還原的備份：	src/ui/screens/settings.js:73	
-m7t7a8	ok	How she looks, her personality, and how often she acts on her own.	她的外觀、性格，以及主動行動的頻率。	src/ui/screens/settings.js:75	
-1frid9s	ok	annai's screens, distances, the languages you speak, and the one Shiori answers in.	annai 介面語言、距離單位、你說的語言，以及 Shiori 回答所用語言。	src/ui/screens/settings.js:76	Note: the Languages section's line in Settings; each term is its row's label on the Languages screen.
-11bjuh3	ok	Switches for every tool Shiori has, web search and fetch, and the Jina key.	Shiori 每個工具的開關、網頁搜尋和抓取，以及 Jina 金鑰。	src/ui/screens/settings.js:78	Note: fetch → 抓取, as the other rows name it.
-hflnof	ok	Skills and code plugins: install, update, switch off or remove.	技能和程式碼外掛程式：安裝、更新、關閉或移除。	src/ui/screens/settings.js:79	
-ysihre	ok	Manage plugins	管理外掛程式	src/ui/screens/settings.js:79	
-eop0jq	ok	Storage	儲存空間	src/ui/screens/settings.js:80	
-19nhj23	ok	The browser won't clear annai's data by itself.	瀏覽器不會自動清除 annai 的資料。	src/ui/screens/settings.js:81	Note: Storage, when the browser has granted persistent storage.
-ck1b9t	ok	The browser may clear annai's data by itself.	瀏覽器可能會自動清除 annai 的資料。	src/ui/screens/settings.js:81	Note: Storage, before "Protect my data" is granted.
-q3dcqq	ok	Using {0} of about {1}.	已使用 {0}，總共約 {1}。	src/ui/screens/settings.js:82	{0} = size(st.usage); {1} = size(st.quota)
-12kaphy	ok	Your data is now protected.	資料現在已受到保護。	src/ui/screens/settings.js:87	
-16iv67d	ok	The browser didn't agree. Installing annai to your Home Screen usually fixes this.	瀏覽器拒絕了要求。將 annai 加入主畫面通常就能解決。	src/ui/screens/settings.js:87	
-o8v2vm	ok	Protect my data	保護我的資料	src/ui/screens/settings.js:90	
-1201gyc	ok	annai {0}: its licence, its source, the credits, and how your keys and data are kept.	annai {0}：授權條款、原始碼、致謝，以及金鑰和資料的儲存方式。	src/ui/screens/settings.js:91	{0} = ctx.version
-onrqou	ok	About	關於	src/ui/screens/settings.js:91	
-1stxhg7	ok	Diagnostics	診斷	src/ui/screens/settings.js:92	
-ynqcma	ok	A report of recent errors and system events, without your files or keys, to paste into a bug report.	最近的錯誤和系統事件報告（不含檔案或金鑰），可貼到問題回報中。	src/ui/screens/settings.js:93	
-2yd0qo	ok	Copy diagnostics	複製診斷資訊	src/ui/screens/settings.js:94	
-5gnef9	ok	Try GPS, the replay and the recap with a simulated trip.	用模擬旅行試用 GPS、回放和回顧。	src/ui/screens/settings.js:95	
-1ot30rf	ok	Features still being tried, and developer tools such as Remote trace.	仍在試驗中的功能，以及遠端記錄等開發人員工具。	src/ui/screens/settings.js:96	
-3y74hh	ok	Erase	清除	src/ui/screens/settings.js:97	
-5d0bx7	ok	Keep originals: store photos exactly as taken	保留原圖：依拍攝原樣儲存照片	src/ui/screens/settings.js:115	
-uq55l7	ok	WebP, or JPEG where this browser can't write WebP	WebP（不支援時用 JPEG）	src/ui/screens/settings.js:118	Note: Short, so the select box shows it whole on a phone.
-8dymvi	ok	Quality goes from {0} to {1}.	品質範圍為 {0} 到 {1}。	src/ui/screens/settings.js:133	{0} = num(0.5); {1} = num(1)
-14tyrj6	ok	The longest side is a whole number of pixels, at least {0}. Leave it empty for no limit.	最長邊須為整數畫素，且不小於 {0}。留空則不限。	src/ui/screens/settings.js:134	{0} = num(256)
-1izj97p	ok	The largest photo sent is at least {0} MB. Leave it empty for no limit.	傳送照片的大小上限不能低於 {0} MB。留空則不限。	src/ui/screens/settings.js:141	{0} = num(0.1)
-1963ouj	ok	annai keeps one copy of each photo you add.	新增的每張照片只儲存一份。	src/ui/screens/settings.js:143	Note: one copy: the original (Keep originals) or the one saved as set below.
-1ftv62v	ok	This browser writes WebP.	此瀏覽器支援儲存為 WebP。	src/ui/screens/settings.js:143	
-t33cgw	ok	The originals stay in your phone's photo library.	原圖仍保留在手機的相簿中。	src/ui/screens/settings.js:143	
-xn9rs1	ok	This browser can't write WebP, so photos are saved as JPEG.	此瀏覽器不支援儲存為 WebP，所以照片會儲存為 JPEG。	src/ui/screens/settings.js:143	
-10avjxv	ok	Save photos as	照片儲存格式	src/ui/screens/settings.js:146	
-ayixjd	ok	Quality ({0} to {1})	品質（{0} 到 {1}）	src/ui/screens/settings.js:147	{0} = num(0.5); {1} = num(1)
-jddrbd	ok	Longest side, pixels	最長邊（畫素）	src/ui/screens/settings.js:149	
-ehvdao	ok	Largest file, MB	檔案大小上限（MB）	src/ui/screens/settings.js:150	
-o47vu9	ok	The largest file is at least {0} MB. Leave it empty for no limit.	檔案大小上限不能低於 {0} MB。留空則不限。	src/ui/screens/settings.js:150	{0} = num(0.1)
-1kdcc9b	ok	Photos for Shiori	傳給 Shiori 的照片	src/ui/screens/settings.js:151	
-awxg9v	ok	The copies she is sent, made once and kept with the conversation. A closer look always sends more detail, so small settings stay usable.	傳給她的副本只產生一次，並隨對話一起儲存。她細看某個部分時，總會另外傳送該部分更清楚的畫面，所以設定小一點也夠用。	src/ui/screens/settings.js:152	
-1223a8b	ok	Longest side sent, pixels	傳送時的最長邊（畫素）	src/ui/screens/settings.js:154	
-1iw8fgg	ok	Largest photo sent, MB	傳送照片的大小上限（MB）	src/ui/screens/settings.js:155	
-10wwcx4	ok	Send photos as	照片傳送格式	src/ui/screens/settings.js:157	
-1kotxez	ok	Quality sent ({0} to {1})	傳送品質（{0} 到 {1}）	src/ui/screens/settings.js:158	{0} = num(0.5); {1} = num(1)
-8ruaox	ok	Diagnostics copied.	診斷資訊已複製。	src/ui/screens/settings.js:173	
-jdwnfb	ok	Copying didn't work here. Select and copy this report:	無法自動複製。請手動選取並複製以下報告：	src/ui/screens/settings.js:175	
-pt0efs	ok	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.	接下來 {0}內，之前設定的提醒仍可能出現在此裝置上。如不想再收到，請在裝置的設定中關閉 annai 的通知。	src/ui/screens/settings.js:238	{0} = days
-10yzalc	ok	Your trips, files, settings and keys are gone from this device.	此裝置上的旅行、檔案、設定和金鑰已全部清除。	src/ui/screens/settings.js:241	
-ltgiri	ok	Erasing…	正在清除…	src/ui/screens/settings.js:253	
-xv28jn	ok	Erased	已清除	src/ui/screens/settings.js:259	
-u9zvd	ok	Erase now	立即清除	src/ui/screens/settings.js:264	
-aou8ga	ok	Links you made go on working: take them back first, under each trip's Export → Link.	清除後，建立過的連結仍然有效。如要停用，請先到每趟旅行的匯出 → 連結中收回。	src/ui/screens/settings.js:270	
-tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	將刪除此裝置上的所有旅行、檔案、設定和金鑰。請先匯出備份。	src/ui/screens/settings.js:273	
-1x8t4tk	ok	Type {0} to confirm	輸入 {0} 以確認	src/ui/screens/settings.js:276	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.
-199v6bp	ok	From plugins	來自外掛程式	src/ui/screens/settings.js:286	
+zi2agh	ok	Backing up automatically to {0}.	自動備份到 {0}。	src/ui/screens/settings.js:48	{0} = list([...new Set(runs.map((p) => String(p.name)))], 'plain')
+1sncqvo	ok	Nothing is backed up automatically now. Open Automatic backups to see why.	目前不會自動備份到任何位置。原因請見「自動備份」。	src/ui/screens/settings.js:49	
+2i7wwt	ok	No automatic backups yet. Add a place to back up to, such as a private GitHub repository.	還沒有設定自動備份。請新增一個備份位置，例如 GitHub 私人儲存庫。	src/ui/screens/settings.js:49	
+k12u1x	ok	Updates	更新	src/ui/screens/settings.js:65	
+1gxx7pi	ok	annai looks for new versions of itself and its plugins when it starts and when you come back to it. Check now, or see which build is running.	annai 每次啟動或你切換回來時，都會檢查它本身和外掛程式有沒有新版本。可以立即檢查，或查看目前執行的建置版本。	src/ui/screens/settings.js:66	
+1qdizmy	ok	The providers and models Shiori uses, the order each role tries them in, what she has spent and may spend a day, the cache, and when she summarizes.	Shiori 使用的供應商和模型、各角色嘗試模型的順序、已花費的金額和每日上限、快取，以及何時總結。	src/ui/screens/settings.js:68	
+1kkulsa	ok	Voice	語音	src/ui/screens/settings.js:69	context: screen
+qhwigq	ok	How Shiori speaks and hears you, with a test for each.	Shiori 說話和聽你說話的方式，各自都能測試。	src/ui/screens/settings.js:69	
+1mys0wo	ok	Reminders while annai is closed, through the push relay, and what it learns.	annai 關閉時透過推播中繼傳送的提醒，以及中繼會得知哪些資訊。	src/ui/screens/settings.js:70	
+1vex33	ok	Backup	備份	src/ui/screens/settings.js:71	
+1fpvmy8	ok	No export yet. Export regularly: annai keeps everything on this device.	還沒有匯出過。所有內容都儲存在此裝置上，請定期匯出。	src/ui/screens/settings.js:72	
+rpzgfn	ok	Last export {0}.	上次匯出：{0}。	src/ui/screens/settings.js:72	{0} = relTime(app.lastExportAt)
+1tpqgk3	ok	Automatic backups	自動備份	src/ui/screens/settings.js:77	
+17ls74b	ok	An export someone sent you, or a backup to bring back:	別人傳來的匯出檔案，或要還原的備份：	src/ui/screens/settings.js:79	
+m7t7a8	ok	How she looks, her personality, and how often she acts on her own.	她的外觀、性格，以及主動行動的頻率。	src/ui/screens/settings.js:81	
+1frid9s	ok	annai's screens, distances, the languages you speak, and the one Shiori answers in.	annai 介面語言、距離單位、你說的語言，以及 Shiori 回答所用語言。	src/ui/screens/settings.js:82	Note: the Languages section's line in Settings; each term is its row's label on the Languages screen.
+11bjuh3	ok	Switches for every tool Shiori has, web search and fetch, and the Jina key.	Shiori 每個工具的開關、網頁搜尋和抓取，以及 Jina 金鑰。	src/ui/screens/settings.js:84	Note: fetch → 抓取, as the other rows name it.
+hflnof	ok	Skills and code plugins: install, update, switch off or remove.	技能和程式碼外掛程式：安裝、更新、關閉或移除。	src/ui/screens/settings.js:85	
+ysihre	ok	Manage plugins	管理外掛程式	src/ui/screens/settings.js:85	
+eop0jq	ok	Storage	儲存空間	src/ui/screens/settings.js:86	
+19nhj23	ok	The browser won't clear annai's data by itself.	瀏覽器不會自動清除 annai 的資料。	src/ui/screens/settings.js:87	Note: Storage, when the browser has granted persistent storage.
+ck1b9t	ok	The browser may clear annai's data by itself.	瀏覽器可能會自動清除 annai 的資料。	src/ui/screens/settings.js:87	Note: Storage, before "Protect my data" is granted.
+q3dcqq	ok	Using {0} of about {1}.	已使用 {0}，總共約 {1}。	src/ui/screens/settings.js:88	{0} = size(st.usage); {1} = size(st.quota)
+12kaphy	ok	Your data is now protected.	資料現在已受到保護。	src/ui/screens/settings.js:93	
+16iv67d	ok	The browser didn't agree. Installing annai to your Home Screen usually fixes this.	瀏覽器拒絕了要求。將 annai 加入主畫面通常就能解決。	src/ui/screens/settings.js:93	
+o8v2vm	ok	Protect my data	保護我的資料	src/ui/screens/settings.js:96	
+1201gyc	ok	annai {0}: its licence, its source, the credits, and how your keys and data are kept.	annai {0}：授權條款、原始碼、致謝，以及金鑰和資料的儲存方式。	src/ui/screens/settings.js:97	{0} = ctx.version
+onrqou	ok	About	關於	src/ui/screens/settings.js:97	
+1stxhg7	ok	Diagnostics	診斷	src/ui/screens/settings.js:98	
+ynqcma	ok	A report of recent errors and system events, without your files or keys, to paste into a bug report.	最近的錯誤和系統事件報告（不含檔案或金鑰），可貼到問題回報中。	src/ui/screens/settings.js:99	
+2yd0qo	ok	Copy diagnostics	複製診斷資訊	src/ui/screens/settings.js:100	
+5gnef9	ok	Try GPS, the replay and the recap with a simulated trip.	用模擬旅行試用 GPS、回放和回顧。	src/ui/screens/settings.js:101	
+1ot30rf	ok	Features still being tried, and developer tools such as Remote trace.	仍在試驗中的功能，以及遠端記錄等開發人員工具。	src/ui/screens/settings.js:102	
+3y74hh	ok	Erase	清除	src/ui/screens/settings.js:103	
+5d0bx7	ok	Keep originals: store photos exactly as taken	保留原圖：依拍攝原樣儲存照片	src/ui/screens/settings.js:121	
+uq55l7	ok	WebP, or JPEG where this browser can't write WebP	WebP（不支援時用 JPEG）	src/ui/screens/settings.js:124	Note: Short, so the select box shows it whole on a phone.
+8dymvi	ok	Quality goes from {0} to {1}.	品質範圍為 {0} 到 {1}。	src/ui/screens/settings.js:139	{0} = num(0.5); {1} = num(1)
+14tyrj6	ok	The longest side is a whole number of pixels, at least {0}. Leave it empty for no limit.	最長邊須為整數畫素，且不小於 {0}。留空則不限。	src/ui/screens/settings.js:140	{0} = num(256)
+1izj97p	ok	The largest photo sent is at least {0} MB. Leave it empty for no limit.	傳送照片的大小上限不能低於 {0} MB。留空則不限。	src/ui/screens/settings.js:147	{0} = num(0.1)
+1963ouj	ok	annai keeps one copy of each photo you add.	新增的每張照片只儲存一份。	src/ui/screens/settings.js:149	Note: one copy: the original (Keep originals) or the one saved as set below.
+1ftv62v	ok	This browser writes WebP.	此瀏覽器支援儲存為 WebP。	src/ui/screens/settings.js:149	
+t33cgw	ok	The originals stay in your phone's photo library.	原圖仍保留在手機的相簿中。	src/ui/screens/settings.js:149	
+xn9rs1	ok	This browser can't write WebP, so photos are saved as JPEG.	此瀏覽器不支援儲存為 WebP，所以照片會儲存為 JPEG。	src/ui/screens/settings.js:149	
+10avjxv	ok	Save photos as	照片儲存格式	src/ui/screens/settings.js:152	
+ayixjd	ok	Quality ({0} to {1})	品質（{0} 到 {1}）	src/ui/screens/settings.js:153	{0} = num(0.5); {1} = num(1)
+jddrbd	ok	Longest side, pixels	最長邊（畫素）	src/ui/screens/settings.js:155	
+ehvdao	ok	Largest file, MB	檔案大小上限（MB）	src/ui/screens/settings.js:156	
+o47vu9	ok	The largest file is at least {0} MB. Leave it empty for no limit.	檔案大小上限不能低於 {0} MB。留空則不限。	src/ui/screens/settings.js:156	{0} = num(0.1)
+1kdcc9b	ok	Photos for Shiori	傳給 Shiori 的照片	src/ui/screens/settings.js:157	
+awxg9v	ok	The copies she is sent, made once and kept with the conversation. A closer look always sends more detail, so small settings stay usable.	傳給她的副本只產生一次，並隨對話一起儲存。她細看某個部分時，總會另外傳送該部分更清楚的畫面，所以設定小一點也夠用。	src/ui/screens/settings.js:158	
+1223a8b	ok	Longest side sent, pixels	傳送時的最長邊（畫素）	src/ui/screens/settings.js:160	
+1iw8fgg	ok	Largest photo sent, MB	傳送照片的大小上限（MB）	src/ui/screens/settings.js:161	
+10wwcx4	ok	Send photos as	照片傳送格式	src/ui/screens/settings.js:163	
+1kotxez	ok	Quality sent ({0} to {1})	傳送品質（{0} 到 {1}）	src/ui/screens/settings.js:164	{0} = num(0.5); {1} = num(1)
+8ruaox	ok	Diagnostics copied.	診斷資訊已複製。	src/ui/screens/settings.js:179	
+jdwnfb	ok	Copying didn't work here. Select and copy this report:	無法自動複製。請手動選取並複製以下報告：	src/ui/screens/settings.js:181	
+pt0efs	ok	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.	接下來 {0}內，之前設定的提醒仍可能出現在此裝置上。如不想再收到，請在裝置的設定中關閉 annai 的通知。	src/ui/screens/settings.js:244	{0} = days
+10yzalc	ok	Your trips, files, settings and keys are gone from this device.	此裝置上的旅行、檔案、設定和金鑰已全部清除。	src/ui/screens/settings.js:247	
+ltgiri	ok	Erasing…	正在清除…	src/ui/screens/settings.js:259	
+xv28jn	ok	Erased	已清除	src/ui/screens/settings.js:265	
+u9zvd	ok	Erase now	立即清除	src/ui/screens/settings.js:270	
+aou8ga	ok	Links you made go on working: take them back first, under each trip's Export → Link.	清除後，建立過的連結仍然有效。如要停用，請先到每趟旅行的匯出 → 連結中收回。	src/ui/screens/settings.js:276	
+tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	將刪除此裝置上的所有旅行、檔案、設定和金鑰。請先匯出備份。	src/ui/screens/settings.js:279	
+1x8t4tk	ok	Type {0} to confirm	輸入 {0} 以確認	src/ui/screens/settings.js:282	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.
+199v6bp	ok	From plugins	來自外掛程式	src/ui/screens/settings.js:292	
 1bu98qy	ok	Shiori, hearing you	Shiori，正在聽你說	src/ui/screens/shiori.js:19	
 1cfiys6	ok	Shiori, getting ready to listen	Shiori，正在準備聆聽	src/ui/screens/shiori.js:19	
 1m5wnho	ok	Shiori, listening	Shiori，正在聆聽	src/ui/screens/shiori.js:19	
@@ -2784,17 +2786,17 @@ yfywm0#other	ok	thinking of # earlier steps sent back	已傳回之前 # 步的�
 4k86ja	ok	{0} failed	{0} 個失敗	src/ui/screens/trace.js:334	{0} = d.failed
 1waoe51	ok	at its limit	已達上限	src/ui/screens/trace.js:335	
 66h5i6	ok	by itself on Wi-Fi	Wi-Fi 下自動下載	src/ui/screens/trace.js:335	
-rfe2ef	ok	{0} files sent, {1}	已傳送 {0} 個檔案，{1}	src/ui/screens/trace.js:337	{0} = d.files ?? '?'; {1} = size(d.uploaded ?? 0)
-2601w8	ok	a newer backup from another device is there	有來自另一台裝置的較新備份	src/ui/screens/trace.js:338	
-uvybu3	ok	downloaded {0}, {1}, then stopped: thrown away	下載 {0}（{1}）後停止，已捨棄	src/ui/screens/trace.js:340	{0} = d.backup; {1} = size(d.bytes ?? 0)
-wgniil	ok	downloaded {0}, {1}	已下載 {0}（{1}）	src/ui/screens/trace.js:340	{0} = d.backup; {1} = size(d.bytes ?? 0)
-1gauo2f	ok	{0} can't be opened: {1}	{0} 無法開啟：{1}	src/ui/screens/trace.js:341	{0} = d.backup; {1} = cut(d.problem)
-1rrq0vn	ok	deleted an older backup, {0}	已刪除一個較早的備份：{0}	src/ui/screens/trace.js:342	{0} = d.backup
-57gz9u#other	ok	# secrets	# 個金鑰	src/ui/screens/trace.js:344	plural; # = (d.secrets?.length ?? 0) + (d.otherSecrets ?? 0); English: "# secret" (one), "# secrets" (other)
-scekw#other	ok	# settings	# 項設定	src/ui/screens/trace.js:344	plural; # = (d.settings?.length ?? 0) + (d.otherSettings ?? 0); English: "# setting" (one), "# settings" (other)
-mp7j1w#other	ok	({0}, # bytes)	（{0}，# 位元組）	src/ui/screens/trace.js:367	plural; # = b.size; {0} = b.type; English: "({0}, # byte)" (one), "({0}, # bytes)" (other)
-tqj8t3	ok	(no longer stored)	（已不再儲存）	src/ui/screens/trace.js:367	
-1kfziuy	ok	Show what was stored	顯示儲存的內容	src/ui/screens/trace.js:384	
+rfe2ef	ok	{0} files sent, {1}	已傳送 {0} 個檔案，{1}	src/ui/screens/trace.js:338	{0} = d.files ?? '?'; {1} = size(d.uploaded ?? 0)
+2601w8	ok	a newer backup from another device is there	有來自另一台裝置的較新備份	src/ui/screens/trace.js:339	
+uvybu3	ok	downloaded {0}, {1}, then stopped: thrown away	下載 {0}（{1}）後停止，已捨棄	src/ui/screens/trace.js:341	{0} = d.backup; {1} = size(d.bytes ?? 0)
+wgniil	ok	downloaded {0}, {1}	已下載 {0}（{1}）	src/ui/screens/trace.js:341	{0} = d.backup; {1} = size(d.bytes ?? 0)
+1gauo2f	ok	{0} can't be opened: {1}	{0} 無法開啟：{1}	src/ui/screens/trace.js:342	{0} = d.backup; {1} = cut(d.problem)
+1rrq0vn	ok	deleted an older backup, {0}	已刪除一個較早的備份：{0}	src/ui/screens/trace.js:343	{0} = d.backup
+57gz9u#other	ok	# secrets	# 個金鑰	src/ui/screens/trace.js:345	plural; # = (d.secrets?.length ?? 0) + (d.otherSecrets ?? 0); English: "# secret" (one), "# secrets" (other)
+scekw#other	ok	# settings	# 項設定	src/ui/screens/trace.js:345	plural; # = (d.settings?.length ?? 0) + (d.otherSettings ?? 0); English: "# setting" (one), "# settings" (other)
+mp7j1w#other	ok	({0}, # bytes)	（{0}，# 位元組）	src/ui/screens/trace.js:368	plural; # = b.size; {0} = b.type; English: "({0}, # byte)" (one), "({0}, # bytes)" (other)
+tqj8t3	ok	(no longer stored)	（已不再儲存）	src/ui/screens/trace.js:368	
+1kfziuy	ok	Show what was stored	顯示儲存的內容	src/ui/screens/trace.js:385	
 1cnmmj7	ok	Archived	已封存	src/ui/screens/trip.js:50	
 jz8mjk	ok	Unarchive	取消封存	src/ui/screens/trip.js:62	
 qeuftp	ok	Tap again to archive	再點一次以封存	src/ui/screens/trip.js:64	
@@ -3000,9 +3002,9 @@ t18p0h	ok	Update the link	更新連結	src/ui/share-link.js:93
 1oyxjlb	ok	The link is ready.	連結已建立。	src/ui/share-link.js:139	
 1gdrdvz	ok	annai couldn't note it on this device, so send or copy it now.	無法在這台裝置上儲存這個連結，請現在就傳送或複製。	src/ui/share-link.js:142	
 le7jzc	ok	The link is taken back.	已收回連結。	src/ui/share-link.js:152	
-1skw031	ok	This screen couldn't open	無法開啟此頁面	src/ui/shell.js:457	
-1z00dfe	ok	An update is ready	更新已就緒	src/ui/shell.js:545	
-gt0nrj	ok	It will be used the next time annai starts.	下次啟動 annai 時生效。	src/ui/shell.js:545	
+1skw031	ok	This screen couldn't open	無法開啟此頁面	src/ui/shell.js:458	
+1z00dfe	ok	An update is ready	更新已就緒	src/ui/shell.js:546	
+gt0nrj	ok	It will be used the next time annai starts.	下次啟動 annai 時生效。	src/ui/shell.js:546	
 sntfon	ok	Hello! This is how I sound when I talk to you.	你好！我跟你說話時就是這個聲音。	src/ui/speech-check.js:12	Note: spoken by the voice being tested, so it is heard in the screens' language.
 n8hyke	ok	{0}. {1}	{0}。{1}	src/ui/speech-check.js:23	{0} = p.title; {1} = p.body; Note: a problem's title, then what to do.
 fphcj3	ok	The provider didn't accept the request: "{0}".	供應商不接受這個請求，原因是「{0}」。	src/ui/speech-check.js:27	{0} = reason

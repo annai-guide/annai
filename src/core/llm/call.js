@@ -12,7 +12,7 @@ import { ttlFor } from '../agent/warmth.js';
 import { formatOf } from '../voice/formats.js';
 import { SYS_DEVICE, ensureDeviceScope } from '../scopes.js';
 import { forget as forgetHistory } from '../forget.js';
-import { anySignal } from '../signals.js';
+import { anySignal, aborted } from '../signals.js';
 import { isFetchFailure, isBadAddress } from '../registry.js';
 import { thrownWords } from '../errors.js';
 import { wellFormed } from '../web-search.js';
@@ -563,17 +563,6 @@ function sendsBytes(spec, is) {
 /** @param {Part[]} parts */
 function textOf(parts) {
   return parts.filter((p) => p.type === 'text').map((p) => /** @type {any} */ (p).text).join('');
-}
-
-/** Rejects with the signal's reason as it aborts, for a race. @param {AbortSignal} [signal] */
-function aborted(signal) {
-  /** @type {Promise<never>} */
-  const p = new Promise((_, reject) => {
-    if (signal?.aborted) reject(signal.reason);
-    else signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
-  });
-  p.catch(() => {});
-  return p;
 }
 
 /**

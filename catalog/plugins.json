@@ -758,7 +758,7 @@
     {
       "id": "storage-forgejo",
       "name": "Forgejo / Gitea",
-      "version": "0.4.7",
+      "version": "0.4.8",
       "description": "Backs up everything to a private repository on a Forgejo or Gitea server, such as your own or Codeberg: each backup is a commit, and only changed files are uploaded.",
       "category": "backup",
       "keywords": [],
@@ -766,7 +766,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 48864,
+      "size": 50350,
       "requires": [],
       "provides": {
         "storage-type": [
@@ -774,15 +774,15 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "f7d2fea07659a27c6fef04e1940019ad15b8fa1d9f0ea21e21507650aa98d8a3",
-        "git.js": "11f23addf56c169f4bb2ec4218509c8efebfc27c6a2fdae0dd1cf9fed83eb322",
-        "index.js": "ebb4e0c597575e661744542772bba931cfe082b3430937547538112ff2acebb6"
+        "annai-plugin.json": "986634292004abea41c8de0822a77f2d8841f13be19fd3ad376bae37fbd33223",
+        "git.js": "71922a8cdb8dc27e6101eadbcb7804f8415040782ec91469b355922a0d7325c8",
+        "index.js": "6d34020dc07704f946bd5311091e2414238ad8ffee7238f1cce3eda4d3e7ce4a"
       }
     },
     {
       "id": "storage-github",
       "name": "GitHub",
-      "version": "0.3.4",
+      "version": "0.3.5",
       "description": "Backs up everything to a private GitHub repository: each backup is a commit, and only changed files are uploaded.",
       "category": "backup",
       "keywords": [],
@@ -790,7 +790,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 31684,
+      "size": 32923,
       "requires": [],
       "provides": {
         "storage-type": [
@@ -798,15 +798,15 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "db4dfff966310220a0f93e967910188383c86b510ef2d88dcbddb659b00b9d73",
-        "git.js": "11f23addf56c169f4bb2ec4218509c8efebfc27c6a2fdae0dd1cf9fed83eb322",
-        "index.js": "cf497d4c30cce8859117227fa45d822eec69ae5650517e93df447a2932258224"
+        "annai-plugin.json": "fd476536aa6e2897a0f81e20c53c9405cb04d61b1f9399874df1000e7dbf445f",
+        "git.js": "71922a8cdb8dc27e6101eadbcb7804f8415040782ec91469b355922a0d7325c8",
+        "index.js": "1a6f10d6009b77358416fcfa9c7fa9b586c137e68d8e995c892c6f5335972ed1"
       }
     },
     {
       "id": "storage-gitlab",
       "name": "GitLab",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "description": "Backs up everything to a private project on gitlab.com or a GitLab server of your own, one archive file per backup in the project's package registry.",
       "category": "backup",
       "keywords": [],
@@ -814,7 +814,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 14682,
+      "size": 14844,
       "requires": [],
       "provides": {
         "storage-type": [
@@ -822,14 +822,14 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "ee82fbbbbf4bf3e9df9da553e207e615be1a199445a79ecf02de1720b7804026",
-        "index.js": "9a9db283a927ada56ced8df9729cca3cf740122656f309cca8bc146e2ed0e52c"
+        "annai-plugin.json": "103f33d71ca05221b60f3c7593bf133ce4158697db38fdeca1579cf2ec141130",
+        "index.js": "ad9427d3c8e62fc5d3ebb31da43b7b5a575a2aafa51b83e5c18731644acfd925"
       }
     },
     {
       "id": "storage-s3",
       "name": "S3-compatible storage",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "description": "Backs up everything to a bucket on AWS S3, Cloudflare R2, Backblaze B2 or any S3-compatible storage, one archive file per backup.",
       "category": "backup",
       "keywords": [],
@@ -837,7 +837,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 15875,
+      "size": 15940,
       "requires": [],
       "provides": {
         "storage-type": [
@@ -845,15 +845,15 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "12b87f22ab00c4723bdda7e054d38e576e6eb28780a0ba4518d630e17887cb86",
-        "index.js": "84570a4a5184db62e47f67e4b8ef4642b363742546cfbc244dd95b596922c76e",
+        "annai-plugin.json": "037429c1edd90ab385d87983ff8f5bac6b34dc7f578b62110f04aa01d29463e9",
+        "index.js": "477f4d7dcdb38b94ece1f977fd98bbc043213c6e261baef3ac8367080fca52d7",
         "sigv4.js": "8e4d949983b5cbad75eb915802dde4ba79de5dd085ccc86ac6e707f5bc695eb8"
       }
     },
     {
       "id": "storage-webdav",
       "name": "WebDAV",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "description": "Backs up everything to a folder on a WebDAV server that allows browser access, one archive file per backup.",
       "category": "backup",
       "keywords": [],
@@ -861,7 +861,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 10225,
+      "size": 10636,
       "requires": [],
       "provides": {
         "storage-type": [
@@ -869,8 +869,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "6ebd2e81eecab942fc0948c425ae10af16644d793aeb3434af10e7cecf0ac35c",
-        "index.js": "7929b4e187086011bc81628d3894c0ce8c4b013d80144e7bd0834efcec4bb0e3"
+        "annai-plugin.json": "6369d3557b950af8d8b1f71c9354280f03b41ef0fd8d3f4ad04bc204ba4b5871",
+        "index.js": "0d8f37987b5e8026acd39eb7e3a0db0d164dcf3ebf8b953090412001de8e1925"
       }
     }
   ]

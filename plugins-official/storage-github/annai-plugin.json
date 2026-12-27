@@ -1,7 +1,7 @@
 {
   "id": "storage-github",
   "name": "GitHub",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "api": 2,
   "entry": "index.js",
   "description": "Backs up everything to a private GitHub repository: each backup is a commit, and only changed files are uploaded.",

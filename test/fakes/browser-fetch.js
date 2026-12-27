@@ -1,3 +1,17 @@
+const emptyBody = () => new ReadableStream({ start: (c) => c.close() });
+
+/**
+ * A fetch's answer as Chromium and WebKit hand it on where Node's fetch doesn't (WebKit 27.2 and Chromium 161, 2026-12-26): a status that may have no
+ * body (204, 205, 304) comes with one all the same, an empty stream. @param {Response} res
+ */
+export function asBrowsers(res) {
+  if ([204, 205, 304].includes(res.status)) Object.defineProperty(res, 'body', { value: emptyBody() });
+  return res;
+}
+
+/** A redirect a page didn't follow, as WebKit hands it on (the same day): status 0, type opaqueredirect, and an empty stream for its body. */
+export const notFollowed = () => Object.defineProperties(new Response(null), { status: { value: 0 }, ok: { value: false }, type: { value: 'opaqueredirect' }, body: { value: emptyBody() } });
+
 /** Headers a browser sends without asking first (CORS-safelisted), with the values annai could send. */
 const SAFE = new Set(['accept', 'accept-language', 'content-language']);
 
