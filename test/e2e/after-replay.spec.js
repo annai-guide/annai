@@ -45,6 +45,40 @@ test('the replay: the timeline, the route on a flat map and in words, scrubbing 
   expect(errors).toEqual([]);
 });
 
+test("the replay of a trip planned weeks before opens as the trip begins, with its own photos: no planning line, no day of it, and no booking's picture, which is in Files", async ({ page }) => {
+  await openApp(page);
+  const trip = await startTrip(page, 'Big Sur', { start: '2026-11-27', end: '2026-11-28' });
+  await seedMorning(page, trip);
+  await page.evaluate(async (trip) => {
+    const load = (/** @type {string} */ url) => import(url);
+    const { createIdbStore } = await load('/src/core/store-idb.js');
+    const { Workspace } = await load('/src/core/workspace.js');
+    const { logEvent } = await load('/src/core/events.js');
+    const store = await createIdbStore();
+    const ws = new Workspace(store);
+    const at = Date.parse('2026-11-06T20:00:00-08:00');
+    await logEvent(store, trip, { type: 'msg.user', actor: 'user', data: { text: 'Plan us a weekend by the sea.' } }, at);
+    // GPS left on at home: the first reading after the conversation is opened is kept.
+    await logEvent(store, trip, { type: 'location', actor: 'system', data: { lat: 37.9, lng: -122.5, accuracy: 8 } }, at + 60_000);
+    await ws.write(trip, '/files/confirmation.jpg', await (await fetch('/assets/icons/icon-192.png')).arrayBuffer().then((b) => new Uint8Array(b)), { author: 'user', type: 'image/png', meta: { taken: '2026-11-27T08:00:00' } });
+    await ws.write(trip, '/bookings/inn.json', { id: 'inn', kind: 'lodging', status: 'unverified', unsure: [], source: '/trip/files/confirmation.jpg', title: 'Test Harbour Inn', start: { at: '2026-11-27T19:00:00-08:00', tz: 'America/Los_Angeles' } }, { author: 'shiori' });
+    store.close();
+  }, trip);
+  await page.goto('/#/trips'); // and back: Details is drawn again, with its files
+  await page.goto(`/#/trip/${encodeURIComponent(trip)}`);
+  await expect(page.locator('.trip-files')).toContainText('Test Harbour Inn');
+  await page.getByRole('link', { name: 'Replay' }).click();
+  const timeline = page.getByRole('list', { name: 'Timeline' });
+  await expect(timeline.getByRole('button')).toHaveCount(7); // the morning's own, as in the test above
+  await expect(timeline).not.toContainText('Plan us a weekend');
+  await expect(timeline).not.toContainText('confirmation');
+  await expect(timeline.getByRole('button', { name: /^09:45\s*Photo 2026-11-27-0945\.jpg/ })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Days' })).toHaveCount(0); // one day: no tabs
+  const scrub = page.getByLabel('Time in the trip');
+  await expect(scrub).toHaveAttribute('min', String(at('09:00')));
+  await expect(page.locator('.replay-where')).toHaveText('Driving');
+});
+
 test("the moment's spoken line never tells another moment than the scrubber's, after a drag or a tap on a stop", async ({ page }) => {
   await openApp(page);
   const trip = await startTrip(page, 'Big Sur');

@@ -44,7 +44,8 @@ test('the recap: written by the utility model from the trip in words, shown safe
     await page.getByRole('link', { name: 'Recap' }).click();
     await expect(page.getByRole('heading', { name: 'Recap' })).toBeVisible();
     await expect(page.getByText('No recap yet.')).toBeVisible();
-    await expect(page.getByText(/^What goes to Writer \/ u-model/)).toBeVisible();
+    await page.getByText(/^What goes to Writer \/ u-model/).click();
+    await expect(page.locator('.sent li')).toHaveText([/name, dates and time zone, and the travel party/, /^Where you stayed/, /^How far you drove/, /from those days/, /notes and memory/, /^Each photo's file name/, /^Up to 6 photos/]);
     await page.getByRole('button', { name: 'Write the recap' }).click();
     const text = page.locator('.recap-text');
     await expect(text).toContainText('The fog lifted over Bixby Creek Bridge.', { timeout: 20_000 });
