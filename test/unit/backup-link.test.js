@@ -11,11 +11,12 @@ import { makeSchemaFor } from '../../src/core/schema.js';
 import { kindOf, ensureBaseScopes, createTrip, ME, SYS } from '../../src/core/scopes.js';
 import { Registry } from '../../src/core/registry.js';
 import { PluginHost } from '../../src/core/plugins.js';
-import { createBackups } from '../../src/core/backup.js';
+import { createBackups, holdWords } from '../../src/core/backup.js';
 import { peekArchive } from '../../src/core/archive.js';
 import { readZip } from '../../src/core/zip.js';
 import { QUIET_MS } from '../../src/core/answer.js';
 import { sendMs } from '../../src/core/llm/uploads.js';
+import { TargetError } from '../../src/core/storage-types.js';
 import { startGitHub } from '../fakes/github.js';
 import { startForgejo } from '../fakes/forgejo.js';
 import { startGitLab, PROJECT, TOKEN as LAB_TOKEN } from '../fakes/gitlab.js';
@@ -336,6 +337,41 @@ test('Stop ends a backup at once, whatever its place still waits on; what was in
       place.type.get = get;
     }
   }
+});
+
+test("a stopped upload that lands all the same is this phone's own backup, never another device's: the next try waits the first wait, and then goes", async () => {
+  // A plugin that hands the stop to only some of its requests (GitHub's 0.3.4): what it was sending lands after the stop, and the upload after it,
+  // which the place finds the branch moved under, is refused without asking whose the newest is.
+  const place = memoryPlace();
+  const d = await device(place);
+  const id = await placeOn(d);
+  await d.backups.backUp(id);
+  const { put } = place.type;
+  /** @type {(() => void)[]} */
+  const open = [];
+  place.type.put = async (/** @type {any} */ c, /** @type {any} */ a, /** @type {any} */ o) => {
+    const before = place.kept.length;
+    await new Promise((resolve) => { open.push(() => resolve(undefined)); });
+    if (place.kept.length === before) return put(c, a, { ...o, signal: new AbortController().signal });
+    const { id: at, device: by, label, at: when } = place.kept[place.kept.length - 1];
+    throw new TargetError('newer', 'Another device backed up at the same moment.', { remote: { id: at, device: by, label, at: when } });
+  };
+  const slow = d.backups.backUp(id);
+  await until(() => open.length === 1);
+  d.backups.stop(id);
+  await assert.rejects(slow, (/** @type {any} */ e) => e?.name === 'AbortError');
+  const next = d.backups.backUp(id, { reason: 'auto' });
+  await until(() => open.length === 2);
+  open[0]();
+  await until(() => place.kept.length === 2);
+  open[1]();
+  await assert.rejects(next, (/** @type {any} */ e) => e.kind === 'other' && /^An earlier backup from this device arrived at memory while this one was on its way/.test(e.message));
+  const hold = /** @type {any} */ ((await d.backups.get(id))?.hold);
+  assert.deepEqual([hold.kind, hold.needsYou, hold.count, hold.retryAt - hold.at, hold.said.code], ['error', false, 0, 15 * 60_000, 'late']);
+  assert.match(String(holdWords(hold, 'Memory')), /^An earlier backup from this device arrived at Memory while this one was on its way, so this one didn't go\. annai tries again later\.$/);
+  place.type.put = put;
+  await d.backups.backUp(id, { reason: 'auto' });
+  assert.equal((await d.backups.get(id))?.hold, null);
 });
 
 test("Stop while the archive is still being built: nothing of it reaches the place", async () => {

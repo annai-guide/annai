@@ -28,7 +28,7 @@ import { aborted } from './signals.js';
  * @typedef {import('./storage-types.js').TargetContext} TargetContext
  * @typedef {import('./storage-types.js').Progress} Progress
  * @typedef {ReturnType<typeof createBackups>} Backups
- * @typedef {{ code: 'plugin-off' | 'passphrase' | 'offline' | 'large' | 'newer', type?: string, noun?: string, bytes?: number }
+ * @typedef {{ code: 'plugin-off' | 'passphrase' | 'offline' | 'large' | 'newer' | 'late', type?: string, noun?: string, bytes?: number }
  *   | import('./answer.js').AnswerSaid | import('./archive.js').ArchiveSaid} Said
  *   one of annai's own errors, as data (a hold keeps it): backup's own (type: the place's kind; noun: this device's; bytes: the upload's
  *   size), a server's (answer.js) or an export's (archive.js)
@@ -48,6 +48,7 @@ export function backupWords(s, place) {
   if (s.code === 'passphrase') return t`Type the passphrase for the encrypted backups at ${name}, then save.`;
   if (s.code === 'large') return t`This backup would upload ${size(s.bytes ?? 0)}.`;
   if (s.code === 'newer') return t`There is a newer backup at ${name}.`;
+  if (s.code === 'late') return sentences(t`An earlier backup from this device arrived at ${name} while this one was on its way, so this one didn't go.`, t`annai tries again later.`);
   if (s.code !== 'offline') return null;
   if (s.noun === 'phone') return t`This phone is offline, so annai couldn't reach this place.`;
   if (s.noun === 'iPad') return t`This iPad is offline, so annai couldn't reach this place.`;
@@ -275,10 +276,11 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     else if (e.kind === 'large') h = { kind: 'large', bytes: e.bytes ?? 0, at };
     else {
       // Only what the place answered counts, and waits longer each time. The link's failure doesn't (this device offline, no answer from the place), nor a
-      // change while the backup was built ('changed'): the count stays, and the next try comes after the first wait.
+      // change while the backup was built ('changed') or an earlier one of this device's arriving under it ('late'): the count stays, and the next
+      // try comes after the first wait.
       const was = rec.hold?.kind === 'error' ? rec.hold.count : 0;
       const { said, shown } = /** @type {any} */ (e);
-      const theirs = online() && said?.code !== 'changed' && !unanswered(e);
+      const theirs = online() && said?.code !== 'changed' && said?.code !== 'late' && !unanswered(e);
       const count = theirs ? was + 1 : was;
       h = { kind: 'error', message: e.message, said: said ?? null, ...(online() ? {} : { offline: true }), at, count, retryAt: e.retryAt ?? at + retryDelay(theirs ? count : 1), needsYou: NEEDS_YOU.has(e.kind),
         // A place's plugin's own words (annai's own say what they were), kept with their language: a screen in another shows its English.
@@ -370,7 +372,14 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       return result;
     } catch (e) {
       if (stop.signal.aborted) throw stopped();
-      throw await hold(rec, e instanceof TargetError ? e : await clean(e));
+      let why = e instanceof TargetError ? e : await clean(e);
+      // A newer backup that this device made is no other device's: an upload that a plugin didn't let go of when it was stopped, or when a
+      // restore went first (GitHub's 0.3.4 hands the stop to only some of its requests), arrived while this one was on its way. The next try
+      // finds it as its own, and builds on it.
+      if (why.kind === 'newer' && why.remote?.device === await deviceId(ws)) {
+        why = await about(rec, 'other', (name) => /* en */ `An earlier backup from this device arrived at ${name} while this one was on its way, so this one didn't go.`, { code: 'late' });
+      }
+      throw await hold(rec, why);
     } finally {
       running.delete(id);
       emit();
