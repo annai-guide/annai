@@ -2169,8 +2169,8 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### With OpenAI Realtime, a tap can cancel the answer to a line typed while she talked
 - **Kind:** deferred.
-- **What the traveller sees:** with Koe · Live on OpenAI's Realtime (not the user's), they type a line while a reply of hers still plays and tap before the line's answer begins. The tap stops her voice and also cancels that answer, so the line isn't answered, and a waiting note of Kokoro's comes about 8 s later instead of 2 (7.7 s on the stand-in). annai did so before the tap's cut reached replies with no sound, too.
-- **Why:** the cut cancels whatever reply is being made, and by then that is the line's answer, the one playing being all made (the review of realtime-small-next, 2026-12-25, on the stand-in).
+- **What the traveller sees:** with Koe · Live on OpenAI's Realtime (not the user's), they type a line while a reply of hers still plays and tap before the line's answer begins. The tap stops her voice and also cancels that answer, so the line isn't answered, and a waiting note of Kokoro's comes about 8 s later instead of 2 (7.7 s on the stand-in). annai did so before the tap's cut reached replies with no sound, too. An answer already all made and not sounding yet at the tap is marked cut though it is whole, and OpenAI is told that none of it was heard.
+- **Why:** the cut cancels whatever reply is being made, and by then that is the line's answer, the one playing being all made (the review of realtime-small-next, 2026-12-25, on the stand-in). A mend that keeps that answer has to hold three things that the review of a first try (2026-12-27) found missing or unpinned: its sound, never played, must not make the next reply end late; OpenAI must not be told later to truncate it as if it had been cut; and their speech or an urgent note must still cancel it.
 - **Revisit when:** the next change to the tap or to the OpenAI plugin, or the OpenAI Realtime run (its row in docs/progress.md).
 
 ### The token rule counts a PDF's pages while it is in the window
@@ -2757,8 +2757,8 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller finds it bothersome; then going out of view ends the reminder in her turn, as a Stop does.
 - **Approved:** 2026-12-27, chief's decision C1613 (not the user's words), Q-JO option (a); undo: "going out of view ends the reminder in her turn, as a Stop does". The fuller words here and in the three entries that name C1641: 2026-12-27, chief's decision C1641 (not the user's words), Q-JQ option (a); undo: "C1613's words as they are".
 
-### Just after annai starts, the Live chip pushes Voice and GPS aside
+### annai's card question and the voice's Test are said over a live Koe who is talking
 - **Kind:** deferred.
-- **What the traveller sees:** with a live voice set up, the row under Shiori first shows "Voice off" and "GPS off", and part of a second later "Live" comes between them and moves both. A tap on either in that moment does nothing, or lands on Live. Seen in 1 to 3 of 50 test runs that tap at once (2026-12-27); it was so before.
-- **Why:** the chip shows once annai has read which voices are set up, and nothing keeps its place until then.
-- **Revisit when:** the next version: the row shows once it is known what stands in it.
+- **What the traveller sees:** with Koe · Live talking, annai's own card question (such as "Carry on in Kyoto?") is said over her, two voices at once. So is "Test the voice" in Settings → Voice, if she is still talking as they tap it.
+- **Why:** both go straight to annai's voice, and neither has her give way first, as a piece and Say it do.
+- **Revisit when:** the next version: she gives way first, by the road Say it takes.
