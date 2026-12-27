@@ -609,7 +609,7 @@ test('a full account (413 quota), an archived repository (423), a busy server (4
     await assert.rejects(type.check(ctx(fj)), (/** @type {any} */ e) => refused('rate')(e) && e.retryAt > Date.now() + 100_000);
     // Busy with no time named: annai's own wait, which grows, and none made up here.
     for (const status of [429, 503]) {
-      fj.answerNext('GET', `/repos/${REPO}`, { status, raw: Buffer.from('<html>No server</html>') });
+      fj.answerNext('GET', `/repos/${REPO}`, { status, headers: { 'retry-after': 'Sat, 26 Dec 2026 20:00:00 GMT' }, raw: Buffer.from('<html>No server</html>') }); // a date isn't read
       await assert.rejects(type.check(ctx(fj)), (/** @type {any} */ e) => refused('other', new RegExp(`HTTP ${status}`))(e) && e.retryAt === undefined);
     }
     /** @type {[string, string, string, number][]} */

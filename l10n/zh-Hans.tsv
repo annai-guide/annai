@@ -645,10 +645,10 @@ al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	请�
 1cm4kmv	ok	This backup would upload {0}.	此次备份将上传 {0}。	src/core/backup.js:49	{0} = size(s.bytes ?? 0)
 3t4mx2	ok	There is a newer backup at {0}.	{0} 上有较新的备份。	src/core/backup.js:50	{0} = name
 1o94t94	ok	An earlier backup from this device arrived at {0} while this one was on its way, so this one didn't go.	本次备份传送途中，这台设备之前的一次备份传到了 {0}，所以本次没有完成。	src/core/backup.js:51	{0} = name
-1nyo846	ok	This phone was offline, so annai couldn't reach this place.	当时这部手机处于离线状态，无法连接此备份位置。	src/core/backup.js:53	
-1hup9ss	ok	This iPad was offline, so annai couldn't reach this place.	当时这台 iPad 处于离线状态，无法连接此备份位置。	src/core/backup.js:54	
-1nmp8kr	ok	This computer was offline, so annai couldn't reach this place.	当时这台电脑处于离线状态，无法连接此备份位置。	src/core/backup.js:55	
-1ifacum	ok	This device was offline, so annai couldn't reach this place.	当时这台设备处于离线状态，无法连接此备份位置。	src/core/backup.js:56	
+1nyo846	ok	This phone was offline, so annai couldn't reach this place.	因这部手机处于离线状态，未能连接此备份位置。	src/core/backup.js:53	
+1hup9ss	ok	This iPad was offline, so annai couldn't reach this place.	因这台 iPad 处于离线状态，未能连接此备份位置。	src/core/backup.js:54	
+1nmp8kr	ok	This computer was offline, so annai couldn't reach this place.	因这台电脑处于离线状态，未能连接此备份位置。	src/core/backup.js:55	
+1ifacum	ok	This device was offline, so annai couldn't reach this place.	因这台设备处于离线状态，未能连接此备份位置。	src/core/backup.js:56	
 16b3dai	ok	That backup place was removed.	该备份位置已被移除。	src/core/backup.js:189	
 mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	无法启动这类备份位置的插件。请重试。	src/core/backup.js:422	
 lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	请输入以 MB 为单位的数字，留空则不限。	src/core/backup.js:439	
@@ -1088,20 +1088,20 @@ qe6isd	ok	annai can't tell whether this phone is on Wi-Fi, so larger backups wai
 17c0bbv	ok	annai can't tell whether this iPad is on Wi-Fi, so larger backups wait for your OK.	无法判断这台 iPad 是否连着 Wi-Fi，所以较大的备份要等你同意后才上传。	src/ui/auto-backup.js:66	
 1900dh1	ok	Back up this computer over it	用这台电脑的备份覆盖它	src/ui/auto-backup.js:67	
 iubvos	ok	annai can't tell whether this computer is on Wi-Fi, so larger backups wait for your OK.	无法判断这台电脑是否连着 Wi-Fi，所以较大的备份要等你同意后才上传。	src/ui/auto-backup.js:67	
-1jhhbi	ok	Open Backups	打开备份设置	src/ui/auto-backup.js:76	
-8dbjq	ok	A newer backup is on {0}	{0} 上有较新的备份	src/ui/auto-backup.js:82	{0} = target.name
-1g7wii9	ok	Import it as a copy	作为副本导入	src/ui/auto-backup.js:85	
-1ndbdgm	ok	A large backup is waiting	有一个较大的备份待上传	src/ui/auto-backup.js:91	
-1nj869p	ok	This backup uploads {0} to {1}.	这次备份要上传 {0} 到 {1}。	src/ui/auto-backup.js:92	{0} = size(h.bytes); {1} = target.name
-1lm8hbn	ok	Back up now	立即备份	src/ui/auto-backup.js:93	
-1m6y9c0	ok	Backups to {0} ({1}) stopped	{0}（{1}）的备份已停止	src/ui/auto-backup.js:97	{0} = target.name; {1} = where
-54wd1u	ok	Backups to {0} stopped	{0} 的备份已停止	src/ui/auto-backup.js:97	{0} = target.name
-arudmh	ok	Open Backups to fix it.	请到备份设置中处理。	src/ui/auto-backup.js:98	
-y3yg69	ok	Backing up…	正在备份…	src/ui/auto-backup.js:104	
-zsz4na	ok	Backed up.	备份完成。	src/ui/auto-backup.js:106	
-183eg6b	ok	The backup didn't finish	备份未完成	src/ui/auto-backup.js:108	
-rs50uy	ok	Opening the backup…	正在打开备份…	src/ui/auto-backup.js:125	
-12sejli	ok	Waiting for the backup that's running to finish…	正在等待当前备份完成…	src/ui/auto-backup.js:144	
+1jhhbi	ok	Open Backups	打开备份设置	src/ui/auto-backup.js:73	
+8dbjq	ok	A newer backup is on {0}	{0} 上有较新的备份	src/ui/auto-backup.js:85	{0} = target.name
+1g7wii9	ok	Import it as a copy	作为副本导入	src/ui/auto-backup.js:88	
+1ndbdgm	ok	A large backup is waiting	有一个较大的备份待上传	src/ui/auto-backup.js:94	
+1nj869p	ok	This backup uploads {0} to {1}.	这次备份要上传 {0} 到 {1}。	src/ui/auto-backup.js:95	{0} = size(h.bytes); {1} = target.name
+1lm8hbn	ok	Back up now	立即备份	src/ui/auto-backup.js:96	
+1m6y9c0	ok	Backups to {0} ({1}) stopped	{0}（{1}）的备份已停止	src/ui/auto-backup.js:100	{0} = target.name; {1} = where
+54wd1u	ok	Backups to {0} stopped	{0} 的备份已停止	src/ui/auto-backup.js:100	{0} = target.name
+arudmh	ok	Open Backups to fix it.	请到备份设置中处理。	src/ui/auto-backup.js:101	
+y3yg69	ok	Backing up…	正在备份…	src/ui/auto-backup.js:107	
+zsz4na	ok	Backed up.	备份完成。	src/ui/auto-backup.js:109	
+183eg6b	ok	The backup didn't finish	备份未完成	src/ui/auto-backup.js:112	
+rs50uy	ok	Opening the backup…	正在打开备份…	src/ui/auto-backup.js:129	
+12sejli	ok	Waiting for the backup that's running to finish…	正在等待当前备份完成…	src/ui/auto-backup.js:148	
 151rypw#other	ok	# photos	# 张照片	src/ui/bring-in.js:50	plural; # = n; English: "# photo" (one), "# photos" (other); Note: with the space after the number (zh-style 7); it sits inside 添加 {0} and 已添加 {0}, which keep their space before the value.
 1lybcwo#other	ok	Added # photos	已添加 # 张照片	src/ui/bring-in.js:50	plural; # = n; English: "Added # photo" (one), "Added # photos" (other); Note: a toast after photos were shared to annai and added.
 1az0mug	ok	Added a file	已添加一个文件	src/ui/bring-in.js:51	Note: a toast after one file was shared to annai and added.

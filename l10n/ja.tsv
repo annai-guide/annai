@@ -1088,20 +1088,20 @@ qe6isd	ok	annai can't tell whether this phone is on Wi-Fi, so larger backups wai
 17c0bbv	ok	annai can't tell whether this iPad is on Wi-Fi, so larger backups wait for your OK.	このiPadがWi-Fiに接続中かどうかannaiには判断できないため、大きなバックアップは許可するまで待機します。	src/ui/auto-backup.js:66	
 1900dh1	ok	Back up this computer over it	このパソコンの内容でバックアップを上書き	src/ui/auto-backup.js:67	Note: the newer backup at the place is replaced with this device's data.
 iubvos	ok	annai can't tell whether this computer is on Wi-Fi, so larger backups wait for your OK.	このパソコンがWi-Fiに接続中かどうかannaiには判断できないため、大きなバックアップは許可するまで待機します。	src/ui/auto-backup.js:67	
-1jhhbi	ok	Open Backups	バックアップを開く	src/ui/auto-backup.js:76	
-8dbjq	ok	A newer backup is on {0}	{0}に、より新しいバックアップがあります	src/ui/auto-backup.js:82	{0} = target.name
-1g7wii9	ok	Import it as a copy	コピーとして読み込む	src/ui/auto-backup.js:85	
-1ndbdgm	ok	A large backup is waiting	大きなバックアップが待機中	src/ui/auto-backup.js:91	
-1nj869p	ok	This backup uploads {0} to {1}.	このバックアップは{1}に{0}をアップロードします。	src/ui/auto-backup.js:92	{0} = size(h.bytes); {1} = target.name
-1lm8hbn	ok	Back up now	今すぐバックアップ	src/ui/auto-backup.js:93	
-1m6y9c0	ok	Backups to {0} ({1}) stopped	{0}（{1}）へのバックアップが止まりました	src/ui/auto-backup.js:97	{0} = target.name; {1} = where
-54wd1u	ok	Backups to {0} stopped	{0}へのバックアップが止まりました	src/ui/auto-backup.js:97	{0} = target.name
-arudmh	ok	Open Backups to fix it.	「バックアップ」を開いて問題を解決してください。	src/ui/auto-backup.js:98	
-y3yg69	ok	Backing up…	バックアップ中…	src/ui/auto-backup.js:104	
-zsz4na	ok	Backed up.	バックアップしました。	src/ui/auto-backup.js:106	
-183eg6b	ok	The backup didn't finish	バックアップが完了しませんでした	src/ui/auto-backup.js:108	
-rs50uy	ok	Opening the backup…	バックアップを開いています…	src/ui/auto-backup.js:125	
-12sejli	ok	Waiting for the backup that's running to finish…	実行中のバックアップが終わるのを待っています…	src/ui/auto-backup.js:144	
+1jhhbi	ok	Open Backups	バックアップを開く	src/ui/auto-backup.js:73	
+8dbjq	ok	A newer backup is on {0}	{0}に、より新しいバックアップがあります	src/ui/auto-backup.js:85	{0} = target.name
+1g7wii9	ok	Import it as a copy	コピーとして読み込む	src/ui/auto-backup.js:88	
+1ndbdgm	ok	A large backup is waiting	大きなバックアップが待機中	src/ui/auto-backup.js:94	
+1nj869p	ok	This backup uploads {0} to {1}.	このバックアップは{1}に{0}をアップロードします。	src/ui/auto-backup.js:95	{0} = size(h.bytes); {1} = target.name
+1lm8hbn	ok	Back up now	今すぐバックアップ	src/ui/auto-backup.js:96	
+1m6y9c0	ok	Backups to {0} ({1}) stopped	{0}（{1}）へのバックアップが止まりました	src/ui/auto-backup.js:100	{0} = target.name; {1} = where
+54wd1u	ok	Backups to {0} stopped	{0}へのバックアップが止まりました	src/ui/auto-backup.js:100	{0} = target.name
+arudmh	ok	Open Backups to fix it.	「バックアップ」を開いて問題を解決してください。	src/ui/auto-backup.js:101	
+y3yg69	ok	Backing up…	バックアップ中…	src/ui/auto-backup.js:107	
+zsz4na	ok	Backed up.	バックアップしました。	src/ui/auto-backup.js:109	
+183eg6b	ok	The backup didn't finish	バックアップが完了しませんでした	src/ui/auto-backup.js:112	
+rs50uy	ok	Opening the backup…	バックアップを開いています…	src/ui/auto-backup.js:129	
+12sejli	ok	Waiting for the backup that's running to finish…	実行中のバックアップが終わるのを待っています…	src/ui/auto-backup.js:148	
 151rypw#other	ok	# photos	#枚の写真	src/ui/bring-in.js:50	plural; # = n; English: "# photo" (one), "# photos" (other)
 1lybcwo#other	ok	Added # photos	写真#枚を追加しました	src/ui/bring-in.js:50	plural; # = n; English: "Added # photo" (one), "Added # photos" (other); Note: a toast after photos were shared to annai and added.
 1az0mug	ok	Added a file	ファイルを追加しました	src/ui/bring-in.js:51	Note: a toast after one file was shared to annai and added.

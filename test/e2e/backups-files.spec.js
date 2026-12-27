@@ -242,7 +242,7 @@ test("a place whose plugin is off: after a reload, Settings says nothing is back
   }
 });
 
-test("the limit for connections annai can't name is yours: at 0 MB, each automatic backup waits for your OK", async ({ page }) => {
+test("the limit for connections annai can't name is yours: at 0 MB, each automatic backup waits for your OK, also one given with no connection", async ({ page, context }) => {
   const dav = await startWebDAV({ folders: ['/dav/'] });
   try {
     await fastBackups(page);
@@ -257,7 +257,17 @@ test("the limit for connections annai can't name is yours: at 0 MB, each automat
     await page.getByRole('button', { name: 'Save and test' }).click();
     await expect(page.getByText('A large backup is waiting')).toBeVisible({ timeout: 30_000 });
     expect(dav.files().size).toBe(0);
+    await page.evaluate(() => { location.hash = '#/trips'; });
+    await context.setOffline(true);
     await page.locator('.notices').getByRole('button', { name: 'Back up now' }).click();
+    const failed = page.locator('.notice', { hasText: "The backup didn't finish" });
+    await expect(failed).toContainText("offline, so annai couldn't reach this place.");
+    await expect(page.getByText('A large backup is waiting')).toHaveCount(0);
+    await context.setOffline(false);
+    // The card that asked went with the tap: this one leads to the page that still asks.
+    await failed.getByRole('button', { name: 'Open Backups' }).click();
+    await expect(page.getByText(/Waiting for your OK to upload/)).toBeVisible();
+    await page.getByRole('region', { name: 'A large backup' }).getByRole('button', { name: 'Back up now' }).click();
     await expect.poll(() => dav.files().size, { timeout: 30_000 }).toBe(1);
   } finally {
     await dav.stop();
