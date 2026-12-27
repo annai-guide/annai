@@ -83,13 +83,15 @@ function fakeIndexedDB(files, log = [], count = { walked: 0 }) {
   };
 }
 
-/** The service worker in a context of its own, with a fake registration, clients and caches. */
-async function swKit({ windows = 0, focusFails = false, device = /** @type {Record<string, string> | null} */ (null), log = /** @type {any[] | null} */ ([]), now = Date.now } = {}) {
+/** The service worker in a context of its own, with a fake registration, clients and caches. there: the names of annai's notifications on the phone; null: it won't say. */
+async function swKit({ windows = 0, focusFails = false, device = /** @type {Record<string, string> | null} */ (null), log = /** @type {any[] | null} */ ([]), now = Date.now, there = /** @type {string[] | null} */ ([]) } = {}) {
   const source = await readFile(new URL('sw.js', root), 'utf8');
   /** @type {Record<string, (e: any) => void>} */
   const handlers = {};
   /** @type {any[]} */
   const shown = [];
+  /** @type {[string, number][]} each closed, and how many the worker had shown by then */
+  const closed = [];
   /** @type {any[]} */
   const subscribed = [];
   /** @type {string[]} */
@@ -112,6 +114,10 @@ async function swKit({ windows = 0, focusFails = false, device = /** @type {Reco
     addEventListener: (/** @type {string} */ type, /** @type {any} */ fn) => { handlers[type] = fn; },
     registration: {
       showNotification: async (/** @type {string} */ title, /** @type {any} */ o) => { shown.push({ title, ...o }); },
+      getNotifications: async (/** @type {{ tag?: string }} */ { tag } = {}) => {
+        if (!there) throw new DOMException('Not now.', 'AbortError');
+        return there.filter((x) => !tag || x === tag).map((x) => ({ tag: x, close: () => { closed.push([x, shown.length]); } }));
+      },
       pushManager: { subscribe: async (/** @type {any} */ o) => { subscribed.push(o); return {}; } },
     },
     clients: { matchAll: async () => clients, openWindow: async (/** @type {string} */ u) => { opened.push(u); return null; } },
@@ -133,7 +139,7 @@ async function swKit({ windows = 0, focusFails = false, device = /** @type {Reco
     await done;
   };
   const news = () => [...inbox].filter(([k]) => k.startsWith('annai-push /push-news/')).map(([, v]) => JSON.parse(v));
-  return { fire, shown, subscribed, opened, news, posted, count, focused: () => focused };
+  return { fire, shown, closed, subscribed, opened, news, posted, count, focused: () => focused };
 }
 
 /** The worker on this kit's phone as it is now: its database holds the kit's /push.json and its logs, and its clock is the kit's. @param {any} k */
@@ -469,6 +475,21 @@ test("a copy is one annai said only by that very key, in its own conversation's 
   const hello = await swKit({ device: {}, log: [fired(1, 'hello|abc', 0, 'trip-1')] });
   await hello.fire('push', { data: { json: () => ({ ...REMINDER, key: 'hello|abc', test: true }) } });
   assert.equal(hello.shown[0].silent, undefined);
+});
+
+// A reminder annai handed to the phone as it went out of view (live.js #handOver) is there under its copy's name. Safari shows two of a name side by side (WebKit's source,
+// 2026-12-27), so the quiet copy has the first closed; one that sounds, and one of another name, close nothing.
+test("a copy that comes quietly takes the place of the one annai's page showed; the phone shows it all the same when it won't say what is there", async () => {
+  const log = [{ scope: 'trip-1', type: 'trigger.fired', seq: 1, ts: Date.now(), data: { said: REMINDER.key } }];
+  const there = [REMINDER.key, 'trip-1|w-2'];
+  for (const [what, o, closes] of /** @type {[string, any, any[]][]} */ ([
+    ['quiet', { log, there }, [[REMINDER.key, 0]]], ['it sounds', { there }, []], ['nothing is there', { log }, []], ["the phone won't say", { log, there: null }, []],
+  ])) {
+    const sw = await swKit({ device: {}, ...o });
+    await sw.fire('push', { data: { json: () => REMINDER } });
+    assert.deepEqual(sw.closed, closes, what);
+    assert.deepEqual(sw.shown.map((n) => [n.tag, n.silent === true]), [[REMINDER.key, what !== 'it sounds']], what);
+  }
 });
 
 test('a log with thousands of entries is not walked: newest first, it ends at the first one older than two hours', async () => {
