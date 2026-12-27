@@ -619,3 +619,51 @@ test('a half file a broken upload left at the place is no backup: it never costs
     await p.server.stop();
   }
 });
+
+/** Bytes that don't compress and aren't text, as a photo's. @param {number} n */
+const photoOf = (n) => {
+  const out = new Uint8Array(n);
+  for (let at = 0; at < n; at += 65_536) crypto.getRandomValues(out.subarray(at, at + 65_536));
+  return out;
+};
+const postsBlob = (/** @type {string} */ what) => what.startsWith('POST ') && what.endsWith('/git/blobs');
+
+test('GitHub: a file of 700 kB or more that the link keeps losing goes up once a try and each loss counts, so the wait grows; a smaller one goes twice and counts nothing', async () => {
+  // Automatic backups for four hours, each when the one before it said the next may be tried: [the file, tries, its uploads, the count].
+  for (const [bytes, tries, uploads, count] of [[3_000_000, 5, 5, 5], [700_000, 5, 5, 5], [699_999, 16, 32, 0], [100_000, 16, 32, 0]]) {
+    const p = await phoneOn('github');
+    try {
+      await p.backups.backUp(p.id);
+      await p.ws.write(ME, '/files/big.jpg', photoOf(bytes), { author: 'user' });
+      p.link.asked.length = 0;
+      p.link.rule = (_, what) => (postsBlob(what) ? 'lost' : 'arrives');
+      let n = 0;
+      for (let minutes = 0; minutes < 240; n++) {
+        await assert.rejects(p.backups.backUp(p.id, { reason: 'auto' }));
+        const h = await p.hold();
+        minutes += (h.retryAt - h.at) / 60_000;
+      }
+      assert.deepEqual([n, p.link.asked.filter(postsBlob).length, (await p.hold()).count], [tries, uploads, count], `${bytes} bytes`);
+    } finally {
+      await p.server.stop();
+    }
+  }
+});
+
+test('GitHub: a large file whose upload gets no answer at all goes once and counts as well', async (t) => {
+  const p = await phoneOn('github');
+  try {
+    await p.backups.backUp(p.id);
+    await p.ws.write(ME, '/files/big.jpg', photoOf(700_000), { author: 'user' });
+    fakeTimeouts(t);
+    p.link.asked.length = 0;
+    p.link.rule = (_, what) => (postsBlob(what) ? 'never' : 'arrives');
+    const w = watch(p.backups.backUp(p.id, { reason: 'auto' }));
+    await turns(() => p.link.asked.some(postsBlob));
+    await wait(t, w, 4 * (QUIET_MS + sendMs(1_000_000)), QUIET_MS + sendMs(1_000_000));
+    assert.equal(w.state, 'failed');
+    assert.deepEqual([p.link.asked.filter(postsBlob).length, (await p.hold()).count], [1, 1]);
+  } finally {
+    await p.server.stop();
+  }
+});
