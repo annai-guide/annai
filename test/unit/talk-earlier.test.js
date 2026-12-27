@@ -1,0 +1,237 @@
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { standInPage, PageElement } from './page-kit.js';
+import { noteQueries } from './store-spy.js';
+import { createMemoryStore } from '../fakes/store-memory.js';
+import { Workspace } from '../../src/core/workspace.js';
+import { ensureBaseScopes, createTrip, ME } from '../../src/core/scopes.js';
+
+// Every line of a conversation can be read back: the newest 400 lines, and 400 more at each tap on Earlier lines; and a conversation drawn again stays where it
+// was read. The page here is laid out by hand (a line is 50 px tall); a real one is the browser tests' (conversation-height.spec.js).
+
+standInPage('#/talk');
+const { renderTalk } = await import('../../src/ui/screens/talk.js');
+
+const page = /** @type {any} */ (globalThis);
+/** The screen on show. @type {any} */
+let shown = null;
+/** @type {(() => void)[]} what waits for the next frame */
+let frames = [];
+/** Where a line stands before the page scrolls: under the head, 50 px each; a photo that has loaded makes its line taller. @param {any} li */
+const TOP = 100;
+const tall = (/** @type {any} */ li) => li.tall ?? 50;
+const lines = () => shown?.querySelector('.convo')?.children.filter((/** @type {any} */ li) => !li.hidden) ?? [];
+const height = () => TOP + lines().reduce((/** @type {number} */ sum, /** @type {any} */ li) => sum + tall(li), 0);
+const toY = (/** @type {number} */ y) => { page.scrollY = Math.max(0, Math.min(y, height() - page.innerHeight)); };
+Object.defineProperty(page.document.documentElement, 'scrollHeight', { get: height });
+Object.defineProperty(PageElement.prototype, 'isConnected', { configurable: true, get() { return shown?.contains(this) ?? false; } });
+PageElement.prototype.getBoundingClientRect = function box() {
+  const all = lines();
+  const i = all.indexOf(this);
+  if (i < 0) return { top: 0, bottom: 0, left: 0, right: 0, height: 0, width: 0 };
+  const top = TOP - page.scrollY + all.slice(0, i).reduce((/** @type {number} */ sum, /** @type {any} */ li) => sum + tall(li), 0);
+  return { top, bottom: top + tall(this), left: 0, right: 0, height: tall(this), width: 0 };
+};
+/** @type {any[]} */
+let watching = [];
+Object.assign(page, {
+  scrollTo: (/** @type {number} */ _x, /** @type {number} */ y) => toY(y),
+  scrollBy: (/** @type {number} */ _x, /** @type {number} */ by) => toY(page.scrollY + by),
+  requestAnimationFrame: (/** @type {() => void} */ fn) => frames.push(fn),
+  ResizeObserver: class { constructor(/** @type {() => void} */ fn) { watching.push(fn); } observe() {} disconnect() {} },
+});
+page.document.querySelector = (/** @type {string} */ s) => shown?.querySelector(s) ?? null;
+const frame = () => { for (const fn of frames.splice(0)) fn(); };
+
+beforeEach(() => {
+  shown = null;
+  page.scrollY = 0;
+  [frames, watching] = [[], []];
+});
+
+/**
+ * A conversation whose log holds these entries, and the screen as the shell puts it on the page: moved to, or drawn again.
+ * @param {{ type: string, data: any }[]} entries @param {{ me?: boolean }} [o]
+ */
+async function conversation(entries, { me = false } = {}) {
+  const store = createMemoryStore();
+  const ws = new Workspace(store);
+  await ensureBaseScopes(ws);
+  const trip = me ? ME : await createTrip(ws, { title: 'Testville' });
+  const put = (/** @type {{ type: string, data: any }[]} */ list) => store.tx(['events'], 'readwrite', async (t) => {
+    let seq = await t.lastSeq(trip);
+    const out = [];
+    for (const e of list) {
+      const rec = { scope: trip, seq: ++seq, ts: seq, at: seq, actor: 'shiori', ...e };
+      await t.putEvent(/** @type {any} */ (rec));
+      out.push(rec);
+    }
+    return out;
+  });
+  await put(entries);
+  /** @type {Set<(e: any) => void>} */
+  const listening = new Set();
+  const agent = { trip: me ? null : trip, target: trip, scope: trip, opening: Promise.resolve(), on: (/** @type {string} */ kind, /** @type {any} */ fn) => { if (kind === 'event') listening.add(fn); return () => listening.delete(fn); }, answer() {}, send() {} };
+  const ctx = { ws, store, agent, live: null, registry: null, notices: { toast() {}, card() {} }, plugins: null, llm: null, dock: {}, render: () => draw(false) };
+  const draw = async (/** @type {boolean} */ moved) => {
+    const screen = await renderTalk({ ...ctx, moved }, { parts: me ? ['talk', 'me'] : ['talk'] });
+    new PageElement('main').append(screen);
+    shown = screen;
+    toY(page.scrollY); // the browser keeps the page's place, within its new end
+    frame();
+  };
+  return {
+    store, ws, trip, put, listening, ctx, draw,
+    /** Her and their lines, as drawn, in order: the text of each. */
+    said: () => lines().map((/** @type {any} */ li) => li.querySelector('p')?.textContent).filter(Boolean),
+    earlier: () => shown.querySelectorAll('button').find((/** @type {any} */ b) => b.textContent === 'Earlier lines') ?? null,
+    /** An entry written now, and told, as the loop does. @param {string} type @param {any} data */
+    async tell(type, data) {
+      const [e] = await put([{ type, data }]);
+      for (const fn of [...listening]) fn(e);
+      for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+      return e;
+    },
+  };
+}
+
+/** Exchanges, each two lines and what draws nothing between them, as a talk of two halves with a look-up writes it. @param {number} n */
+const exchanges = (n) => Array.from({ length: n }, (_, i) => [
+  { type: 'msg.user', data: { text: `you ${i}` } },
+  { type: 'wake', data: { id: `w${i}`, half: 'koe', reasons: [{ kind: 'user', text: 'x' }] } },
+  { type: 'wake', data: { id: `k${i}`, half: 'kokoro', reasons: [{ kind: 'user', text: 'x' }] } },
+  { type: 'tool.result', data: { id: `t${i}` } },
+  { type: 'error', data: { quiet: true, message: 'x' } },
+  { type: 'out.speak', data: { text: `she ${i}` } },
+  { type: 'turn.end', data: { wake: `k${i}` } },
+]).flat();
+/** The words of exchanges a to b. @param {number} a @param {number} b */
+const words = (a, b) => Array.from({ length: b - a }, (_, i) => [`you ${a + i}`, `she ${a + i}`]).flat();
+
+test('the newest 400 lines are drawn, whatever draws nothing between them; Earlier lines draws the 400 before them in front, down to the first', async () => {
+  const c = await conversation(exchanges(450));
+  await c.draw(true);
+  assert.deepEqual(c.said(), words(250, 450));
+  await c.earlier().tap();
+  assert.deepEqual(c.said(), words(50, 450));
+  await c.earlier().tap();
+  assert.deepEqual(c.said(), words(0, 450));
+  assert.equal(c.earlier(), null, 'nothing is older');
+});
+
+test('Earlier lines shows only while something is older: not over 400 lines, however much draws nothing', async () => {
+  for (const [n, there] of /** @type {[number, boolean][]} */ ([[200, false], [201, true]])) {
+    const c = await conversation(exchanges(n));
+    await c.draw(true);
+    assert.equal(Boolean(c.earlier()), there, `${n * 2} lines`);
+  }
+});
+
+test("`me`'s old lines, which are only read, go back the same way", async () => {
+  const c = await conversation(exchanges(250), { me: true });
+  await c.draw(true);
+  assert.deepEqual(c.said(), words(50, 250));
+  await c.earlier().tap();
+  assert.deepEqual(c.said(), words(0, 250));
+});
+
+test('while it reads, the button takes no second tap; one whose draw came to nothing takes one again', async () => {
+  const c = await conversation(exchanges(201));
+  let letGo = () => {};
+  /** @type {any} */ (c.ctx).render = () => new Promise((done) => { letGo = () => done(undefined); });
+  await c.draw(true);
+  const button = c.earlier();
+  const tap = button.tap();
+  assert.equal(button.disabled, true);
+  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+  assert.equal(button.disabled, true, 'until the draw is over');
+  letGo();
+  await tap;
+  assert.equal(button.disabled, false);
+});
+
+test('a redraw nobody asked for keeps what was opened, new lines and all; coming to the conversation again starts over from its newest lines', async () => {
+  const c = await conversation(exchanges(450));
+  await c.draw(true);
+  await c.earlier().tap();
+  await c.put(exchanges(3).map((e) => (e.data.text ? { ...e, data: { text: `${e.data.text} new` } } : e)));
+  await c.draw(false);
+  assert.deepEqual(c.said().slice(0, 2), ['you 50', 'she 50'], 'from the same line, though more came since');
+  assert.equal(c.said().length, 806);
+  await c.draw(true);
+  assert.equal(c.said().length, 400);
+});
+
+test('the Undo of a hand-over older than the newest 400 lines comes with it, under her line that tells of it', async () => {
+  const c = await conversation([{ type: 'msg.user', data: { text: 'Our bookings', handover: 'h-1', handed: [{ path: '/trip/files/a.txt', name: 'a.txt' }] } }]);
+  await c.ws.write(c.trip, '/notes/a.md', 'Seat 14D', { author: 'shiori', handover: 'h-1' });
+  await c.put([{ type: 'out.speak', data: { text: 'Filed.' } }]);
+  await c.put(exchanges(200));
+  await c.draw(true);
+  assert.equal(shown.querySelector('.undo-line'), null);
+  await c.earlier().tap();
+  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+  const [, filed, undo] = shown.querySelector('.convo').children;
+  assert.equal(filed.querySelector('p').textContent, 'Filed.');
+  assert.deepEqual([undo.className, undo.hidden], ['system-line undo-line', false]);
+});
+
+test('what they were reading stays where it is under their eyes as older lines come above it, and as a photo among them takes its height', async () => {
+  const c = await conversation(exchanges(450));
+  await c.draw(true);
+  assert.equal(page.scrollY, height() - page.innerHeight, 'come to, it opens at its end');
+  toY(0);
+  const top = () => lines().find((/** @type {any} */ li) => li.querySelector('p').textContent === 'you 250').getBoundingClientRect().top;
+  const was = top();
+  await c.earlier().tap();
+  assert.equal(top(), was);
+  // A photo in an older line loads: the list grows above what they read.
+  lines()[3].tall = 350;
+  for (const fn of watching) fn();
+  assert.equal(top(), was);
+});
+
+test('a redraw nobody asked for stays where the conversation is read, and at its end stays at its end', async () => {
+  const c = await conversation(exchanges(30));
+  await c.draw(true);
+  toY(1000);
+  await c.draw(false);
+  assert.equal(page.scrollY, 1000);
+  toY(height());
+  await c.put([{ type: 'out.speak', data: { text: 'one more' } }]);
+  await c.draw(false);
+  assert.equal(page.scrollY, height() - page.innerHeight);
+});
+
+test("the conversation's whole spend is read once a turn, not at each record of it", async () => {
+  const c = await conversation(exchanges(2));
+  const queries = noteQueries(c.store);
+  const reads = () => queries.filter((q) => q.types?.includes('model.turn')).length;
+  await c.draw(true);
+  const once = reads();
+  for (const [type, data] of /** @type {[string, any][]} */ ([['msg.user', { text: 'Lunch?' }], ['wake', { id: 'w', reasons: [{ kind: 'user' }] }], ['tool.result', { id: 't' }], ['out.speak', { text: 'Soba.' }]])) await c.tell(type, data);
+  assert.equal(reads(), once);
+  await c.tell('turn.end', { wake: 'w' });
+  assert.equal(reads(), once + 1);
+});
+
+test("a conversation that couldn't be read leaves nothing listening", async () => {
+  const c = await conversation(exchanges(2));
+  const tx = c.store.tx.bind(c.store);
+  /** @type {any} */ (c.store).tx = (/** @type {any} */ names, /** @type {any} */ mode, /** @type {any} */ fn) => tx(names, mode, (/** @type {any} */ t) => fn(new Proxy(t, { get: (o, k) => (k === 'listEvents' ? (/** @type {string} */ s, /** @type {any} */ q) => (q.types?.includes('turn.end') ? Promise.reject(new Error('the log could not be read')) : o.listEvents(s, q)) : typeof o[k] === 'function' ? o[k].bind(o) : o[k]) })));
+  await assert.rejects(c.draw(true), /could not be read/);
+  assert.equal(c.listening.size, 0);
+});
+
+test('a line that comes while a conversation is still being built scrolls no other screen', async () => {
+  const d = await conversation(exchanges(30));
+  await d.draw(true);
+  toY(200);
+  const built = await renderTalk({ ...d.ctx, moved: true }, { parts: ['talk'] }); // ready, and not on the page yet
+  assert.ok(built);
+  frames = [];
+  const [e] = await d.put([{ type: 'msg.user', data: { text: 'said meanwhile' } }]);
+  [...d.listening].at(-1)?.(e); // told to the screen still being built alone
+  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+  assert.equal(page.scrollY, 200);
+});

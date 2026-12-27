@@ -271,7 +271,7 @@ test("the trace's one-line summaries say what Shiori did, sent and read", () => 
   assert.equal(traceSummary(e('error', { kind: 'budget', message: 'Steps used up.' })), 'budget: Steps used up.');
 });
 
-test('follow: it listens before it reads, so what happens meanwhile is shown once, after what was read, in order; it stops once the screen is gone', async () => {
+test('follow: it listens before it reads, so what happens meanwhile is shown once, after what was read, in order; what it answers with stops it, and a log it cannot read does', async () => {
   /** @type {Set<(e: any) => void>} */
   const fns = new Set();
   const agent = { on: (/** @type {string} */ _kind, /** @type {(e: any) => void} */ fn) => { fns.add(fn); return () => fns.delete(fn); } };
@@ -279,9 +279,7 @@ test('follow: it listens before it reads, so what happens meanwhile is shown onc
   const ev = (/** @type {number} */ seq, scope = 'trip-1') => ({ seq, scope, type: 'out.speak' });
   /** @type {number[]} */
   const shown = [];
-  /** @type {'building' | 'shown' | 'gone'} */
-  let state = 'building';
-  await follow(agent, 'trip-1', {
+  const stop = await follow(agent, 'trip-1', {
     read: async () => {
       emit(ev(2)); // written before the read, emitted while it runs
       emit(ev(3)); // written after the read
@@ -291,17 +289,18 @@ test('follow: it listens before it reads, so what happens meanwhile is shown onc
       shown.push(e.seq);
       if (e.seq === 3) emit(ev(4)); // comes while the early ones are shown
     },
-    state: () => state,
   });
   emit(ev(2)); // one the log had, told only now (a reminder written while its conversation was being opened: Loop's #joinLate): drawn once
   emit(ev(5)); // the screen isn't on the page yet: still shown
   emit(ev(6, 'trip-2')); // another conversation's
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(shown, [1, 2, 3, 4, 5]);
-  state = 'gone';
+  stop();
   emit(ev(7));
   assert.equal(fns.size, 0);
   assert.deepEqual(shown, [1, 2, 3, 4, 5]);
+  await assert.rejects(follow(agent, 'trip-1', { read: async () => { throw new Error('no log'); }, show: async () => {} }), /no log/);
+  assert.equal(fns.size, 0);
 });
 
 test("follow: an event that comes while an earlier one is still being drawn (a long line's text read apart) is drawn after it, not above it", async () => {
@@ -317,7 +316,6 @@ test("follow: an event that comes while an earlier one is still being drawn (a l
       if (e.seq === 1) await new Promise((r) => setTimeout(r, 30)); // the first waits for a stored text, the others for nothing
       drawn.push(e.seq);
     },
-    state: () => 'shown',
   });
   for (const fn of fns) { fn(ev(1)); fn(ev(2)); fn(ev(3)); }
   await new Promise((r) => setTimeout(r, 100));
@@ -341,7 +339,6 @@ test('follow: a line that fails to draw (its stored text unread) is reported, as
       if (e.seq === 2 || e.seq === 5) throw Object.assign(new Error('the stored text could not be read'), { seq: e.seq });
       drawn.push(e.seq);
     },
-    state: () => 'shown',
   });
   for (const fn of fns) { fn(ev(4)); fn(ev(5)); fn(ev(6)); }
   await new Promise((r) => setTimeout(r, 50));

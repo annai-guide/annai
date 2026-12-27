@@ -32,9 +32,16 @@ import { NOT_TRANSCRIBED } from '../../core/voice/resolve.js';
 
 /** How long a heard line waits for more of its words before it is announced, once (Gemini revises them as it hears). */
 const HEARD_MS = 600;
-const SHOWN = ['msg.user', 'heard', 'heard.text', 'out.speak', 'out.show', 'out.ask', 'grounded', 'tool.result', 'wake', 'compaction', 'error', 'paused', 'reminder', 'note', 'halves', 'handover.moved', 'handover.undo', 'trip.read', 'conversation.moved'];
-/** A turn's end draws nothing, so it is read apart from the 400 records a conversation draws: it never takes one of their places. */
-const TURN_END = 'turn.end';
+/** What always draws a line: the conversation opens with the newest PAGE of them, and each tap on Earlier lines brings the PAGE before. */
+const LINES = ['msg.user', 'heard', 'out.speak', 'out.show', 'out.ask', 'grounded', 'compaction', 'reminder', 'handover.moved', 'trip.read', 'conversation.moved'];
+/** What is read beside them, from the oldest of them on, and takes none of their places: it draws a line only at times, or changes one drawn (a heard line's words, a question's end, where the Undo line goes). */
+const BESIDE = ['heard.text', 'tool.result', 'wake', 'error', 'paused', 'note', 'handover.undo', 'turn.end'];
+const ENTRIES = [...LINES, ...BESIDE];
+/**
+ * 400 is what the conversation drew from its first build on (2026-10-16, no reason given then); measured 2026-12-26: 200 exchanges, whose draw takes 20 ms of script on the
+ * tests' machine and grows evenly with the lines (2,000: 83 ms), so a draw again after several taps stays short.
+ */
+const PAGE = 400;
 /** Wakes that are lines of their own: the user's, typed or heard, what the halves tell each other, and annai's own lines to her (a cue, a move's). */
 const NOT_WOKE = ['user', 'heard', 'note', 'cue', 'halves', 'move'];
 /** Where a message puts a line's words, a node of their own: its translation places them where its language does (around). */
@@ -292,12 +299,12 @@ function groundedCard(d, texts, say, theirs) {
 
 /**
  * Shows a conversation's events in order, missing none (one that fails to draw is reported): it listens before it reads, so an event that comes
- * while the log is read is shown once, after them, each when the one before it is. Once the screen has left the page, it stops listening.
+ * while the log is read is shown once, after them, each when the one before it is. With a log it can't read, it stops listening and rejects.
  * @param {{ on: (kind: 'event', fn: (e: any) => void) => () => void }} agent @param {string} scope
- * @param {{ read: () => Promise<any[]>, show: (e: any) => Promise<void>, state: () => 'building' | 'shown' | 'gone' }} o
+ * @param {{ read: () => Promise<any[]>, show: (e: any) => Promise<void> }} o
  * @returns {Promise<() => void>} stops listening
  */
-export async function follow(agent, scope, { read, show, state }) {
+export async function follow(agent, scope, { read, show }) {
   let last = 0;
   /** @type {any[] | null} what came while the log was read */
   let early = [];
@@ -309,14 +316,14 @@ export async function follow(agent, scope, { read, show, state }) {
     return (shown = shown.then(() => show(e)).catch((x) => reportError(x)));
   };
   const off = agent.on('event', (e) => {
-    if (state() === 'gone') {
-      off();
-      return;
-    }
     if (early) early.push(e);
     else one(e);
   });
-  for (const e of await read()) await one(e);
+  const log = await read().catch((x) => {
+    off();
+    throw x;
+  });
+  for (const e of log) await one(e);
   for (const e of early) await one(e); // more may come meanwhile: they are shown here too
   early = null;
   return off;
@@ -332,6 +339,27 @@ export async function follow(agent, scope, { read, show, state }) {
  * @param {any} ctx @param {{ parts: string[] }} [route] "#/trip/<id>/talk", or "#/talk/me"
  */
 export async function renderTalk(ctx, route) {
+  /** @type {(() => void)[]} what ends as the screen goes, or where it can't be built: what it listens to, its photos' memory */
+  const offs = [];
+  const gone = () => { for (const off of offs.splice(0)) off(); };
+  try {
+    const screen = await drawTalk(ctx, route, offs);
+    whenGone(screen, gone);
+    return screen;
+  } catch (e) {
+    gone();
+    throw e;
+  }
+}
+
+/** The seq a conversation is drawn from to show PAGE lines before `before` (its newest PAGE, without one); 0 where no line is older. @param {any} store @param {string} scope @param {number} [before] */
+const pageFrom = async (store, scope, before) => {
+  const lines = await store.tx(['events'], 'readonly', (/** @type {any} */ tx) => tx.listEvents(scope, { types: LINES, before, reverse: true, limit: PAGE + 1 }));
+  return lines.length > PAGE ? lines[PAGE - 1].seq : 0;
+};
+
+/** @param {any} ctx @param {{ parts: string[] }} [route] @param {(() => void)[]} [offs] */
+async function drawTalk(ctx, route, offs = []) {
   const agent = ctx.agent;
   // At a trip's own address (#/trip/<id>/talk), moving there opens that trip.
   if (route?.parts[0] === 'trip') openTrip(ctx);
@@ -353,13 +381,20 @@ export async function renderTalk(ctx, route) {
   const readIt = (/** @type {{ seq: number }} */ e) => readOnly || e.seq <= fileUpTo;
   const rec = readOnly ? null : await ctx.store.tx(['scopes'], 'readonly', (/** @type {any} */ tx) => tx.getScope(agent.trip));
   const title = readOnly ? t`Shiori, no trip` : rec ? scopeTitle(rec) : t`Conversation`;
+  // Drawn again, it begins at the line the list on show began at, so what Earlier lines opened stays open; come to, with its newest lines.
+  const onShow = () => {
+    const was = /** @type {HTMLElement | null} */ (ctx.moved ? null : document.querySelector('.convo'));
+    return was?.dataset.scope === scope ? was : null;
+  };
+  const from = Number(onShow()?.dataset.from ?? await pageFrom(ctx.store, scope));
   // Not a live region: `announce` says each line of hers once, spoken or not, whatever "Show what she says" is, and words heard once
   // they are in; never what you typed, nor the halves' notes.
-  const list = h('ol', { class: 'convo' });
+  const list = h('ol', { class: 'convo', dataset: { scope, from } });
   const announce = h('div', { class: 'visually-hidden', 'aria-live': 'polite', 'aria-atomic': 'true' });
   const tell = (/** @type {string[]} */ [before, said, after], /** @type {string | undefined} */ lang) => { if (built && (before || said)) announce.replaceChildren(h('span', {}, before, h('span', { lang }, said), after)); };
   /** Heard lines announced, and those waiting HEARD_MS for more words: each is announced once, as its last revision. @type {Map<string, any>} */
   const hearing = new Map();
+  offs.push(() => { for (const timer of hearing.values()) clearTimeout(timer); });
   /** @param {string} id @param {HeardLine} line */
   const hearSoon = (id, line) => {
     if (!built || hearing.get(id) === true) return;
@@ -413,8 +448,6 @@ export async function renderTalk(ctx, route) {
   };
   // A refused photo's copy is replaced (spec §4.8): your bubble shows the copy Shiori was sent in the end.
   const replaced = replacements(await ctx.store.tx(['events'], 'readonly', (/** @type {any} */ tx) => tx.listEvents(scope, { types: ['photo.replace'] })));
-  /** @type {string[]} the photos' addresses, whose memory goes with the screen */
-  const urls = [];
   /** The photos the user sent, as Shiori was sent them, read for this conversation (reach.js); a tap opens one full size. @param {any} e their message */
   const sentPhotos = async (e) => {
     const out = [];
@@ -424,7 +457,7 @@ export async function renderTalk(ctx, route) {
       const bytes = await blobBytes(ctx.store, scope, copy, copy === im?.hash ? { named: e } : { quiet: true });
       if (!bytes) continue;
       const url = URL.createObjectURL(new Blob([/** @type {BlobPart} */ (bytes)], { type: String(im.mediaType ?? 'image/webp') }));
-      urls.push(url);
+      offs.push(() => URL.revokeObjectURL(url)); // with the screen: the viewer opens it
       const label = String(im.path ?? t`A photo you sent`);
       out.push(h('button', { class: 'photo', type: 'button', 'aria-label': t`Open the photo full size`, onclick: () => openPhotoViewer(url, label) },
         h('img', { src: url, alt: t`A photo you sent`, title: label })));
@@ -460,7 +493,8 @@ export async function renderTalk(ctx, route) {
     return h('div', { class: 'chips handed' }, ...chips);
   };
   const undo = readOnly ? null : undoLine(ctx, scope, list);
-  const dates = readOnly ? null : datesLine(ctx, agent.trip, list, fileUpTo);
+  const dates = readOnly ? null : datesLine(ctx, agent.trip, list, { fileUpTo, from });
+  if (dates) offs.push(dates.off);
   /** @param {any} e @param {Promise<string[]>} before her reply so far */
   const item = async (e, before) => {
     const d = e.data ?? {};
@@ -621,40 +655,38 @@ export async function renderTalk(ctx, route) {
     if (frame && Number.isFinite(px)) frame.style.setProperty('height', `${Math.min(Math.max(Math.ceil(px), 0), 320)}px`);
   };
   addEventListener('message', fit);
+  offs.push(() => removeEventListener('message', fit));
   const empty = h('p', { class: 'empty', text: t`Nothing yet. Tap Shiori or Type below to talk.` });
-  // The end of the conversation: the page's foot keeps its last words clear of the dock. Once there, it is followed, as a
-  // photo loads or a frame takes its height too, until the user scrolls of their own accord.
+  /**
+   * What stays put as the list grows (a photo loads, a frame takes its height), until the user scrolls of their own accord: the conversation's end (toEnd), or
+   * the line they read (below). @type {(() => void) | null}
+   */
+  let keep = null;
+  // The end of the conversation: the page's foot keeps its last words clear of the dock.
   const atEnd = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 120;
-  let following = false;
   const toEnd = () => {
-    following = true;
+    if (!list.isConnected) return; // still being built: the page shows another screen
+    keep = toEnd;
     scrollTo(0, document.documentElement.scrollHeight);
   };
   const own = (/** @type {Event} */ e) => {
     const k = /** @type {KeyboardEvent} */ (e).key;
-    if (e.type !== 'keydown' || (/^(Page|Arrow)(Up|Down)$|^(Home|End| )$/.test(k) && !/** @type {Element} */ (e.target).closest?.('input, textarea, select'))) following = false;
+    if (e.type !== 'keydown' || (/^(Page|Arrow)(Up|Down)$|^(Home|End| )$/.test(k) && !/** @type {Element} */ (e.target).closest?.('input, textarea, select'))) keep = null;
   };
-  const USER = ['wheel', 'touchmove', 'keydown'];
-  for (const type of USER) addEventListener(type, own, { passive: true });
-  const grows = new ResizeObserver(() => { if (following) scrollTo(0, document.documentElement.scrollHeight); });
+  for (const type of ['wheel', 'touchmove', 'keydown']) {
+    addEventListener(type, own, { passive: true });
+    offs.push(() => removeEventListener(type, own));
+  }
+  const grows = new ResizeObserver(() => keep?.());
   grows.observe(list);
+  offs.push(() => grows.disconnect());
   let built = false;
-  let wasShown = false;
-  const stop = await follow(agent, scope, {
-    read: async () => {
-      // The newest 400 it draws and, for a trip's conversation (not `me`'s), the turn ends the Undo line follows from the oldest of them on: in one transaction,
-      // so both see the same log, and what is written meanwhile is all shown after them (follow).
-      const [got, ends] = await ctx.store.tx(['events'], 'readonly', async (/** @type {any} */ tx) => {
-        const got = (await tx.listEvents(scope, { types: SHOWN, reverse: true, limit: 400 })).reverse();
-        return [got, undo ? await tx.listEvents(scope, { types: [TURN_END], after: got.length >= 400 ? got[0].seq - 1 : 0 }) : []];
-      });
-      if (got.length >= 400) dates?.from(got[0].seq);
-      return ends.length ? [...got, ...ends].sort((/** @type {any} */ a, /** @type {any} */ b) => a.seq - b.seq) : got;
-    },
+  offs.push(await follow(agent, scope, {
+    read: () => ctx.store.tx(['events'], 'readonly', (/** @type {any} */ tx) => tx.listEvents(scope, { types: ENTRIES, after: from - 1 })),
     show: async (e) => {
-      if (!SHOWN.includes(e.type) && e.type !== TURN_END) return;
+      if (!ENTRIES.includes(e.type)) return;
       // What the user just said is always followed; what comes after, while the user is at the end.
-      const follow = built && (following || atEnd() || e.type === 'msg.user' || e.type === 'heard');
+      const follow = built && (keep === toEnd || atEnd() || e.type === 'msg.user' || e.type === 'heard');
       const before = reply(e); // in the log's order: follow shows one line after another
       const node = await item(e, before);
       if (node) {
@@ -663,6 +695,7 @@ export async function renderTalk(ctx, route) {
           retry = null;
         }
         empty.remove();
+        node.dataset.seq = String(e.seq);
         list.append(node);
         undo?.saw(e, node);
         dates?.saw(e, node);
@@ -692,27 +725,37 @@ export async function renderTalk(ctx, route) {
         // A plugin's dock may have no avatar of annai's.
         if (built && e.actor === 'shiori') ctx.dock?.avatar?.glance?.(0, 1.5);
       } else if (e.type === 'wake' || e.type === 'turn.end' || e.type === 'error') undo?.saw(e, null); // a turn's start and end (a stop or a let-go too, quiet), with no line of their own
-      if (built) showCost();
+      // Read whole each time, so once a turn, not at each record of it; a live session has no turn's end of its own.
+      if (built && (e.type === 'turn.end' || e.type === 'error' || e.data?.live)) showCost();
     },
-    state: () => {
-      if (list.isConnected) wasShown = true;
-      return list.isConnected ? 'shown' : wasShown ? 'gone' : 'building';
-    },
-  });
+  }));
   built = true;
   showCost();
   const trip = readOnly ? null : agent.trip;
   const tidy = trip ? tidyMenu(ctx, { id: trip, dated }) : null;
+  if (tidy) offs.push(tidy.off);
   const name = trip ? h('a', { class: 'talk-name', href: `#/trip/${encodeURIComponent(trip)}`, dir: 'auto', text: title }) : h('span', { class: 'talk-name', text: title });
   // The name follows trip.json while it shows: the first line names a new conversation, and Shiori may rename it or give it dates (a chat, then a trip).
-  const offName = trip ? ctx.ws.onChange((/** @type {{ scope: string, path: string }} */ c) => {
+  if (trip) offs.push(ctx.ws.onChange((/** @type {{ scope: string, path: string }} */ c) => {
     if (c.scope === trip && c.path === '/trip.json') ctx.ws.readJSON(trip, '/trip.json').then((/** @type {any} */ j) => {
       name.textContent = scopeTitle({ id: trip, title: String(j?.title ?? title) });
       dated = Boolean(tripMirror(j).start);
       tidy?.dated(dated);
       showCost();
     }, () => {});
-  }) : null;
+  }));
+  const earlier = h('button', {
+    class: 'btn', type: 'button',
+    onclick: async () => {
+      earlier.disabled = true; // until the conversation is drawn again, with them
+      try {
+        list.dataset.from = String(await pageFrom(ctx.store, scope, from));
+        await ctx.render();
+      } finally {
+        earlier.disabled = false;
+      }
+    },
+  }, t`Earlier lines`);
   const screen = h('div', { class: 'screen' },
     // ← home (never opening anything), its name as the screen's heading (a trip's a link to Details), and the conversation's ⋯ (Details too, Tidy up),
     // staying at the top of the screen on a long conversation; `me`'s has its name alone. The h1 wraps the name, so a rename writes the link's words.
@@ -724,25 +767,27 @@ export async function renderTalk(ctx, route) {
       ...(tidy ? [tidy.el, tidy.status] : [])),
     trip ? await nextLine(ctx, trip).catch(() => null) : null, // a plan that can't be read (a trip that came in a file can hold anything) leaves the line out
     cost,
+    from ? h('div', { class: 'acts' }, earlier) : null,
     list.childElementCount || readOnly ? null : empty,
     list,
     announce);
+  // Come to, or drawn again while its end is read, it goes to its end. Drawn again elsewhere, the first line in view stays where it stands, whatever came above it.
+  const lines = /** @type {HTMLElement[]} */ ([...list.children]);
+  /** @type {HTMLElement | undefined} */
+  let read;
+  let stands = 0;
+  for (const li of /** @type {HTMLElement[]} */ (atEnd() ? [] : [...(onShow()?.children ?? [])])) {
+    const { top, bottom } = li.getBoundingClientRect();
+    if (bottom > 0 && li.dataset.seq) read = lines.find((x) => x.dataset.seq === li.dataset.seq);
+    if (!read) continue;
+    stands = top;
+    break;
+  }
   requestAnimationFrame(() => {
-    if (!list.isConnected) return; // another screen opened while this one was built: whenGone stops it
-    wasShown = true;
-    if (list.childElementCount) toEnd();
-  });
-  // Gone, it stops listening at once, and the photos it showed let their memory go.
-  whenGone(screen, () => {
-    stop();
-    dates?.off();
-    offName?.();
-    tidy?.off();
-    for (const timer of hearing.values()) clearTimeout(timer);
-    removeEventListener('message', fit);
-    for (const type of USER) removeEventListener(type, own);
-    grows.disconnect();
-    urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
+    if (!list.isConnected || !lines.length) return; // another screen opened while this one was built, or nothing is said yet
+    if (!read) return toEnd();
+    keep = () => scrollBy(0, /** @type {HTMLElement} */ (read).getBoundingClientRect().top - stands);
+    keep();
   });
   return screen;
 }
@@ -782,9 +827,10 @@ export async function nextLine(ctx, id) {
  * (herDatings, undoDating), as the user's write, so the row goes back to a line and keeps a name given since. Once undone it says so in its place,
  * as the hand-over's line does; once the dates were changed otherwise (by her, or the user in Details), it is the line alone. Drawn again whenever
  * trip.json changes. @param {any} ctx @param {string} scope @param {HTMLElement} list the conversation's lines
- * @param {number} fileUpTo where what came in someone else's file ends (fileEnd): a dating up to there keeps its line, with no Undo
+ * @param {{ fileUpTo: number, from: number }} o fileUpTo: where what came in someone else's file ends (fileEnd): a dating up to there keeps its line, with no
+ *   Undo; from: where the lines drawn begin (Earlier lines): a dating before it has no place among them
  */
-function datesLine(ctx, scope, list, fileUpTo) {
+function datesLine(ctx, scope, list, { fileUpTo, from }) {
   /** Each line shown: its entry's seq, and whether it is the user's own or hers. @type {WeakMap<Element, { seq: number, talks: boolean, hers: boolean }>} */
   const shown = new WeakMap();
   /** @typedef {Awaited<ReturnType<typeof herDatings>>[number]} Dating */
@@ -794,15 +840,10 @@ function datesLine(ctx, scope, list, fileUpTo) {
   const at = new WeakMap();
   /** Her datings, oldest first. @type {Dating[]} */
   let datings = [];
-  /** The oldest line read, when the conversation has more than are read: a dating before it has no place among them. */
-  let from = 0;
   const place = () => {
     for (const { seq } of datings) {
       const li = /** @type {{ li: HTMLElement }} */ (lines.get(seq)).li;
-      if (seq < from) {
-        li.remove();
-        continue;
-      }
+      if (seq < from) continue;
       /** @type {Element | null} */
       let after = null;
       for (const node of list.children) {
@@ -864,11 +905,6 @@ function datesLine(ctx, scope, list, fileUpTo) {
     /** A line just shown, where it is in the log. @param {any} e @param {Element} node */
     saw(e, node) {
       shown.set(node, { seq: e.seq, talks: talks(e), hers: ['out.speak', 'out.show', 'out.ask'].includes(e.type) });
-      place();
-    },
-    /** @param {number} seq the oldest line read, of more */
-    from(seq) {
-      from = seq;
       place();
     },
     off,
@@ -1116,6 +1152,7 @@ function tidyMenu(ctx, trip) {
         working(false);
         return void toggle.focus();
       }
+      scrollTo(0, document.documentElement.scrollHeight); // the divider comes at the end, and drawn again there the screen stays there
       await ctx.render();
       /** @type {HTMLElement | null} */ (document.querySelector('.tidy-toggle'))?.focus(); // the new screen's, after the divider
     },

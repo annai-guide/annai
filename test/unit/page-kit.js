@@ -16,10 +16,15 @@ class PageNode {
   append(...cs) {
     for (const c of cs) {
       const n = c instanceof PageNode ? c : new PageText(String(c));
+      if (n.parentNode) n.parentNode.childNodes = n.parentNode.childNodes.filter((/** @type {any} */ x) => x !== n); // a node is in one place
       n.parentNode = this;
       this.childNodes.push(n);
     }
   }
+  /** @param {any} n */
+  prepend(n) { this.insertBefore(n, this.childNodes[0]); }
+  /** @param {any} n */
+  after(n) { this.parentNode.insertBefore(n, this.parentNode.childNodes[this.parentNode.childNodes.indexOf(this) + 1]); }
   /** @param {...any} cs */
   replaceChildren(...cs) {
     this.childNodes = [];
@@ -84,6 +89,7 @@ export class PageElement extends PageNode {
   get childElementCount() { return this.children.length; }
   get firstChild() { return this.childNodes[0] ?? null; }
   get firstElementChild() { return this.children[0] ?? null; }
+  get nextElementSibling() { const all = this.parentNode?.children ?? []; return all[all.indexOf(this) + 1] ?? null; }
   /** @param {string} k @param {unknown} v */
   setAttribute(k, v) { this.attrs[k] = String(v); }
   /** @param {string} k */
