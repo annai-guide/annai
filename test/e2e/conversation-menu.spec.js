@@ -79,7 +79,7 @@ test('Summarize now: with too little said it says so; after a few exchanges it s
     await say(page, 'Fourth', 4);
     await page.getByRole('button', { name: 'Conversation menu', exact: true }).click();
     await page.getByRole('button', { name: 'Summarize now' }).click();
-    await expect(page.locator('.convo .system-line', { hasText: 'Earlier conversation summarized.' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.convo .system-line', { hasText: 'Earlier conversation summed up.' })).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('.convo .you:not(.quiet) p')).toHaveText(['First', 'Second', 'Third', 'Fourth']);
     await expect(page.locator('.convo .fresh-divider')).toHaveCount(0);
     // Her next request: the summary, then only the last exchange word for word (spec §6.5).
