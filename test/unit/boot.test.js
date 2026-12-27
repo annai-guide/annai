@@ -95,6 +95,7 @@ test('a start whose words stop half-way goes on too', async (t) => {
 });
 
 test("a phone whose browser blocks the site's storage starts in its own language, so the screen that says what to allow can be read (sound-start 6.2)", async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); // boot.js's own 20 s is not waited out
   t.after(() => setWords('en', null));
   /** @type {string[]} */
   const asked = [];
