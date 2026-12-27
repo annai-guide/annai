@@ -339,7 +339,7 @@ storage-forgejo:zy9dwb	ok	annai sends files of up to {0} to this kind of place, 
 storage-forgejo:8wvxp8	ok	This backup has no annai-archive.json, so annai didn't send it. annai tries again later.	这个备份缺少 annai-archive.json，所以没有上传。稍后会自动重试。	plugins-official/storage-forgejo/index.js:554	
 storage-forgejo:1cm4kmv	ok	This backup would upload {0}.	此次备份将上传 {0}。	plugins-official/storage-forgejo/index.js:562	{0} = format.size(bytes)
 storage-forgejo:gtzba8	ok	{0} changed while annai backed up. annai tries again later.	备份期间 {0} 发生了变化。稍后会自动重试。	plugins-official/storage-forgejo/index.js:568	{0} = repo.full_name
-storage-forgejo:en3lsw	ok	The upload to {0} ({1}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).	上传到 {0} 的备份（{1}）没有完成。稍后会自动重试。如果网络正常却一直失败，说明该服务器或它前面的代理不接受这么大的上传，需要调高上传上限（nginx 为 client_max_body_size）。	plugins-official/storage-forgejo/index.js:614	{0} = g.host; {1} = format.size(op.size)
+storage-forgejo:en3lsw	ok	The upload to {0} ({1}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).	向 {0} 上传的文件（{1}）没有传完。稍后会自动重试。如果网络正常却一直失败，说明该服务器或它前面的代理不接受这么大的上传，需要调高上传上限（nginx 为 client_max_body_size）。	plugins-official/storage-forgejo/index.js:614	{0} = g.host; {1} = format.size(op.size)
 storage-forgejo:1q8ijd2	ok	{0} didn't take {1} ({2}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.	{0} 拒收了 {1}（{2}），因为它或它前面的代理不接受这么大的上传。请调高上传上限（nginx 为 client_max_body_size），然后再备份。	plugins-official/storage-forgejo/index.js:616	{0} = g.host; {1} = shown(op.path); {2} = format.size(op.size)
 storage-forgejo:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台设备在同一时刻备份到了 {0}。	plugins-official/storage-forgejo/index.js:624	{0} = repo.full_name
 storage-forgejo:1wsxcht	ok	The branch {0} of {1} was deleted while annai backed up to it, so this backup stopped. Make it again on {2}, or leave Branch empty to back up to {3}, then back up again.	备份期间 {1} 的分支 {0} 被删除了，这次备份已停止。请在 {2} 上重新创建该分支，或把“分支”留空以备份到 {3}，然后再备份。	plugins-official/storage-forgejo/index.js:629	{0} = branch; {1} = repo.full_name; {2} = g.host; {3} = repo.default_branch
@@ -644,21 +644,21 @@ pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings �
 al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	请输入 {0} 加密备份的密码短语，然后保存。	src/core/backup.js:48	{0} = name
 1cm4kmv	ok	This backup would upload {0}.	此次备份将上传 {0}。	src/core/backup.js:49	{0} = size(s.bytes ?? 0)
 3t4mx2	ok	There is a newer backup at {0}.	{0} 上有较新的备份。	src/core/backup.js:50	{0} = name
-1o94t94	ok	An earlier backup from this device arrived at {0} while this one was on its way, so this one didn't go.	本次备份传送途中，这台设备之前的一次备份传到了 {0}，所以本次没有完成。src/core/backup.js:51	src/core/backup.js:51	{0} = name
+1o94t94	ok	An earlier backup from this device arrived at {0} while this one was on its way, so this one didn't go.	本次备份传送途中，这台设备之前的一次备份传到了 {0}，所以本次没有完成。	src/core/backup.js:51	{0} = name
 1r146xn	ok	This phone is offline, so annai couldn't reach this place.	这部手机已离线，无法连接此备份位置。	src/core/backup.js:53	
 1skrtkx	ok	This iPad is offline, so annai couldn't reach this place.	这台 iPad 已离线，无法连接此备份位置。	src/core/backup.js:54	
 1ymfft0	ok	This computer is offline, so annai couldn't reach this place.	这台电脑已离线，无法连接此备份位置。	src/core/backup.js:55	
 bbv043	ok	This device is offline, so annai couldn't reach this place.	这台设备已离线，无法连接此备份位置。	src/core/backup.js:56	
 1oqcoyx	ok	annai tries again once it's back online.	恢复联网后会自动重试。	src/core/backup.js:86	
 16b3dai	ok	That backup place was removed.	该备份位置已被移除。	src/core/backup.js:192	
-mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	无法启动这类备份位置的插件。请重试。	src/core/backup.js:427	
-lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	请输入以 MB 为单位的数字，留空则不限。	src/core/backup.js:444	
-1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	请把用户名和密码填在各自的输入框中，不要写进地址里。	src/core/backup.js:455	
-tzkuq7	ok	Type a passphrase for the encrypted backups, then save.	请输入加密备份的密码短语，然后保存。	src/core/backup.js:464	
-230717	ok	API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.	API 密钥只能放在加密备份中。请先勾选“用密码短语加密备份”。	src/core/backup.js:465	Note: the checkbox's own words; keep them as its row says them.
-107ikf9	ok	Works.	测试通过。	src/core/backup.js:507	Note: the result of Save and test when the place says nothing itself.
-1w4k6nl	ok	This backup was made by a newer annai: update annai first.	这个备份是用较新版本的 annai 创建的，请先更新 annai。	src/core/backup.js:558	
-173rmiu	ok	This backup is damaged.	此备份已损坏。	src/core/backup.js:559	
+mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	无法启动这类备份位置的插件。请重试。	src/core/backup.js:431	
+lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	请输入以 MB 为单位的数字，留空则不限。	src/core/backup.js:448	
+1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	请把用户名和密码填在各自的输入框中，不要写进地址里。	src/core/backup.js:459	
+tzkuq7	ok	Type a passphrase for the encrypted backups, then save.	请输入加密备份的密码短语，然后保存。	src/core/backup.js:468	
+230717	ok	API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.	API 密钥只能放在加密备份中。请先勾选“用密码短语加密备份”。	src/core/backup.js:469	Note: the checkbox's own words; keep them as its row says them.
+107ikf9	ok	Works.	测试通过。	src/core/backup.js:511	Note: the result of Save and test when the place says nothing itself.
+1w4k6nl	ok	This backup was made by a newer annai: update annai first.	这个备份是用较新版本的 annai 创建的，请先更新 annai。	src/core/backup.js:562	
+173rmiu	ok	This backup is damaged.	此备份已损坏。	src/core/backup.js:563	
 1lbu7g8	ok	Photo · {0}	照片 · {0}	src/core/chats.js:132	{0} = time
 1nqtd5y	ok	Voice · {0}	语音 · {0}	src/core/chats.js:133	{0} = time
 146ozuk	ok	New conversation	新对话	src/core/chats.js:134	
@@ -2787,17 +2787,17 @@ yfywm0#other	ok	thinking of # earlier steps sent back	已发回之前 # 步的�
 4k86ja	ok	{0} failed	{0} 个失败	src/ui/screens/trace.js:334	{0} = d.failed
 1waoe51	ok	at its limit	已达上限	src/ui/screens/trace.js:335	
 66h5i6	ok	by itself on Wi-Fi	Wi-Fi 下自动下载	src/ui/screens/trace.js:335	
-rfe2ef	ok	{0} files sent, {1}	已发送 {0} 个文件，{1}	src/ui/screens/trace.js:337	{0} = d.files ?? '?'; {1} = size(d.uploaded ?? 0)
-2601w8	ok	a newer backup from another device is there	有来自另一台设备的较新备份	src/ui/screens/trace.js:338	
-uvybu3	ok	downloaded {0}, {1}, then stopped: thrown away	下载 {0}（{1}）后停止，已丢弃	src/ui/screens/trace.js:340	{0} = d.backup; {1} = size(d.bytes ?? 0)
-wgniil	ok	downloaded {0}, {1}	已下载 {0}（{1}）	src/ui/screens/trace.js:340	{0} = d.backup; {1} = size(d.bytes ?? 0)
-1gauo2f	ok	{0} can't be opened: {1}	{0} 无法打开：{1}	src/ui/screens/trace.js:341	{0} = d.backup; {1} = cut(d.problem)
-1rrq0vn	ok	deleted an older backup, {0}	已删除一个较早的备份：{0}	src/ui/screens/trace.js:342	{0} = d.backup
-57gz9u#other	ok	# secrets	# 个密钥	src/ui/screens/trace.js:344	plural; # = (d.secrets?.length ?? 0) + (d.otherSecrets ?? 0); English: "# secret" (one), "# secrets" (other)
-scekw#other	ok	# settings	# 项设置	src/ui/screens/trace.js:344	plural; # = (d.settings?.length ?? 0) + (d.otherSettings ?? 0); English: "# setting" (one), "# settings" (other)
-mp7j1w#other	ok	({0}, # bytes)	（{0}，# 字节）	src/ui/screens/trace.js:367	plural; # = b.size; {0} = b.type; English: "({0}, # byte)" (one), "({0}, # bytes)" (other)
-tqj8t3	ok	(no longer stored)	（已不再保存）	src/ui/screens/trace.js:367	
-1kfziuy	ok	Show what was stored	显示保存的内容	src/ui/screens/trace.js:384	
+rfe2ef	ok	{0} files sent, {1}	已发送 {0} 个文件，{1}	src/ui/screens/trace.js:338	{0} = d.files ?? '?'; {1} = size(d.uploaded ?? 0)
+2601w8	ok	a newer backup from another device is there	有来自另一台设备的较新备份	src/ui/screens/trace.js:339	
+uvybu3	ok	downloaded {0}, {1}, then stopped: thrown away	下载 {0}（{1}）后停止，已丢弃	src/ui/screens/trace.js:341	{0} = d.backup; {1} = size(d.bytes ?? 0)
+wgniil	ok	downloaded {0}, {1}	已下载 {0}（{1}）	src/ui/screens/trace.js:341	{0} = d.backup; {1} = size(d.bytes ?? 0)
+1gauo2f	ok	{0} can't be opened: {1}	{0} 无法打开：{1}	src/ui/screens/trace.js:342	{0} = d.backup; {1} = cut(d.problem)
+1rrq0vn	ok	deleted an older backup, {0}	已删除一个较早的备份：{0}	src/ui/screens/trace.js:343	{0} = d.backup
+57gz9u#other	ok	# secrets	# 个密钥	src/ui/screens/trace.js:345	plural; # = (d.secrets?.length ?? 0) + (d.otherSecrets ?? 0); English: "# secret" (one), "# secrets" (other)
+scekw#other	ok	# settings	# 项设置	src/ui/screens/trace.js:345	plural; # = (d.settings?.length ?? 0) + (d.otherSettings ?? 0); English: "# setting" (one), "# settings" (other)
+mp7j1w#other	ok	({0}, # bytes)	（{0}，# 字节）	src/ui/screens/trace.js:368	plural; # = b.size; {0} = b.type; English: "({0}, # byte)" (one), "({0}, # bytes)" (other)
+tqj8t3	ok	(no longer stored)	（已不再保存）	src/ui/screens/trace.js:368	
+1kfziuy	ok	Show what was stored	显示保存的内容	src/ui/screens/trace.js:385	
 1cnmmj7	ok	Archived	已归档	src/ui/screens/trip.js:50	
 jz8mjk	ok	Unarchive	取消归档	src/ui/screens/trip.js:62	
 qeuftp	ok	Tap again to archive	再点一次以归档	src/ui/screens/trip.js:64	
