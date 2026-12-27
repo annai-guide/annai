@@ -800,7 +800,7 @@ export class LiveKoe {
     if (forget && (why === 'switch' || why === 'fresh') && owed.length) this.c.left?.(owed);
     if (why === 'away') this.#away(); // before what they sent is let go: it reads that
     // Their words never cross a close: annai sends nothing by itself later (where the link, the provider or the model lost them, a card says so (#gone); where the page going out of view did, a typed line or spoken words that wait get the card, ones she was given none (#away)). The Stop, her sleep and Start fresh let go of all that ever went in; at any other close a wake
-    // goes on, begun or not, and a note of Kokoro's she hasn't begun on. The page out of view has them go in once back (shown()), and so do the Stop and her sleep what never went in; any other close hands the wakes on with the reminders (#go's is let go above).
+    // goes on, begun or not, and a note of Kokoro's she hasn't begun on. The page out of view has them go in once back (shown()), and so do the Stop and her sleep what never went in (stop() has dropped a waiting recap); any other close hands the wakes on with the reminders (#go's is let go above).
     const stops = ['tap', 'sleep', 'fresh'].includes(why);
     this.#notes = this.#notes.filter((n) => !n.theirs && !(stops && n.s) && (n.wake || !n.answered));
     const handed = ['tap', 'sleep', 'away', 'erase'].includes(why) ? [] : this.#notes.filter((n) => n.wake);
@@ -942,9 +942,11 @@ export class LiveKoe {
    * The sign's Stop (spec §6.7, §10.8), Halves' stop(): annai's other voice is let go, her voice is cut (interrupt: what she was saying of a note for the
    * user shows on a silent card now), and the session closes, its microphone with it; it opens nothing. An urgent note not begun, or a reminder that a session
    * she opened by herself was opening for, stands on a silent card (the user's pick, "A silent card at the tap"); Kokoro's notes that wait stay for
-   * the next session. The close is the traveller's ('tap').
+   * the next session, but a recap that waits for its turn is dropped. The close is the traveller's ('tap').
    */
   stop() {
+    // In every state, as one waits with no session too (after her sleep): she would tell it at their next tap. The button tells it again. By its kind: a recap handed on has lost `aloud`.
+    this.#notes = this.#notes.filter((n) => n.wake?.kind !== 'recap');
     // Closed with nothing opening or running: nothing of hers to stop.
     if (this.state === 'closed' && !this.#opening && !this.#tools) return;
     if (this.#otherVoice()) this.c.release();
