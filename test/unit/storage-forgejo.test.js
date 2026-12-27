@@ -250,6 +250,37 @@ test('two devices at the same moment: whichever way the branch moves meanwhile, 
   }
 });
 
+test("another device's change that lands under this one's commit makes it no backup: annai says the repository changed, and the next one is whole", async () => {
+  const fj = await startForgejo({ repos: { [REPO]: {} } });
+  try {
+    const { type } = forgejo();
+    const d = await device();
+    const first = await type.put(ctx(fj), await archive(d), opts());
+    await d.ws.write(d.trip, '/notes/new.md', 'One more note', { author: 'user' });
+    // A part of another device's backup, a deletion, lands between this one's look and its commit: the server commits on top of it.
+    fj.beforeChange(() => fj.commitAs(REPO, Object.fromEntries([...fj.files(REPO)].filter(([path]) => !path.endsWith('gate.jpg'))), 'Part of an annai backup from iPad\n\nDevice: phone-b\nannai test\n'));
+    await assert.rejects(type.put(ctx(fj), await archive(d), opts({ base: first.id })), refused('other', /changed while annai backed up/));
+    const next = await type.put(ctx(fj), await archive(d), opts({ base: first.id }));
+    const { ws, id } = await restored(await type.get(ctx(fj), next.id, { onProgress: () => {} }));
+    assert.deepEqual((await ws.read(id, '/files/gate.jpg'))?.bytes, (await d.ws.read(d.trip, '/files/gate.jpg'))?.bytes);
+    // A server whose answer doesn't say what it committed on is taken at its word.
+    const silent = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
+      const res = await browserFetch(url, init);
+      if (init?.method !== 'POST' || res.status !== 201) return res;
+      const made = await res.json();
+      delete made.commit.parents;
+      return new Response(JSON.stringify(made), { status: 201 });
+    };
+    /** @type {any} */
+    let plain = null;
+    activate({ l10n: pluginWords(), helpers: { TargetError, readAnswer, zip: { ZipReader, ZipWriter } }, net: { fetch: silent }, storage: { register: (/** @type {any} */ t) => { plain = t; return () => {}; } } });
+    await d.ws.write(d.trip, '/notes/later.md', 'Later', { author: 'user' });
+    assert.ok((await plain.put(ctx(fj), await archive(d), opts({ base: next.id }))).id);
+  } finally {
+    await fj.stop();
+  }
+});
+
 test('on Gitea, another device that deleted the same file first is a newer backup too, not a missing repository (its 404)', async () => {
   const fj = await startForgejo({ repos: { [REPO]: {} }, flavor: 'gitea' });
   try {

@@ -565,6 +565,7 @@ async function put(g, archive, { base = null, maxUpload = Infinity, onProgress =
   let done = 0;
   /** The commit annai's last request made, or the head it started from. */
   let expected = head?.sha ?? null;
+  const changed = () => refuse(g, 'other', both`${repo.full_name} changed while annai backed up. annai tries again later.`);
   /**
    * Sends ops as one commit (the backup when last), in halves when the request is too large for
    * the server or a proxy in front of it, or never gets an answer while the server still answers;
@@ -590,6 +591,9 @@ async function put(g, archive, { base = null, maxUpload = Infinity, onProgress =
       const sent = ops.reduce((n, op) => n + op.size, 0);
       const made = await g.read(res, 'json', g.host, { max: Math.ceil((sent * 4) / 3) + 1024 * 1024 });
       const c = isObject(made) ? made.commit : null;
+      // The server commits on the branch as it is when the request gets there. On another commit than the one annai built on, another
+      // device's changes are in the tree with this one's, and this is no backup: a file it deleted would be missing from it.
+      if (Array.isArray(c?.parents) && (c.parents[0]?.sha ?? null) !== expected) throw changed();
       expected = shaOf(g, c?.sha);
       done += ops.filter((op) => op.operation !== 'delete').length;
       onProgress({ phase: 'uploading', done, total });
@@ -614,7 +618,7 @@ async function put(g, archive, { base = null, maxUpload = Infinity, onProgress =
     if (now && now.sha !== expected) {
       const remote = await newest(g, branch, now).catch(() => null);
       if (remote && remote.device !== g.device.id && remote.id !== base) throw refuse(g, 'newer', both`Another device backed up to ${repo.full_name} at the same moment.`, { remote });
-      throw refuse(g, 'other', both`${repo.full_name} changed while annai backed up. annai tries again later.`);
+      throw changed();
     }
     // A branch there was is gone now (404, as a deleted repository answers too): someone deleted it meanwhile, if the repository is still there.
     if (now === null && expected !== null && (await call(g, 'GET', '').catch(() => null))?.ok) {
