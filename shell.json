@@ -1,5 +1,5 @@
 {
-  "build": "d9d946592137",
+  "build": "318d9689e85f",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -31,10 +31,10 @@
     "/src/app/claim.js": "fc9e510c391d",
     "/src/app/main.js": "032be48bf0ff",
     "/src/app/version.js": "07a31129e186",
-    "/src/core/after/journey.js": "195590f0cf5d",
-    "/src/core/after/recap.js": "e231b840045c",
+    "/src/core/after/journey.js": "00f4bd4bfa98",
+    "/src/core/after/recap.js": "3d8627b2bb01",
     "/src/core/after/replay.js": "3be7c28a9711",
-    "/src/core/after/route.js": "296ae1221ac8",
+    "/src/core/after/route.js": "06237492732e",
     "/src/core/after/stamps.js": "3cb17e76a28c",
     "/src/core/archive-crypto.js": "11b2f7ccf9d4",
     "/src/core/agent/blocks.js": "d553bb8cabcd",
@@ -170,7 +170,7 @@
     "/src/core/time.js": "4b9c4deb5b10",
     "/src/core/timeline.js": "4f2ce3eaa992",
     "/src/core/xml.js": "8b39081ef29a",
-    "/src/core/trip-files.js": "187f5f05b747",
+    "/src/core/trip-files.js": "48a47e955554",
     "/src/core/tsv.js": "8a18450e093b",
     "/src/core/waiting.js": "8aaacc9bb3b5",
     "/src/core/voice/ahead.js": "b6f3374e097c",
@@ -202,7 +202,7 @@
     "/src/plugins/core-schemas/schemas.js": "370384d50b15",
     "/src/plugins/files/index.js": "234d97611616",
     "/src/plugins/go/index.js": "037b48127801",
-    "/src/plugins/mcp/client.js": "05c9db058c2b",
+    "/src/plugins/mcp/client.js": "9cfa261ee79a",
     "/src/plugins/mcp/index.js": "921a2e54ef0d",
     "/src/plugins/places/index.js": "cd5ed497ce37",
     "/src/plugins/sensors/index.js": "816a2602dd98",
@@ -278,8 +278,8 @@
     "/src/ui/screens/plugin.js": "fed0e40118a8",
     "/src/ui/screens/plugins.js": "20c767e783e2",
     "/src/ui/screens/provider.js": "6a0b16139f80",
-    "/src/ui/screens/recap.js": "1f9d761a5bca",
-    "/src/ui/screens/replay.js": "e4648e86a038",
+    "/src/ui/screens/recap.js": "2638d2166ff6",
+    "/src/ui/screens/replay.js": "57528415fceb",
     "/src/ui/screens/settings.js": "cf6f2d40b3be",
     "/src/ui/screens/simulate.js": "16dddd363254",
     "/src/ui/screens/shiori.js": "20679fd866b4",
@@ -311,8 +311,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "c49243d54495",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "f4512ff399e0",
-    "/l10n/zh-Hans.json": "4717d251349e",
-    "/l10n/zh-Hant.json": "2297b539e84a"
+    "/l10n/ja.json": "a8fb0ca02fb6",
+    "/l10n/zh-Hans.json": "d9aac080d520",
+    "/l10n/zh-Hant.json": "340bdb709876"
   }
 }
