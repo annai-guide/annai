@@ -225,19 +225,34 @@ for (const kind of Object.keys(KINDS)) {
   });
 }
 
-test("Forgejo: a commit that landed though its answer was lost is sent nothing again, and is told as the link's failure", async () => {
-  const p = await phoneOn('forgejo');
-  try {
-    await p.backups.backUp(p.id);
-    await p.change();
-    const commits = p.server.commits(REPO).length;
-    p.link.asked.length = 0;
-    p.link.rule = (_, what) => (what.startsWith('POST') ? 'unheard' : 'arrives');
-    await assert.rejects(p.backups.backUp(p.id, { reason: 'auto' }), (/** @type {any} */ e) => /annai couldn't reach/.test(e.message));
-    const hold = await p.hold();
-    assert.deepEqual([p.link.asked.filter((x) => x.startsWith('POST')).length, p.server.commits(REPO).length - commits, hold.needsYou, hold.retryAt - hold.at], [1, 1, false, 15 * 60_000]);
-  } finally {
-    await p.server.stop();
+test("Forgejo: a commit that landed though its answer, or annai's look at the branch after it, was lost is sent nothing again, and is told as the link's failure", async () => {
+  for (const lost of ['its answer', 'the look after it']) {
+    const p = await phoneOn('forgejo');
+    try {
+      await p.backups.backUp(p.id);
+      await p.change();
+      const commits = p.server.commits(REPO).length;
+      p.link.asked.length = 0;
+      let up = false;
+      p.link.rule = (_, what) => {
+        if (up) return lost === 'its answer' ? 'arrives' : 'lost'; // the link is gone from there on
+        up = what.startsWith('POST');
+        return up && lost === 'its answer' ? 'unheard' : 'arrives';
+      };
+      await assert.rejects(p.backups.backUp(p.id, { reason: 'auto' }), (/** @type {any} */ e) => /annai couldn't reach/.test(e.message), lost);
+      const hold = await p.hold();
+      assert.deepEqual([p.link.asked.filter((x) => x.startsWith('POST')).length, p.server.commits(REPO).length - commits, hold.needsYou, hold.retryAt - hold.at], [1, 1, false, 15 * 60_000], lost);
+      // The next try builds on it, and sends none of its files again.
+      const [landed] = p.server.commits(REPO);
+      p.link.rule = () => 'arrives';
+      await p.backups.backUp(p.id);
+      assert.deepEqual([await p.hold(), p.server.commits(REPO)[0].parents], [null, [landed.sha]], lost);
+      const [first, again] = p.server.log.filter((/** @type {any} */ l) => l.method === 'POST').slice(-2).map((/** @type {any} */ l) => JSON.parse(l.body).files.map((/** @type {any} */ f) => f.path));
+      const photo = first.find((/** @type {string} */ x) => x.endsWith('/files/p1.jpg'));
+      assert.deepEqual([Boolean(photo), again.includes(photo)], [true, false], lost);
+    } finally {
+      await p.server.stop();
+    }
   }
 });
 
