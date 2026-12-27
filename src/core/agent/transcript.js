@@ -126,10 +126,13 @@ export class Transcript {
   get pending() { return this.#owes; }
   /** They said something no request of his has read, and nothing is handed over: Koe may have it in hand (halves.js, open). */
   get unread() { return !this.unanswered && this.#saidAt > this.#readAt; }
-  /** How far the request of this turn's first reply since he last told something had read; 0, with all they said told by then. */
-  #workedAt = 0;
-  /** They said more while he worked: a line of theirs came after that, and he has told nothing since, so both are still to tell (loop.js, MORE). */
-  get more() { return this.#underway && this.#workedAt > this.#toldAt && this.#saidAt > this.#workedAt; }
+  /** What Koe has passed on and he has told nothing of since: where each note stands, the newest line of theirs it can be about, and her words. @type {{ at: number, line: number, words: string }[]} */
+  #asks = [];
+  /**
+   * Her words of those they have said something more after, while he is at work: his request names them last (loop.js, OPEN). He has told nothing with them read; whose the newer
+   * line is (Koe's, his, or passed on in a moment) the log can't tell, and nothing here asks.
+   */
+  get stillOpen() { return this.#underway ? [...new Set(this.#asks.filter((a) => a.line < this.#saidAt).map((a) => a.words))] : []; }
   /**
    * When the user sent (or said) the newest line that no turn of hers has ended with, ms; undefined, none: a restart that takes it up late says it (loop.js #open),
    * and so does Try again (tryAgain). A turn that failed is no end of it, since Try again answers it; her Stop is one.
@@ -341,8 +344,6 @@ export class Transcript {
       const late = this.#since.filter((x) => x.seq > to);
       if (late.length) this.#unadd(late.flatMap((x) => x.parts));
       this.#since = [];
-      // His work on what they had said by then begins here, once a turn: a restart goes on with the one the page cut. All of it told (a reminder's turn), he works on nothing of theirs.
-      if (!this.#underway || this.#workedAt <= this.#toldAt) this.#workedAt = this.told ? 0 : Math.min(to, e.seq);
       if (d.wake !== this.#lastWake) {
         this.#lastWake = d.wake ?? null;
         this.#turns.push({ wake: this.#lastWake, at: this.messages.length - 1 });
@@ -367,13 +368,12 @@ export class Transcript {
       if (this.#underway) this.waiting = this.#owes ? 'user' : this.#last.length ? 'turn' : '';
       else if (this.#mine(d)) {
         if (!('handover' in d) || d.handover === this.#handover) this.#handover = null;
-        this.#carried = undefined;
+        this.#over(this.#readAt);
       }
     } else if (e.type === 'turn.end') {
       // The loop's record that her turn ended by its own rule: the hand-over it carried is answered.
       if (!this.#mine(d)) return;
-      this.#underway = false;
-      this.#carried = undefined;
+      this.#over(this.#readAt);
       if (d.handover === this.#handover) this.#handover = null;
       if (!this.#owes) this.sentAt = undefined;
       return;
@@ -397,7 +397,10 @@ export class Transcript {
       // An answer with words for the user is annai's to show if Koe never says it (#owing): she owes nothing for it, and a turn of hers with only a wait (and the sleep
       // after it) still open is over. With a call before the wait still open (her word on their next line, or passing it on), she has not begun to wait: the turn is taken up.
       if (koe ? !answerIn(d.why, texts.forUser, texts.text) : !this.told) {
-        if (!koe) this.#given = { at: e.seq, line: this.#saidAt };
+        if (!koe) {
+          this.#given = { at: e.seq, line: this.#saidAt };
+          this.#asks.push({ ...this.#given, words: texts.text ?? '' });
+        }
         this.unanswered = true;
         this.waiting = 'wake';
       } else if (koe && this.open().length && this.open().every((c) => c.name === 'wait' || c.name === 'sleep')) this.#underway = false;
@@ -452,15 +455,11 @@ export class Transcript {
       this.#line([{ type: 'text', text: `[annai] The user carried this conversation on in ${JSON.stringify(String(d.title ?? ''))}: their line and your recap went there, where you answer them. Nothing of it is left to do here.` }]);
       // So nothing before it is owed here either (a heard yes Koe hadn't answered): opened again, nobody wakes.
       this.unanswered = false;
-      this.#underway = false;
-      this.#carried = undefined;
+      this.#over();
     } else if (e.type === 'error' && d.wake) {
       // A turn that ended in an error (no model, a budget, housekeeping that failed) is over: the user
       // saw a card, and a later start doesn't wake her again for it (spec §6.7). It isn't in the context, but for the Stop's own line (below).
-      if (this.#mine(d)) {
-        this.#underway = false; // the turn it ended is over
-        this.#carried = undefined;
-      }
+      if (this.#mine(d)) this.#over(d.kind === 'stopped' ? undefined : d.to); // as far as it settles what is owed, below: a Stop all of it
       if (this.#mine(d) && d.kind === 'stopped') {
         this.unanswered = false; // her Stop settles all before it, a line Koe heard too
         this.#toldAt = Math.max(this.#toldAt, Number(d.to) || 0); // and what Koe passes on after of what her turn had: nobody goes back to it unless they ask again (what they said as they stopped her is past it)
@@ -592,9 +591,17 @@ export class Transcript {
   /** Kokoro tells Koe, or the user, something: what was handed over about lines her request had read is settled, a note that came meanwhile too. */
   #tells() {
     this.#toldAt = this.#readAt;
+    this.#asks = this.#asks.filter((a) => a.line > this.#toldAt);
     if (this.#toldAt < this.#given.line) return;
     this.unanswered = false;
     if (this.waiting === 'user') this.waiting = 'turn'; // she has answered: a restart in the middle of her turn must not say she hadn't
+  }
+
+  /** Her turn is over: what Koe passed on that it had taken is asked of no later turn. @param {number} [to] how far it had read; not given: all of it */
+  #over(to = Infinity) {
+    this.#underway = false;
+    this.#carried = undefined;
+    this.#asks = this.#asks.filter((a) => a.at > to);
   }
 
   #heardSettled() {
