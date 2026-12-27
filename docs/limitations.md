@@ -2756,7 +2756,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### What Shiori looked up can go untold when Koe answers something else meanwhile
 - **Kind:** deferred.
-- **What the traveller sees:** they ask for something she has to look up, then say "thanks, and what time is it?" while she looks: Koe says the time, and what was looked up is never told, or the time is told a second time. On the smallest free model in 5 of 8 test talks (2026-12-27; Gemini 3.5 Flash-Lite); asked again, she tells it.
+- **What the traveller sees:** they ask for something she has to look up, then say "okay, thanks" while she looks: Koe answers that, and what was looked up is never told. On the smallest free model in 5 of 8 test talks (2026-12-27; Gemini 3.5 Flash-Lite; in 8 of 8 on the version of 2026-12-26). With "thanks, and what time is it?" it was told in 8 of 8, the time a second time in one. Asked again, she tells it.
 - **Why:** he is told that they said more and to answer both, also where Koe has answered the newer one. Another line for that case was built and measured (told in 16 of 16) and taken out again after its review: the log can't tell Koe's "Let me check" from an answer, so a question or a file handed over could be left for good, and an older request Koe passes on late could win over their newest word.
 - **Revisit when:** the next version, with a look from the top at one question: when is their newest line Koe's alone to answer.
 
