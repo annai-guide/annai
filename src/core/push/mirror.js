@@ -379,11 +379,11 @@ export class PushMirror {
     const on = this.ws.readJSON(SYS_DEVICE, FILE).then((/** @type {any} */ v) => v?.on === true, () => false);
     /** @type {Map<string, string>} */
     const titles = new Map();
-    const shown = await Promise.all(list.map(async ({ key, scope, watch, body, own }) => {
+    const shown = await Promise.all(list.map(async ({ key, scope, watch, body }) => {
       try {
         const title = await this.#title(scope, titles).catch(() => t`Reminder`);
         if (!(await on)) return [];
-        await this.source.show(title, { body: body.slice(0, 500), tag: key, data: { key, scope, watch, ...(own ? { own } : {}) } });
+        await this.source.show(title, { body: body.slice(0, 500), tag: key, data: { key, scope, watch } });
         return [key];
       } catch (e) {
         console.warn(/* en */ 'push: the phone did not show a reminder', e);

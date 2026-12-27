@@ -148,20 +148,8 @@ export function onReminderOpened(fn) {
   });
 }
 
-/** annai's notifications on the phone now. */
-const showing = async () => (await (await worker())?.getNotifications?.()) ?? [];
-
 /** Closes the notifications for reminders annai already said on screen, or every one (no keys: Erase). @param {string[]} [keys] */
 export async function closeNotifications(keys) {
   if (keys && !keys.length) return;
-  for (const n of await showing()) if (!keys || keys.includes(n.tag)) n.close();
-}
-
-/**
- * Closes the notifications of reminders that are annai's own to give (`own`: one it showed as it went out of view, PushMirror.handOver, and a copy that came quietly, sw.js), but for
- * those it owes yet. Told from the notification itself, so one from before a page start goes too, and one the phone wouldn't close (WebKit closes none in its first 30 s) goes the
- * next time. @param {string[]} owed their names
- */
-export async function closeGiven(owed) {
-  for (const n of await showing()) if (n.data?.own && !owed.includes(n.tag)) n.close();
+  for (const n of (await (await worker())?.getNotifications?.()) ?? []) if (!keys || keys.includes(n.tag)) n.close();
 }

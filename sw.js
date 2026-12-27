@@ -1,7 +1,7 @@
 /* annai service worker: offline app shell, installed plugin files, Android share target (spec §3). */
 const VERSION = '0.1.0';
 // A hash of the SHELL files, written by scripts/stamp.mjs: any change to them makes a new cache.
-const BUILD = 'b054a93bcd34';
+const BUILD = 'cff086c832a1';
 const CACHE = `annai-shell-${VERSION}-${BUILD}`;
 const INBOX = 'annai-inbox';
 const PUSH_NEWS = 'annai-push';
@@ -738,10 +738,7 @@ async function showReminder(data) {
   // One annai said already that the phone held back comes quietly, and annai on screen closes it: a push
   // must show a notification (Safari drops the subscription after a few that don't; Chrome holds up the ones after it).
   const stale = ok && !m.test && (await saidAlready(String(m.scope ?? ''), m.key));
-  // It takes the place of the one annai's page showed as it went out of view (live.js #handOver). Chrome does that by the name; Safari shows two of a name, so the first is closed
-  // (WebKit closes none in its first 30 s: then both stand, till annai looks). own: annai's to give, so it closes the quiet one too, at a later look if need be (ui/push.js closeGiven).
-  if (stale) for (const n of await sw.registration.getNotifications({ tag: String(info.key) }).catch(() => [])) n.close();
-  await sw.registration.showNotification(title, { body, tag: typeof info.key === 'string' ? info.key : 'annai-reminder', data: info, icon: '/assets/icons/icon-192.png', ...(stale ? { silent: true, data: { ...info, own: true } } : {}) });
+  await sw.registration.showNotification(title, { body, tag: typeof info.key === 'string' ? info.key : 'annai-reminder', data: info, icon: '/assets/icons/icon-192.png', ...(stale ? { silent: true } : {}) });
   await keepNews({ kind: 'shown', ...info, ...(stale ? { stale: true } : {}), t: Date.now() });
 }
 
@@ -750,7 +747,7 @@ async function showReminder(data) {
 const SAID_MS = 2 * 3_600_000;
 
 /**
- * Whether annai said this reminder itself, on screen, or handed it to the phone: the conversation's log holds a trigger.fired of the last SAID_MS whose `said` is the copy's key
+ * Whether annai said this reminder itself, on screen: the conversation's log holds a trigger.fired of the last SAID_MS whose `said` is the copy's key
  * (live.js #made). Read through the index by scope, type and number (store-idb.js), newest first, to the first older one. A log that can't be read
  * says no, so the copy sounds. @param {string} scope @param {string} key @returns {Promise<boolean>}
  */

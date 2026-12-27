@@ -1,5 +1,4 @@
 import { quote } from '../agent/blocks.js';
-import { reaches } from '../agent/transcript.js';
 import { meters, keep, fixOf, kmText, span, KEEP_M, KEEP_MS } from './geo.js';
 import { ActivityTracker, STILL_BELOW, WALK_BELOW, FAST_FROM, SETTLE_MS, LEAVE_FAST_MS, waySpeed } from './activity.js';
 import { TRIGGERS, SAME_DRIVE_MS, sameDrive, circleOf } from './triggers.js';
@@ -49,8 +48,7 @@ import { thrownWords } from '../errors.js';
  *   item in the screens' words, which the service worker words (sw.js); says: a plan reminder's (saysOf); here: annai says it itself when its time comes while it is open
  *   (time watches, and the plan of the trip in play), so a sync just before it leaves it to annai; false for the plans of an open trip that isn't
  *   happening and of the next trip, which only the relay gives
- * @typedef {{ key: string, scope: string, watch: string, body: string, own?: true }} InHand  a reminder annai has in hand as it goes out of view (#handOver), under its Mirrored's key, in the screens' words;
- *   own: the log still owes it, so annai gives it itself too, and its notification closes then
+ * @typedef {{ key: string, scope: string, watch: string, body: string }} InHand  a reminder annai has in hand as it goes out of view (#handOver), under its Mirrored's key, in the screens' words
  * @typedef {{ kind: 'shown' | 'opened' | 'changed', key?: string, scope?: string, watch?: string, at?: number, title?: string, body?: string, test?: boolean, stale?: boolean, t?: number }} PushNews
  *   what the service worker saw: a notification shown or opened, or the subscription renewed; t, when
  */
@@ -225,10 +223,8 @@ export class Live {
   #notified = new Map();
   /** @type {{ scope: string, text: string }[]} notifications the user opened, for the next catch-up wake */
   #openedNews = [];
-  /** @type {Set<string>} reminders the phone was shown as annai went out of view while the log owed them (#handOver), by key: once for each firing */
+  /** @type {Set<string>} reminders the phone was shown as annai went out of view (#handOver), by key: once for each firing */
   #rang = new Set();
-  /** @type {Promise<unknown>} the phone being shown them */
-  #handing = Promise.resolve();
   /** @type {{ clock: import('./clock.js').Clock, timeZone: () => string, trip: string, odometer: number } | null} while a simulation runs: the device's clock, zone and odometer, and its trip */
   #sim = null;
   /** @type {Set<string>} simulations' trips (trip.json "simulation": true), still outside their run */
@@ -237,15 +233,14 @@ export class Live {
   /**
    * @param {{ store: import('../types.js').Store, ws: import('../workspace.js').Workspace, registry: import('../registry.js').Registry,
    *   agent: AgentLike, clock?: import('./clock.js').Clock, timeZone?: () => string, news?: () => Promise<PushNews[]>, problem?: (e: unknown) => void,
-   *   close?: (keys: string[]) => void, handOver?: (list: InHand[]) => Promise<string[]>, closeGiven?: (owed: string[]) => void, keep?: { get(): any, set(r: any): void } }} c
+   *   close?: (keys: string[]) => void, handOver?: (list: InHand[]) => Promise<string[]>, keep?: { get(): any, set(r: any): void } }} c
    *   news: what the service worker saw while annai was away, read at each catch-up (spec §11.6);
    *   problem: live mode's own work failed (a log that can't be written), for a card: each kind is told once;
-   *   close: closes the phone's notifications for these reminders, doubles a catch-up read;
+   *   close: closes the phone's notifications for these reminders: doubles a catch-up read, and at a put-away what rang and has been given;
    *   handOver: shows these as the phone's notifications, with sound (#handOver); the keys of those it showed;
-   *   closeGiven: closes the notifications of reminders that are annai's own to give, but for these, owed yet;
    *   keep: holds the drive's one record (#log) on this device, synchronously
    */
-  constructor({ store, ws, registry, agent, clock = realClock(), timeZone = deviceZone, news = async () => [], problem = () => {}, close = () => {}, handOver = async () => [], closeGiven = () => {}, keep = { get: () => null, set: () => {} } }) {
+  constructor({ store, ws, registry, agent, clock = realClock(), timeZone = deviceZone, news = async () => [], problem = () => {}, close = () => {}, handOver = async () => [], keep = { get: () => null, set: () => {} } }) {
     this.store = store;
     this.ws = ws;
     this.registry = registry;
@@ -256,7 +251,6 @@ export class Live {
     this.problem = problem;
     this.close = close;
     this.handOver = handOver;
-    this.closeGiven = closeGiven;
     this.keep = keep;
   }
 
@@ -290,10 +284,7 @@ export class Live {
       this.ws.onChange((c) => this.#changed(c)),
       // Another trip opened: its plan's reminders are looked at at once (spec §11.3). A line said moves the trip in play at once.
       this.agent.on('open', () => this.#rowsMoved()),
-      this.agent.on('event', (/** @type {{ type: string, data?: any }} */ e) => {
-        if (talks(e)) this.#rowsMoved();
-        if (reaches(e) || e.type === 'reminder' || e.type === 'reminder.told') this.#closeGiven(); // what settles a reminder (Transcript #owing)
-      }),
+      this.agent.on('event', (/** @type {{ type: string, data?: any }} */ e) => { if (talks(e)) this.#rowsMoved(); }),
       this.registry.onChange(() => this.#sensors()),
     );
     await this.#run(async () => {
@@ -463,7 +454,7 @@ export class Live {
   /** The app went off screen, or came back (spec §11.1). @param {boolean} v */
   visible(v) {
     this.#bg(() => this.#onVisible(v));
-    if (!v && this.shown) this.#handOver(); // now, not in its turn: the page may be frozen any moment
+    if (!v && this.shown) this.#handOver(true); // now, not in its turn: the page may be frozen any moment
   }
 
   /** The connection came or went. @param {boolean} v */
@@ -884,7 +875,7 @@ export class Live {
   /**
    * Takes in the service worker's news: shown ones are told with the firing they were for, opened
    * ones wait for a wake. A removed trip's, and annai's own test notifications, are dropped.
-   * @param {PushNews[]} list @returns {Promise<string[]>} the doubles
+   * @param {PushNews[]} list @returns {Promise<string[]>} the doubles, to close: one annai still owes stays till it is given (#handOver)
    */
   async #hear(list) {
     // The phone's own notifications keep real time, whatever clock a simulation runs on.
@@ -918,7 +909,8 @@ export class Live {
       }
       await logEvent(this.store, n.scope, { type: n.kind === 'shown' ? 'push.shown' : 'push.opened', actor: 'system', data: { key: n.key, watch: String(n.watch ?? ''), at: t } }, now);
     }
-    return doubles;
+    const owed = this.#ungiven().map((x) => x.key);
+    return doubles.filter((key) => !owed.includes(key));
   }
 
   /** Opened notifications with no catch-up running: a catch-up wake of their own, in each one's conversation. */
@@ -1183,7 +1175,6 @@ export class Live {
     // What the phone's notifications did meanwhile, before the firings that may be theirs (spec §11.6).
     const doubles = await this.#hear(await this.#readNews()).catch((e) => { this.#fail(e); return []; });
     if (doubles.length) this.close(doubles);
-    this.#closeGiven();
     await this.#check({ past: true });
     if (this.on && this.shown && this.#gpsOn.size && this.gps !== 'denied') {
       c.timer = this.clock.set(() => {
@@ -1199,7 +1190,6 @@ export class Live {
   async #endCatchUp() {
     const c = this.#catch;
     if (!c) return;
-    await this.#handing; // what the phone has taken counts as shown (#shownFor)
     this.#catch = null;
     if (c.timer !== null) this.clock.clear(c.timer);
     const opened = this.#openedNews.splice(0);
@@ -1656,9 +1646,13 @@ export class Live {
   async #fire(list, now) {
     const c = this.#catch;
     if (c) {
-      for (const x of list) if (!c.fired.some((y) => y.scope === x.scope && y.watch.id === x.watch.id)) c.fired.push(x);
+      for (const x of list) if (!c.fired.some((y) => y.scope === x.scope && y.watch.id === x.watch.id)) {
+        c.fired.push(x);
+        this.#rang.delete(this.#keyOf(x.scope, x.watch)); // once for each firing
+      }
       return;
     }
+    for (const x of list) this.#rang.delete(this.#keyOf(x.scope, x.watch));
     const done = await this.#made(list, now);
     if (done.length) await this.#deliver(done);
   }
@@ -1681,9 +1675,9 @@ export class Live {
       // An arrival names its zone, so its stamp's day is the day where it was earned (spec §13): the plan item's, else the phone's.
       const when = /** @type {any} */ (x.watch.when);
       const tz = isArrival({ type: when?.type, event: when?.event }) ? (validZone(when?.tz) ? when.tz : this.timeZone()) : null;
-      // Made with the page in view, it is said there or handed to the phone (#handOver), and one the phone has shown has reached them; a card given out of view was seen by no
-      // one. So a copy that comes from now on is a double, and the entry says so to the service worker (`said`: the key the relay's copy carries), the one write point.
-      const said = this.shown || this.#shownFor(x) !== undefined ? this.#keyOf(x.scope, x.watch) : null;
+      // Made with the page in view, it is said there or handed to the phone (#handOver); a card given out of view was seen by no one. So a copy that comes from now on is
+      // a double, and the entry says so to the service worker (`said`: the key the relay's copy carries), the one write point.
+      const said = this.shown ? this.#keyOf(x.scope, x.watch) : null;
       // A firing the log can't take still fires, once: it is told, never tried again at every check.
       await logEvent(this.store, x.scope, {
         type: 'trigger.fired', actor: 'system',
@@ -1784,35 +1778,25 @@ export class Live {
   #ungiven() {
     const scope = this.agent.scope ?? ME;
     return (this.agent.owedReminders ?? []).filter((r) => !r.answer).map((r) => ({
-      key: named(scope, r.watch, this.#fired.get(this.#key(scope, r.watch))?.for), scope, watch: r.watch, body: plainReminder(r), own: /** @type {const} */ (true),
+      key: named(scope, r.watch, this.#fired.get(this.#key(scope, r.watch))?.for), scope, watch: r.watch, body: plainReminder(r),
     }));
   }
 
   /**
-   * What annai has in hand as it goes out of view, handed to the phone, with sound, a connection or none (spec §11.6): what the log owes (a ring doesn't settle it: annai still gives
-   * it when they look), and what a catch-up has found and not made (#endCatchUp), which counts as shown by the phone. Not one the phone has sounded already, nor one of an archived
-   * trip or of one a simulation left, which remind of nothing. Read and marked before the call returns, so a page that is told twice, or that goes away again at once, rings once; one
-   * the phone doesn't take is let go of again.
+   * What annai has in hand as it goes out of view, handed to the phone, with sound, a connection or none (spec §11.6): what the log owes, and what a catch-up has found and not made.
+   * A ring settles nothing: annai still gives it when they look. Not one the phone has sounded already, nor one of an archived or a simulated trip. Marked before the call returns, so
+   * it rings once; one the phone doesn't take is let go of again. looked: they were looking until now, so what rang and has been given since takes its notification along.
+   * @param {boolean} [looked]
    */
-  #handOver() {
+  #handOver(looked = false) {
     if (this.#sim) return;
-    const t = this.clock.now();
-    const owed = this.#ungiven().filter((x) => !this.#rang.has(x.key) && !this.#notified.has(x.key) && this.#rows.has(x.scope) && !this.#still.has(x.scope));
-    const found = (this.#catch?.fired ?? []).filter((x) => reminds(x.watch) && !atEnd(x.watch) && x.firing.at !== undefined && this.#shownFor(x) === undefined);
-    for (const x of owed) this.#rang.add(x.key);
-    for (const x of found) this.#notified.set(this.#keyOf(x.scope, x.watch), { t, at: x.firing.at });
-    /** @type {InHand[]} */
-    const list = [...owed, ...found.map((x) => ({ key: this.#keyOf(x.scope, x.watch), scope: x.scope, watch: x.watch.id, body: plainReminder(fallbackOf(x)) }))];
-    if (!list.length) return;
-    const shown = this.handOver(list).catch((e) => { this.#fail(e); return /** @type {string[]} */ ([]); });
-    this.#handing = Promise.all([this.#handing, shown.then((keys) => {
-      for (const { key, own } of list) if (!keys.includes(key)) (own ? this.#rang : this.#notified).delete(key);
-    })]);
-  }
-
-  /** A reminder that is given takes the notification #handOver showed for it along, once someone looks: a card on a page out of view reached no one. */
-  #closeGiven() {
-    if (this.shown) this.closeGiven(this.#ungiven().map((x) => x.key));
+    const owed = this.#ungiven();
+    const found = (this.#catch?.fired ?? []).filter((x) => reminds(x.watch) && !atEnd(x.watch) && this.#shownFor(x) === undefined)
+      .map((x) => ({ key: this.#keyOf(x.scope, x.watch), scope: x.scope, watch: x.watch.id, body: plainReminder(fallbackOf(x)) }));
+    if (looked) this.close([...this.#rang].filter((key) => ![...owed, ...found].some((x) => x.key === key)));
+    const list = [...owed.filter((x) => !this.#notified.has(x.key) && this.#rows.has(x.scope) && !this.#still.has(x.scope)), ...found].filter((x) => !this.#rang.has(x.key));
+    for (const x of list) this.#rang.add(x.key);
+    this.handOver(list).then((keys) => { for (const { key } of list) if (!keys.includes(key)) this.#rang.delete(key); }, (e) => this.#fail(e));
   }
 
   /** What fired, in words for Shiori's wake; with when its notification was shown, if it was (spec §11.6). @param {Fired} x */
@@ -1820,7 +1804,6 @@ export class Live {
     const key = this.#keyOf(x.scope, x.watch);
     const shown = this.#shownFor(x);
     this.#notified.delete(key);
-    this.#rang.delete(key);
     const notes = [
       x.late ? /* en */ `late by ${x.late} min: annai was ${x.away === 'start' ? 'closed' : /* en */ 'off screen'}` : '',
       shown !== undefined ? /* en */ `its notification was shown at ${timeIn(shown, this.timeZone())}` : '',

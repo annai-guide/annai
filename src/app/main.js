@@ -49,7 +49,7 @@ import { createBackups } from '../core/backup.js';
 import { ensureProvided } from '../core/llm/official.js';
 import { startBackups } from '../ui/auto-backup.js';
 import { PushMirror } from '../core/push/mirror.js';
-import { browserSource, takeNews, onPushMessage, onReminderOpened, closeNotifications, closeGiven } from '../ui/push.js';
+import { browserSource, takeNews, onPushMessage, onReminderOpened, closeNotifications } from '../ui/push.js';
 import { shouldWelcome } from '../ui/welcome.js';
 import { screenToResume } from '../ui/resume.js';
 import { controllerReady as taken, pluginsMayLoad } from './claim.js';
@@ -192,7 +192,7 @@ async function boot() {
   let liveProblem = (/** @type {unknown} */ e) => { liveEarly.push(e); };
   const live = new Live({
     store, ws, registry, agent, news, problem: (e) => liveProblem(e), close: (keys) => { closeNotifications(keys).catch(() => {}); },
-    handOver: async (list) => push?.handOver(list) ?? [], closeGiven: (owed) => { closeGiven(owed).catch(() => {}); }, keep: driveKeep,
+    handOver: async (list) => push?.handOver(list) ?? [], keep: driveKeep,
   });
   /** @type {any[]} cards from before the shell is up */
   const early = [];
