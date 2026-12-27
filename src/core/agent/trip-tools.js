@@ -141,13 +141,15 @@ export function tripTools(app) {
   };
   /**
    * Moves the files into the trip, its short names with them. @param {{ scope: string, path: string, shown: string }[]} files
-   * @param {string} to @param {ToolCall} call @returns {Promise<Map<string, string>>} each file as she sees it now, to its path in the trip (/trip/files/…)
+   * @param {string} to @param {ToolCall} call @returns {Promise<{ moved: Map<string, string>, planned: Map<string, number> }>} moved: each file as she sees it
+   *   now, to its path in the trip (/trip/files/…); planned: how many plan items each calendar file took with it, by that path
    */
   const moveAll = async (files, to, call) => {
     /** @type {Map<string, string>} */
     const moved = new Map();
+    /** @type {Map<string, number>} */
+    const planned = new Map();
     const handover = call.handover ? { handover: call.handover } : {};
-    planned.clear();
     // What a mail brought goes with it, named beside it or not: each of those files gives the mail's hash as its source (add-files.js).
     const here = files.length ? await ws.list(files[0].scope, '/files/') : [];
     const asked = here.filter((x) => files.some((f) => f.path === x.path));
@@ -167,10 +169,8 @@ export function tripTools(app) {
       moved.set(f.shown, `/trip${there}`);
       if (along.length) planned.set(`/trip${there}`, along.length);
     }
-    return moved;
+    return { moved, planned };
   };
-  /** The plan items each calendar file the tools moved took with it, by its path in the trip. @type {Map<string, number>} */
-  const planned = new Map();
   /** The user's messages with the turn's hand-overs, in this conversation, oldest first. @param {ToolCall} call */
   const handOvers = async (call) => {
     const ids = call.handovers?.length ? call.handovers : call.handover ? [call.handover] : [];
@@ -208,9 +208,9 @@ export function tripTools(app) {
   /**
    * What goes into the trip's conversation, before anything of hers there, as wakes in order: the user's messages of the hand-over (their files
    * where they are now); on a move (open_trip), their last line too, unless one of those is it; then what she did, and her recap.
-   * @param {Map<string, string>} moved @param {ToolCall} call @param {{ started: boolean, recap?: string }} o @returns {Promise<import('./loop.js').Wake[]>}
+   * @param {Awaited<ReturnType<typeof moveAll>>} went @param {ToolCall} call @param {{ started: boolean, recap?: string }} o @returns {Promise<import('./loop.js').Wake[]>}
    */
-  const cargo = async (moved, call, { started, recap }) => {
+  const cargo = async ({ moved, planned }, call, { started, recap }) => {
     /** @type {import('./loop.js').Wake[]} */
     const wakes = [];
     const msgs = await handOvers(call);
@@ -488,8 +488,9 @@ export function tripTools(app) {
         if (i.start && i.end && i.end < i.start) throw new Error(`Nothing was done: the end (${i.end}) is before the start (${i.start}). Dates are YYYY-MM-DD.`);
         const files = await filesOf(i, call); // every file found before anything is made
         const id = await createTrip(ws, { title, start: i.start, end: i.end, places: i.places, timezones: i.timezones }, { author: 'shiori', ...(call.handover ? { handover: call.handover } : {}) });
-        const m = await moveAll(files, id, call);
-        for (const w of await cargo(m, call, { started: true, recap: i.recap })) await app.wake({ ...w, scope: id });
+        const went = await moveAll(files, id, call);
+        const m = went.moved;
+        for (const w of await cargo(went, call, { started: true, recap: i.recap })) await app.wake({ ...w, scope: id });
         await moved(id, true, m.size, call);
         /* en */
         return `Started ${JSON.stringify(title)} (${id}).${named(m)} It doesn't open.${m.size ? ' Its files wait to be read there. Tell the user where they went.' : ''}`;
@@ -523,8 +524,9 @@ export function tripTools(app) {
           return got.heard ? { content: `${why} ${got.said}`, heard: got.heard } : `${why}${got.said ? ` ${got.said}` : ''}`;
         }
         await activeTrip(rec.id); // removed or archived while its card waited: said so, and nothing moved
-        const m = await moveAll(files, rec.id, call);
-        const wakes = await cargo(m, call, { started: false, recap: i.recap });
+        const went = await moveAll(files, rec.id, call);
+        const m = went.moved;
+        const wakes = await cargo(went, call, { started: false, recap: i.recap });
         // Where the files went (Undo finds the trip by it); then the chat's line saying where they went, its last: after what the halves still held of it
         // (the yes Koe heard, a cue) is written, so that line settles it, and no line after it is owed.
         if (m.size || call.handover) await moved(rec.id, false, m.size, call);
@@ -551,7 +553,7 @@ export function tripTools(app) {
         const there = went?.to === rec.id && !(await store.tx(['files'], 'readonly', (t) => t.getFile(at.scope, at.path))) && (await store.tx(['files'], 'readonly', (t) => t.getFile(rec.id, String(went.path))));
         /* en */
         if (there) return `Nothing to move: ${i.path} is in ${JSON.stringify(rec.title)} already, as /trip${there.path}.`;
-        const m = await moveAll(await findAll([i.path], call), rec.id, call);
+        const { moved: m, planned } = await moveAll(await findAll([i.path], call), rec.id, call);
         const [path, ...rest] = [...m.values()];
         /* en */
         const n = [...planned.values()].reduce((a, b) => a + b, 0);
