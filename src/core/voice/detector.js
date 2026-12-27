@@ -14,7 +14,7 @@ import { biquad } from './pcm.js';
  * starts speech, once the floor is learned. floorDb: a floor learned earlier on this microphone, taken as learned.
  * @typedef {{ type: 'speech' } | { type: 'segment', pcm: Float32Array, sampleRate: number, ms: number, cut: 'pause' | 'cap' | 'end', peakDb: number } | { type: 'discard' }} DetectorEvent
  *   cut: what ended it: its pause, maxMs, or end(); peakDb: its loudest frame
- * @typedef {{ frames: Float32Array[], dbs: number[], speech: number, quiet: number, peak: number, rest: number }} Run  speech going on: its frames, their loudness, and counts; rest: the loudest frame of the quiet going on, past its first tailMs
+ * @typedef {{ frames: Float32Array[], began: number[], dbs: number[], speech: number, quiet: number, peak: number, rest: number }} Run  speech going on: its frames, their loudness since it began (began: of those that began it, #recent), and counts; rest: the loudest frame of the quiet going on, past its first tailMs
  */
 
 export const FRAME_MS = 20;
@@ -37,6 +37,13 @@ const LEARN_FRAMES = 50;
 function spread(xs) {
   const mean = xs.reduce((s, x) => s + x, 0) / xs.length;
   return { mean, std: Math.sqrt(xs.reduce((s, x) => s + (x - mean) ** 2, 0) / xs.length) };
+}
+
+/** Whether a run held over a guess was never speech, judged on what there is of it: nowhere 3 of 4 frames over dB louder than its quietest. @param {number[]} dbs @param {number} over */
+function level(dbs, over) {
+  const quietest = Math.min(...dbs);
+  const loud = dbs.map((x) => x - quietest > over);
+  return !loud.some((_, i) => i >= 3 && loud.slice(i - 3, i + 1).filter(Boolean).length >= 3);
 }
 
 export class Detector {
@@ -80,7 +87,7 @@ export class Detector {
   #count = 0;
   /** Frames heard while waiting for speech, for the bit before it. @type {Float32Array[]} */
   #before = [];
-  /** @type {boolean[]} */
+  /** The last 4 frames outside speech: how loud, where loud enough to start it, else -Infinity. @type {number[]} */
   #recent = [];
   /** @type {Run | null} */
   #seg = null;
@@ -201,11 +208,21 @@ export class Detector {
     return events;
   }
 
-  /** The microphone is closing: speech still going on becomes a segment, if there is enough of it. @returns {DetectorEvent[]} */
+  /**
+   * The microphone is closing: speech still going on becomes a segment, if there is enough of it. A run still held over a guess (the first second after a
+   * new microphone's zeros) may be the room alone (a car, a fan): it is judged as its second would be, but by keepDb and with the frames it began with, as a
+   * word cut by the close has had little time to rise and fall. Of 48,735 closes in 54 made-up lines in nine rooms, 0 lost their line so, and 447 by startDb
+   * without those frames; with nobody speaking, 3,846 of 7,650 closes gave a line before, 1,536 since, all in rooms that jump by 6 dB or more (2026-12-26).
+   * @returns {DetectorEvent[]}
+   */
   end() {
     /** @type {DetectorEvent[]} */
     const events = [];
-    if (this.#seg) this.#finish(events, 'end');
+    const s = this.#seg;
+    if (s && this.#guess && level([...s.began, ...s.dbs], this.keepDb)) {
+      this.#seg = null;
+      events.push({ type: 'discard' });
+    } else if (s) this.#finish(events, 'end');
     this.level = 0;
     return events;
   }
@@ -251,12 +268,12 @@ export class Detector {
       }
       const kept = under && over > this.keepDb;
       if (over > this.keepDb && !under) this.#blips++;
-      this.#recent.push(!under && over > this.startDb && db > FLOOR_MIN_DB);
+      this.#recent.push(!under && over > this.startDb && db > FLOOR_MIN_DB ? db : -Infinity);
       if (this.#recent.length > 4) this.#recent.shift();
       this.#before.push(raw);
       if (this.#before.length > this.preroll + 4) this.#before.shift();
-      if (this.#recent.filter(Boolean).length >= 3) {
-        this.#seg = { frames: this.#before, dbs: [], speech: 3, quiet: 0, peak: db, rest: -Infinity };
+      if (this.#recent.filter(Number.isFinite).length >= 3) {
+        this.#seg = { frames: this.#before, began: this.#recent, dbs: [], speech: 3, quiet: 0, peak: db, rest: -Infinity };
         this.#before = [];
         this.#recent = [];
         events.push({ type: 'speech' });
@@ -285,9 +302,8 @@ export class Detector {
         this.#guess = false;
         const floor = /** @type {number} */ (this.#floor);
         s.speech = s.dbs.filter((x) => x - floor > this.keepDb).length;
-        // Nowhere 3 of 4 frames startDb over it (her faint echo in duplex): never speech at all.
-        const loud = s.dbs.map((x) => x - floor > this.startDb);
-        if (!loud.some((_, i) => i >= 3 && loud.slice(i - 3, i + 1).filter(Boolean).length >= 3)) {
+        // Her faint echo in duplex, say.
+        if (level(s.dbs, this.startDb)) {
           this.#seg = null;
           events.push({ type: 'discard' });
           return;
