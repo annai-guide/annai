@@ -72,8 +72,11 @@ export const RECAP_SENDS = Object.freeze([
   t`Up to ${RECAP_PHOTOS} photos, if the model takes photos.`,
 ]);
 
-/** What Shiori is woken with when the user asks to hear the recap. */
-export const TELL_RECAP = /* en */ "The user asked to hear the trip's recap. Read /trip/recap.md and tell it to them with speak, a few sentences at a time, in your own words.";
+/**
+ * What Shiori is woken with when the user asks to hear the recap. Koe has it to herself, with the voice for this one turn: what she passes on to Kokoro comes
+ * back as text where voice is off, so she is told to read it herself.
+ */
+export const TELL_RECAP = /* en */ "The user asked to hear the trip's recap, and only you can say it aloud. Read /trip/recap.md yourself, now, and tell it to them with speak, a few sentences at a time, in your own words; don't pass it on.";
 
 /** @param {string} s @param {number} n */
 const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
