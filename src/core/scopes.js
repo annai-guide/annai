@@ -312,8 +312,8 @@ export async function removeLeftovers(store, now = Date.now()) {
   });
 }
 
-/** Log entries that change nothing a Backup holds: a refused read's note (reach.js). */
-export const NOTES_ONLY = Object.freeze(['content.refused']);
+/** Log entries that call for no Backup: a refused read's note (reach.js), and that they are still where they were (live mode's); the next one holds them. */
+export const NOTES_ONLY = Object.freeze(['content.refused', 'stood']);
 /** Changes to a trip's status, not to what it holds, and notes: a Backup made before them still has everything (spec §4.9). */
 const STATUS_ONLY = new Set(['scope.archive', 'scope.unarchive', ...NOTES_ONLY]);
 /** Whether a log entry of this type changes what a Backup holds, as backupState counts. @param {string} type */

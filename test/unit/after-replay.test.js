@@ -71,9 +71,14 @@ test('each timeline entry in a few words', async () => {
   assert.equal(lines[1].text, 'Bixby Creek Bridge · 20 min · stamp');
   assert.deepEqual(lines[2], { when: '09:35', text: 'Shiori: Bixby Creek Bridge' });
   assert.deepEqual(lines[3], { when: '09:36', text: 'You said: Can we stop at Nepenthe?' });
-  assert.match(lines[4].text, /^Drove \d+(\.\d)? mi · 6 hr, \d+ min \(partly unseen: the phone was locked\)$/);
+  assert.match(lines[4].text, /^Drove \d+(\.\d)? mi · 6 hr, \d+ min \(partly unseen\)$/);
   assert.equal(entryLine({ kind: 'photo', at: at('10:00'), path: '/files/2026-11-27-1000.webp', hash: 'h', type: 'image/webp', size: 1, width: null, height: null, place: null }, LA).text, 'Photo 2026-11-27-1000.webp');
   assert.equal(entryLine({ kind: 'stay', at: at('10:00'), to: at('10:30'), lat: 1, lng: 1, name: null, stamp: null }, LA).text, 'A stop · 30 min');
+  /** @type {[number, number][]} */
+  const unseen = [[at('11:00'), at('12:30')]];
+  assert.equal(entryLine({ kind: 'stay', at: at('10:00'), to: at('15:30'), lat: 1, lng: 1, name: null, stamp: null, unseen }, LA).text, 'A stop · 5 hr, 30 min (partly unseen)');
+  assert.equal(entryLine({ kind: 'stay', at: at('10:00'), to: at('15:30'), lat: 1, lng: 1, name: 'Inn', stamp: { name: 'Inn', lat: 1, lng: 1, at: at('10:00') }, unseen }, LA).text, 'Inn · 5 hr, 30 min (partly unseen) · stamp');
+  assert.equal(entryLine({ kind: 'stay', at: at('10:00'), to: at('10:30'), lat: 1, lng: 1, name: null, stamp: null, unseen: [] }, LA).text, 'A stop · 30 min');
   assert.equal(routeWords({ entries: [], km: 0, stamps: [] }), 'No route was recorded. 0 stops and 0 stamps.');
   // An arrival the road shows no stay for (7a Task 5): when it came, not a stay of no time.
   const stamp = { name: 'Cambria Pines Lodge', lat: 1, lng: 1, at: at('18:32') };

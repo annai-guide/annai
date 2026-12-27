@@ -113,13 +113,13 @@ export function entryLine(e, tz) {
     const name = e.name ?? t`A stop`;
     // An arrival the road shows no stay for (the track ended there): when it came.
     if (e.to <= e.at) return { when: at, text: e.stamp ? t`${name} · arrived · stamp` : t`${name} · arrived` };
-    const long = span(e.to - e.at);
+    const long = e.unseen?.length ? t`${span(e.to - e.at)} (partly unseen)` : span(e.to - e.at);
     return { when: `${at}–${timeIn(e.to, tz)}`, text: e.stamp ? t`${name} · ${long} · stamp` : `${name} · ${long}` };
   }
   if (e.kind === 'move') {
     const [far, long] = [distance(e.km), span(e.to - e.at)];
-    if (e.mode === 'walk') return { when: at, text: e.gap ? t`Walked ${far} · ${long} (partly unseen: the phone was locked)` : t`Walked ${far} · ${long}` };
-    return { when: at, text: e.gap ? t`Drove ${far} · ${long} (partly unseen: the phone was locked)` : t`Drove ${far} · ${long}` };
+    if (e.mode === 'walk') return { when: at, text: e.gap ? t`Walked ${far} · ${long} (partly unseen)` : t`Walked ${far} · ${long}` };
+    return { when: at, text: e.gap ? t`Drove ${far} · ${long} (partly unseen)` : t`Drove ${far} · ${long}` };
   }
   if (e.kind === 'card') {
     const c = e.card ?? {};

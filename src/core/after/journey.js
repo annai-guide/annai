@@ -15,7 +15,7 @@ import { sourceOf } from '../request-photos.js';
  * moved, the stamps, Shiori's cards, the user's words (typed or spoken), and the photos, all of the trip's own days (ownDays).
  * @typedef {import('./route.js').Point} Point
  * @typedef {import('./stamps.js').Stamp} Stamp
- * @typedef {{ kind: 'stay', at: number, to: number, lat: number, lng: number, name: string | null, stamp: Stamp | null }
+ * @typedef {{ kind: 'stay', at: number, to: number, lat: number, lng: number, name: string | null, stamp: Stamp | null, unseen?: [number, number][] }
  *   | { kind: 'move', at: number, to: number, km: number, mode: 'drive' | 'walk', gap: boolean }
  *   | { kind: 'card', at: number, card: any, tune?: true, seq: number, wake?: string }
  *   | { kind: 'said', at: number, text: string, spoken: boolean }
@@ -28,14 +28,14 @@ import { sourceOf } from '../request-photos.js';
  * @typedef {{ trip: string, title: string, tz: string, info: any, points: Point[], stamps: Stamp[], entries: Entry[],
  *   undated: Photo[], plan: PlanLine[], lines: string[], days: string[] }} Journey
  *   info: trip.json; undated: the trip's photos whose time annai doesn't know, so they are no entries: on no day and at no moment; days: each day something
- *   happened, in the trip's zone; lines: all the user ever said or typed in it, the planning too, for the language a recap is written in (summaryLanguage).
+ *   begins, or the road starts or ends, in the trip's zone; lines: all the user ever said or typed in it, the planning too, for the language a recap is written in (summaryLanguage).
  *   A stay whose to is its at is an arrival the road shows no stay for (the track ended there).
  */
 
 /** A stay is named by an arrival or a plan place this close (the namer keeps its own reach: the offline pack's 500 m). */
 export const NAMED_M = 300;
 /** What the journey reads from the log, by type (the log is never walked). */
-export const JOURNEY_TYPES = Object.freeze(['location', 'trigger.fired', 'out.show', 'msg.user', 'heard', 'heard.text']);
+export const JOURNEY_TYPES = Object.freeze(['location', 'stood', 'trigger.fired', 'out.show', 'msg.user', 'heard', 'heard.text']);
 const MIN = 60_000;
 
 /** @param {any} p @returns {p is { lat: number, lng: number }} */
@@ -93,28 +93,36 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
   const events = await store.tx(['events'], 'readonly', (t) => t.listEvents(trip, { types: [...JOURNEY_TYPES] }));
   const [from, until] = ownDays(info, { tz, times: [...items.map((x) => x.item), ...bookings.values()].flatMap((x) => [x?.start, x?.end]) });
   const own = (/** @type {number} */ at) => at >= from && at < until;
-  const points = pointsOf(events.filter((e) => e.type === 'location')).filter((p) => own(p.at));
+  // A `stood` outside the trip's days lengthens nothing: no point is seen past them.
+  const points = pointsOf(events.filter((e) => e.type === 'location' || (e.type === 'stood' && own(e.ts)))).filter((p) => own(p.at));
   const fired = events.filter((e) => e.type === 'trigger.fired' && own(e.ts));
   const stamps = stampsOf(fired, tz);
   const arrivals = fired.filter((e) => isArrival(e.data) && hasPoint(e.data.place) && typeof e.data.place.name === 'string' && e.data.place.name.trim());
   const places = items.map((x) => x.item.place).filter(hasPoint).map((p) => ({ name: String(/** @type {any} */ (p).name ?? ''), lat: p.lat, lng: p.lng })).filter((p) => p.name);
-  /** Where a stay was: its arrival's name, else a plan place's, else the namer's. @param {{ lat: number, lng: number, from: number, to: number }} s */
+  /**
+   * Where a stay was. Where annai said "arrived" in its time: the nearest of all the places it had said by then (at one close to the last, it said so while they were
+   * still there; at the inn, on the first night). Else the nearest plan place, which may be another day's, else the namer's.
+   * @param {{ lat: number, lng: number, from: number, to: number }} s
+   */
   const nameOf = (s) => {
-    const a = arrivals.find((e) => e.ts >= s.from - 15 * MIN && e.ts <= s.to + MIN && meters(e.data.place, s) <= NAMED_M);
-    if (a) return String(a.data.place.name).trim();
-    /** @type {{ name: string, m: number } | null} */
-    let best = null;
-    for (const p of places) {
-      const d = meters(p, s);
-      if (d <= NAMED_M && (!best || d < best.m)) best = { name: p.name, m: d };
+    const told = arrivals.filter((e) => e.ts <= s.to + MIN && meters(e.data.place, s) <= NAMED_M);
+    for (const near of [told.some((e) => e.ts >= s.from - 15 * MIN) ? told.map((e) => e.data.place) : [], places]) {
+      /** @type {{ name: string, m: number } | null} */
+      let best = null;
+      for (const p of near) {
+        const d = meters(p, s);
+        if (d <= NAMED_M && (!best || d < best.m)) best = { name: String(p.name).trim(), m: d };
+      }
+      if (best) return best.name;
     }
-    if (best) return best.name;
     try {
       return namer(s)?.name ?? null;
     } catch {
       return null;
     }
   };
+  // Before the trip's first `stood` the log can't say that annai wasn't looking (a trip, or its first days, recorded before annai wrote them): no mark on its stops.
+  const stoodFrom = events.find((e) => e.type === 'stood' && own(e.ts))?.ts ?? Infinity;
   /** @type {Entry[]} */
   const entries = [];
   for (const l of legsOf(points)) {
@@ -125,7 +133,7 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
     const name = nameOf(l);
     const day = dayIn(l.from, tz);
     const stamp = name ? stamps.find((x) => x.name.toLowerCase() === name.toLowerCase() && dayIn(x.at, tz) === day) ?? null : null;
-    entries.push({ kind: 'stay', at: l.from, to: l.to, lat: l.lat, lng: l.lng, name, stamp });
+    entries.push({ kind: 'stay', at: l.from, to: l.to, lat: l.lat, lng: l.lng, name, stamp, unseen: l.unseen.filter(([left]) => left >= stoodFrom) });
   }
   // An arrival the road shows no stay for (the track ended there) is still a place of the trip.
   for (const a of arrivals) {
@@ -162,7 +170,7 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
     else if (taken === null && at >= until) undated.push(photo);
   }
   entries.sort((a, b) => a.at - b.at);
-  const times = [...entries.flatMap((e) => ('to' in e ? [e.at, e.to] : [e.at])), ...(points.length ? [points[0].at, points[points.length - 1].at] : [])];
+  const times = [...entries.map((e) => e.at), ...(points.length ? [points[0].at, points[points.length - 1].at] : [])]; // when things begin: a stop's end alone makes no day
   /* en */ return {
     trip, title: scope?.title ?? String(info.title ?? 'Trip'), tz, info, points, stamps, entries, undated, lines,
     plan: items

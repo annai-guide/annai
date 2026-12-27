@@ -12,6 +12,8 @@ import { tidyFailed } from '../../core/agent/loop.js';
 /** The trace's time: numeric, to the second, as the phone writes it. */
 const STAMP = /** @type {Intl.DateTimeFormatOptions} */ ({ year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' });
 
+/** Where the user was: the location points, and the lines saying they were still there. */
+const LOCATION = ['location', 'stood'];
 /** What each kind of entry is, for the Kind filter, by its name in a link (#/trace?kind=Plugins). */
 const KINDS = /** @type {Record<string, string[] | null>} */ ({
   Everything: null,
@@ -25,7 +27,7 @@ const KINDS = /** @type {Record<string, string[] | null>} */ ({
   // GPS is what live mode did; its location points (about one a second on a drive) are a kind of their own,
   // so they never crowd the firings out of the newest 300.
   'GPS': ['trigger.fired', 'state', 'reminder', 'reminder.held', 'reminder.told', 'app.start'],
-  Location: ['location'],
+  Location: LOCATION,
   Errors: ['error', 'plugin.error', 'plugin.disabled', 'content.refused'],
   Plugins: ['plugin.install', 'plugin.update', 'plugin.reset', 'plugin.remove', 'plugin.error', 'plugin.disabled'],
   Backups: ['backup.send', 'backup', 'backup.newer', 'backup.error', 'backup.download', 'backup.peek', 'backup.prune'],
@@ -74,10 +76,10 @@ export async function renderTrace(ctx, route) {
     const ids = select.value ? [select.value] : scopes.map((/** @type {any} */ s) => s.id);
     const f = filter.value.trim();
     const types = KINDS[kind.value];
-    // A drive logs a location point about every second: "Everything" leaves them to the Location kind.
+    // A drive logs a location point about every second: "Everything" leaves them, and what goes with them, to the Location kind.
     // With a kind, "Type contains" narrows the query itself, so the newest 300 are all of what is asked for.
     const wanted = types ? types.filter((type) => !f || type.includes(f)) : null;
-    const query = wanted ? { types: wanted } : f && 'location'.includes(f) ? {} : { notTypes: ['location'] };
+    const query = wanted ? { types: wanted } : f && LOCATION.some((type) => type.includes(f)) ? {} : { notTypes: LOCATION };
     // One transaction for every scope's query: with hundreds of chats, one per scope would be hundreds.
     const all = await ctx.store.tx(['events'], 'readonly', async (/** @type {any} */ tx) => {
       /** @type {any[]} */
@@ -251,6 +253,7 @@ export function traceSummary(e, { costs: perWake, names = (n) => n } = {}) {
   if (e.type === 'conversation.moved') return line(t`moved to ${d.title}`, d.to);
   if (e.type === 'compaction') return d.mode === 'fresh' ? t`started fresh after event ${d.to}` : t`events ${d.from}–${d.to} summarized (${d.mode})`;
   if (e.type === 'location') return /* en */ `${d.lat}, ${d.lng} ±${d.accuracy} m${typeof d.speed === 'number' && d.speed > 0 ? ` · ${Math.round(d.speed * 3.6)} km/h` : ''}${d.source ? ` · ${d.source}` : ''}`;
+  if (e.type === 'stood') return t`still there`;
   // A piece Shiori wrote ahead (plan ahead) is said as written, by annai, with no model.
   if (e.type === 'trigger.fired') return line(d.watch, cut(d.text), d.prepared ? t`as written` : null, d.late ? t`late by ${d.late} min` : null, d.offline ? t`no connection` : null);
   if (e.type === 'reminder') return line(d.aloud ? t`said aloud` : t`shown`, cut(d.text));

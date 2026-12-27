@@ -1,5 +1,5 @@
 import { quote } from '../agent/blocks.js';
-import { meters, keep, fixOf, kmText, span, KEEP_M } from './geo.js';
+import { meters, keep, fixOf, kmText, span, KEEP_M, KEEP_MS } from './geo.js';
 import { ActivityTracker, STILL_BELOW, WALK_BELOW, FAST_FROM, SETTLE_MS, LEAVE_FAST_MS, waySpeed } from './activity.js';
 import { TRIGGERS, SAME_DRIVE_MS, sameDrive, circleOf } from './triggers.js';
 import { PLAN, planOf, planItemWords, planned, plainReminder, onScreen, atEnd } from './plan-watches.js';
@@ -148,8 +148,10 @@ export class Live {
   #savedKm = 0;
   /** @type {string | null} the activity read back at start */
   #restored = null;
-  /** @type {Fix | null} the last location point kept (spec §4.5) */
+  /** @type {Fix | null} the last location point kept (spec §4.5); at: when the log last had them there (#stood) */
   #kept = null;
+  /** @type {number | null} the last good fix since then, which found them still there */
+  #near = null;
   /** @type {Fix | null} where the odometer last counted from */
   #odo = null;
   /** @type {string | null | undefined} the trip in play as last followed (#play): its plan is loaded; undefined: none yet */
@@ -410,6 +412,7 @@ export class Live {
       if (on === this.on) return false;
       this.on = on;
       if (!this.#sim) await updateAppSettings(this.ws, { live: { on } }); // a simulation's switch isn't the user's (choice 10)
+      if (!on) await this.#stood();
       await logEvent(this.store, this.#scope(), { type: 'state', actor: 'user', data: { live: on ? 'on' : 'off' } }, this.clock.now());
       if (on) {
         this.#stateAt = this.clock.now();
@@ -1044,14 +1047,19 @@ export class Live {
     // Not moving (and the GPS says no speed): GPS jitter at a stop is no movement, so a point is kept
     // only once the user is truly elsewhere, beyond the stop's own 100 m (spec §4.5's "after moving").
     const goes = moving || (fix.speed ?? 0) >= STILL_BELOW;
+    const good = fix.accuracy <= 100;
     if (goes ? keep(this.#kept, fix, moving) : !this.#kept || meters(this.#kept, fix) >= Math.max(STOP_M, 2 * fix.accuracy)) {
+      if (this.#kept && this.#near && this.#near - this.#kept.at >= KEEP_MS) await this.#stood(); // they move on, a minute or more after the log last had them there
       this.#kept = fix;
-      // A point that can't be written is told, and the checks go on (reminders don't wait for the log).
-      if (this.#trip && this.#inPlay(this.#trip)) await logEvent(this.store, this.#trip, { type: 'location', actor: 'system', data: pointData(fix) }, fix.at).catch((e) => this.#fail(e));
+      this.#near = null;
+      // A point that can't be written is told and isn't kept (#stood speaks of the log's last), and the checks go on (reminders don't wait for the log).
+      if (this.#trip && this.#inPlay(this.#trip)) await logEvent(this.store, this.#trip, { type: 'location', actor: 'system', data: pointData(fix) }, fix.at).catch((e) => { this.#kept = null; this.#fail(e); });
+    } else if (good) {
+      this.#near = fix.at;
+      if (this.#kept && fix.at - this.#kept.at >= FRESH_MS) await this.#stood(); // so old, the last word of where they are no longer says it
     }
     // The odometer counts only while moving, so GPS jitter at a stop adds nothing (choice 13); walking, only steps longer than twice the accuracy.
     // The first good fix after annai was away counts the way since then at once, whenever it comes (spec §11.4), not as a jump when the user next moves.
-    const good = fix.accuracy <= 100;
     const back = this.#back && good;
     if (good) this.#back = false;
     if (fix.source === 'manual') this.#odo = null; // a place the user gives is a jump, not a way
@@ -1071,6 +1079,19 @@ export class Live {
     if (this.#catch) await this.#endCatchUp(); // the first fix after coming back: the catch-up is complete
   }
 
+  /**
+   * Into the trip in play: they were still where its last location point has them, seen there at the entry's own time, the last good fix's (spec §4.5).
+   * Written every ten minutes at one place, as they move on, and as GPS stops, when a fix found them there since the log's last word of it: so the log says
+   * how long they stayed, and an hour between two words of one place says annai wasn't looking.
+   */
+  async #stood() {
+    const [kept, at] = [this.#kept, this.#near];
+    if (!kept || at === null) return;
+    this.#kept = { ...kept, at };
+    this.#near = null;
+    if (this.#trip && this.#inPlay(this.#trip)) await logEvent(this.store, this.#trip, { type: 'stood', actor: 'system', data: {} }, at).catch((e) => this.#fail(e));
+  }
+
   /** @param {boolean} v */
   async #onVisible(v) {
     if (v === this.shown) return;
@@ -1081,7 +1102,10 @@ export class Live {
       this.#gpsStop();
       this.#clearTimer();
       if (this.#catch) await this.#endCatchUp();
-      if (this.on) await this.#log(this.#tracker.beat(this.clock.now())); // the page may not come back
+      if (this.on) { // the page may not come back
+        await this.#log(this.#tracker.beat(this.clock.now()));
+        await this.#stood();
+      }
       this.#tell();
       return;
     }
@@ -1113,12 +1137,14 @@ export class Live {
   }
 
   /**
-   * When annai last ran, by the newer of the open conversation's log and the play's, and the last point kept in the play (spec §11.4, after a restart).
+   * When annai last ran, by the newest time in the open conversation's log and the play's, and the last point kept in the play (spec §11.4, after a restart).
    */
   async #lastSeen() {
     const trip = this.#trip;
     const last = (/** @type {string} */ scope, types = {}) => this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { ...types, reverse: true, limit: 1 }));
-    const seen = [...await last(this.#scope()), ...await last(trip ?? ME)].map((e) => e.ts);
+    // A `stood` is stamped when the last fix came, which may be before the line written before it: so the last of the other lines is read beside the last `stood`.
+    const both = async (/** @type {string} */ scope) => [...await last(scope, { notTypes: ['stood'] }), ...await last(scope, { types: ['stood'] })];
+    const seen = [...await both(this.#scope()), ...await both(trip ?? ME)].map((e) => e.ts);
     // Where they were, never where a file's maker was.
     const [point] = trip ? await this.store.tx(['events'], 'readonly', async (t) => t.listEvents(trip, { types: ['location'], reverse: true, limit: 1, after: await fileEnd(t, trip) })) : [];
     const from = point ? fixOf({ ...point.data, at: point.ts }, point.ts) : null;
