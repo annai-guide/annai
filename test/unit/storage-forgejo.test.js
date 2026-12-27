@@ -541,19 +541,26 @@ test('a backup larger than one request goes as several commits; only the last is
   }
 });
 
-test("one file alone whose request the link lost goes once more: nobody is told to raise a server's limit for it", async () => {
-  const fj = await startForgejo({ repos: { [REPO]: {} } });
-  try {
-    let posts = 0;
-    /** @type {any} */
-    let type = null;
-    const net = { fetch: (/** @type {string} */ url, /** @type {RequestInit} */ init) => (init?.method === 'POST' && ++posts === 2 ? Promise.reject(new TypeError('Failed to fetch')) : browserFetch(url, init)) };
-    activate({ l10n: pluginWords(), helpers: { TargetError, readAnswer, zip: { ZipReader, ZipWriter } }, net, storage: { register: (/** @type {any} */ t) => { type = t; return () => {}; } } });
-    const put = await type.put(ctx(fj), await archive(await device()), opts({ part: { bytes: 8 * 1024 * 1024, files: 1 } }));
-    assert.equal(fj.commits(REPO)[0].sha, put.id);
-    assert.equal(posts, fj.commits(REPO).length + 1);
-  } finally {
-    await fj.stop();
+test("one file alone whose upload got no answer: the words name the link and the server's limit, nobody is told to raise one, and it goes no second time", async () => {
+  // Under 700 kB no server's default limit refuses a file (its base64 is under nginx's 1 MB), so it was the link; over that it may be the limit.
+  for (const [size, link] of /** @type {const} */ ([[1500, true], [800_000, false]])) {
+    const fj = await startForgejo({ repos: { [REPO]: {} } });
+    try {
+      let tries = 0;
+      /** @type {any} */
+      let type = null;
+      const net = { fetch: (/** @type {string} */ url, /** @type {RequestInit} */ init) => (init?.method === 'POST' && String(init.body).includes('/files/big.bin') && ++tries ? Promise.reject(new TypeError('Failed to fetch')) : browserFetch(url, init)) };
+      activate({ l10n: pluginWords(), helpers: { TargetError, readAnswer, zip: { ZipReader, ZipWriter } }, net, storage: { register: (/** @type {any} */ t) => { type = t; return () => {}; } } });
+      const d = await device();
+      const big = new Uint8Array(size);
+      for (let at = 0; at < size; at += 65_536) crypto.getRandomValues(big.subarray(at, at + 65_536));
+      await d.ws.write(d.trip, '/files/big.bin', big, { author: 'user' });
+      await assert.rejects(type.put(ctx(fj), await archive(d), opts({ part: { bytes: 8 * 1024 * 1024, files: 1 } })),
+        (/** @type {any} */ e) => refused('other', /^The upload to \S+ \(\d[\d.]* [kM]B\) didn't go through\. annai tries again later\./)(e) && Boolean(e.noAnswer) === link, `${size} bytes`);
+      assert.equal(tries, 1, `${size} bytes`);
+    } finally {
+      await fj.stop();
+    }
   }
 });
 
@@ -568,12 +575,22 @@ test('a request too large for the server, or a proxy in front, goes again in hal
     assert.ok(fj.log.some((/** @type {any} */ l) => l.status === 413));
     assert.ok(fj.commits(REPO).length >= 2);
     assert.equal(fj.commits(REPO)[0].sha, put.id);
-    // A photo too large for any request stops the backup with its name and size; what was there stays.
+    // A photo too large for any request stops the backup; what was there stays. A page can't read this proxy's refusal, so the words name the
+    // link and the limit both.
     await d.ws.write(d.trip, '/files/huge.jpg', binary(20_000), { author: 'user' });
-    await assert.rejects(type.put(ctx(fj), await archive(d), opts({ base: put.id })), refused('refused', /didn't take \/files\/huge\.jpg \(20 kB\).*client_max_body_size/));
+    await assert.rejects(type.put(ctx(fj), await archive(d), opts({ base: put.id })), refused('other', /\(20 kB\) didn't go through.*client_max_body_size/));
     assert.equal((await type.list(ctx(fj)))[0].id, put.id);
   } finally {
     await fj.stop();
+  }
+  // A refusal the page can read is the limit's: the backup stops with the file's name and size, and what to raise.
+  const own = await startForgejo({ repos: { [REPO]: {} } });
+  try {
+    const { type } = forgejo();
+    own.answerNext('POST', '/contents', { status: 413, json: { message: 'Request Entity Too Large' } });
+    await assert.rejects(type.put(ctx(own), await archive(await device()), opts({ part: { bytes: 8 * 1024 * 1024, files: 1 } })), refused('refused', /didn't take \S+ \([^)]+\).*client_max_body_size/));
+  } finally {
+    await own.stop();
   }
 });
 

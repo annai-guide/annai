@@ -198,6 +198,22 @@ for (const kind of Object.keys(KINDS)) {
   });
 }
 
+test("Forgejo: a commit that landed though its answer was lost is sent nothing again, and it is the link's failure, never the place's", async () => {
+  const p = await phoneOn('forgejo');
+  try {
+    await p.backups.backUp(p.id);
+    await p.change();
+    const commits = p.server.commits(REPO).length;
+    p.link.asked.length = 0;
+    p.link.rule = (_, what) => (what.startsWith('POST') ? 'unheard' : 'arrives');
+    await assert.rejects(p.backups.backUp(p.id, { reason: 'auto' }), (/** @type {any} */ e) => /annai couldn't reach/.test(e.message));
+    const hold = await p.hold();
+    assert.deepEqual([p.link.asked.filter((x) => x.startsWith('POST')).length, p.server.commits(REPO).length - commits, hold.count, hold.needsYou, hold.retryAt - hold.at], [1, 1, 0, false, 15 * 60_000]);
+  } finally {
+    await p.server.stop();
+  }
+});
+
 test('a whole file has the time its bytes take on the slowest link annai allows for, and ends after it', async (t) => {
   const p = await phoneOn('webdav');
   try {

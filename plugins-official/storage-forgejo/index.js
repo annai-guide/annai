@@ -568,11 +568,11 @@ async function put(g, archive, { base = null, maxUpload = Infinity, onProgress =
   const changed = () => refuse(g, 'other', both`${repo.full_name} changed while annai backed up. annai tries again later.`);
   /**
    * Sends ops as one commit (the backup when last), in halves when the request is too large for
-   * the server or a proxy in front of it, or never gets an answer while the server still answers;
-   * one file alone, which has no halves, goes once more then (again), as the link may have lost it.
+   * the server or a proxy in front of it, or never gets an answer while the server still answers
+   * and the branch hasn't moved; one file alone has no halves, and goes no second time.
    * @param {Op[]} ops @param {boolean} last @returns {Promise<{ sha: string, at: number }>}
    */
-  const send = async (ops, last, again = true) => {
+  const send = async (ops, last) => {
     /** @type {any[]} */
     const files = [];
     for (const op of ops) {
@@ -584,7 +584,9 @@ async function put(g, archive, { base = null, maxUpload = Infinity, onProgress =
       res = await call(g, 'POST', '/contents', { body: { branch, message: message(g, last), files } });
     } catch (e) {
       if (!(/** @type {any} */ (e)?.noAnswer)) throw e;
-      await headOf(g, branch); // throws as the link's failure when nothing answers: no request is too large then
+      // headOf throws as the link's failure when nothing answers: no request is too large then. A branch that moved may hold this very commit,
+      // its answer lost: nothing goes again, and the next try reads the branch afresh, where another device's backup is found as newer.
+      if (((await headOf(g, branch))?.sha ?? null) !== expected) throw unreachable(g);
     }
     if (res?.status === 201) {
       // The answer repeats the files sent, in base64.
@@ -605,10 +607,12 @@ async function put(g, archive, { base = null, maxUpload = Infinity, onProgress =
         await send(ops.slice(0, half), false);
         return send(ops.slice(half), last);
       }
-      if (res === null && again) return send(ops, last, false);
       const [op] = ops;
-      // One file alone, and the server still answers: it is this file's size that is refused.
       if (op.operation === 'delete') throw unreachable(g);
+      // One file alone and no answer: the link may have lost it, or a limit whose refusal no page can read stopped it. Under 700 kB no server's
+      // default limit does (its base64 is under nginx's 1 MB): the link's failure. Over that it counts, and waits longer each time.
+      if (res === null) throw refuse(g, 'other', both`The upload to ${g.host} (${format.size(op.size)}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).`, { noAnswer: op.size < 700_000 });
+      // The server still answers, and said so: it is this file's size that is refused.
       throw refuse(g, 'refused', both`${g.host} didn't take ${shown(op.path)} (${format.size(op.size)}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.`);
     }
     // Any refusal may be the branch moving meanwhile, whatever its status says: a file's id that no longer
