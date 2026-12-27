@@ -9,7 +9,6 @@ import { inTrip, isGivenFile } from './paths.js';
 import { isDate } from './schema.js';
 import { NotFoundError, notJSON } from './workspace.js';
 import { timedOf } from './live/plan-watches.js';
-import { MAIL } from './mail.js';
 
 /**
  * A trip's Files (the file-details design): each file the user gave, what Shiori read from it, and the plan items that stand for those,
@@ -161,7 +160,7 @@ function rowOf(t, file) {
 }
 
 /** A picture out of a mail that something was made of, by whichever of its files, is that booking's. @param {TripFiles} t @param {import('./types.js').FileEntry} file */
-const inBookedMail = (t, file) => t.files.some((m) => m.type === MAIL && m.hash === file.source && becameOf(t, m.path).length + fromItsMail(t, m).length > 0);
+const inBookedMail = (t, file) => t.files.some((m) => m.hash === file.source && becameOf(t, m.path).length + fromItsMail(t, m).length > 0);
 
 /**
  * The trip's photos, which the recap and Replay show: each picture given that became nothing itself and came in no mail that something was made of. One still
