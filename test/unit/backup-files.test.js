@@ -426,3 +426,20 @@ test('fix pass R1: "Back up over it" covers the place as the user saw it, every 
   await phone.backups.backUp(a, { over: true });
   assert.equal((await phone.backups.get(a))?.hold, null);
 });
+
+test('a whole file cut by the phone going offline counts nothing, and is due as soon as it is back', async () => {
+  const place = memoryFilePlace();
+  let on = true;
+  const phone = await device(place, 'iPhone', undefined, () => on);
+  const id = await filePlaceOn(phone);
+  place.type.put = async () => {
+    on = false;
+    throw new TypeError('Failed to fetch');
+  };
+  for (let i = 0; i < 2; i++) {
+    on = true;
+    await assert.rejects(phone.backups.backUp(id));
+    const hold = /** @type {any} */ ((await phone.backups.get(id))?.hold);
+    assert.deepEqual([hold.count, hold.retryAt - phone.now(), hold.offline], [0, 0, true]);
+  }
+});
