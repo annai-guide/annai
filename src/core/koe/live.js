@@ -2106,7 +2106,7 @@ export class LiveKoe {
     // on its way before them (they go in only between her turns, #idle, or after a cut of each one, #now): a turn begun before the notes went in passes none.
     const flight = t.cut ? [] : [...this.#owed.sent];
     const asked = t.before ? [] : this.#notes.filter((n) => this.#has(n) && n.theirs); // what it does when done: theirs, all she has as she makes it, and nothing that went in after its turn began
-    const work = Object.assign(new AbortController(), { passed: t.cut }); // the tap that cut her turn may come before its call does (a slow link, a pause inside it)
+    const work = Object.assign(new AbortController(), { passed: t.cut }); // the tap that cut her turn may come before its call does (a slow link, a pause inside it); their speech, an urgent note or a piece of annai's that cut it counts too
     t.tools = true;
     // Her already_told for the user's own words, said or typed (real Gemini, 2026-12-22: a question asked again, an okay after a note): the tool says there is no new note, she is told at once
     // and judges once more. What she then says, or doesn't, is her answer: nothing is asked after SILENT_S, where a second silence would close the session and rest the model. What waits goes in after that (#idle).
