@@ -1150,12 +1150,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a trace shows a traveller leaving during a lookup, or lookups that run for seconds.
 - **Approved:** 2026-12-22, chief's decision C1042 (not the user's words), Q-GA option (a); undo: "Koe must keep a lookup's answer while annai is away".
 
-### After a tap, a line of theirs or an urgent note goes in with nothing saying the stopped reply is over
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Live on Gemini, they tap to stop her, and while she is still making the stopped reply something goes into the session that is not a note or a reminder that was waiting: a line of theirs (typed after the tap, or typed before it and held while she looked something up), an urgent note of Kokoro's, or a piece annai says itself. She may take up the stopped reply before she answers. Not measured for these; ahead of a note that was waiting, she did in 5 of 12 runs without annai's line.
-- **Why:** annai's line that the reply is over is added where what waits goes in (`#idle`); a line of theirs, an urgent note and annai's own piece go in by their own calls.
-- **Revisit when:** the next version; the mend then: add the line where every text goes in (`#text`), one place for all.
-
 ### The quick gate takes passengers' talk for Shiori's when it is unsure
 - **Kind:** known limitation.
 - **What the user sees:** with passengers talking to each other without naming Shiori, annai's quick gate (which decides whether a heard line is meant for her) judged their talk meant for her 10 of 32 times (passengers who name each other 4 of 66, talk radio 2 of 81, lines meant for her 13 of 13), and she once answered a passenger's remark. A wrong verdict is also quoted to the next gate call as the user's line, which leans the next verdict the same way.

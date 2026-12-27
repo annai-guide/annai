@@ -1432,11 +1432,14 @@ export class LiveKoe {
    * @param {string} text @param {{ playedMs?: number }} [cut] @param {boolean} [strict] @param {string[]} [told]
    */
   #text(text, cut, strict = false, told = []) {
+    // What goes in over a reply their tap stopped ends it, and says so first (CUT_OFF), once. Not over a turn that called a look-up: "Let me check." is no answer to go back to, and what she looks up may still be told.
+    const over = this.#stopped && this.#t && !this.#t.goesOn ? [CUT_OFF] : [];
+    text = [...over, text].join('\n');
     this.#stopped = false; // the next input: she says what she makes for it
     if (this.#hear) delete this.#hear.peak; // a note going in as a lyric ends: her reply to it answers the note, not the lyric
     this.#poke();
     const ts = Date.now();
-    for (const line of told) this.#told.push({ ts, text: line });
+    for (const line of [...over, ...told]) this.#told.push({ ts, text: line });
     this.#s?.text(text, { interrupt: Boolean(cut), ...cut });
     this.#answer(text, strict);
   }
@@ -2228,7 +2231,6 @@ export class LiveKoe {
   #idle() {
     this.#sleepy();
     if (this.#rest()) this.#settled();
-    // What goes in over a reply the tap cut (#hers) ends it (CUT_OFF).
     // An urgent answer first, and what she says after a call (its 8 s run in #silent): what waits goes in after it.
     // A look-up they tapped past holds nothing of theirs here (interrupt); what annai says by itself waits below, for it and for what she says of it.
     if (this.#hers(true, null, this.#calls.some((c) => !c.passed)) || this.#input?.active || this.#urgent || !this.#s || this.#closing || this.#due?.theirs) return;
@@ -2258,8 +2260,7 @@ export class LiveKoe {
     o.cue = false;
     if (kept.length) this.#went(o.waiting.splice(0, 1));
     for (const n of notes) n.s = this.#s;
-    const over = this.#t ? [CUT_OFF] : []; // only a reply the tap cut can still be made here
-    this.#text([...over, ...text].join('\n'), undefined, false, [...over, ...told]);
+    this.#text(text.join('\n'), undefined, false, told);
     if (cue.length && this.#due) this.#due.cue = true; // its silence has annai say them (#silent)
     // Nobody is in a session a note or a trigger opened: sound at the microphone until she has said it is music, which would cut her.
     if (this.#brief) {
