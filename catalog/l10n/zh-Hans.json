@@ -195,7 +195,7 @@
     "search-serper": "95e1b8482aab8be5108355f4e47ddcb4344882ffa0b66b5650727fcde05fbd36",
     "search-tavily": "bcf086990dd05744dc42c851e696de21ae2c2f1a1e629eb90c6ce519d1bbe881",
     "speech-openai": "a0a45d774207745567b10f3208fb0c17fcf7b786eef89ed619f869cdfa7bdaa0",
-    "storage-forgejo": "11b45ea54cdca02a8b108ff34b08482baa53c64275c950dc6624d7f81988789c",
+    "storage-forgejo": "93c908ff4fb36b151b622411a324ac07f287626f7deca3c6cdf9c74e0114d156",
     "storage-github": "2cb674ba6819e4f46efc63d4083afe07b824485e1b3b87c19b381e491381d186",
     "storage-gitlab": "dd0285c56aec6d22cf78a7cf6df780da418dbc5fef6fc3dda4dd6f6a9d2f5912",
     "storage-s3": "9791fdd7d0570e0a816f6b07a71db4b4d07c8cc07600a88da0a2944d62fc1652",
