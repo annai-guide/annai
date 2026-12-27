@@ -250,12 +250,12 @@ function refusedBy(attempts) {
   return asked.length && asked.every((a) => REFUSALS.includes(a.outcome)) ? new Set(asked.map((a) => a.model)) : null;
 }
 /**
- * annai's line at the end of Kokoro's request while something they said came after he began his work and he has told nothing since (Transcript.more). annai takes his telling something as the answer to all
- * they had said by then (Transcript.told), so he is told to answer both. The same words in his instructions stood far above: he dropped the older answer, or that a note was saved, in 12 of 30 answers, and in
- * 5 of 8 with voice off. With the line he told both in 60 of 60; with voice off, where a note was saved, he still left out that it was in 10 of 24; where Koe has answered the newer one herself, he told that again and left out what he had found in 5 of 8. Where they moved a dinner and then set it back, the line doesn't show, and it stayed set back in 21 of 21
- * (Gemini 3.5 Flash-Lite, 2026-12-26 and 27).
+ * annai's line at the end of Kokoro's request once they have said something more after what Koe passed on, while he is at work and has told nothing of it (Transcript.stillOpen): what has had
+ * no answer yet, in Koe's own words. annai takes his telling something as the answer to all they had said by then (Transcript.told), and he told nothing of it in 5 of 8 where Koe had answered
+ * their "okay, thanks" and the line said to tell both. With these words he told it in 7 of 8, in annai's loop as those were; in 16 of 16 on the request it makes, the thanks said before his
+ * first request or after; and a dinner they moved and then set back stayed as it was in 32 of 32, in 24 of them with the older request named (Gemini 3.5 Flash-Lite, 2026-12-27).
  */
-/* en */ const MORE = '[annai] They said more while you worked: tell both, first what you found or did for the line before, then the new one.';
+/* en */ const OPEN = (/** @type {string[]} */ asks) => `[annai] They have had no answer yet to ${asks.map((x) => quote(capped(x, 120))).join(' and ')}: tell what you found or did for it now, unless they took it back.`;
 /** A sleep in a reply whose call failed: the turn goes on, so the error is hers to act on (a malformed card ended a turn with nothing shown). */
 const AWAKE = /* en */ 'Not asleep: a call in this reply failed (its error is above), so your turn goes on.';
 /** How often a turn goes on past a sleep beside a failed call: a booking took Haiku two failed writes at most in the reruns (8 hand-overs). */
@@ -2123,7 +2123,8 @@ export class Agent {
     // Read at every request, so an edit shows at the next step: '' no file yet; null it couldn't be read; undefined no trip open.
     const todo = this.trip ? await this.ws.readText(this.trip, TODO_FILE).then((x) => x ?? '', () => null) : undefined;
     const block = nowBlock({ ...now, plan: await nextPlanItems(this.ws, this.trip, this.now(), { fallbackTz: now.timeZone, passed: now.passed }), ...(todo === undefined ? {} : { todo }), ...(koe ? { koe } : {}) });
-    return koe && this.transcript.more ? `${block}\n${MORE}` : block; // behind Koe only: one Shiori answers each line herself
+    const open = this.transcript.stillOpen; // behind Koe only: nobody passes one Shiori anything on
+    return open.length ? `${block}\n${OPEN(open)}` : block;
   }
 
   /**

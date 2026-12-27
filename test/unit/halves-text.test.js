@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, until, idleAtOnce, hear, rescript } from './agent-kit.js';
+import { soon } from './koe-live-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
 import { Halves } from '../../src/core/agent/halves.js';
 import { selfTools } from '../../src/core/agent/self-tools.js';
@@ -151,6 +152,49 @@ test('voice off, "never mind" typed while Kokoro works, which Koe answers alone:
     assert.deepEqual((await shown(k)).slice(1), [['out.speak', 'koe', 'One moment.'], ['msg.user', '', 'never mind'], ['out.speak', 'koe', 'Okay.']], String(at));
     assert.deepEqual([k.sent['model-0'].length, k.notices.length], [at === 1 ? 2 : 3, 0]);
   }
+});
+
+/**
+ * A Kokoro who looks it up, then does what annai's last line asks, as a small model does: with one that names what has had no answer he gives his reply, with none he goes to sleep.
+ * His look-up is out until go(). @param {any} k @param {any} reply
+ */
+const obeys = (k, reply) => {
+  const scripted = k.llm.types().get('scripted');
+  const run = scripted.run;
+  let n = 0;
+  scripted.run = (/** @type {any} */ c) => {
+    if (c.model.providerId !== 'model-0') return run(c);
+    const script = [++n === 1 ? goesOn(['list', { path: '/trip/' }]) : /\n\[annai\] They have had no answer yet to "Is Nepenthe open\?": .*$/.test(c.request.tail) ? reply : sleep];
+    return run({ ...c, endpoint: { ...c.endpoint, id: `obeys-${n}`, tunables: { script } } });
+  };
+};
+// They ask for something that takes a look, and say thanks while he looks: what he found reaches them all the same, once, whether they type or talk.
+for (const how of ['typed, voice off', 'said, voice on']) test(`"okay, thanks" ${how}, while Kokoro looks up what they asked, which Koe answers: they still get what he found, once`, async (t) => {
+  useClock(t);
+  const aloud = how.startsWith('said');
+  let go = false;
+  /** @type {any} */
+  let k = null;
+  k = await slowKit([[sleep]], {
+    koe: { type: [PASSED, aloud ? goesOn(['speak', { text: "You're welcome." }]) : calls(['speak', { text: "You're welcome." }]), calls(['speak', { text: ANSWER }]), calls(['speak', { text: 'Koe again.' }])] },
+    ...(aloud ? { voice: { speechIn: ['m-hear'], hears: ['is Nepenthe open', 'okay, thanks'] }, agent: { secondMs: 1000 } } : {}),
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && k.sent['model-0'].length === 1) await until(() => go, 60_000); },
+  });
+  obeys(k, aloud ? calls(['tell_koe', { text: ANSWER, for_user: ANSWER }]) : REPLY);
+  const line = async (/** @type {string} */ text) => {
+    if (!aloud) return k.agent.send(text);
+    if (k.agent.state.name !== 'listening') k.agent.tap();
+    await until(() => k.agent.state.name === 'listening', 60_000);
+    await hear(k, 'where-eat');
+  };
+  await line('Is Nepenthe open?');
+  await until(() => k.sent['model-0']?.length === 1 && k.sent['model-koe']?.length === 1, 60_000);
+  await line('Okay, thanks');
+  const said = async () => (await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.half, e.data.text]);
+  await soon(async () => (await said()).length === 2, 60_000);
+  go = true;
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual(await said(), [['koe', 'One moment.'], ['koe', "You're welcome."], [aloud ? 'koe' : 'kokoro', ANSWER]]);
 });
 
 test("voice off, a file handed over that Koe takes without passing anything on, and Kokoro files and reports in plain words: Koe says them, a clash among them", async (t) => {
