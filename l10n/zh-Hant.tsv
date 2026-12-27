@@ -2626,7 +2626,7 @@ e34nbi	ok	Started fresh	已重新開始	src/ui/screens/talk.js:635	Note: the div
 1o41up	ok	A budget ended her turn	達到上限，她的這一輪結束了	src/ui/screens/talk.js:646	
 1p4yyw7	ok	Her turn ended	她的這一輪結束了	src/ui/screens/talk.js:646	
 1m7l4ua	ok	Nothing yet. Tap Shiori or Type below to talk.	還沒有內容。點一下下方的 Shiori 或「輸入」開始對話。	src/ui/screens/talk.js:662	Note: "Type" is the dock's button: its words must match it.
-9n0jbs	ok	Earlier lines	顯示更早的對話	src/ui/screens/talk.js:771	Note: a button at the top of the conversation: it brings the 400 lines before those on show.
+9n0jbs	ok	Earlier lines	顯示更早的內容	src/ui/screens/talk.js:771	Note: a button at the top of the conversation: it brings the 400 lines before those on show. 內容, not 對話, which is annai's word for a whole conversation.
 1pm5i13	ok	Back to Trips	返回「旅行」	src/ui/screens/talk.js:776	Note: The Trips screen, quoted so it reads apart from 返回旅行 (Back to trip).
 16zeyyr	ok	Next: {0} {1}	接下來：{0} {1}	src/ui/screens/talk.js:829	{0} = r.time; {1} = name
 puj2r7	ok	Next: {0} {1} {2}	接下來：{0} {1} {2}	src/ui/screens/talk.js:829	{0} = day(r.day, true); {1} = r.time; {2} = name
