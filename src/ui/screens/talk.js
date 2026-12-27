@@ -40,7 +40,7 @@ const ENTRIES = [...LINES, ...BESIDE];
 /**
  * 400 is what the conversation drew from its first build on (2026-10-16, no reason given then); measured 2026-12-26: 200 exchanges, whose draw takes 20 ms of script on the
  * tests' machine and grows evenly with the lines (2,000: 83 ms), so a draw again after several taps stays short. Measured on short records, in memory, with no layout;
- * beside them it reads no stored text (a look-up's result can be long).
+ * it reads no look-up's result, which can be long.
  */
 const PAGE = 400;
 /** Wakes that are lines of their own: the user's, typed or heard, what the halves tell each other, and annai's own lines to her (a cue, a move's). */
