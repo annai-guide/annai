@@ -169,13 +169,14 @@ export function createDock(ctx) {
       }
       keepingNow = true;
       input.readOnly = true;
-      fit();
+      input.placeholder = text; // still read there, at the height they had, while the box itself holds nothing to send or give back twice
       composer.keeping(0, items.filter((a) => 'file' in a).length);
       handOver(ctx, text, items, { progress: (n, total) => composer.keeping(n, total) })
         .catch(notSent)
         .finally(() => {
           keepingNow = false;
           input.readOnly = false;
+          input.placeholder = '';
           composer.keeping(null);
           done();
         });
