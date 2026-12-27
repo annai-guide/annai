@@ -46,7 +46,8 @@ export function shownCard(d, o) {
 
 /**
  * @param {any} card @param {{ ctx: any, onChoice?: (option: string) => unknown, say?: (text: string) => Record<string, any>, ours?: boolean }} o
- *   onChoice: a tap on one of the choices, which lets go of them all; one that wasn't sent answers false (or a promise of it), and they come back;
+ *   onChoice: a tap on one of the choices, which lets go of them all; one that wasn't sent answers false (or a promise of it), and they come back; with
+ *   none, a choice sends nothing and can't be tapped;
  *   say: the attributes that mark someone's words (their language, their direction), for every piece of the card that is the model's words;
  *   ours: the title is annai's, in the screens' language
  */
@@ -88,7 +89,7 @@ export function renderCard(card, { ctx, onChoice, say = () => ({}), ours = false
   }
   if (Array.isArray(card.choice) && card.choice.length) {
     /** @type {HTMLButtonElement[]} */
-    const buttons = card.choice.slice(0, 6).map((/** @type {any} */ c) => h('button', { ...say(String(c)), class: 'btn', type: 'button', onclick: async () => {
+    const buttons = card.choice.slice(0, 6).map((/** @type {any} */ c) => h('button', { ...say(String(c)), class: 'btn', type: 'button', disabled: !onChoice, onclick: async () => {
       // A second tap would be another line.
       for (const b of buttons) b.disabled = true;
       if ((await onChoice?.(String(c))) === false) for (const b of buttons) b.disabled = false;

@@ -88,6 +88,11 @@ test("a tap on a card's choice lets go of its buttons: a second tap is no second
   assert.deepEqual(again.map((/** @type {any} */ b) => b.disabled), [true, true]);
 });
 
+test("a choice that sends nothing can't be tapped: a card in Replay", () => {
+  const card = /** @type {any} */ (renderCard({ choice: ['Kyoto', 'Nara'] }, { ctx: {} }));
+  assert.deepEqual(card.querySelectorAll('button').map((/** @type {any} */ b) => b.disabled), [true, true]);
+});
+
 test("a card's photo lets its memory go once it has loaded, or couldn't be drawn", async (t) => {
   const revoked = t.mock.method(URL, 'revokeObjectURL', () => {});
   for (const end of ['load', 'error']) {
