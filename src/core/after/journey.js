@@ -114,6 +114,8 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
       return null;
     }
   };
+  // A log with no `stood` at all (a trip recorded before annai wrote them) can't say that annai wasn't looking: no mark on its stops.
+  const hasStood = events.some((e) => e.type === 'stood');
   /** @type {Entry[]} */
   const entries = [];
   for (const l of legsOf(points)) {
@@ -124,7 +126,7 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
     const name = nameOf(l);
     const day = dayIn(l.from, tz);
     const stamp = name ? stamps.find((x) => x.name.toLowerCase() === name.toLowerCase() && dayIn(x.at, tz) === day) ?? null : null;
-    entries.push({ kind: 'stay', at: l.from, to: l.to, lat: l.lat, lng: l.lng, name, stamp, unseen: l.unseen });
+    entries.push({ kind: 'stay', at: l.from, to: l.to, lat: l.lat, lng: l.lng, name, stamp, unseen: hasStood ? l.unseen : [] });
   }
   // An arrival the road shows no stay for (the track ended there) is still a place of the trip.
   for (const a of arrivals) {

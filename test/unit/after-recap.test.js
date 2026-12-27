@@ -43,7 +43,7 @@ test('the recap is written from the journey in words and lists, never the raw tr
   assert.match(text, /Travel party: Alex, driver; Sam, age 12, likes tide pools\./);
   assert.match(text, /2026-11-27\t09:2\d\t09:5\d\tstayed\tBixby Creek Bridge\t\tyes/);
   assert.match(text, /\tdrove \(partly unseen\)\t/);
-  assert.match(text, /stayed \(partly unseen\)\tHearst Castle/); // two points of it an hour and a half apart, nothing seen between
+  assert.match(text, /stayed\tHearst Castle/); // two points of it an hour and a half apart, but the log has no `stood`: annai can't say it wasn't looking
   assert.match(text, /2026-11-27 09:35\tShiori \(card\)\tBixby Creek Bridge: Built in 1932\./);
   assert.match(text, /2026-11-27 09:36\ttraveler\tSam wants to see the sea lions\./);
   assert.match(text, /## The plan\nday\ttime\titem\tplace\tconstraint\tvisited\n/);
@@ -123,7 +123,6 @@ test("a photo taken while they were out from a stop goes by its own position, no
   await photo('beach.jpg', { place: { lat: HEARST.lat - 0.003, lng: HEARST.lng } }); // 330 m from the stop at Hearst Castle
   await photo('terrace.jpg', { place: { lat: HEARST.lat - 0.0025, lng: HEARST.lng } }); // 280 m
   await photo('hall.jpg', {});
-  await logEvent(k.store, k.trip, { type: 'location', data: { lat: HEARST.lat, lng: HEARST.lng, accuracy: 8 } }, at('17:30')); // the stop is watched: its points are under an hour apart
   const text = recapText(await readJourney({ store: k.store, ws: k.ws, trip: k.trip }));
   assert.match(text, /\t\/trip\/files\/beach\.jpg\tnear 35\.682, -121\.166\t/);
   assert.match(text, /\t\/trip\/files\/terrace\.jpg\tHearst Castle\t/);

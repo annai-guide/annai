@@ -176,13 +176,14 @@ test('a walk whose phone gives no speed reads as walked, and so does a slow stro
 
 test('opened again already on their way out, sixty meters from the bed: the night was unseen all the same, locked at the door or not', async () => {
   for (const seen of [0, 5]) {
-    const k = await kit({ start: at('20:20') });
+    const k = await kit({ start: at('19:50') });
+    await k.stay(BIXBY, at('19:50'), at('19:52'), 10); // a stop before the drive: its `stood` says that annai wrote them then
     await k.drive(BIXBY, RIVER_INN, at('20:25'), at('20:55'), 10);
     if (seen) await k.stay(RIVER_INN, at('20:55'), at('20:55') + seen * MIN, 10);
     await lock(k, at('20:55') + seen * MIN + 1000);
     await open(k, at('08:30', NEXT));
     await k.fix(at('08:30', NEXT) + 5000, off(RIVER_INN, 60, 0), { speed: 1.4 });
-    assert.deepEqual(await stops(k), [`20:54–08:30 A stop · 11 hr, 35 min${UNSEEN}`], `${seen} min in the room`);
+    assert.deepEqual(await stops(k), ['19:50–20:25 A stop · 35 min', `20:54–08:30 A stop · 11 hr, 35 min${UNSEEN}`], `${seen} min in the room`);
   }
 });
 
@@ -600,8 +601,8 @@ test("the Trace has it with the location points, in words", async () => {
   assert.deepEqual([await rows('Everything'), (await rows('Everything', 'stoo')).length], [[], 1], 'Everything leaves it to Location, unless it is asked for by name');
 });
 
-test('an old log, with no word of how long they stood: its stops as they were, partly unseen where two of their points lie an hour apart with nothing seen between', async () => {
-  const k = await kit({ live: false });
+test('a log with no `stood` at all, from before annai wrote them: its stops as they were, with no mark, and a photo of those hours keeps the stop\'s name', async () => {
+  const k = await kit({ live: false, plan: { lunch: item('Test Diner', RIVER_INN, '12:00') } });
   const log = (/** @type {string} */ hm, /** @type {any} */ p, day = '2026-11-27') => logEvent(k.store, k.trip, { type: 'location', data: { lat: p.lat, lng: p.lng, accuracy: 8, speed: 0 } }, at(hm, day));
   await log('11:30', BIXBY);
   await log('12:00', RIVER_INN);
@@ -609,5 +610,7 @@ test('an old log, with no word of how long they stood: its stops as they were, p
   await log('13:50', off(RIVER_INN, 25, 10));
   await log('14:20', NEPENTHE);
   await log('08:00', off(NEPENTHE, 20, 0), NEXT);
-  assert.deepEqual(await stops(k), [`12:00–13:50 A stop · 1 hr, 50 min${UNSEEN}`, `14:20–08:00 A stop · 17 hr, 40 min${UNSEEN}`]);
+  await k.ws.write(k.trip, '/files/lunch.jpg', new Uint8Array([1]), { author: 'user', type: 'image/jpeg', meta: { taken: '2026-11-27T12:40:00' } });
+  assert.deepEqual(await stops(k), ['12:00–13:50 Test Diner · 1 hr, 50 min', '14:20–08:00 A stop · 17 hr, 40 min']);
+  assert.match(recapText(await journey(k)), /\t\/trip\/files\/lunch\.jpg\tTest Diner\t/);
 });
