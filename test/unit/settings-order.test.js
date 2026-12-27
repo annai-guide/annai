@@ -18,7 +18,7 @@ test("Settings' Updates line says what waits", () => {
   assert.equal(waitingWords(false, [{ id: 'tides', name: 'Tides', url: 'https://tides.example/kit.zip' }]), 'Plugin updates are ready: Tides (tides.example/kit.zip).', 'one from an address by its name and that address');
 });
 
-test("Settings' Backups line names each kind of place backed up to automatically once, and only one that is set up and waits for nothing of theirs", () => {
+test("Settings' Backups line names each kind of place backed up to automatically once, only one that is set up, whose plugin runs, and that waits for nothing of theirs; while plugins start, nothing is said of one not running yet", () => {
   /** @param {string} name @param {Record<string, any>} [o] @returns {any} */
   const place = (name, o = {}) => ({ name, type: name, auto: 'changes', checked: 1, hold: null, ...o });
   const failed = { kind: 'error', message: 'x', at: 0, count: 1, retryAt: 1, needsYou: false };

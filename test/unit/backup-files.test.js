@@ -138,7 +138,7 @@ test("keeps the last few of this device's backups; another device's are never de
   assert.equal((await phone.backups.get(a))?.hold, null);
 });
 
-test("a clean-up that a Stop or a restore ends at once is no error: the backup counts, and the older ones wait for the next", async () => {
+test("a clean-up that a Stop ends at once is no error: the backup counts, and the older ones wait for the next", async () => {
   const place = memoryFilePlace();
   const phone = await device(place);
   const a = await filePlaceOn(phone, { keep: 1 });

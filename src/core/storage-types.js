@@ -32,7 +32,7 @@ export class TargetError extends Error {
    * @param {string} message what happened and what to do next
    * @param {{ remote?: RemoteBackup, bytes?: number, retryAt?: number, noAnswer?: boolean, choices?: Choice[], shown?: string }} [extra]
    *   remote: the newer backup ("newer"); bytes: what the upload would be ("large"); retryAt: when to try again ("rate"); noAnswer: the place gave
-   *   none ("other"), so it is the link's failure: annai tries again soon, however often it happens;
+   *   none ("other"), so it is the link's failure: the wait doesn't grow with it (a whole file's put counts all the same);
    *   choices: what the user may pick from, for a field left empty ("setup"); shown: the screens' words, message staying English
    *   for the log and a hold (the shown rule; a plugin's annai.l10n.both gives both)
    */

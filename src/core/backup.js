@@ -372,7 +372,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       sent = file;
       // Written down before a byte of it goes: keepLast tells what a broken upload left by it.
       if (file) await log('backup.send', { target: id, type: rec.type, name });
-      const result = await call(rec, 'put',(t, c) => t.put(c, { blob: built.blob, name, manifest: built.manifest }, {
+      const result = await call(rec, 'put', (t, c) => t.put(c, { blob: built.blob, name, manifest: built.manifest }, {
         base, maxUpload, signal: stop.signal,
         onProgress: (p) => {
           if (running.get(id)?.stop !== stop) return; // a plugin that goes on after a stop

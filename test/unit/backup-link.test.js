@@ -151,7 +151,8 @@ for (const kind of Object.keys(KINDS)) {
         if (w.state === 'done') assert.match(p.link.asked[from - 1], /^(GET|DELETE|PROPFIND) /, which);
         else {
           assert.equal(w.state, 'failed', which);
-          // A whole file that was on its way counts; every request after the list is part of sending it.
+          // A whole file that was on its way counts: every request after the list is made by put, where it counts, at GitLab the project's lookup
+          // too, before any byte of the backup goes.
           const counted = from > 1 && ['gitlab', 's3', 'webdav'].includes(kind) ? 1 : 0;
           assert.deepEqual([(await p.hold()).retryAt - (await p.hold()).at, (await p.hold()).count], [15 * 60_000, counted], `${which}: ${JSON.stringify(await p.hold())}`);
         }
