@@ -83,7 +83,7 @@ test('a time watch fires by the clock with live mode off, then is gone; a locati
   assert.equal(w.text, `Your watch ${call.id} (at ${dueWords(iso('10:00'))}) fired: the time came: ${dueWords(iso('10:00'))}. Its reminder: "Call Mia about dinner."`);
   assert.deepEqual(w.fallbacks, [{ watch: call.id, text: 'Call Mia about dinner.' }]);
   const [fired] = await k.events(['trigger.fired']);
-  assert.deepEqual(fired.data, { watch: call.id, type: 'time', owner: 'shiori', text: `the time came: ${dueWords(iso('10:00'))}`, fallback: 'Call Mia about dinner.' });
+  assert.deepEqual(fired.data, { watch: call.id, type: 'time', owner: 'shiori', text: `the time came: ${dueWords(iso('10:00'))}`, fallback: 'Call Mia about dinner.', said: `${k.trip}|${call.id}` });
   assert.deepEqual((await readWatches(k.ws, k.trip)).watches.map((x) => x.id), [enter.id]);
   await k.to(at('11:00'));
   assert.equal(k.agent.wakes.length, 1);
@@ -473,19 +473,35 @@ test('a failure told is the same problem when only its numbers change: a card fo
   assert.equal(problems.length, 1);
 });
 
-test("live mode keeps memories and firings only for the watches there are: a watch that is gone, or a plan item removed, leaves nothing behind", async () => {
-  const k = await liveKit({ plan: { bixby: BIX, nepenthe: NEP } });
+test('a watch that fired and is gone, and a plan item removed, remind no more; the others still do', async () => {
+  const cake = { title: 'Cake at the inn', fixed: true, start: { at: iso('15:00'), tz: LA } };
+  const k = await liveKit({ plan: { cake, nepenthe: NEP } });
   const tea = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('09:00') }, fallback: 'Tea.' });
-  const cambria = await k.live.setWatch(k.trip, { when: { type: 'enter', lat: CAMBRIA.lat, lng: CAMBRIA.lng, name: 'Cambria' }, fallback: 'Cambria.' });
+  const ids = async () => (await k.live.reminders())?.map((r) => r.watch) ?? [];
   await k.fix(at('08:31'), MONTEREY);
-  await k.to(at('09:01')); // tea fired, and is gone
-  assert.ok(k.live.held.some((key) => key.includes('plan:bixby:')));
-  await k.ws.delete(k.trip, '/plan/bixby.json', { author: 'user' });
+  assert.ok((await ids()).includes(tea.id));
+  await k.to(at('09:01'));
+  assert.ok((await ids()).includes('plan:cake:coming-up'), 'tea fired; the cake is still to come');
+  await k.ws.delete(k.trip, '/plan/cake.json', { author: 'user' });
   await k.settle();
-  const held = k.live.held;
-  assert.ok(!held.some((key) => key.includes(tea.id) || key.includes('plan:bixby:')), held.join(', '));
-  assert.ok(held.some((key) => key.includes(cambria.id)));
-  assert.ok(held.some((key) => key.includes('plan:nepenthe:')));
+  const left = await ids();
+  assert.ok(!left.includes(tea.id) && !left.includes('plan:cake:coming-up'), left.join(', '));
+  assert.ok(left.some((id) => id.startsWith('plan:nepenthe:')), left.join(', '));
+});
+
+// What live mode remembers of a watch goes with the watch, or a dwell watch written back would say "you've been there 30 min" too early.
+test('a dwell watch removed by its file and written back (an Undo, a restored file) counts its minutes again from then', async () => {
+  const k = await liveKit({ start: at('09:00') });
+  const w = await k.live.setWatch(k.trip, { when: { type: 'dwell', ...BIXBY, radius: 200, minutes: 30 }, fallback: 'Half an hour here.' });
+  const path = `/watches/${w.id}.json`;
+  await k.stay(BIXBY, at('09:01'), at('09:21'), 60);
+  const file = await k.ws.readJSON(k.trip, path);
+  await k.ws.delete(k.trip, path, { author: 'user' });
+  await k.settle();
+  await k.ws.write(k.trip, path, file, { author: 'user' });
+  await k.settle();
+  await k.stay(BIXBY, at('09:22'), at('09:35'), 60);
+  assert.equal((await k.events(['trigger.fired'])).filter((e) => e.data.watch === w.id).length, 0, 'not yet: it counts from when it came back');
 });
 
 test("a plan item removed and made again remembers what it fired, as the log does: its arrival doesn't fire a second time", async () => {

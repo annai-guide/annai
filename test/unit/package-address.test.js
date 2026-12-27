@@ -50,6 +50,25 @@ test("a manifest's skill folders are read in a time that grows with its length a
   }
 });
 
+// A site's names are composed (git keeps a Mac's so); what a Mac's editor writes in a list or a link may be decomposed.
+test("from an address a file's name has one form, composed: a list or a link a Mac wrote decomposed asks for the composed name, which the package keeps, and a file both listed and linked is one (sound-start 8.2)", async () => {
+  const guide = 'references/ガイド.md'.normalize('NFC');
+  const nfd = guide.normalize('NFD');
+  const folder = 'skills/ポ'.normalize('NFC');
+  const at = (/** @type {string} */ name) => new URL(name, `${T}/t/`).href;
+  const skill = `${SKILL.replace('references/safety.md', nfd)}`;
+  const s = web({ [`${T}/t/SKILL.md`]: skill, [at(guide)]: 'Watch the waves.' });
+  assert.deepEqual(names(await fetchPackage(`${T}/t/SKILL.md`, { fetch: s.fetch })), ['SKILL.md', guide]);
+  const manifest = (/** @type {Record<string, any>} */ more) => JSON.stringify({ id: 'tides', name: 'Tides', version: '1.0.0', api: 1, ...more });
+  const listed = web({ [`${T}/t/annai-plugin.json`]: manifest({ files: [nfd] }), [at(guide)]: 'Watch the waves.' });
+  assert.deepEqual(names(await fetchPackage(`${T}/t/annai-plugin.json`, { fetch: listed.fetch })), ['annai-plugin.json', guide]);
+  const both = web({ [`${T}/t/annai-plugin.json`]: manifest({ files: [guide], skills: ['.'] }), [`${T}/t/SKILL.md`]: skill, [at(guide)]: 'Watch the waves.' });
+  assert.deepEqual(names(await fetchPackage(`${T}/t/annai-plugin.json`, { fetch: both.fetch })), ['annai-plugin.json', guide, 'SKILL.md']);
+  assert.deepEqual(both.asked.filter((u) => u === at(guide) || u === at(nfd)), [at(guide)], 'asked for once');
+  const inFolder = web({ [`${T}/t/annai-plugin.json`]: manifest({ skills: [folder.normalize('NFD')] }), [at(`${folder}/SKILL.md`)]: skill, [at(`${folder}/${guide}`)]: 'Watch the waves.' });
+  assert.deepEqual(names(await fetchPackage(`${T}/t/annai-plugin.json`, { fetch: inFolder.fetch })), ['annai-plugin.json', `${folder}/SKILL.md`, `${folder}/${guide}`]);
+});
+
 test('a file a SKILL.md links to that is missing is left out (choice 6)', async () => {
   const { fetch } = web({ [`${T}/tide-pools/SKILL.md`]: SKILL });
   assert.deepEqual(names(await fetchPackage(`${T}/tide-pools/SKILL.md`, { fetch })), ['SKILL.md']);

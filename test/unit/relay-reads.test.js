@@ -703,15 +703,16 @@ test('play moving starts a new road, once its plan is read: the stop and the las
   }
 }));
 
-test('a look at no trip keeps what the plan in play remembers: looking changes nothing', () => quiet(async () => {
+test('a look at no trip keeps the reminders of the plan that was in play: looking changes nothing', () => quiet(async () => {
   const k = await pushKit({ plan: ROAD, live: false, start: at('08:30', '2026-11-20') });
   try {
     await k.settle();
-    const before = k.live.held;
-    assert.ok(before.length > 0);
+    const keys = async () => (await k.live.reminders())?.map((r) => [r.key, r.due]) ?? [];
+    const before = await keys();
+    assert.ok(before.length);
     k.agent.opened(null);
     await k.settle();
-    assert.deepEqual(k.live.held, before);
+    assert.deepEqual(await keys(), before);
   } finally {
     await k.stop();
   }

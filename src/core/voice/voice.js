@@ -500,7 +500,9 @@ export class Voice {
     this.session('playback');
     const got = await this.#clip(modelId, text);
     const o = { signal: new AbortController().signal, onLevel: (/** @type {number} */ x) => this.#level(x, 'her') };
-    return 'chunks' in got ? playStream(platform.player, new Arrivals(got, this.now), { ...o, estimatedS: estimateSeconds(text), now: this.now }) : platform.player.play(got, o);
+    const played = 'chunks' in got ? playStream(platform.player, new Arrivals(got, this.now), { ...o, estimatedS: estimateSeconds(text), now: this.now }) : platform.player.play(got, o);
+    // Refused: the sound is told as stopped, so the tap the words ask for makes it anew.
+    return played.catch((e) => { if (e?.name === 'NotAllowedError') this.soundStopped(); throw e; });
   }
 
   /**
@@ -515,9 +517,11 @@ export class Voice {
     const t = tunablesOf(await this.llm.config(), this.llm.types(), id);
     const asked = (/** @type {string[]} */ plays) => (t.format === 'auto' ? pickOut([].concat(t.audioOut ?? []), plays) : t.format);
     const stream = extraMs === undefined && Boolean(this.#unlocked && this.platform?.player.stream);
-    for (let plays = this.voicePlays.get(id) ?? this.plays(); ;) {
+    const had = this.voicePlays.get(id) ?? this.plays();
+    for (let plays = had; ;) {
       try {
         const r = await this.llm.synthesize({ modelId: id, text, signal, scope: this.scope, plays, ...(stream ? { stream } : {}), ...(this.unstyled.has(id) ? { unstyled: true } : {}), ...(extraMs === undefined ? {} : { extraMs }) });
+        if (plays !== had) this.voicePlays.set(id, plays); // it worked, so the refusal was the format's: not where every format is refused (a voice's name it doesn't know)
         return r.stream ?? r.clip;
       } catch (e) {
         // A server that has no instructions field says so in a 400: asked again without the style, once.
@@ -528,7 +532,7 @@ export class Voice {
         const order = ['mp3', 'wav'];
         const next = order.slice(order.indexOf(asked(plays) ?? '') + 1).find((f) => asked([f]) === f);
         if (!(e instanceof ProviderError && e.kind === 'bad-request') || t.format !== 'auto' || !next) throw e;
-        this.voicePlays.set(id, (plays = [next]));
+        plays = [next];
       }
     }
   }

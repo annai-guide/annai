@@ -1783,7 +1783,6 @@ export class LiveKoe {
         this.#said(t, r.playedMs);
         return this.#played(t, r);
       });
-      t.stream.running?.then((ok) => { if (!ok) this.#stalled(t); }); // the page may not play sound now
       // Her words show as her voice starts (after the player's start buffer), never before it.
       (t.stream.started ?? Promise.resolve(true)).then((ok) => {
         t.audible = ok;

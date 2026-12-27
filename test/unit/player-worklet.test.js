@@ -59,6 +59,34 @@ const largestStep = (/** @type {number[]} */ x, a = 1, b = x.length) => {
 const sounding = (/** @type {number[]} */ x, from = 0) => x.slice(from).filter((v) => Math.abs(v) > 1e-4).length;
 const quanta = (/** @type {number} */ ms, rate = 48_000) => Math.ceil((ms * rate) / 1000 / 128);
 
+// The page side calls a player that tells nothing for a second stalled: the worklet's reports while it waits are what keep a pause from being one.
+test('while it waits for more, the worklet goes on reporting, so a 9 s pause of the link is silence and then the rest, never a stall (sound-start 15.2)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { s, step } = player();
+  await Promise.resolve();
+  let ms = 0;
+  const run = (/** @type {number} */ forMs) => {
+    for (let i = 0; i < quanta(forMs); i++) {
+      step();
+      const next = Math.floor((g.currentFrame / 48_000) * 1000);
+      t.mock.timers.tick(next - ms);
+      ms = next;
+    }
+  };
+  /** @type {any} */
+  let got = null;
+  s.done.then((r) => { got = r; });
+  s.push(tone(24_000));
+  run(10_000); // 1 s of sound, then 9 s of nothing
+  await Promise.resolve();
+  assert.equal(got, null, `ended during the pause: ${JSON.stringify(got)}`);
+  s.push(tone(24_000, 24_000));
+  s.end();
+  run(1500);
+  await Promise.resolve();
+  assert.deepEqual([got?.stalled, got?.playedMs], [undefined, 2000]);
+});
+
 for (const rate of [48_000, 44_100]) {
   test(`at ${rate} Hz, the last piece and the end, coming as it fades out running dry, are played, all of them (review 1)`, () => {
     for (let late = 0; late < 4; late++) {

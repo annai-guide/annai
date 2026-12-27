@@ -317,6 +317,27 @@ test("Don't restart, on the card a restart waiting for Shiori shows, calls it of
   assert.equal(notices.cards.length, 1, 'she was free: no card');
 });
 
+test("Don't restart ends the wait at the tap, however long her turn goes on: whoever asked (Settings → Languages says \"Restarting…\" meanwhile) hears it at once, and a restart asked again meanwhile waits on its own card (sound-start 6.4)", async () => {
+  const notices = fakeNotices();
+  /** @type {string[]} */
+  const did = [];
+  /** @type {() => void} */
+  let free = () => {};
+  const agent = { busy: true, idle: () => new Promise((r) => { const was = free; free = () => { was(); agent.busy = false; r(undefined); }; }) };
+  const u = new Updates({ host: {}, reload: () => did.push('reload') });
+  Object.assign(u, { agent, notices, voice: { settled: async () => {} } });
+  const first = u.restart();
+  await tick();
+  notices.cards[0].actions[0].run();
+  assert.equal(await Promise.race([first, new Promise((r) => { setTimeout(r, 200, 'still waiting'); })]), false);
+  const second = u.restart();
+  await tick();
+  assert.equal(notices.cards.length, 2);
+  free();
+  assert.equal(await second, true);
+  assert.deepEqual(did, ['reload']);
+});
+
 test("a new version that didn't finish downloading is said, and Settings → Updates is drawn again", async () => {
   const k = await kit();
   await k.updates.start();

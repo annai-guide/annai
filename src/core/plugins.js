@@ -756,7 +756,7 @@ export class PluginHost {
   async #content(id, manifest) {
     for (const f of manifest.skills ?? []) {
       const folder = skillFolder(f);
-      const dir = `/${id}/${folder ? `${folder}/` : ''}`;
+      const dir = `/${id}/${folder ? `${folder}/` : ''}`.normalize('NFC'); // as its files are stored (packages.js inspectPackage): a manifest, or a link Shiori follows, may write a name decomposed
       const read = async () => {
         const t = await this.ws.readText(SYS_PLUGINS, `${dir}${SKILL_FILE}`);
         if (t === undefined) /* en */ throw new PluginError(id, `Its skill folder ${f} has no ${SKILL_FILE}`);
@@ -772,7 +772,7 @@ export class PluginHost {
         text: async () => (await read()).body.trim(),
         files: async () => (await this.ws.list(SYS_PLUGINS, dir)).map((x) => x.path.slice(dir.length)).filter((p) => p !== SKILL_FILE).sort(),
         read: async (/** @type {string} */ file) => {
-          const path = `${dir}${file}`;
+          const path = `${dir}${file}`.normalize('NFC');
           try {
             if (!file || normPath(path) !== path) return null;
           } catch {

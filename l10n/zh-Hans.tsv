@@ -453,7 +453,7 @@ storage-webdav:kpd7yy	ok	The folder above {0} doesn't exist on the server, so an
 storage-webdav:ibf8pj	ok	annai couldn't reach {0}. If this device is online, the server doesn't allow browser access yet: see what it needs below, then test again.	无法连接 {0}。如果这台设备已联网，说明服务器尚未允许浏览器访问。请按下方说明设置后再测试。	plugins-official/storage-webdav/index.js:147	{0} = new URL(w.url).host
 storage-webdav:nr7x2z	ok	Works: annai made the folder {0} and can keep its backups there.	测试通过：已创建文件夹 {0}，可以在其中保存备份。	plugins-official/storage-webdav/index.js:151	{0} = shownOf(w.url)
 storage-webdav:1hxwq6b	ok	Works: annai can keep its backups in {0}.	测试通过：可以把备份保存在 {0} 中。	plugins-official/storage-webdav/index.js:154	{0} = shownOf(w.url)
-1aajvdy	ok	Opening annai…	正在打开 annai…	src/app/boot.js:37	
+1aajvdy	ok	Opening annai…	正在打开 annai…	src/app/boot.js:39	
 1v76pcd	ok	annai is open in another tab	annai 已在另一个标签页中打开	src/app/main.js:94	
 cohfbh	ok	Only one copy of annai runs at a time, so your trips stay consistent.	同一时间只能运行一个 annai，以确保旅行数据一致。	src/app/main.js:95	
 u0vojx	ok	Use it here	在这里使用	src/app/main.js:96	
@@ -471,10 +471,11 @@ x0ig66	ok	Something went wrong	出了点问题	src/app/main.js:473
 1oy79dy	ok	annai kept running. The details are in Trace.	annai 仍在运行，详情见“记录”。	src/app/main.js:474	
 c5yzsu	ok	annai kept running, but couldn't write down what happened, so it isn't in Trace either. If it keeps happening, close annai and open it again.	annai 仍在运行，但没能记下发生了什么，所以“记录”里也没有。如果反复出现，请关闭 annai 再重新打开。	src/app/main.js:474	
 11n1kcg	ok	Open Trace	打开记录	src/app/main.js:475	
-gt9ssw	ok	annai couldn't start	annai 无法启动	src/app/main.js:489	
-1vecqk6	ok	There's no room left	存储空间不足	src/app/main.js:490	Note: a card's title, and the start screen's words: the phone (or annai's share of it) has no room left, for a save, a removal or a read alike; 存储空间 as the glossary's Storage.
-6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	如果反复出现，可能是浏览器阻止了存储（例如在无痕窗口中）。	src/app/main.js:491	
-982hh6	ok	Try again	重试	src/app/main.js:492	
+gt9ssw	ok	annai couldn't start	annai 无法启动	src/app/main.js:500	
+1cddt5b	draft	Your browser blocks storage for this site, and annai keeps your trips there. Allow cookies in the browser's settings, then try again.	浏览器阻止了此网站存储数据，而 annai 的旅行都保存在浏览器中。请在浏览器设置中允许 Cookie，然后重试。	src/app/main.js:501	
+1vecqk6	ok	There's no room left	存储空间不足	src/app/main.js:502	Note: a card's title, and the start screen's words: the phone (or annai's share of it) has no room left, for a save, a removal or a read alike; 存储空间 as the glossary's Storage.
+6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	如果反复出现，可能是浏览器阻止了存储（例如在无痕窗口中）。	src/app/main.js:503	
+982hh6	ok	Try again	重试	src/app/main.js:504	
 1u3dm1p	ok	This address holds a name or password before an @. Leave it out.	该地址的 @ 前含有用户名或密码，请将其删除。	src/core/address.js:68	
 1ls5zpx	draft	This conversation's name, dates and time zone, and the travel party: names, ages, interests and who drives.	这段对话的名称、日期和时区，以及同行的人：姓名、年龄、兴趣，以及由谁开车。	src/core/after/recap.js:67	
 1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	停留过的地点和停留时长，用地名表示；没有地名的地点用坐标表示，只精确到约 100 米。绝不发送 GPS 轨迹本身。	src/core/after/recap.js:68	
@@ -674,8 +675,8 @@ gnrtev	ok	Shiori can't reach her model.	Shiori 无法连接到模型。	src/core
 1acz027	ok	just now	刚刚	src/core/intl.js:152	
 18cz4q0	ok	On the phone's speaker, annai can't hear you while she speaks, so what you say over her is lost. A tap cuts her off and listens.	使用手机扬声器时，Shiori 说话期间听不到你的声音，插话会被忽略。轻点一下即可打断她，开始听你说。	src/core/koe/live.js:752	
 1ml2kgi	ok	Tap Shiori to talk over her	轻点 Shiori 即可打断她	src/core/koe/live.js:752	Note: The dock's Shiori button: tap it to talk over her.
-10gw29f	ok	Koe's live voice was interrupted	Koe 的实时语音已中断	src/core/koe/live.js:2409	Note: a card's title: Koe's live voice ended for good (the link lost it, the provider ended it, or the live model rests) in a session with a line of theirs in it, or with the microphone listening or starting and the live model not resting, or the page went out of view (the phone locked, another app in front) before anything of hers answered a line of theirs (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (no session then, for a line sent with the page already out of view). Its body is "Tap to try again." only where the session dropped (the link, the provider or the model ended it, whatever the cause) with the microphone listening or starting and the live model not resting (a tap then asks for the live voice again); it never comes at the page's close, which always says "If no answer comes, send your message again." (1b8cdfs), for a line they sent, and a tap of their own that stops a session gives no card. No card when the provider says "not found" (Gemini's close of an idle session). When it shows, and what it leaves: docs/limitations.md, the entries "A line sent to Koe's live voice, or what was said into it, isn't sent again when the link, the provider or the model ends the session" and "A line sent to Koe's live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it". 中断 as in a call or a download cut off; "live voice" is the glossary's Live voice (实时语音), not a voice she speaks with (声音).
-1b8cdfs	ok	If no answer comes, send your message again.	如果一直没收到回复，请重新发送消息。	src/core/koe/live.js:2419	Note: a card's body for a line the traveller sent to Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, or a hand-over) that may have no answer: its session ended (the link or the provider lost it, except a "not found" close, or the live model rests), or the page went out of view before anything of hers answered it (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (a line sent with the page already out of view gets it at once, no session then); under "Koe's live voice was interrupted" (where the session dropped with the microphone listening or starting and the live model not resting, that card says "Tap to try again." instead, never at the page's close; 10gw29f), or under "Koe's live voice couldn't start" where no session can come up for it while Koe stays live. It says nothing of whether Koe answered, which annai can't know, so it can show after she did: they send the line again if no answer comes. When it shows: docs/limitations.md, the two entries named at 10gw29f. 消息 as in annai's own "your message" (o0lfar); 回复 as the word for an answer that was cut off (9rf9qv), where annai's word for Shiori's own answer is 回答 (13gz10, 1szzjml); 没收到回复 is the translator's wording; 重新发送 as the app's own "sent again" (the Trace's 1t1zawl); 发送 as the type box's Send.
+10gw29f	ok	Koe's live voice was interrupted	Koe 的实时语音已中断	src/core/koe/live.js:2408	Note: a card's title: Koe's live voice ended for good (the link lost it, the provider ended it, or the live model rests) in a session with a line of theirs in it, or with the microphone listening or starting and the live model not resting, or the page went out of view (the phone locked, another app in front) before anything of hers answered a line of theirs (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (no session then, for a line sent with the page already out of view). Its body is "Tap to try again." only where the session dropped (the link, the provider or the model ended it, whatever the cause) with the microphone listening or starting and the live model not resting (a tap then asks for the live voice again); it never comes at the page's close, which always says "If no answer comes, send your message again." (1b8cdfs), for a line they sent, and a tap of their own that stops a session gives no card. No card when the provider says "not found" (Gemini's close of an idle session). When it shows, and what it leaves: docs/limitations.md, the entries "A line sent to Koe's live voice, or what was said into it, isn't sent again when the link, the provider or the model ends the session" and "A line sent to Koe's live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it". 中断 as in a call or a download cut off; "live voice" is the glossary's Live voice (实时语音), not a voice she speaks with (声音).
+1b8cdfs	ok	If no answer comes, send your message again.	如果一直没收到回复，请重新发送消息。	src/core/koe/live.js:2418	Note: a card's body for a line the traveller sent to Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, or a hand-over) that may have no answer: its session ended (the link or the provider lost it, except a "not found" close, or the live model rests), or the page went out of view before anything of hers answered it (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (a line sent with the page already out of view gets it at once, no session then); under "Koe's live voice was interrupted" (where the session dropped with the microphone listening or starting and the live model not resting, that card says "Tap to try again." instead, never at the page's close; 10gw29f), or under "Koe's live voice couldn't start" where no session can come up for it while Koe stays live. It says nothing of whether Koe answered, which annai can't know, so it can show after she did: they send the line again if no answer comes. When it shows: docs/limitations.md, the two entries named at 10gw29f. 消息 as in annai's own "your message" (o0lfar); 回复 as the word for an answer that was cut off (9rf9qv), where annai's word for Shiori's own answer is 回答 (13gz10, 1szzjml); 没收到回复 is the translator's wording; 重新发送 as the app's own "sent again" (the Trace's 1t1zawl); 发送 as the type box's Send.
 3fqfy0	ok	Languages	语言	src/core/languages.js:554	
 1an5v4b	ok	The languages you speak, and the language Shiori answers in, are told to every model that hears or speaks, so a short reply is not taken for another language.	你说的语言和 Shiori 的回答语言会告知每个负责听和说的模型，以免简短的回复被误认成别的语言。	src/core/languages.js:555	
 1giusr1	ok	Languages you speak	你说的语言	src/core/languages.js:556	
@@ -700,7 +701,7 @@ bgn4sv	ok	Shiori answers in the language you speak to her	Shiori 会用你对她
 1qt7a9v	ok	Shiori answers in	Shiori 的回答语言	src/core/languages.js:573	Note: A label, so a noun: "the language Shiori answers in".
 k4u05v	ok	The language you speak to her	你对她说的语言	src/core/languages.js:574	
 cc69cl	ok	None picked: annai uses the browser’s language.	未选择时，annai 使用浏览器的语言。	src/core/languages.js:575	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
-1dyfzsg	ok	A simulation is already running.	已有模拟正在运行。	src/core/live/live.js:341	
+1dyfzsg	ok	A simulation is already running.	已有模拟正在运行。	src/core/live/live.js:336	
 157qf8n	ok	Flight {0} departs {1}, {2}	航班 {0} 于 {1} 起飞（{2}）	src/core/live/plan-watches.js:381	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
 1tvx4k9	ok	Flight {0} departs {1}	航班 {0} 于 {1} 起飞	src/core/live/plan-watches.js:381	{0} = w.flight; {1} = time
 1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}，{2}）	src/core/live/plan-watches.js:382	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
@@ -866,25 +867,25 @@ aaicx8	ok	{0} couldn't be checked: {1}	无法检查 {0}：{1}	src/core/package-u
 trd90h	ok	It wasn't installed from an address, so annai has nowhere to look for an update.	不是从地址安装的，所以无法查找更新。	src/core/package-updates.js:68	
 2olq9a	ok	The address now holds another package ({0}), so it wasn't updated. Remove this one and install that one if you want it.	这个地址现在提供的是另一个包（{0}），因此没有更新。如果想用那个包，请移除这个，再安装那个。	src/core/package-updates.js:72	{0} = pkg.id
 29yhwe	ok	This update adds parts you haven't agreed to: {0}. Check for updates again and look at what it adds.	这次更新会加入你尚未同意的部分：{0}。请重新检查更新，看看它会加入什么。	src/core/package-updates.js:76	{0} = addedWords(added)
-1wfc5of	ok	This zip holds several skills. Install each one on its own, or add an annai-plugin.json that lists them.	此 zip 包含多个技能。请逐个安装，或添加一个列出它们的 annai-plugin.json。	src/core/packages.js:352	
-12el2y8	ok	The {0} is in {1}, nested too deep: annai reads it at the top of the zip or inside its one folder. Zip that folder alone.	{0} 位于 {1}，层级太深。annai 只会在 zip 的顶层或其中唯一的文件夹里读取它。请单独压缩那个文件夹。	src/core/packages.js:360	{0} = file; {1} = folder
-yeyuzl	ok	The {0} is in {1}, with other files beside that folder: annai reads it at the top of the zip or inside its one folder. Zip that folder alone.	{0} 位于 {1}，但这个文件夹旁边还有其他文件。annai 只会在 zip 的顶层或其中唯一的文件夹里读取它。请单独压缩那个文件夹。	src/core/packages.js:361	{0} = file; {1} = folder
-woxuej	ok	There is no {0} or {1} in this package.	此软件包中没有 {0} 或 {1}。	src/core/packages.js:363	{0} = MANIFEST_FILE; {1} = SKILL_FILE
-1r65tkq	ok	It is too large: it unpacks to more than {0}.	体积太大，解压后会超过 {0}。	src/core/packages.js:381	{0} = size(maxBytes); Note: said of a plugin, whose name is the card's title.
-jg8gk7	ok	That isn't a web address. Paste the address of a zip file, an annai-plugin.json or a SKILL.md.	这不是网址。请粘贴 zip 文件、annai-plugin.json 或 SKILL.md 的地址。	src/core/packages.js:464	
-13j5338	ok	For a folder on GitHub, use the address of its SKILL.md or annai-plugin.json.	如果是 GitHub 上的文件夹，请使用其中 SKILL.md 或 annai-plugin.json 的地址。	src/core/packages.js:499	
-1xovhb	ok	annai couldn't reach {0}. Check the address, and that the site lets web apps read it.	无法连接 {0}。请检查地址，并确认该网站允许网页应用读取。	src/core/packages.js:507	{0} = u.host
-4lh0yw	ok	{0} sent a zip annai can't open: {1}	{0} 发来的 zip 无法打开：{1}	src/core/packages.js:521	{0} = url.host; {1} = why; Note: {1} is a developer's detail, in English.
-hm96ty	ok	That package has more than {0} files; annai installs packages of up to {1} from an address. Use a zip instead.	该软件包超过 {0} 个文件，而从地址安装最多只支持 {1} 个文件。请改用 zip。	src/core/packages.js:537	{0} = ADDRESS_MAX_FILES; {1} = ADDRESS_MAX_FILES
-pft16a	ok	{0} answered {1} for {2}, a file its {3} names.	{0} 对 {2}（{3} 中列出的文件）返回了 {1}。	src/core/packages.js:550	{0} = u.host; {1} = status; {2} = name; {3} = from
-apv0y3	ok	annai couldn't read {0} from {1}, a file its {2} names. Check that it is there, and that the site lets web apps read it.	无法从 {1} 读取 {0}（{2} 中列出的文件）。请检查该文件是否存在，以及该网站是否允许网页应用读取。	src/core/packages.js:552	{0} = name; {1} = u.host; {2} = from
-1iuga68	ok	There's no annai plugin or skill at that address. annai looks for a zip file, an annai-plugin.json or a SKILL.md.	该地址没有 annai 插件或技能。annai 会查找 zip 文件、annai-plugin.json 或 SKILL.md。	src/core/packages.js:620	
-1toghwz	ok	The {0} at {1} isn't valid JSON.	{1} 上的 {0} 不是有效的 JSON。	src/core/packages.js:630	{0} = MANIFEST_FILE; {1} = url.host
-1rp7aut	ok	code that runs in annai	在 annai 中运行的代码	src/core/packages.js:670	Note: one of a list of what an update adds.
-1tdxuf	ok	the skill {0}	技能 {0}	src/core/packages.js:671	{0} = s.name
-1j0uwka	ok	the personality {0}	性格 {0}	src/core/packages.js:672	{0} = p.name
-14wn58m	ok	a provider that sends keys to {0}	会把密钥发送到 {0} 的提供商	src/core/packages.js:673	{0} = o; Note: one of a list of what an update adds.
-tqmba2	ok	an address your searches are sent to: {0}	会接收搜索内容的地址 {0}	src/core/packages.js:673	{0} = o; Note: one of a list of what an update adds.
+1wfc5of	ok	This zip holds several skills. Install each one on its own, or add an annai-plugin.json that lists them.	此 zip 包含多个技能。请逐个安装，或添加一个列出它们的 annai-plugin.json。	src/core/packages.js:353	
+12el2y8	ok	The {0} is in {1}, nested too deep: annai reads it at the top of the zip or inside its one folder. Zip that folder alone.	{0} 位于 {1}，层级太深。annai 只会在 zip 的顶层或其中唯一的文件夹里读取它。请单独压缩那个文件夹。	src/core/packages.js:361	{0} = file; {1} = folder
+yeyuzl	ok	The {0} is in {1}, with other files beside that folder: annai reads it at the top of the zip or inside its one folder. Zip that folder alone.	{0} 位于 {1}，但这个文件夹旁边还有其他文件。annai 只会在 zip 的顶层或其中唯一的文件夹里读取它。请单独压缩那个文件夹。	src/core/packages.js:362	{0} = file; {1} = folder
+woxuej	ok	There is no {0} or {1} in this package.	此软件包中没有 {0} 或 {1}。	src/core/packages.js:364	{0} = MANIFEST_FILE; {1} = SKILL_FILE
+1r65tkq	ok	It is too large: it unpacks to more than {0}.	体积太大，解压后会超过 {0}。	src/core/packages.js:382	{0} = size(maxBytes); Note: said of a plugin, whose name is the card's title.
+jg8gk7	ok	That isn't a web address. Paste the address of a zip file, an annai-plugin.json or a SKILL.md.	这不是网址。请粘贴 zip 文件、annai-plugin.json 或 SKILL.md 的地址。	src/core/packages.js:466	
+13j5338	ok	For a folder on GitHub, use the address of its SKILL.md or annai-plugin.json.	如果是 GitHub 上的文件夹，请使用其中 SKILL.md 或 annai-plugin.json 的地址。	src/core/packages.js:498	
+1xovhb	ok	annai couldn't reach {0}. Check the address, and that the site lets web apps read it.	无法连接 {0}。请检查地址，并确认该网站允许网页应用读取。	src/core/packages.js:506	{0} = u.host
+4lh0yw	ok	{0} sent a zip annai can't open: {1}	{0} 发来的 zip 无法打开：{1}	src/core/packages.js:520	{0} = url.host; {1} = why; Note: {1} is a developer's detail, in English.
+hm96ty	ok	That package has more than {0} files; annai installs packages of up to {1} from an address. Use a zip instead.	该软件包超过 {0} 个文件，而从地址安装最多只支持 {1} 个文件。请改用 zip。	src/core/packages.js:536	{0} = ADDRESS_MAX_FILES; {1} = ADDRESS_MAX_FILES
+pft16a	ok	{0} answered {1} for {2}, a file its {3} names.	{0} 对 {2}（{3} 中列出的文件）返回了 {1}。	src/core/packages.js:549	{0} = u.host; {1} = status; {2} = name; {3} = from
+apv0y3	ok	annai couldn't read {0} from {1}, a file its {2} names. Check that it is there, and that the site lets web apps read it.	无法从 {1} 读取 {0}（{2} 中列出的文件）。请检查该文件是否存在，以及该网站是否允许网页应用读取。	src/core/packages.js:551	{0} = name; {1} = u.host; {2} = from
+1iuga68	ok	There's no annai plugin or skill at that address. annai looks for a zip file, an annai-plugin.json or a SKILL.md.	该地址没有 annai 插件或技能。annai 会查找 zip 文件、annai-plugin.json 或 SKILL.md。	src/core/packages.js:619	
+1toghwz	ok	The {0} at {1} isn't valid JSON.	{1} 上的 {0} 不是有效的 JSON。	src/core/packages.js:629	{0} = MANIFEST_FILE; {1} = url.host
+1rp7aut	ok	code that runs in annai	在 annai 中运行的代码	src/core/packages.js:669	Note: one of a list of what an update adds.
+1tdxuf	ok	the skill {0}	技能 {0}	src/core/packages.js:670	{0} = s.name
+1j0uwka	ok	the personality {0}	性格 {0}	src/core/packages.js:671	{0} = p.name
+14wn58m	ok	a provider that sends keys to {0}	会把密钥发送到 {0} 的提供商	src/core/packages.js:672	{0} = o; Note: one of a list of what an update adds.
+tqmba2	ok	an address your searches are sent to: {0}	会接收搜索内容的地址 {0}	src/core/packages.js:672	{0} = o; Note: one of a list of what an update adds.
 18tp402	ok	This browser can't convert {0}, so annai kept it as it is. It may show only in Safari.	此浏览器无法转换 {0}，因此保留了原文件，可能只有 Safari 浏览器能显示。	src/core/photos.js:140	{0} = name
 1009iza	ok	Restaurant	餐厅	src/core/plan.js:84	
 1cyh7n5	ok	Coach	长途大巴	src/core/plan.js:84	Note: a plan item's kind, or a booking's, shown under its title: a long-distance coach, not a train carriage.
@@ -916,17 +917,17 @@ masbkh	ok	A skill with this id is installed already. Remove it first.	已安装�
 1863007	ok	It is being removed.	正在移除。	src/core/plugins.js:482	
 12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	保存的是 MCP 服务器，而不是设置。要移除服务器，请前往该服务器的页面。	src/core/plugins.js:651	
 1k8fwg2#other	ok	It didn't finish within # seconds.	# 秒内未完成。	src/core/plugins.js:874	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
-u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知已开启。annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:76	
-1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知已重新开启：annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:77	
-dcq7bh	ok	annai has a reminder for you. Open annai to see it.	你有一条提醒，打开 annai 即可查看。	src/core/push/mirror.js:84	Note: a notification for a reminder the phone couldn't read.
-105rlv8	ok	Started {0} min ago: {1}.	{0} 分钟前已开始：{1}。	src/core/push/mirror.js:85	{0} = '{0}'; {1} = '{1}'; Note: a notification; the service worker puts the minutes for {0} and the plan item for {1}.
-xjrph	ok	Now: {0}.	现在：{0}。	src/core/push/mirror.js:85	{0} = '{1}'; Note: a notification; the service worker puts the plan item for {0}.
-j6onej	ok	annai tries again by itself.	稍后会自动重试。	src/core/push/mirror.js:91	
-bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知未能开启。问题解决后，请再轻点一次“开启通知”。	src/core/push/mirror.js:143	Note: the button's own words, Turn on notifications.
-luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知未能开启。请检查网络连接，然后再轻点一次“开启通知”。	src/core/push/mirror.js:143	Note: the button's own words, Turn on notifications.
-1sqfmh1	ok	Turn notifications on first.	请先开启通知。	src/core/push/mirror.js:366	
-1hoeukd	ok	A test: reminders reach this phone through the relay.	测试：提醒会通过中继送达这部手机。	src/core/push/mirror.js:370	
-1gmsel8	ok	Notifications are off	通知已关闭	src/core/push/mirror.js:523	
+u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知已开启。annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:73	
+1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知已重新开启：annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:74	
+dcq7bh	ok	annai has a reminder for you. Open annai to see it.	你有一条提醒，打开 annai 即可查看。	src/core/push/mirror.js:81	Note: a notification for a reminder the phone couldn't read.
+105rlv8	ok	Started {0} min ago: {1}.	{0} 分钟前已开始：{1}。	src/core/push/mirror.js:82	{0} = '{0}'; {1} = '{1}'; Note: a notification; the service worker puts the minutes for {0} and the plan item for {1}.
+xjrph	ok	Now: {0}.	现在：{0}。	src/core/push/mirror.js:82	{0} = '{1}'; Note: a notification; the service worker puts the plan item for {0}.
+j6onej	ok	annai tries again by itself.	稍后会自动重试。	src/core/push/mirror.js:88	
+bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知未能开启。问题解决后，请再轻点一次“开启通知”。	src/core/push/mirror.js:140	Note: the button's own words, Turn on notifications.
+luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知未能开启。请检查网络连接，然后再轻点一次“开启通知”。	src/core/push/mirror.js:140	Note: the button's own words, Turn on notifications.
+1sqfmh1	ok	Turn notifications on first.	请先开启通知。	src/core/push/mirror.js:362	
+1hoeukd	ok	A test: reminders reach this phone through the relay.	测试：提醒会通过中继送达这部手机。	src/core/push/mirror.js:366	
+1gmsel8	ok	Notifications are off	通知已关闭	src/core/push/mirror.js:512	
 4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中继地址必须以 https:// 开头（http:// 仅限测试用的 localhost）。	src/core/push/relay-client.js:18	
 1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	手机当前没有网络连接。恢复联网后，annai 会把提醒发送到中继。	src/core/push/relay-client.js:26	
 z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annai 的离线服务尚未启动，请稍后再试。	src/core/push/relay-client.js:27	
@@ -954,15 +955,16 @@ oabrye	ok	Turn it on in Settings → Plugins, then try again.	请在设置 → �
 u30lhr	ok	It was updated. Restart annai to run the new version.	已更新。请重新启动 annai 来运行新版本。	src/core/registry.js:130	
 mzoa87	ok	It is switched off after repeated errors.	因多次出错，已自动关闭。	src/core/registry.js:313	
 dhg5k6	ok	Starting failed: {0}	启动失败：{0}	src/core/registry.js:331	{0} = why; Note: the frame of a plugin's start error, in the screens' words; {0} is annai's own sentence, or the plugin's own words as it wrote them (English), after the full-width colon.
-14dda2r	ok	It needs {0}, which is turned off.	需要 {0}，但它已关闭。	src/core/requires.js:61	{0} = shown
-8xu6se	ok	It needs {0}, which isn't installed. Install it from {1} first, then try again.	需要 {0}，但尚未安装。请先从 {1} 安装，然后再试一次。	src/core/requires.js:64	{0} = r.id; {1} = r.homepage
-1cft9l	ok	It needs {0}, which isn't installed. Install it first, then try again.	需要 {0}，但尚未安装。请先安装，然后再试一次。	src/core/requires.js:66	{0} = r.id
-16mdg7x	ok	It needs {0} {1}, and version {2} is installed. Update it, then try again.	需要 {0} {1}，但已安装的是版本 {2}。请更新后再试一次。	src/core/requires.js:68	{0} = r.id; {1} = r.version; {2} = s.version
-zoccwg	ok	It needs annai's {0} ({1}), but the {2} installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins, then try again.	需要 annai 官方的 {0}（{1}），但已安装的 {2} 来自其他来源，不是 annai 官方的。请在设置 → 插件中移除它，然后再试一次。	src/core/requires.js:72	{0} = shown; {1} = r.id; {2} = r.id
-t7oyho	ok	It needs {0} {1}, and annai's catalog has version {2} ({3} is installed). Try again once annai has a version that fits.	需要 {0} {1}，但 annai 目录中的版本是 {2}（已安装 {3}）。请等 annai 提供合适的版本后再试。	src/core/requires.js:75	{0} = shown; {1} = r.version; {2} = e.version; {3} = s.version
-10h6x92	ok	It needs {0} {1}, and annai's catalog has version {2}. Try again once annai has a version that fits.	需要 {0} {1}，但 annai 目录中的版本是 {2}。请等 annai 提供合适的版本后再试。	src/core/requires.js:77	{0} = shown; {1} = r.version; {2} = e.version
-4umazb	ok	The one installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins to add annai's.	已安装的版本来自其他来源，不是 annai 官方的。要添加官方版本，请先在设置 → 插件中移除它。	src/core/requires.js:208	
-1jm9kgz	ok	{0}, which is turned off, isn't switched on by adding it.	{0} 已关闭，添加时不会自动开启。	src/core/requires.js:210	{0} = officialName(entry.id, entry.name)
+14dda2r	ok	It needs {0}, which is turned off.	需要 {0}，但它已关闭。	src/core/requires.js:62	{0} = shown
+8xu6se	ok	It needs {0}, which isn't installed. Install it from {1} first, then try again.	需要 {0}，但尚未安装。请先从 {1} 安装，然后再试一次。	src/core/requires.js:65	{0} = r.id; {1} = r.homepage
+1cft9l	ok	It needs {0}, which isn't installed. Install it first, then try again.	需要 {0}，但尚未安装。请先安装，然后再试一次。	src/core/requires.js:67	{0} = r.id
+16mdg7x	ok	It needs {0} {1}, and version {2} is installed. Update it, then try again.	需要 {0} {1}，但已安装的是版本 {2}。请更新后再试一次。	src/core/requires.js:69	{0} = r.id; {1} = r.version; {2} = s.version
+zoccwg	ok	It needs annai's {0} ({1}), but the {2} installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins, then try again.	需要 annai 官方的 {0}（{1}），但已安装的 {2} 来自其他来源，不是 annai 官方的。请在设置 → 插件中移除它，然后再试一次。	src/core/requires.js:73	{0} = shown; {1} = r.id; {2} = r.id
+t7oyho	ok	It needs {0} {1}, and annai's catalog has version {2} ({3} is installed). Try again once annai has a version that fits.	需要 {0} {1}，但 annai 目录中的版本是 {2}（已安装 {3}）。请等 annai 提供合适的版本后再试。	src/core/requires.js:76	{0} = shown; {1} = r.version; {2} = e.version; {3} = s.version
+10h6x92	ok	It needs {0} {1}, and annai's catalog has version {2}. Try again once annai has a version that fits.	需要 {0} {1}，但 annai 目录中的版本是 {2}。请等 annai 提供合适的版本后再试。	src/core/requires.js:78	{0} = shown; {1} = r.version; {2} = e.version
+jgr98x	ok	{0} didn't start	{0} 没有启动	src/core/requires.js:154	{0} = await pluginName(host, s, x, s?.name ?? x)
+4umazb	ok	The one installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins to add annai's.	已安装的版本来自其他来源，不是 annai 官方的。要添加官方版本，请先在设置 → 插件中移除它。	src/core/requires.js:218	
+1jm9kgz	ok	{0}, which is turned off, isn't switched on by adding it.	{0} 已关闭，添加时不会自动开启。	src/core/requires.js:220	{0} = officialName(entry.id, entry.name)
 stkvyf	ok	Me	我	src/core/scopes.js:143	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
 1imxpae	ok	System log	系统日志	src/core/scopes.js:144	
 ktdb8o	ok	Settings	设置	src/core/scopes.js:145	
@@ -1014,10 +1016,10 @@ xi9ch6	ok	Shiori can't hear you: the speech-in list is empty. Add an entry in Se
 1j6uoln	ok	Shiori can't hear you yet: no main model is set, and the speech-in list has no transcription model that works.	Shiori 还听不到你说话，因为没有设置主要模型，语音识别列表里也没有可用的语音转文字模型。	src/core/voice/resolve.js:166	
 1oy92m8	ok	This browser has no phone dictation either.	这个浏览器也不支持手机语音输入。	src/core/voice/resolve.js:167	
 l80ifa	ok	Add a transcription model in Settings → Models, such as OpenAI or Groq, or a main model that takes audio.	请在设置 → 模型中添加语音转文字模型（例如 OpenAI 或 Groq），或添加一个能接受音频的主要模型。	src/core/voice/resolve.js:167	
-m5s9f4	ok	This browser can't play a voice as it arrives.	这个浏览器无法边接收边播放声音。	src/core/voice/speaker.js:135	
+m5s9f4	ok	This browser can't play a voice as it arrives.	这个浏览器无法边接收边播放声音。	src/core/voice/speaker.js:137	
 jo5o9d	ok	This browser can't play sound here.	这个浏览器无法在这里播放声音。	src/core/voice/voice.js:499	
-ocv5zw	ok	This browser can't use the microphone here.	这个浏览器无法在这里使用麦克风。	src/core/voice/voice.js:543	
-55949q	ok	Sound got stuck, so annai can't hear you. Tap the screen to bring it back.	声音卡住了，annai 听不到你说话。轻点屏幕即可恢复。	src/core/voice/voice.js:904	
+ocv5zw	ok	This browser can't use the microphone here.	这个浏览器无法在这里使用麦克风。	src/core/voice/voice.js:547	
+55949q	ok	Sound got stuck, so annai can't hear you. Tap the screen to bring it back.	声音卡住了，annai 听不到你说话。轻点屏幕即可恢复。	src/core/voice/voice.js:908	
 1m5zm0a	ok	Phone dictation	手机语音输入	src/core/voice/where.js:16	
 1vi25zs	ok	Send audio to the model	把音频发给模型	src/core/voice/where.js:16	
 742sn5	ok	Browser voice	浏览器声音	src/core/voice/where.js:16	
@@ -1077,9 +1079,9 @@ gec6zp	ok	Built-in skills	内置技能	src/plugins/skills/index.js:15
 12ywevj	ok	Shiori's own skills: the driving companion, replanning, planning a trip, preparing a day ahead, and guiding the day.	Shiori 自带的技能：驾驶陪伴、重新规划、规划旅行、提前准备一天的行程和当天的导览。	src/plugins/skills/index.js:18	
 fsfyxb	ok	The phone's speaker, microphone, voice and dictation.	手机的扬声器、麦克风、声音和语音输入。	src/plugins/voice-browser/index.js:65	
 wp5yx4	ok	Voice on this device	本机语音	src/plugins/voice-browser/index.js:65	Note: Voice as the Voice screen is named (音声 / 语音).
-elkw42	ok	The voice's audio couldn't be played.	无法播放这个声音的音频。	src/plugins/voice-browser/index.js:530	Note: The voice is a Speech out voice (声音).
-9gdjo3	ok	The browser voice couldn't speak ({0}).	浏览器声音无法朗读（{0}）。	src/plugins/voice-browser/index.js:589	{0} = e.error; Note: {0} is the browser's error code, such as synthesis-failed.
-1mrk9hl	ok	The microphone stopped.	麦克风已停止。	src/plugins/voice-browser/index.js:654	
+elkw42	ok	The voice's audio couldn't be played.	无法播放这个声音的音频。	src/plugins/voice-browser/index.js:550	Note: The voice is a Speech out voice (声音).
+9gdjo3	ok	The browser voice couldn't speak ({0}).	浏览器声音无法朗读（{0}）。	src/plugins/voice-browser/index.js:611	{0} = e.error; Note: {0} is the browser's error code, such as synthesis-failed.
+1mrk9hl	ok	The microphone stopped.	麦克风已停止。	src/plugins/voice-browser/index.js:676	
 1435xg0	ok	Wikivoyage, Wikipedia and Nominatim	Wikivoyage、Wikipedia 和 Nominatim	src/plugins/web/free.js:146	
 scnz2y	ok	Web tools	网页工具	src/plugins/web/index.js:16	Note: Web as its tool group is named in Settings → Tools (Web / 网页).
 eob60g	ok	fetch reads any web page, through Jina Reader or Exa when a site doesn't let web apps read it; web_search searches with the search providers, in the order Settings → Tools sets: free ones to start with.	fetch 可读取任何网页，遇到不允许网页应用读取的网站时，改用 Jina Reader 或 Exa；web_search 按设置 → 工具中的顺序使用各搜索提供商，先用免费的。	src/plugins/web/index.js:19	
@@ -1450,14 +1452,15 @@ dbbxmt	ok	Test	测试	src/ui/model-check.js:15
 6w9tb5	ok	Not tested yet.	尚未测试。	src/ui/model-check.js:19	
 17f0nyo	ok	Testing: a tiny request, then one with a tool and a small picture…	测试中：先发一个很小的请求，再发一个带工具和小图片的请求…	src/ui/model-check.js:28	
 rgisri	ok	Opening a live session…	正在开启实时会话…	src/ui/model-check.js:28	
-1btb3mc	ok	It works, with one note:	可以使用，有一点需要注意：	src/ui/model-check.js:38	
-1dccge4	ok	Everything works.	一切正常。	src/ui/model-check.js:38	
-gfu8p2	ok	Something needs attention:	有问题需要处理：	src/ui/model-check.js:38	
-q21uv	ok	Trying each reasoning level…	正在逐一尝试推理级别…	src/ui/model-check.js:53	
-19m8h68	ok	Reasoning levels:	推理级别：	src/ui/model-check.js:56	
-la23qc	ok	This model has no reasoning levels to try.	这个模型没有可尝试的推理级别。	src/ui/model-check.js:56	
-18nnh3z	ok	{0}: works	{0}：可用	src/ui/model-check.js:57	{0} = LEVELS[level] ?? level
-edkut8	ok	Test reasoning levels	测试推理级别	src/ui/model-check.js:64	
+1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	浏览器暂时不允许播放声音。请先轻点页面任意位置，再试一次。	src/ui/model-check.js:41	
+gfu8p2	ok	Something needs attention:	有问题需要处理：	src/ui/model-check.js:41	
+1btb3mc	ok	It works, with one note:	可以使用，有一点需要注意：	src/ui/model-check.js:42	
+1dccge4	ok	Everything works.	一切正常。	src/ui/model-check.js:42	
+q21uv	ok	Trying each reasoning level…	正在逐一尝试推理级别…	src/ui/model-check.js:55	
+19m8h68	ok	Reasoning levels:	推理级别：	src/ui/model-check.js:58	
+la23qc	ok	This model has no reasoning levels to try.	这个模型没有可尝试的推理级别。	src/ui/model-check.js:58	
+18nnh3z	ok	{0}: works	{0}：可用	src/ui/model-check.js:59	{0} = LEVELS[level] ?? level
+edkut8	ok	Test reasoning levels	测试推理级别	src/ui/model-check.js:66	
 1qfy6dp	ok	Hide	隐藏	src/ui/notices.js:160	
 bi2jq4	ok	Show	显示	src/ui/notices.js:160	
 icn7kg	ok	Dismiss all	全部关闭	src/ui/notices.js:165	
@@ -1532,23 +1535,23 @@ fzpt3w	ok	Reload now	立即重新加载	src/ui/plugin-cards.js:32
 trjp65	ok	{0} (changed) (brings something new: you'll be asked first)	{0}（已更改，有新内容，更新前会先询问你）	src/ui/plugin-updates.js:91	{0} = u.name
 1kyfel6	ok	{0} (changed)	{0}（已更改）	src/ui/plugin-updates.js:92	{0} = u.name
 i8x2zk	ok	{0} {1} → {2}	{0} {1} → {2}	src/ui/plugin-updates.js:92	{0} = u.name; {1} = u.installed; {2} = u.available
-6qynmx	ok	Plugin updates are ready	有可用的插件更新	src/ui/plugin-updates.js:98	
-1qhkyk	ok	Nothing changes until you update. An updated plugin that is running now is off until annai restarts.	更新之前不会有任何变化。正在运行的插件更新后会暂时关闭，直到 annai 重启。	src/ui/plugin-updates.js:99	
-1x9jer0	ok	New versions: {0}.	新版本：{0}。	src/ui/plugin-updates.js:99	{0} = list(updates.map(offerWords), 'plain')
-uk4kus	ok	Update	更新	src/ui/plugin-updates.js:100	
-d5zcir	ok	{0} was updated, but it didn't start	{0} 已更新，但未能启动	src/ui/plugin-updates.js:137	{0} = nameOf(u)
-1hwvled	ok	{0} failed with an unknown error.	{0} 因未知错误未能更新。	src/ui/plugin-updates.js:142	{0} = nameOf(u); Note: one line of the "Some plugins weren't updated" card, for a plugin whose update failed with an empty error; {0} is the plugin's name.
-1agymuw	ok	Some plugins weren't updated	部分插件未能更新	src/ui/plugin-updates.js:146	
-1vsv4vh	ok	Restart annai to use the new versions	重启 annai 即可使用新版本	src/ui/plugin-updates.js:150	
-1k0lt4v	ok	Until then, {0} can't be used.	在此之前，{0} 暂时无法使用。	src/ui/plugin-updates.js:151	{0} = list(waiting)
-2jfvhf	ok	The update is installed and runs the next time annai starts.	更新已安装，下次启动 annai 时生效。	src/ui/plugin-updates.js:151	
-nb21do	ok	Restart now	立即重启	src/ui/plugin-updates.js:152	
-1do1igm	ok	Plugins updated.	插件已更新。	src/ui/plugin-updates.js:155	
-eaf3fx	ok	{0} {1} brings something new	{0} {1} 包含新内容	src/ui/plugin-updates.js:172	{0} = offeredName(u); {1} = u.available
-4n5d0c	ok	New in this version: {0}	此版本新增：{0}	src/ui/plugin-updates.js:173	{0} = semicolons(whatItBrings(added)); Note: a sentence of the card before an update; annai ends it, unless the last thing named ends in a stop of its own
-zymqne	ok	Only update if you trust where it came from.	请仅在信任其来源时更新。	src/ui/plugin-updates.js:173	
-1dfe53s	ok	Nothing changes until you tap Update.	轻点“更新”之前，不会有任何变化。	src/ui/plugin-updates.js:174	
-15ziixp	ok	Update anyway	仍然更新	src/ui/plugin-updates.js:176	
+6qynmx	ok	Plugin updates are ready	有可用的插件更新	src/ui/plugin-updates.js:102	
+1qhkyk	ok	Nothing changes until you update. An updated plugin that is running now is off until annai restarts.	更新之前不会有任何变化。正在运行的插件更新后会暂时关闭，直到 annai 重启。	src/ui/plugin-updates.js:103	
+1x9jer0	ok	New versions: {0}.	新版本：{0}。	src/ui/plugin-updates.js:103	{0} = list(updates.map(offerWords), 'plain')
+uk4kus	ok	Update	更新	src/ui/plugin-updates.js:104	
+d5zcir	ok	{0} was updated, but it didn't start	{0} 已更新，但未能启动	src/ui/plugin-updates.js:141	{0} = nameOf(u)
+1hwvled	ok	{0} failed with an unknown error.	{0} 因未知错误未能更新。	src/ui/plugin-updates.js:146	{0} = nameOf(u); Note: one line of the "Some plugins weren't updated" card, for a plugin whose update failed with an empty error; {0} is the plugin's name.
+1agymuw	ok	Some plugins weren't updated	部分插件未能更新	src/ui/plugin-updates.js:150	
+1vsv4vh	ok	Restart annai to use the new versions	重启 annai 即可使用新版本	src/ui/plugin-updates.js:154	
+1k0lt4v	ok	Until then, {0} can't be used.	在此之前，{0} 暂时无法使用。	src/ui/plugin-updates.js:155	{0} = list(waiting)
+2jfvhf	ok	The update is installed and runs the next time annai starts.	更新已安装，下次启动 annai 时生效。	src/ui/plugin-updates.js:155	
+nb21do	ok	Restart now	立即重启	src/ui/plugin-updates.js:156	
+1do1igm	ok	Plugins updated.	插件已更新。	src/ui/plugin-updates.js:159	
+eaf3fx	ok	{0} {1} brings something new	{0} {1} 包含新内容	src/ui/plugin-updates.js:176	{0} = offeredName(u); {1} = u.available
+4n5d0c	ok	New in this version: {0}	此版本新增：{0}	src/ui/plugin-updates.js:177	{0} = semicolons(whatItBrings(added)); Note: a sentence of the card before an update; annai ends it, unless the last thing named ends in a stop of its own
+zymqne	ok	Only update if you trust where it came from.	请仅在信任其来源时更新。	src/ui/plugin-updates.js:177	
+1dfe53s	ok	Nothing changes until you tap Update.	轻点“更新”之前，不会有任何变化。	src/ui/plugin-updates.js:178	
+15ziixp	ok	Update anyway	仍然更新	src/ui/plugin-updates.js:180	
 vq7cdg#other	ok	# pages	# 页	src/ui/preview.js:116	plural; # = pages; English: "# page" (one), "# pages" (other); Note: a PDF's page count on its file card.
 e33doy	ok	Some providers, such as Google and OpenAI, keep the conversation between turns, with your photos and any voice sent to them. Their page in Settings → Models says how long, and has the switch.	有些提供商（例如 Google 和 OpenAI）会在多轮之间保留对话，包括照片和发给它们的语音。保留多久、如何关闭，请看设置 → 模型中该提供商的页面。	src/ui/privacy.js:14	
 1cjjnaq	ok	Kept on this device.	保存在此设备上。	src/ui/privacy.js:23	
@@ -1928,7 +1931,6 @@ hil4uo	ok	At {0}	{0} 时	src/ui/screens/item.js:108	context: a time of day; {0} 
 jurxnc	ok	annai won't say it by itself any more.	annai 不会再自动朗读。	src/ui/screens/item.js:112	Note: under a piece once annai won't say it by itself any more (its time has passed, or annai has said it), after its moment ("At 18:10 · ", "When you arrive · " or "When you come within 1 km · "); Say it below still speaks it.
 1icks9w	ok	annai says it by itself while it is on screen.	annai 显示在屏幕上时，会自动朗读。	src/ui/screens/item.js:113	
 1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annai 显示在屏幕上且 GPS 开启时，会自动朗读。	src/ui/screens/item.js:113	
-1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	浏览器暂时不允许播放声音。请先轻点页面任意位置，再试一次。	src/ui/screens/item.js:123	
 39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	所有声音都无法朗读。各声音的返回信息见“记录”，请在设置 → 模型中检查。	src/ui/screens/item.js:124	
 kki4a5	ok	What Shiori says here	Shiori 在这里会说的话	src/ui/screens/item.js:132	
 1bi4ul0	ok	Hours	营业时间	src/ui/screens/item.js:150	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
@@ -2129,90 +2131,90 @@ kmmqyh	ok	Undone: {0} is off the itinerary.	已撤销，“{0}”已从行程中
 1qeof2p	ok	Changed by Shiori · Undo	Shiori 修改 · 撤销	src/ui/screens/plan.js:400	
 pgaz5s	ok	≈ {0} apart	相距 ≈ {0}	src/ui/screens/plan.js:411	{0} = distance(km)
 1gjwkfv	ok	Directions	路线	src/ui/screens/plan.js:412	
-1a9dl1b	ok	This plugin gets full access to your trips and API keys.	此插件可以完全访问所有旅行和 API 密钥。	src/ui/screens/plugin-install.js:21	
-h65i2c	ok	It can read every key saved in annai and send it anywhere: now your keys for {0}.	它能读取 annai 中保存的所有密钥，并发送到任何地方，包括目前已保存的 {0} 密钥。	src/ui/screens/plugin-install.js:50	{0} = list(names)
-7jgsq6	ok	It can read every key saved in annai and send it anywhere.	它能读取 annai 中保存的所有密钥，并发送到任何地方。	src/ui/screens/plugin-install.js:51	
-g9t5es	ok	Plugins load through annai's offline service, which isn't running yet. Reload annai and try again.	插件需要通过 annai 的离线服务加载，但该服务尚未运行。请重新加载 annai 后再试。	src/ui/screens/plugin-install.js:54	
-brwxz0	ok	Getting annai ready for offline use… This goes on by itself once it's ready.	正在准备离线使用… 准备好后会自动继续。	src/ui/screens/plugin-install.js:56	
-w5due	ok	{0}; {1}	{0}；{1}	src/ui/screens/plugin-install.js:70	context: semicolons; {0} = a; {1} = b; Note: Items side by side, each of which may hold commas (in English a semicolon).
-u9eus5	ok	Code that runs in annai	在 annai 中运行的代码	src/ui/screens/plugin-install.js:79	
-vq8vn6	ok	A model provider: {0}	模型提供商：{0}	src/ui/screens/plugin-install.js:80	{0} = abilityWords(pkg.provider)
-1f7spnt	ok	A search provider for web_search	web_search 的搜索提供商	src/ui/screens/plugin-install.js:81	
-bijd2u	ok	Its provider now sends what you and Shiori say, your trips' details and any key you give it to {0}	它的提供商现在会把你与 Shiori 的对话、旅行详情以及你填入的密钥发送到 {0}	src/ui/screens/plugin-install.js:84	{0} = list(keys, 'plain')
-18fhlh2	ok	Its searches now go to {0}	它的搜索请求现在会发送到 {0}	src/ui/screens/plugin-install.js:85	{0} = list(searches, 'plain')
-17rzkwp	ok	Skill "{0}": {1}	技能“{0}”：{1}	src/ui/screens/plugin-install.js:86	{0} = s.name; {1} = s.description
-2kbcmd	ok	Personality "{0}"	性格“{0}”	src/ui/screens/plugin-install.js:87	{0} = p.name
-yqw4or	ok	Nothing annai uses yet	暂时没有 annai 会用到的内容	src/ui/screens/plugin-install.js:88	
-vsdin0	ok	What you and Shiori say, your trips' details and any key you give this provider are sent to {0}.	你与 Shiori 的对话、旅行详情以及填入此提供商的密钥都会发送到 {0}。	src/ui/screens/plugin-install.js:102	{0} = list(origins)
-k29gm4	ok	What you and Shiori say, your trips' details and any key you give this provider are sent only to the address you give it.	你与 Shiori 的对话、旅行详情以及填入此提供商的密钥只会发送到你填写的地址。	src/ui/screens/plugin-install.js:103	
-mo569l	ok	Its author decides what goes with each request.	每次请求还附带哪些内容，由作者决定。	src/ui/screens/plugin-install.js:103	Note: after the sentence on where what is said and the keys are sent; the author is the package's
-ee5xfy	ok	Your search words are sent only to the address you give it.	搜索词只会发送到你填写的地址。	src/ui/screens/plugin-install.js:107	
-162zx16	ok	Your search words and the key you give it are sent to {0}.	搜索词和你填入的密钥会发送到 {0}。	src/ui/screens/plugin-install.js:108	{0} = list(o)
-1e5wf2u	ok	Your search words are sent to {0}.	搜索词会发送到 {0}。	src/ui/screens/plugin-install.js:108	{0} = list(o)
-1hlyxa4	ok	{0} (installed)	{0}（已安装）	src/ui/screens/plugin-install.js:131	{0} = state[r.id]?.name ?? r.id
-j7a5ne	ok	{0} (from annai, installed with it)	{0}（来自 annai，会一并安装）	src/ui/screens/plugin-install.js:131	{0} = plan.find((e) => e.id === r.id)?.name
-140c8vb	ok	It needs: {0}.	它需要：{0}。	src/ui/screens/plugin-install.js:132	{0} = semicolons(each)
-1bay0n3	ok	annai's catalog couldn't be loaded to look for what it needs. Connect to the internet and try again.	无法加载 annai 的目录来查找所需内容。请联网后再试。	src/ui/screens/plugin-install.js:134	
-1914xwr	ok	chat	对话	src/ui/screens/plugin-install.js:139	Note: a provider's ability (chat models): 对话模型, as the glossary's Koe · Chat note.
-almzup	ok	live voice	实时语音	src/ui/screens/plugin-install.js:139	Note: one of a provider's abilities in a list ("chat, transcription and live voice"), as the Add screen's chip names it.
-j73cn3	ok	transcription	语音转文字	src/ui/screens/plugin-install.js:139	
-zen9ix	ok	voice	声音	src/ui/screens/plugin-install.js:139	Note: A provider's ability to speak: the glossary's voice (声 / 声音), not the Voice screen.
-w2ndgc	ok	nothing yet	暂无	src/ui/screens/plugin-install.js:143	
-1vmhfh0	ok	From a file: {0}	来自文件：{0}	src/ui/screens/plugin-install.js:180	{0} = value
-62wi84	ok	From annai	来自 annai	src/ui/screens/plugin-install.js:181	
-17ahsv6	ok	Version {0} is installed now. Installing replaces it.	当前已安装版本 {0}，安装后会被替换。	src/ui/screens/plugin-install.js:193	{0} = v
-11t6hui	ok	an address	某个地址	src/ui/screens/plugin-install.js:196	Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
-1wr9niq	ok	a file: {0}	文件 {0}	src/ui/screens/plugin-install.js:196	{0} = value; Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
-2s7cgt	ok	a file	文件	src/ui/screens/plugin-install.js:196	context: installed from; Note: where an installed version came from, inside "Version {0} is installed now, from {1}, …" (来源：文件): no count, unlike "a file" of a hand-over (1 个文件).
-rgr1rj	ok	Version {0} is installed now, from {1}, not where this one comes from.	当前已安装的是版本 {0}（来源：{1}），与这次的来源不同。	src/ui/screens/plugin-install.js:197	{0} = v; {1} = place; Note: the value comes after a full-width colon (来源：{1}), so it reads right for a host, 文件, 文件 x.zip, 某个地址 and annai alike: no space to get wrong.
-1v94r3f	ok	If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.	如果保留，它的设置、密钥以及你在“名称”中的选择都会转到这个版本；全新安装则会删除这些内容。	src/ui/screens/plugin-install.js:198	Note: the two buttons are "Install, keep its settings and keys" and "Install fresh"; Names is the plugin page's section of names it shares with another package.
-17zurek#other	ok	Installing fresh also removes {0}, with their keys and models.	全新安装还会移除 {0} 及其密钥和模型。	src/ui/screens/plugin-install.js:199	plural; # = made.length; {0} = list(made); English: "Installing fresh also removes {0}, with its key and models." (one), "Installing fresh also removes {0}, with their keys and models." (other)
-19apr1m	ok	the kind of backup place {0}	备份位置类型 {0}	src/ui/screens/plugin-install.js:204	{0} = n
-cdbbto	ok	the tool {0}	工具 {0}	src/ui/screens/plugin-install.js:204	{0} = n
-o0687u	ok	the protocol {0}	协议 {0}	src/ui/screens/plugin-install.js:204	{0} = n
-540qyj	ok	the search provider {0}	搜索提供商 {0}	src/ui/screens/plugin-install.js:205	{0} = n
-snr298	ok	the card type {0}	卡片类型 {0}	src/ui/screens/plugin-install.js:205	{0} = n
-18lyuvn	ok	the dock	底栏	src/ui/screens/plugin-install.js:207	
-18ybxd9	ok	how Shiori looks	Shiori 的外观	src/ui/screens/plugin-install.js:207	
-1na8xe5	ok	how the itinerary's rows look	行程各行的外观	src/ui/screens/plugin-install.js:207	
-nm66h2	ok	the top of today's itinerary	今日行程的顶部	src/ui/screens/plugin-install.js:207	Note: in "It replaces {0} from {1}": the now-card component, drawn at the top of the Itinerary's today.
-1xqw6of	ok	the part {0}	部件 {0}	src/ui/screens/plugin-install.js:209	{0} = name
-1twwnld	ok	The browser keeps the old code until annai starts again.	在 annai 重新启动之前，浏览器会一直使用旧代码。	src/ui/screens/plugin-install.js:225	
-5nx73t	ok	Restart annai to run the new version of {0}.	重新启动 annai 即可运行 {0} 的新版本。	src/ui/screens/plugin-install.js:225	{0} = name
-19ojpuq	ok	A model provider · has code	模型提供商 · 含代码	src/ui/screens/plugin-install.js:246	
-c2ihd5	ok	A skill	技能	src/ui/screens/plugin-install.js:246	
-i0bxaj	ok	A model provider · data only	模型提供商 · 仅数据	src/ui/screens/plugin-install.js:246	
-39jdhh	ok	A package without code	不含代码的包	src/ui/screens/plugin-install.js:247	
-5cnrzb	ok	A plugin	插件	src/ui/screens/plugin-install.js:247	
-kfpex	ok	version {0}	版本 {0}	src/ui/screens/plugin-install.js:248	{0} = p.shownVersion
-km7fp2	ok	by {0}	作者：{0}	src/ui/screens/plugin-install.js:248	{0} = p.author
-mska2u	ok	Go back to Add.	返回“添加”。	src/ui/screens/plugin-install.js:262	Note: The Add screen, quoted so it reads as the screen's name.
-8sh8rg	ok	Nothing to install	没有要安装的内容	src/ui/screens/plugin-install.js:263	
-1irgo0m	ok	There's nothing to install.	没有要安装的内容。	src/ui/screens/plugin-install.js:264	
-15gtrui	ok	Install anyway, keep its settings and keys	仍要安装，保留设置和密钥	src/ui/screens/plugin-install.js:291	
-6o0r6s	ok	Install fresh	全新安装	src/ui/screens/plugin-install.js:291	
-r9by73	ok	Install, keep its settings and keys	安装，保留设置和密钥	src/ui/screens/plugin-install.js:291	
-vxrnjh	ok	Install fresh anyway	仍要全新安装	src/ui/screens/plugin-install.js:291	
-3lj040	ok	Install anyway and use it	仍要安装并使用	src/ui/screens/plugin-install.js:292	
-pq5i3n	ok	Install and use it	安装并使用	src/ui/screens/plugin-install.js:292	
-4it78t	ok	Install anyway, keep what's used now	仍要安装，但保留现有的	src/ui/screens/plugin-install.js:293	
-c455yu	ok	Install, keep annai's	安装，但保留 annai 的	src/ui/screens/plugin-install.js:293	
-s0ybug	ok	Install, keep what's used now	安装，但保留现有的	src/ui/screens/plugin-install.js:293	
-wjgdl3	ok	Install anyway, keep annai's	仍要安装，但保留 annai 的	src/ui/screens/plugin-install.js:293	
-1eg7xgh	ok	Install anyway	仍要安装	src/ui/screens/plugin-install.js:294	
-3i7of3	ok	Install {0}?	安装 {0}？	src/ui/screens/plugin-install.js:298	{0} = pkg.name
-1kg68qt	ok	What it brings	包含的内容	src/ui/screens/plugin-install.js:306	
-owkvwp	ok	What it replaces	会替换的内容	src/ui/screens/plugin-install.js:310	
-170p2zc	ok	It replaces {0} from {1}.	{0}（来自 {1}）会被替换。	src/ui/screens/plugin-install.js:312	{0} = thingWords(s.kind, s.name); {1} = ownerName(rows, s.owner)
-zqgoid	ok	Only install it if you trust where it came from.	请仅在信任其来源时安装。	src/ui/screens/plugin-install.js:314	
-1kfm2oy	ok	It can't run anything: it is data that tells annai how to reach a model provider.	它无法运行任何程序，只是告诉 annai 如何连接模型提供商的数据。	src/ui/screens/plugin-install.js:317	
-ifttiw	ok	A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.	技能是给 Shiori 的指示，与你的请求相关时，她会读取并照着做，所以请只安装你信任的技能。annai 不会运行其中的任何内容。	src/ui/screens/plugin-install.js:318	
-1q0ylpv	ok	Get a key	获取密钥	src/ui/screens/plugin-install.js:320	
-syby9s	ok	New in this version	此版本新增	src/ui/screens/plugin-install.js:324	
-6kb5j4	ok	Updated {0}. It stays off.	已更新 {0}，仍保持关闭。	src/ui/screens/plugin-install.js:361	{0} = pkg.name
-7gzgtw	ok	{0} was installed, but it didn't start	{0} 已安装，但未能启动	src/ui/screens/plugin-install.js:369	{0} = name
-orcwpv	ok	Installed {0}.	已安装 {0}。	src/ui/screens/plugin-install.js:370	{0} = name
-1wqg3y1	ok	You can turn it on or off, or remove it, in Settings → Plugins.	可以在设置 → 插件中开启或关闭它，也可以移除它。	src/ui/screens/plugin-install.js:374	Note: under a card's "didn't start" title, for a plugin that failed to start (Turn off) and one annai switched off after errors (Turn on); 开启或关闭 keeps the sentence true for both.
+1a9dl1b	ok	This plugin gets full access to your trips and API keys.	此插件可以完全访问所有旅行和 API 密钥。	src/ui/screens/plugin-install.js:22	
+h65i2c	ok	It can read every key saved in annai and send it anywhere: now your keys for {0}.	它能读取 annai 中保存的所有密钥，并发送到任何地方，包括目前已保存的 {0} 密钥。	src/ui/screens/plugin-install.js:51	{0} = list(names)
+7jgsq6	ok	It can read every key saved in annai and send it anywhere.	它能读取 annai 中保存的所有密钥，并发送到任何地方。	src/ui/screens/plugin-install.js:52	
+g9t5es	ok	Plugins load through annai's offline service, which isn't running yet. Reload annai and try again.	插件需要通过 annai 的离线服务加载，但该服务尚未运行。请重新加载 annai 后再试。	src/ui/screens/plugin-install.js:55	
+brwxz0	ok	Getting annai ready for offline use… This goes on by itself once it's ready.	正在准备离线使用… 准备好后会自动继续。	src/ui/screens/plugin-install.js:57	
+w5due	ok	{0}; {1}	{0}；{1}	src/ui/screens/plugin-install.js:71	context: semicolons; {0} = a; {1} = b; Note: Items side by side, each of which may hold commas (in English a semicolon).
+u9eus5	ok	Code that runs in annai	在 annai 中运行的代码	src/ui/screens/plugin-install.js:80	
+vq8vn6	ok	A model provider: {0}	模型提供商：{0}	src/ui/screens/plugin-install.js:81	{0} = abilityWords(pkg.provider)
+1f7spnt	ok	A search provider for web_search	web_search 的搜索提供商	src/ui/screens/plugin-install.js:82	
+bijd2u	ok	Its provider now sends what you and Shiori say, your trips' details and any key you give it to {0}	它的提供商现在会把你与 Shiori 的对话、旅行详情以及你填入的密钥发送到 {0}	src/ui/screens/plugin-install.js:85	{0} = list(keys, 'plain')
+18fhlh2	ok	Its searches now go to {0}	它的搜索请求现在会发送到 {0}	src/ui/screens/plugin-install.js:86	{0} = list(searches, 'plain')
+17rzkwp	ok	Skill "{0}": {1}	技能“{0}”：{1}	src/ui/screens/plugin-install.js:87	{0} = s.name; {1} = s.description
+2kbcmd	ok	Personality "{0}"	性格“{0}”	src/ui/screens/plugin-install.js:88	{0} = p.name
+yqw4or	ok	Nothing annai uses yet	暂时没有 annai 会用到的内容	src/ui/screens/plugin-install.js:89	
+vsdin0	ok	What you and Shiori say, your trips' details and any key you give this provider are sent to {0}.	你与 Shiori 的对话、旅行详情以及填入此提供商的密钥都会发送到 {0}。	src/ui/screens/plugin-install.js:103	{0} = list(origins)
+k29gm4	ok	What you and Shiori say, your trips' details and any key you give this provider are sent only to the address you give it.	你与 Shiori 的对话、旅行详情以及填入此提供商的密钥只会发送到你填写的地址。	src/ui/screens/plugin-install.js:104	
+mo569l	ok	Its author decides what goes with each request.	每次请求还附带哪些内容，由作者决定。	src/ui/screens/plugin-install.js:104	Note: after the sentence on where what is said and the keys are sent; the author is the package's
+ee5xfy	ok	Your search words are sent only to the address you give it.	搜索词只会发送到你填写的地址。	src/ui/screens/plugin-install.js:108	
+162zx16	ok	Your search words and the key you give it are sent to {0}.	搜索词和你填入的密钥会发送到 {0}。	src/ui/screens/plugin-install.js:109	{0} = list(o)
+1e5wf2u	ok	Your search words are sent to {0}.	搜索词会发送到 {0}。	src/ui/screens/plugin-install.js:109	{0} = list(o)
+1hlyxa4	ok	{0} (installed)	{0}（已安装）	src/ui/screens/plugin-install.js:135	{0} = state[r.id]?.name ?? r.id
+j7a5ne	ok	{0} (from annai, installed with it)	{0}（来自 annai，会一并安装）	src/ui/screens/plugin-install.js:135	{0} = officialName(r.id, r.id)
+140c8vb	ok	It needs: {0}.	它需要：{0}。	src/ui/screens/plugin-install.js:136	{0} = semicolons(each)
+1914xwr	ok	chat	对话	src/ui/screens/plugin-install.js:140	Note: a provider's ability (chat models): 对话模型, as the glossary's Koe · Chat note.
+almzup	ok	live voice	实时语音	src/ui/screens/plugin-install.js:140	Note: one of a provider's abilities in a list ("chat, transcription and live voice"), as the Add screen's chip names it.
+j73cn3	ok	transcription	语音转文字	src/ui/screens/plugin-install.js:140	
+zen9ix	ok	voice	声音	src/ui/screens/plugin-install.js:140	Note: A provider's ability to speak: the glossary's voice (声 / 声音), not the Voice screen.
+w2ndgc	ok	nothing yet	暂无	src/ui/screens/plugin-install.js:144	
+1vmhfh0	ok	From a file: {0}	来自文件：{0}	src/ui/screens/plugin-install.js:181	{0} = value
+62wi84	ok	From annai	来自 annai	src/ui/screens/plugin-install.js:182	
+17ahsv6	ok	Version {0} is installed now. Installing replaces it.	当前已安装版本 {0}，安装后会被替换。	src/ui/screens/plugin-install.js:194	{0} = v
+11t6hui	ok	an address	某个地址	src/ui/screens/plugin-install.js:197	Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
+1wr9niq	ok	a file: {0}	文件 {0}	src/ui/screens/plugin-install.js:197	{0} = value; Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
+2s7cgt	ok	a file	文件	src/ui/screens/plugin-install.js:197	context: installed from; Note: where an installed version came from, inside "Version {0} is installed now, from {1}, …" (来源：文件): no count, unlike "a file" of a hand-over (1 个文件).
+rgr1rj	ok	Version {0} is installed now, from {1}, not where this one comes from.	当前已安装的是版本 {0}（来源：{1}），与这次的来源不同。	src/ui/screens/plugin-install.js:198	{0} = v; {1} = place; Note: the value comes after a full-width colon (来源：{1}), so it reads right for a host, 文件, 文件 x.zip, 某个地址 and annai alike: no space to get wrong.
+1v94r3f	ok	If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.	如果保留，它的设置、密钥以及你在“名称”中的选择都会转到这个版本；全新安装则会删除这些内容。	src/ui/screens/plugin-install.js:199	Note: the two buttons are "Install, keep its settings and keys" and "Install fresh"; Names is the plugin page's section of names it shares with another package.
+17zurek#other	ok	Installing fresh also removes {0}, with their keys and models.	全新安装还会移除 {0} 及其密钥和模型。	src/ui/screens/plugin-install.js:200	plural; # = made.length; {0} = list(made); English: "Installing fresh also removes {0}, with its key and models." (one), "Installing fresh also removes {0}, with their keys and models." (other)
+19apr1m	ok	the kind of backup place {0}	备份位置类型 {0}	src/ui/screens/plugin-install.js:205	{0} = n
+cdbbto	ok	the tool {0}	工具 {0}	src/ui/screens/plugin-install.js:205	{0} = n
+o0687u	ok	the protocol {0}	协议 {0}	src/ui/screens/plugin-install.js:205	{0} = n
+540qyj	ok	the search provider {0}	搜索提供商 {0}	src/ui/screens/plugin-install.js:206	{0} = n
+snr298	ok	the card type {0}	卡片类型 {0}	src/ui/screens/plugin-install.js:206	{0} = n
+18lyuvn	ok	the dock	底栏	src/ui/screens/plugin-install.js:208	
+18ybxd9	ok	how Shiori looks	Shiori 的外观	src/ui/screens/plugin-install.js:208	
+1na8xe5	ok	how the itinerary's rows look	行程各行的外观	src/ui/screens/plugin-install.js:208	
+nm66h2	ok	the top of today's itinerary	今日行程的顶部	src/ui/screens/plugin-install.js:208	Note: in "It replaces {0} from {1}": the now-card component, drawn at the top of the Itinerary's today.
+1xqw6of	ok	the part {0}	部件 {0}	src/ui/screens/plugin-install.js:210	{0} = name
+1twwnld	ok	The browser keeps the old code until annai starts again.	在 annai 重新启动之前，浏览器会一直使用旧代码。	src/ui/screens/plugin-install.js:226	
+5nx73t	ok	Restart annai to run the new version of {0}.	重新启动 annai 即可运行 {0} 的新版本。	src/ui/screens/plugin-install.js:226	{0} = name
+19ojpuq	ok	A model provider · has code	模型提供商 · 含代码	src/ui/screens/plugin-install.js:247	
+c2ihd5	ok	A skill	技能	src/ui/screens/plugin-install.js:247	
+i0bxaj	ok	A model provider · data only	模型提供商 · 仅数据	src/ui/screens/plugin-install.js:247	
+39jdhh	ok	A package without code	不含代码的包	src/ui/screens/plugin-install.js:248	
+5cnrzb	ok	A plugin	插件	src/ui/screens/plugin-install.js:248	
+kfpex	ok	version {0}	版本 {0}	src/ui/screens/plugin-install.js:249	{0} = p.shownVersion
+km7fp2	ok	by {0}	作者：{0}	src/ui/screens/plugin-install.js:249	{0} = p.author
+mska2u	ok	Go back to Add.	返回“添加”。	src/ui/screens/plugin-install.js:263	Note: The Add screen, quoted so it reads as the screen's name.
+8sh8rg	ok	Nothing to install	没有要安装的内容	src/ui/screens/plugin-install.js:264	
+1irgo0m	ok	There's nothing to install.	没有要安装的内容。	src/ui/screens/plugin-install.js:265	
+15gtrui	ok	Install anyway, keep its settings and keys	仍要安装，保留设置和密钥	src/ui/screens/plugin-install.js:293	
+6o0r6s	ok	Install fresh	全新安装	src/ui/screens/plugin-install.js:293	
+r9by73	ok	Install, keep its settings and keys	安装，保留设置和密钥	src/ui/screens/plugin-install.js:293	
+vxrnjh	ok	Install fresh anyway	仍要全新安装	src/ui/screens/plugin-install.js:293	
+3lj040	ok	Install anyway and use it	仍要安装并使用	src/ui/screens/plugin-install.js:294	
+pq5i3n	ok	Install and use it	安装并使用	src/ui/screens/plugin-install.js:294	
+4it78t	ok	Install anyway, keep what's used now	仍要安装，但保留现有的	src/ui/screens/plugin-install.js:295	
+c455yu	ok	Install, keep annai's	安装，但保留 annai 的	src/ui/screens/plugin-install.js:295	
+s0ybug	ok	Install, keep what's used now	安装，但保留现有的	src/ui/screens/plugin-install.js:295	
+wjgdl3	ok	Install anyway, keep annai's	仍要安装，但保留 annai 的	src/ui/screens/plugin-install.js:295	
+1eg7xgh	ok	Install anyway	仍要安装	src/ui/screens/plugin-install.js:296	
+1e1obo4	ok	Installing…	正在安装…	src/ui/screens/plugin-install.js:304	
+3i7of3	ok	Install {0}?	安装 {0}？	src/ui/screens/plugin-install.js:310	{0} = pkg.name
+1kg68qt	ok	What it brings	包含的内容	src/ui/screens/plugin-install.js:318	
+owkvwp	ok	What it replaces	会替换的内容	src/ui/screens/plugin-install.js:322	
+170p2zc	ok	It replaces {0} from {1}.	{0}（来自 {1}）会被替换。	src/ui/screens/plugin-install.js:324	{0} = thingWords(s.kind, s.name); {1} = ownerName(rows, s.owner)
+zqgoid	ok	Only install it if you trust where it came from.	请仅在信任其来源时安装。	src/ui/screens/plugin-install.js:326	
+1kfm2oy	ok	It can't run anything: it is data that tells annai how to reach a model provider.	它无法运行任何程序，只是告诉 annai 如何连接模型提供商的数据。	src/ui/screens/plugin-install.js:329	
+ifttiw	ok	A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.	技能是给 Shiori 的指示，与你的请求相关时，她会读取并照着做，所以请只安装你信任的技能。annai 不会运行其中的任何内容。	src/ui/screens/plugin-install.js:330	
+1q0ylpv	ok	Get a key	获取密钥	src/ui/screens/plugin-install.js:332	
+syby9s	ok	New in this version	此版本新增	src/ui/screens/plugin-install.js:336	
+6kb5j4	ok	Updated {0}. It stays off.	已更新 {0}，仍保持关闭。	src/ui/screens/plugin-install.js:372	{0} = pkg.name
+7gzgtw	ok	{0} was installed, but it didn't start	{0} 已安装，但未能启动	src/ui/screens/plugin-install.js:380	{0} = name
+orcwpv	ok	Installed {0}.	已安装 {0}。	src/ui/screens/plugin-install.js:381	{0} = name
+1wqg3y1	ok	You can turn it on or off, or remove it, in Settings → Plugins.	可以在设置 → 插件中开启或关闭它，也可以移除它。	src/ui/screens/plugin-install.js:385	Note: under a card's "didn't start" title, for a plugin that failed to start (Turn off) and one annai switched off after errors (Turn on); 开启或关闭 keeps the sentence true for both.
 16v75nb	ok	Cleared its settings ({0}) and its secrets ({1}).	已清除它的设置（{0}）和密钥（{1}）。	src/ui/screens/plugin.js:22	{0} = keys; {1} = secrets
 1qjjp11	ok	Cleared its settings and its secrets ({0}).	已清除它的设置和密钥（{0}）。	src/ui/screens/plugin.js:22	{0} = secrets
 166l823	ok	Cleared its settings ({0}).	已清除它的设置（{0}）。	src/ui/screens/plugin.js:23	{0} = keys
@@ -2256,7 +2258,6 @@ dbgp9n	ok	Model provider	模型提供商	src/ui/screens/plugins.js:86
 v0wv6e	ok	Skill	技能	src/ui/screens/plugins.js:86	
 miz9ao	ok	Updated	已更新	src/ui/screens/plugins.js:108	
 97t8e3	ok	Update to {0}	更新到 {0}	src/ui/screens/plugins.js:112	{0} = update.available
-jgr98x	ok	{0} didn't start	{0} 没有启动	src/ui/screens/plugins.js:132	{0} = r.name
 s74tk7	ok	Turn on	开启	src/ui/screens/plugins.js:136	
 ura2r7	ok	{0} a minute of speech	每分钟语音 {0}	src/ui/screens/provider.js:30	{0} = price(p.perMinute)
 1b0vcka	ok	{0} per million characters	每百万字符 {0}	src/ui/screens/provider.js:31	{0} = price(p.perMillionChars)
@@ -2297,7 +2298,6 @@ cgpzg8	ok	Or add {0} as it is, and set up its key and what it offers on its own 
 10m9pho	ok	Its plugin, {0}, isn't running, so annai can't say what it offers. {1}.	它的插件“{0}”没有运行，所以无法显示它提供哪些功能。{1}。	src/ui/screens/provider.js:291	{0} = name; {1} = look; Note: {1} is the link's words, a sentence of its own.
 8gf0py	ok	The plugin it was made from isn't on this device, and it isn't one of annai's own providers, so annai can't fetch it. Install it again from where you got it, in Settings → Plugins → Add, or remove this provider.	创建它的插件不在此设备上，也不是 annai 官方的提供商，所以无法自动获取。请在设置 → 插件 → 添加中，从原来的来源重新安装，或移除此提供商。	src/ui/screens/provider.js:295	
 6k2646	ok	Its plugin isn't on this device, and annai's catalog couldn't be loaded to fetch it. Connect to the internet and open this page again.	它的插件不在此设备上，也无法加载 annai 的目录来获取。请联网后重新打开此页面。	src/ui/screens/provider.js:296	
-1e1obo4	ok	Installing…	正在安装…	src/ui/screens/provider.js:303	
 9djdxp	ok	Install it	安装	src/ui/screens/provider.js:314	
 17vxyyo	ok	Its plugin, {0}, isn't installed, so annai can't say what it offers.	它的插件“{0}”未安装，所以无法显示它提供哪些功能。	src/ui/screens/provider.js:315	{0} = officialName(entry.id, entry.name)
 mf1onk	ok	This provider no longer exists.	该提供商已不存在。	src/ui/screens/provider.js:331	
@@ -3011,20 +3011,20 @@ le7jzc	ok	The link is taken back.	已收回链接。	src/ui/share-link.js:152
 1z00dfe	ok	An update is ready	更新已就绪	src/ui/shell.js:546	
 gt0nrj	ok	It will be used the next time annai starts.	下次启动 annai 时生效。	src/ui/shell.js:546	
 sntfon	ok	Hello! This is how I sound when I talk to you.	你好！我跟你说话时就是这个声音。	src/ui/speech-check.js:12	Note: spoken by the voice being tested, so it is heard in the screens' language.
-n8hyke	ok	{0}. {1}	{0}。{1}	src/ui/speech-check.js:23	{0} = p.title; {1} = p.body; Note: a problem's title, then what to do.
-fphcj3	ok	The provider didn't accept the request: "{0}".	提供商不接受这个请求，原因是“{0}”。	src/ui/speech-check.js:27	{0} = reason
-jyb58y	ok	The provider doesn't know this model, address or voice. Check the model id, the base URL and the Voice.	提供商找不到这个模型、地址或声音。请检查模型 ID、API 地址和“声音”。	src/ui/speech-check.js:28	Note: "Voice" is the model's Voice field, which reads 声音 here (the voice thing), not Settings' 语音.
-1a27ynt	ok	Last tested {0}: it worked.	上次测试（{0}）：可用。	src/ui/speech-check.js:57	{0} = relTime(verified.at)
-lrzlka	ok	Last tested {0}: it didn't work.	上次测试（{0}）：不可用。	src/ui/speech-check.js:57	{0} = relTime(verified.at)
-11k50g8	ok	Playing a sample…	正在试听…	src/ui/speech-check.js:67	
-10nc9qe	ok	The sample stopped early.	试听提前结束了。	src/ui/speech-check.js:69	
-f41br8	ok	It works: that was this voice.	可以使用，刚才听到的就是这个声音。	src/ui/speech-check.js:69	
-en3jzv	ok	Say something, such as "Where should we stop for lunch?"	请说句话，比如“我们在哪儿停下来吃午饭？”	src/ui/speech-check.js:73	
-sn0s5v	ok	Nothing was heard in 12 seconds. Check that the microphone is on, then try again.	12 秒内没听到声音。请确认麦克风已开启，然后再试一次。	src/ui/speech-check.js:78	
-16ssm8b	ok	It heard speech but wrote nothing down. Try again, a little closer to the phone.	听到了说话声，但没有识别出任何文字。请靠近手机一点再试一次。	src/ui/speech-check.js:83	
-a2r8f0	ok	It heard: "{0}"	识别结果：“{0}”	src/ui/speech-check.js:83	{0} = text
-1alwf78	ok	Say something	说句话试试	src/ui/speech-check.js:96	
-1qerct6	ok	Play a sample	试听	src/ui/speech-check.js:96	
+n8hyke	ok	{0}. {1}	{0}。{1}	src/ui/speech-check.js:25	{0} = p.title; {1} = p.body; Note: a problem's title, then what to do.
+fphcj3	ok	The provider didn't accept the request: "{0}".	提供商不接受这个请求，原因是“{0}”。	src/ui/speech-check.js:29	{0} = reason
+jyb58y	ok	The provider doesn't know this model, address or voice. Check the model id, the base URL and the Voice.	提供商找不到这个模型、地址或声音。请检查模型 ID、API 地址和“声音”。	src/ui/speech-check.js:30	Note: "Voice" is the model's Voice field, which reads 声音 here (the voice thing), not Settings' 语音.
+1a27ynt	ok	Last tested {0}: it worked.	上次测试（{0}）：可用。	src/ui/speech-check.js:59	{0} = relTime(verified.at)
+lrzlka	ok	Last tested {0}: it didn't work.	上次测试（{0}）：不可用。	src/ui/speech-check.js:59	{0} = relTime(verified.at)
+11k50g8	ok	Playing a sample…	正在试听…	src/ui/speech-check.js:69	
+10nc9qe	ok	The sample stopped early.	试听提前结束了。	src/ui/speech-check.js:71	
+f41br8	ok	It works: that was this voice.	可以使用，刚才听到的就是这个声音。	src/ui/speech-check.js:71	
+en3jzv	ok	Say something, such as "Where should we stop for lunch?"	请说句话，比如“我们在哪儿停下来吃午饭？”	src/ui/speech-check.js:75	
+sn0s5v	ok	Nothing was heard in 12 seconds. Check that the microphone is on, then try again.	12 秒内没听到声音。请确认麦克风已开启，然后再试一次。	src/ui/speech-check.js:80	
+16ssm8b	ok	It heard speech but wrote nothing down. Try again, a little closer to the phone.	听到了说话声，但没有识别出任何文字。请靠近手机一点再试一次。	src/ui/speech-check.js:85	
+a2r8f0	ok	It heard: "{0}"	识别结果：“{0}”	src/ui/speech-check.js:85	{0} = text
+1alwf78	ok	Say something	说句话试试	src/ui/speech-check.js:98	
+1qerct6	ok	Play a sample	试听	src/ui/speech-check.js:98	
 6gd8we	ok	Free up space on this iPhone in Settings → General → iPhone Storage, then try again.	请在设置 → 通用 → iPhone 储存空间中释放这部 iPhone 的空间，然后重试。	src/ui/storage-full.js:20	Note: iOS's own row, from Apple's iPhone User Guide "管理 iPhone 储存空间" (iph47c931112, zh-cn, fetched 2026-11-19): 轻点“通用”，然后轻点“iPhone 储存空间”: Apple's spelling 储存空间, not the glossary's 存储空间. No sentence about removing a trip follows: a full iPhone refuses deletes.
 12pwtgq	ok	Free up space on this phone in Settings → Storage, then try again.	请在设置 → 存储中释放这部手机的空间，然后重试。	src/ui/storage-full.js:21	Note: Android's own row, from Google's "释放 Android 设备上的存储空间" (support.google.com/android/answer/7431795, hl=zh-Hans, fetched 2026-11-19): 打开设备的“设置”应用 → 点按存储: 存储 alone, as Android names it.
 4paddw	ok	Removing a trip you no longer need also makes room in annai (back it up first).	移除不再需要的旅行，也能在 annai 中腾出空间（请先备份）。	src/ui/storage-full.js:23	Note: said where a delete works on a full disk (Android, a computer), not on an iPhone or iPad. Removing a trip frees room inside annai, hence 在 annai 中.
@@ -3039,12 +3039,12 @@ vy4apn	ok	Try this model	试用这个模型	src/ui/talk-panel.js:79
 1770v5g	ok	Finding where you are…	正在定位…	src/ui/today.js:66	
 iztlgm	ok	No GPS signal right now.	现在没有 GPS 信号。	src/ui/today.js:66	
 ue501f	ok	Near {0}, ≈ {1}	{0} 附近，≈ {1}	src/ui/today.js:69	{0} = near.name; {1} = distance(near.m / 1000)
-14d6ut8	ok	annai's offline service hasn't started yet, so annai itself wasn't checked. Try again in a moment.	annai 的离线服务尚未启动，因此没有检查 annai 本身。请稍后重试。	src/ui/updates.js:151	
-16l98jx	ok	annai couldn't check for a new version of itself. Check the connection and try again.	无法检查 annai 是否有新版本。请检查网络连接后重试。	src/ui/updates.js:158	
-rtcus4	ok	The download of the new version didn't finish. annai tries again the next time it checks.	新版本没有下载完成。annai 会在下次检查时重试。	src/ui/updates.js:181	
-1muu9qx	ok	She is in the middle of something, and annai never restarts during her turn. Press Stop beside her work to stop her now, or answer her if she is waiting for you.	她正在忙，annai 不会在她忙的时候重新启动。要让她立即停下，请按她正在做的事旁边的“停止”；如果她在等你回复，直接回复她就行。	src/ui/updates.js:199	
-32o7q3	ok	annai restarts once Shiori has finished	等 Shiori 忙完后，annai 会重启	src/ui/updates.js:199	
-4naie6	ok	Don't restart	暂不重启	src/ui/updates.js:200	
+14d6ut8	ok	annai's offline service hasn't started yet, so annai itself wasn't checked. Try again in a moment.	annai 的离线服务尚未启动，因此没有检查 annai 本身。请稍后重试。	src/ui/updates.js:149	
+16l98jx	ok	annai couldn't check for a new version of itself. Check the connection and try again.	无法检查 annai 是否有新版本。请检查网络连接后重试。	src/ui/updates.js:156	
+rtcus4	ok	The download of the new version didn't finish. annai tries again the next time it checks.	新版本没有下载完成。annai 会在下次检查时重试。	src/ui/updates.js:179	
+1muu9qx	ok	She is in the middle of something, and annai never restarts during her turn. Press Stop beside her work to stop her now, or answer her if she is waiting for you.	她正在忙，annai 不会在她忙的时候重新启动。要让她立即停下，请按她正在做的事旁边的“停止”；如果她在等你回复，直接回复她就行。	src/ui/updates.js:197	
+32o7q3	ok	annai restarts once Shiori has finished	等 Shiori 忙完后，annai 会重启	src/ui/updates.js:197	
+4naie6	ok	Don't restart	暂不重启	src/ui/updates.js:198	
 4u8ij0	ok	Listening live	正在实时收听	src/ui/voice-chip.js:25	
 11rknnz	ok	Live	实时	src/ui/voice-chip.js:30	
 m0me4i	ok	Live off	实时关闭	src/ui/voice-chip.js:30	

@@ -2105,3 +2105,24 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: whatever lay in the conversation was the trip's, and each thing with no time of its own was given the nearest one at hand. The first two mends only chose better stand-ins (the trip's last moment, the end of the day, the trip's last thing), and each showed a wrong time, place or day somewhere else.
 - Lesson: a value that stands in for one nobody knows (a photo's moment, a stop's end) has to be remembered as made up by everything that reads it, and three rounds of review each found one more reader that had not: leave the unknown one out of the field, in a list of its own, so that no reader can take it for real.
 - API changes: none stored. `readJourney` gives `undated` beside `entries`.
+
+## 2026-12-26 What annai said is a field of the firing it already writes, not a list beside it
+- Changed: a reminder that annai says with the page in view has `said` on its `trigger.fired` entry (the key the relay's copy carries); the service worker reads that conversation's log, newest first and two hours back, to tell whether a copy that comes late should be quiet. The `given` list in this device's `/push.json` is gone.
+- Why we had to change: the list was written after a request to the relay, so on a link that answers nothing a reminder said on screen came again as a notification with sound.
+- Original design was wrong because: the page kept, for the worker, a second record of something it had already written down. The first mend moved the list to a file of its own, written at once; that file then needed its own pruning, its own removal with a trip and its own place outside history, and each round of review found one of these wrong.
+- Lesson: what a service worker must know of what the page did is a field on the record the page writes as it does it, read newest first to an age.
+- API changes: `trigger.fired` gains `said`, only where the page was in view. An older version ignores it. `given` in `/push.json` is no longer written or read.
+
+## 2026-12-26 A name from outside takes one form, at the door and in the question
+- Changed: the name of each file in a plugin's package, a skill or an unpacked folder is composed (NFC) where it comes in, from an archive or from an address, and annai asks an address for the composed name. Two files whose names become one are refused.
+- Why we had to change: a Mac's archive spells "é" and "ガ" as two characters each, so a package or a skill packed there with such a file name was refused.
+- Original design was wrong because: each reader compared a name as it came with its composed form, and took a Mac's spelling for a name that isn't plain. The first mend asked an address for a name as it was written there, and the same file listed in both spellings became two.
+- Lesson: compose a name once, where it enters, and ask for it in the same form; a name compared in two spellings is missing on one system only, which no test on another shows.
+- API changes: a package served from an address has its files under their composed names (docs/plugins.md, From an address).
+
+## 2026-12-26 Whoever replaces something that ends without a word tells it so
+- Changed: a clip played over another ends the first one with the answer a stop gives (not ended, and how much was heard).
+- Why we had to change: the one audio element says nothing of a clip that a new one replaces, so "Play a sample" while Shiori spoke left her sentence as still being said.
+- Original design was wrong because: a clip's end hung on an event of the element alone, which comes only for what the element still holds.
+- Lesson: the one that replaces something gives the old one its end, the same answer a stop gives, and nobody waits on an event that may not come.
+- API changes: none for a clip. A player's stream no longer has `running`: one whose sound never runs ends by itself, and its `done` says `stalled`, as for one that stops on the way.

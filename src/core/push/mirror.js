@@ -14,7 +14,8 @@ import { thrownWords } from '../errors.js';
 /**
  * Reminders for a closed annai (spec §11.6): while notifications are on, the time reminders live mode would give wait at the push relay,
  * each encrypted on the phone, padded to one size, and sent 30 seconds after its time. annai on screen says one itself and calls the
- * relay's copy off. State: /push.json in this device's own scope; the cancel tokens, the secret push:tokens.
+ * relay's copy off. State: /push.json in this device's own scope; the cancel tokens, the secret push:tokens. What annai said itself is in the
+ * conversation's log (live.js #made), where sw.js looks before it shows a copy.
  * @typedef {import('../types.js').Store} Store
  * @typedef {import('../workspace.js').Workspace} Workspace
  * @typedef {import('../live/live.js').Mirrored} Mirrored
@@ -22,8 +23,7 @@ import { thrownWords } from '../errors.js';
  * @typedef {{ supported: () => 'yes' | 'install' | 'no', permission: () => string, ask: () => Promise<string>,
  *   get: () => Promise<Sub | null>, subscribe: (key: string) => Promise<Sub>, unsubscribe: () => Promise<void> }} Source
  *   the phone's push subscription and notification permission (src/ui/push.js; a fake in tests)
- * @typedef {{ reminders: (o?: { waiting: Set<string>, held: (says: Map<string, string>) => void }) => Promise<Mirrored[] | null>, onReminders: (fn: (level: 'calm' | 'prompt' | 'urgent') => void) => () => void,
- *   given?: () => [string, number][] }} LiveLike
+ * @typedef {{ reminders: (o?: { waiting: Set<string>, held: (says: Map<string, string>) => void }) => Promise<Mirrored[] | null>, onReminders: (fn: (level: 'calm' | 'prompt' | 'urgent') => void) => () => void }} LiveLike
  * @typedef {{ id: string, due: number, sendAt: number, hash: string, scope: string, says?: string, sending?: boolean }} Item
  *   a reminder at the relay; says: the digest of what its plan said of it, while it was wanted (hash holds the screens' language and the trip's
  *   name, which a waiting copy outlives); sending: written down before it was sent, not yet known to have arrived
@@ -35,8 +35,7 @@ import { thrownWords } from '../errors.js';
  *   the words sw.js shows a reminder with, in the screens' language: a reminder it can't read, and a "coming up" with the minutes
  *   left ({0}) and the item ({1})
  * @typedef {{ on: boolean, relay: string, key: string | null, endpoint: string | null, hello: { endpoint: string, relay: string, at: number } | null,
- *   items: Record<string, Item>, cancels: Cancel[], problem: Problem | null, given: Record<string, number>, words?: Words }} State
- *   given: the reminders annai gave itself, by key, with when, for GIVEN_MS: a push for one the phone held back comes quietly (sw.js);
+ *   items: Record<string, Item>, cancels: Cancel[], problem: Problem | null, words?: Words }} State
  *   words: written while notifications are on (this device's own scope never travels in a backup)
  * @typedef {{ id: string, relay: string, sendAt: number }} Cancel  a reminder to call off at a relay; sendAt: when that relay would send it
  *   key, endpoint: what the phone subscribed with; hello: the "notifications are on" sent for that endpoint, through that relay
@@ -64,10 +63,8 @@ export const NEAR_MS = 10 * 60_000;
 /** The test notification comes this long after the tap. */
 export const TEST_IN_MS = 15_000;
 const MIN = 60_000;
-/** A reminder this long past its send is not called off: it was sent. */
-export const LONG_SENT_MS = 10 * MIN;
-/** A reminder annai gave is written down this long: past it, a push service has dropped any copy it held (TTL_S). */
-const GIVEN_MS = 2 * 3_600_000;
+/** A reminder this long past its send is not called off: it was sent, or never will be. As long as the relay goes on trying one (relay/src/relay.js RETRY_FOR; a test holds the two equal). */
+export const LONG_SENT_MS = 60 * MIN;
 /** The mirror waits this long after live mode's news, so a burst of changes is one sync… */
 const SOON_MS = 500;
 /** …and this long when only times may have moved (a new fix, each second while driving): one sync at most so often. */
@@ -172,7 +169,6 @@ function stateOf(v) {
       message: o.problem.message, at: Number(o.problem.at) || 0, needsYou: o.problem.needsYou === true,
       ...(o.problem.said && typeof o.problem.said.code === 'string' ? { said: o.problem.said } : {}), ...(o.problem.again === true ? { again: true } : {}),
     } : null,
-    given: o.given && typeof o.given === 'object' && !Array.isArray(o.given) ? Object.fromEntries(Object.entries(o.given).filter(([, t]) => Number.isFinite(t))) : {},
     ...(o.words && typeof o.words === 'object' ? { words: o.words } : {}),
   };
 }
@@ -436,11 +432,10 @@ export class PushMirror {
     this.#retryTimer = null;
     const st = await this.#read();
     const tokens = await this.#readTokens();
-    await this.#noteGiven(st);
     // The service worker's words follow the screens' language while notifications are on.
     if (st.on) st.words = pushWords();
     else delete st.words;
-    const before = st.problem; // a passing one from an earlier sync clears once this one goes well
+    const before = st.problem; // from an earlier sync: it clears once this one goes well
     let sent = 0;
     let calledOff = 0;
     /** @type {RelayError | null} */
@@ -465,7 +460,9 @@ export class PushMirror {
       calledOff = off.n;
       if (sub && send.length) sent = await this.#send(st, tokens, sub, send);
       if (off.failed) throw this.#offFailure(st, off.failed); // noted, and tried again later, after the sends
-      if (st.problem && st.problem === before && !before.needsYou) st.problem = null;
+      // One that needed the user too (they allowed notifications again in the phone's settings, say, and all is sent): what still can't be sent is still
+      // wanted, so it is asked again, and says so again, in this same pass.
+      if (before && st.problem === before) st.problem = null;
       this.#retries = 0;
     } catch (e) {
       if (!(e instanceof RelayError)) throw e;
@@ -481,14 +478,6 @@ export class PushMirror {
     this.#stopped = false;
     this.#tell();
     if (this.#dirty) this.#soon('prompt');
-  }
-
-  /** The reminders annai gave itself, for GIVEN_MS; a removed trip's go at once (spec §4.9). @param {State} st */
-  async #noteGiven(st) {
-    const now = this.clock.now();
-    for (const [key, at] of this.live.given?.() ?? []) st.given[key] = Math.max(st.given[key] ?? 0, at);
-    const scopes = new Set((await this.store.tx(['scopes'], 'readonly', (t) => t.listScopes())).map((x) => x.id));
-    for (const [key, at] of Object.entries(st.given)) if (at + GIVEN_MS < now || !scopes.has(key.slice(0, key.indexOf('|')))) delete st.given[key];
   }
 
   /** The phone's subscription, renewed by itself when it is gone and permission stays. @param {State} st */
@@ -804,8 +793,9 @@ export class PushMirror {
   /** @returns {Promise<State>} */
   async #read() {
     await ensureDeviceScope(this.store, this.clock.now());
-    const st = stateOf(await this.ws.readJSON(SYS_DEVICE, FILE).catch(notJSON)); // a failed read says nothing of the file: it stops the sync
-    this.#lastState = JSON.stringify(st);
+    const kept = await this.ws.readJSON(SYS_DEVICE, FILE).catch(notJSON); // a failed read says nothing of the file: it stops the sync
+    const st = stateOf(kept);
+    this.#lastState = JSON.stringify(kept ?? st); // what the file really holds: a field annai no longer keeps goes at the next save
     return st;
   }
 

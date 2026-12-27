@@ -82,6 +82,64 @@ async function setup() {
   return { ws, registry, importModule, host: new PluginHost({ registry, workspace: ws, importModule }) };
 }
 
+/** The card left on the screen while something else happened: its Update, tapped, and what was asked for and said. @param {any} host @param {any} env found with @param {() => Promise<unknown>} meanwhile @param {any} [then] the env at the tap */
+async function tappedLate(host, env, meanwhile, then = env) {
+  /** @type {any[]} */
+  const cards = [];
+  /** @type {string[]} */
+  const toasts = [];
+  /** @type {string[]} */
+  const asked = [];
+  const ctx = { plugins: host, notices: { card: (/** @type {any} */ c) => { cards.push(c); return () => {}; }, toast: (/** @type {string} */ t) => toasts.push(t) } };
+  const found = (await checkPlugins(host, env)).found;
+  assert.ok(found.length);
+  /** @type {() => void} */
+  let done = () => {};
+  const applied = new Promise((r) => { done = () => r(undefined); });
+  offerCard(ctx, found, { ...then, fetch: async (/** @type {any} */ url, /** @type {any} */ init) => { asked.push(String(url)); return then.fetch(url, init); }, reload: () => {}, applied: done });
+  await meanwhile();
+  cards[0].actions[0].run();
+  await applied;
+  return { cards: cards.slice(1), toasts, asked };
+}
+
+test("the card's Update applies the offers that still stand, not the ones it was drawn with: a plugin removed since stays removed, one updated from its own page isn't fetched again, and a newer version found since is the one that goes in (sound-start 8.1)", async () => {
+  const removed = await setup();
+  await ensureType(removed.host, 'scripted', { fetch: await repo() });
+  const r = await tappedLate(removed.host, { fetch: await repo({ bump: true }) }, () => removed.host.uninstall('scripted-model'));
+  assert.deepEqual([Object.keys(await removed.host.installed()), r.asked, r.cards, r.toasts], [[], [], [], []]);
+
+  const updated = await setup();
+  await ensureType(updated.host, 'scripted', { fetch: await repo() });
+  const bumped = await repo({ bump: true });
+  const u = await tappedLate(updated.host, { fetch: bumped }, async () => {
+    const [mine] = await knownUpdates(updated.host);
+    await applyUpdates({ plugins: updated.host, notices: { card: () => () => {}, toast: () => {} } }, [mine], { fetch: bumped, reload: () => {} });
+  });
+  assert.deepEqual([u.asked, u.cards], [[], []], 'no second download, and no second card to restart');
+
+  // annai's site moves on under the card: the files its version named are gone, and Check now found the newer one, which draws no card.
+  const moved = await setup();
+  await ensureType(moved.host, 'scripted', { fetch: await repo() });
+  const newer = await repo({ revise: true });
+  const m = await tappedLate(moved.host, { fetch: bumped }, () => checkPlugins(moved.host, { fetch: newer }), { fetch: newer });
+  assert.deepEqual(m.cards.map((c) => c.title), ['Restart annai to use the new versions']);
+  assert.match(String(await moved.ws.readText(SYS_PLUGINS, '/scripted-model/index.js')), /\/\/ revised/);
+
+  // An update of another plugin that Check now found meanwhile isn't on the card, so its tap leaves that one alone.
+  const two = await setup();
+  await ensureType(two.host, 'scripted', { fetch: await repo() });
+  let served = SKILL;
+  const get = async () => new Response(served);
+  await two.host.install(await fetchPackage(ADDR, { fetch: get }), { source: 'url', url: ADDR });
+  await tappedLate(two.host, { fetch: bumped, addressFetch: get }, async () => {
+    served = SKILL.replace('version: "1.2"', 'version: "1.3"');
+    assert.equal((await checkPlugins(two.host, { fetch: bumped, addressFetch: get })).found.length, 2);
+  });
+  const now = await two.host.installed();
+  assert.deepEqual([now['scripted-model'].version, now['tide-pools'].version], [NEXT, '1.2.0']);
+});
+
 test("official plugins whose catalog version differs are offered; others aren't (spec §5.3)", async () => {
   const { host } = await setup();
   await ensureType(host, 'scripted', { fetch: await repo() });
@@ -368,7 +426,8 @@ test("an update from an address whose new requirement fails to start writes noth
   const g = /** @type {any} */ (globalThis);
   try {
     g.__reqBoom = true;
-    await assert.rejects(k.update(req), /req boom/);
+    // Beside the updated plugin's name on the card, its requirement's failed start says whose it is (sound-start 8.6).
+    await assert.rejects(k.update(req), (e) => messageOf(e) === "Probe req didn't start. Starting failed: req boom.");
     assert.deepEqual([Object.keys(await k.host.installed()), await kitNow(k.host, k.ws), (await addressUpdates(k.host, { fetch: k.get })).map((u) => u.id)], [['kit'], was, ['kit']]);
     g.__reqBoom = false;
     assert.equal(await k.update(req), 'started');

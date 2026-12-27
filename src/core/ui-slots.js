@@ -1,4 +1,4 @@
-import { insidePlugin } from './packages.js';
+import { plainPath } from './packages.js';
 
 /**
  * What plugins may add to annai's screens (spec §16.4), checked before it is registered. Pure: the
@@ -64,7 +64,7 @@ export function checkScreen(item) {
 
 /** @param {unknown} file @returns {string | null} */
 export function checkTheme(file) {
-  if (typeof file !== 'string' || !file.endsWith('.css') || !insidePlugin(file)) /* en */ return 'a theme is a .css file in the package, such as theme.css';
+  if (typeof file !== 'string' || !file.endsWith('.css') || !plainPath(file)) /* en */ return 'a theme is a .css file in the package, such as theme.css';
   return null;
 }
 
