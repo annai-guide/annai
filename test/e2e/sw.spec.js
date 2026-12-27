@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { openApp, waitForServiceWorker, startServer } from './helpers.js';
 
-test('annai opens offline after the first visit', async ({ page }) => {
-  const server = await startServer(8791);
+test('annai opens offline after the first visit', async ({ page }, testInfo) => {
+  const server = await startServer(8941 + testInfo.parallelIndex); // a port of each worker's own: Chromium and WebKit run it at once
   try {
     await page.goto(`${server.origin}/#/trips`);
     await expect(page.getByRole('heading', { name: 'Trips' })).toBeVisible();

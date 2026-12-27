@@ -966,10 +966,21 @@ test.describe('with no service worker, so the words come by a plain fetch', () =
   test.use({ serviceWorkers: 'block' });
   test("a start whose words are never answered (a link that is up and brings nothing) opens annai in English after 20 s, with the card that says so; Try again gets them (sound-start 6.1)", async ({ page }) => {
     await page.clock.install(); // the page's own 20 s, moved on below
-    await page.addInitScript(() => localStorage.setItem('annai.ui', 'ja'));
+    await openApp(page);
+    // Japanese is chosen, in the settings and in the device's copy of them, set once: a start that lost the choice must show it.
+    await page.evaluate(async () => {
+      const at = (/** @type {string} */ p) => p;
+      const { createIdbStore } = await import(at('/src/core/store-idb.js'));
+      const { Workspace } = await import(at('/src/core/workspace.js'));
+      const { updateAppSettings } = await import(at('/src/core/settings.js'));
+      const store = await createIdbStore();
+      await updateAppSettings(new Workspace(store), { languages: { ui: 'ja' } });
+      store.close();
+      localStorage.setItem('annai.ui', 'ja');
+    });
     let asked = 0;
     await page.route('**/l10n/ja.json', () => { asked++; });
-    await page.goto('/#/trips', { waitUntil: 'commit' });
+    await page.reload({ waitUntil: 'commit' });
     await expect.poll(() => asked, FIRST_DRAW).toBe(1);
     await expect(page.locator('.booting')).toBeVisible();
     await expect(page.locator('html')).not.toHaveAttribute('data-l10n-failed', /./);
