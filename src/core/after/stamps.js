@@ -1,4 +1,5 @@
-import { dayIn, validZone } from '../time.js';
+import { dayIn, validZone, deviceZone } from '../time.js';
+import { PLAN_FILE } from '../plan.js';
 import { plural } from '../l10n.js';
 
 /**
@@ -15,6 +16,21 @@ import { plural } from '../l10n.js';
  */
 export function isArrival(d) {
   return d?.type === 'arrived' || (d?.type === 'plan' && (d.event === 'arrived' || d.event === 'linger'));
+}
+
+/**
+ * The zone a trip's days and times are told in once it was: its first, else its plan's first (a trip made by hand names none, and is looked back on from
+ * home), else this phone's. One answer for the stamps on its card and its page, the recap and Replay.
+ * @param {import('../workspace.js').Workspace} ws @param {string} trip @returns {Promise<string>}
+ */
+export async function tripClock(ws, trip) {
+  const own = (await ws.readJSON(trip, '/trip.json').catch(() => null))?.timezones?.[0];
+  if (validZone(own)) return own;
+  for (const { path } of await ws.list(trip, '/plan/')) {
+    const tz = PLAN_FILE.test(path) ? (await ws.readJSON(trip, path).catch(() => null))?.start?.tz : null;
+    if (validZone(tz)) return tz;
+  }
+  return deviceZone();
 }
 
 /** @param {unknown} v @returns {v is number} */

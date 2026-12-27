@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fileRows, fileDetails, deletionOf, tripPlan } from '../../src/core/trip-files.js';
+import { fileRows, fileDetails, deletionOf, tripPhotos, tripPlan } from '../../src/core/trip-files.js';
 import { liveKit } from './live-kit.js';
 
 /** A file entry in a trip. @param {string} path @param {string} type */
@@ -142,6 +142,22 @@ test("fileRows: a file kept from a mail says what came of its mail, and the mail
   const gif = (/** @type {string} */ p) => ({ ...f(p, 'image/gif'), source: 'image.gif' });
   assert.deepEqual(rows({ ...t, files: [gif('/files/a.gif'), gif('/files/b.gif')], bookings: [{ path: '/bookings/a.json', booking: { kind: 'other', title: 'A', source: '/files/a.gif' } }] }).map((r) => [r[0], r[3]]),
     [['a.gif', ['A']], ['b.gif', ['nothing']]]);
+});
+
+test("tripPhotos: a picture the user gave that became nothing and came in no mail something was made of, one waiting to be read too; never a server's, a GIF or a note's", () => {
+  // Each from a picker that names every photo image.jpg: a name ties no picture to another.
+  const image = (/** @type {string} */ name, o = {}) => ({ ...f(`/files/${name}`, 'image/jpeg'), source: 'image.jpg', ...o });
+  const mail = (/** @type {string} */ name, /** @type {string} */ hash) => ({ ...f(`/files/${name}`, 'message/rfc822'), hash });
+  const t = {
+    files: [mail('Your ticket.eml', 'm1'), mail('Your booking.eml', 'm2'), { ...f('/files/voucher.pdf', 'application/pdf'), source: 'm2' }, mail('Holiday.eml', 'm3'),
+      image('view.jpg'), image('screenshot.jpg'), image('pass.jpg', { source: 'm1' }), image('beside-the-pdf.jpg', { source: 'm2' }), image('friends.jpg', { source: 'm3' }),
+      image('timetable.jpg'), image('new.jpg'), image('map.jpg', { author: 'shiori', source: 'trail: map' }), f('/files/loop.gif', 'image/gif'), f('/notes/map.jpg', 'image/jpeg')],
+    bookings: [{ path: '/bookings/ticket.json', booking: { kind: 'rail', title: 'Test Rail 12', source: '/files/Your ticket.eml' } },
+      { path: '/bookings/stay.json', booking: { kind: 'lodging', title: 'Harbour Row Rooms', source: '/trip/files/voucher.pdf' } },
+      { path: '/bookings/inn.json', booking: { kind: 'lodging', title: 'Test Inn', source: '/trip/files/screenshot.jpg' } }],
+    items: [{ path: '/plan/boat.json', item: { title: 'Boat' }, source: '/files/timetable.jpg' }], names: {}, toRead: ['/files/new.jpg'], fallbackTz: 'UTC',
+  };
+  assert.deepEqual(tripPhotos(t).map((x) => x.path), ['/files/view.jpg', '/files/friends.jpg', '/files/new.jpg']);
 });
 
 test("tripPlan lists the files it couldn't read, trip.json among them, and those it read; one that isn't JSON is left out and is no failure (a screen keeps what it shows only for a read that failed)", async () => {

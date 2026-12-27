@@ -4,7 +4,8 @@ import { replayOf, momentAt, entryLine, routeWords, dayBounds, PLAY_SPEEDS } fro
 import { readJourney } from '../../src/core/after/journey.js';
 import { logEvent } from '../../src/core/events.js';
 import { liveKit, at, iso, LA, BIXBY, HEARST, NEPENTHE } from './live-kit.js';
-import { MORNING } from './after-kit.js';
+import { MORNING, road } from './after-kit.js';
+import './screen-kit.js';
 
 /** The morning's journey, with an arrival, a card and words, and a day after with one message. */
 async function morning() {
@@ -53,6 +54,15 @@ test('what was so at a moment: where, the last entry reached, the stamps so far,
   assert.equal(momentAt(r, at('17:00')).where, 'At Hearst Castle');
 });
 
+test('as the road ends at a place they had arrived at, they are no longer driving', async () => {
+  const k = await liveKit({ live: false });
+  await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
+  for (const p of road(NEPENTHE, HEARST, at('17:00'), at('18:30'))) await logEvent(k.store, k.trip, { type: 'location', data: { lat: p.lat, lng: p.lng } }, p.at);
+  await logEvent(k.store, k.trip, { type: 'trigger.fired', data: { type: 'plan', event: 'arrived', place: { name: 'Hearst Castle', ...HEARST } } }, at('18:28'));
+  const r = /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(await readJourney({ store: k.store, ws: k.ws, trip: k.trip })));
+  assert.deepEqual([momentAt(r, at('18:00')).where, momentAt(r, r.to).where], ['Driving', 'After Hearst Castle']);
+});
+
 test('each timeline entry in a few words', async () => {
   const r = /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(await morning(), '2026-11-27'));
   const lines = r.entries.map((e) => entryLine(e, LA));
@@ -68,4 +78,63 @@ test('each timeline entry in a few words', async () => {
   // An arrival the road shows no stay for (7a Task 5): when it came, not a stay of no time.
   const stamp = { name: 'Cambria Pines Lodge', lat: 1, lng: 1, at: at('18:32') };
   assert.deepEqual(entryLine({ kind: 'stay', at: at('18:32'), to: at('18:32'), lat: 1, lng: 1, name: 'Cambria Pines Lodge', stamp }, LA), { when: '18:32', text: 'Cambria Pines Lodge · arrived · stamp' });
+});
+
+/** The Replay screen of a trip, and what it shows. @param {any} k @param {Record<string, string>} [params] */
+async function replayScreen(k, params = {}) {
+  const { renderReplay } = await import('../../src/ui/screens/replay.js');
+  const screen = /** @type {any} */ (await renderReplay({ store: k.store, ws: k.ws, tripScope: { title: 'Big Sur' } }, { parts: ['trip', k.trip, 'replay'], params }));
+  const rows = screen.all.filter((/** @type {any} */ e) => e.className === 'replay-item');
+  const files = screen.all.filter((/** @type {any} */ e) => e.className === 'file-row');
+  return {
+    screen, rows,
+    times: rows.map((/** @type {any} */ r) => r.textContent),
+    files: files.map((/** @type {any} */ e) => [e.all[0].textContent, e.attrs.href]),
+    /** The picture shown, and the rows a screen reader calls current. */
+    now: () => [screen.all.find((/** @type {any} */ e) => e.className === 'replay-shown').all.find((/** @type {any} */ e) => e.tag === 'img')?.attrs.alt, rows.map((/** @type {any} */ r) => r.attrs['aria-current'] ?? '').join()],
+    /** The rows drawn as the current one. */
+    lit: () => screen.all.filter((/** @type {any} */ e) => e.className.startsWith('replay-entry')).map((/** @type {any} */ e) => (e.classList.contains('now') ? 'x' : '.')).join(''),
+  };
+}
+/** Photos written into a trip a week after it. @param {any} k @param {[string, string][]} list each its name and when it was taken ('' when it doesn't say) */
+async function photosLater(k, list) {
+  k.ws.now = () => at('10:00', '2026-12-05');
+  for (const [name, taken] of list) await k.ws.write(k.trip, `/files/${name}`, new TextEncoder().encode(name), { author: 'user', type: 'image/jpeg', ...(taken ? { meta: { taken } } : {}) });
+}
+
+test("a tap on a row shows that row's photo though another was taken in the same second; the scrubber goes on from there, and one row alone is current", async () => {
+  const k = await liveKit({ live: false }); // 2026-11-27 to 11-28
+  await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
+  await photosLater(k, [['a.jpg', '2026-11-27T10:00:00'], ['b.jpg', '2026-11-27T10:00:00'], ['c.jpg', '2026-11-27T11:00:00']]);
+  const { screen, rows, times, now, lit } = await replayScreen(k);
+  assert.deepEqual(times, ['10:00Photo a.jpg', '10:00Photo b.jpg', '11:00Photo c.jpg']);
+  assert.deepEqual(screen.all.filter((e) => e.tag === 'h2').map((e) => e.textContent), ['Timeline']);
+  const tapped = (/** @type {number} */ i) => { rows[i].on.click(); return now(); };
+  assert.deepEqual([tapped(0), tapped(1), tapped(0)], [['Photo a.jpg, 10:00', 'true,,'], ['Photo b.jpg, 10:00', ',true,'], ['Photo a.jpg, 10:00', 'true,,']]);
+  assert.equal(lit(), 'x..');
+  const scrub = screen.all.find((/** @type {any} */ e) => e.tag === 'input');
+  const dragged = (/** @type {string} */ hhmm) => { scrub.value = String(at(hhmm)); scrub.on.input(); return now(); };
+  assert.deepEqual([dragged('10:30'), dragged('11:00')], [['Photo b.jpg, 10:00', ',true,'], ['Photo c.jpg, 11:00', ',,true']]);
+});
+
+test("photos with no date added after the trip stand after its timeline, on no day and at no moment: each opens as a file, and playback still ends on the trip's last thing", async () => {
+  const k = await liveKit({ live: false }); // 2026-11-27 to 11-28
+  await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
+  await photosLater(k, [['friend.jpg', '']]);
+  const file = [['friend.jpg', `#/trip/${k.trip}/file?path=%2Ffiles%2Ffriend.jpg&from=${encodeURIComponent(`#/trip/${k.trip}/replay`)}`]];
+  // Nothing else in the trip: nothing to replay, and the photo.
+  const alone = await replayScreen(k);
+  assert.deepEqual([alone.times, alone.files], [[], file]);
+  assert.match(alone.screen.lines.join(), /Nothing to replay yet/);
+  await photosLater(k, [['sea.jpg', '2026-11-27T10:00:00'], ['last.jpg', '2026-11-28T17:00:40']]);
+  const whole = await replayScreen(k);
+  assert.deepEqual([whole.times, whole.files], [['10:00Photo sea.jpg', '17:00Photo last.jpg'], file]);
+  const scrub = whole.screen.all.find((/** @type {any} */ e) => e.tag === 'input');
+  // The trip's last thing is 40 seconds past the scrubber's last whole minute: its far end is the minute after.
+  assert.equal(scrub.attrs.max, String(at('17:01', '2026-11-28')));
+  scrub.value = scrub.attrs.max;
+  scrub.on.input();
+  assert.deepEqual(whole.now(), ['Photo last.jpg, 17:00', ',true']);
+  const saturday = await replayScreen(k, { day: '2026-11-28' });
+  assert.deepEqual([saturday.times, saturday.files], [['17:00Photo last.jpg'], []]);
 });

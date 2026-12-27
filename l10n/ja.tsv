@@ -477,49 +477,51 @@ gt9ssw	ok	annai couldn't start	annaiを起動できませんでした	src/app/ma
 6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	繰り返し起きる場合は、ブラウザがデータの保存をブロックしている可能性があります（プライベートウインドウなど）。	src/app/main.js:503	
 982hh6	ok	Try again	再試行	src/app/main.js:504	
 1u3dm1p	ok	This address holds a name or password before an @. Leave it out.	このアドレスには、@の前にユーザー名かパスワードが含まれています。その部分を削除してください。	src/core/address.js:68	
-1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	滞在した場所と滞在時間（場所は名前で。名前がなければ約100 m単位に丸めた位置で）。GPSの軌跡そのものは送りません。	src/core/after/recap.js:63	Note: a stay is any stop in the record, so 滞在した, not 泊まった (overnight).
-imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	滞在した場所の間を車や徒歩で移動した距離、スタンプ、旅程。	src/core/after/recap.js:64	
-5lqjwd	ok	Shiori's cards and your words, typed or spoken, each shortened.	Shioriのカードと、入力したり話したりした言葉（それぞれ短くしたもの）。	src/core/after/recap.js:65	
-10xm6na	ok	This conversation's notes and memory, and your profile.	この会話のメモと記憶、プロフィール。	src/core/after/recap.js:66	
-cuixrk	ok	Up to {0} photos, if the model takes photos.	モデルが写真を受け付ける場合、写真を最大{0}枚。	src/core/after/recap.js:67	{0} = RECAP_PHOTOS
-rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	補助とメインのどちらの役割にもモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:177	
-1hy1f74	ok	No model could write it.	どのモデルも振り返りを書けませんでした。	src/core/after/recap.js:178	Note: "it" is the recap (振り返り / 回顾).
-h5o9ec	ok	Check Settings → Models, then try again.	「設定 → モデル」を確認してから、もう一度お試しください。	src/core/after/recap.js:178	
-1ocmp3v	ok	Try again in a while.	しばらくしてからもう一度お試しください。	src/core/after/recap.js:180	
-11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	振り返りを書くモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:196	
-tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	モデルから空の振り返りが返ってきました。もう一度試すか、「設定 → モデル」で補助の役割の先頭に別のモデルを置いてください。	src/core/after/recap.js:241	
+1ls5zpx	draft	This conversation's name, dates and time zone, and the travel party: names, ages, interests and who drives.	この会話の名前、日付、タイムゾーンと、旅のメンバー（名前、年齢、興味、運転する人）。	src/core/after/recap.js:66	
+1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	滞在した場所と滞在時間（場所は名前で。名前がなければ約100 m単位に丸めた位置で）。GPSの軌跡そのものは送りません。	src/core/after/recap.js:67	Note: a stay is any stop in the record, so 滞在した, not 泊まった (overnight).
+imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	滞在した場所の間を車や徒歩で移動した距離、スタンプ、旅程。	src/core/after/recap.js:68	
+13znz09	draft	Shiori's cards and your words from those days, typed or spoken, each shortened.	その期間のShioriのカードと、入力したり話したりした言葉（それぞれ短くしたもの）。	src/core/after/recap.js:69	
+10xm6na	ok	This conversation's notes and memory, and your profile.	この会話のメモと記憶、プロフィール。	src/core/after/recap.js:70	
+1dfn9hz	ok	Each photo's file name and size in pixels, its date and time, and where, by name or rounded to about 100 m.	各写真のファイル名と画像の大きさ、日付と時刻、場所（名前か、約100 m単位に丸めた位置で）。	src/core/after/recap.js:71	
+cuixrk	ok	Up to {0} photos, if the model takes photos.	モデルが写真を受け付ける場合、写真を最大{0}枚。	src/core/after/recap.js:72	{0} = RECAP_PHOTOS
+rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	補助とメインのどちらの役割にもモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:185	
+1hy1f74	ok	No model could write it.	どのモデルも振り返りを書けませんでした。	src/core/after/recap.js:186	Note: "it" is the recap (振り返り / 回顾).
+h5o9ec	ok	Check Settings → Models, then try again.	「設定 → モデル」を確認してから、もう一度お試しください。	src/core/after/recap.js:186	
+1ocmp3v	ok	Try again in a while.	しばらくしてからもう一度お試しください。	src/core/after/recap.js:188	
+11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	振り返りを書くモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:204	
+tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	モデルから空の振り返りが返ってきました。もう一度試すか、「設定 → モデル」で補助の役割の先頭に別のモデルを置いてください。	src/core/after/recap.js:248	
 1sob3wf	ok	1 hour a second	1秒で1時間	src/core/after/replay.js:22	Note: a playback speed: one hour of the trip a second.
 6jq1bh	ok	1 minute a second	1秒で1分	src/core/after/replay.js:22	
 7013qq	ok	10 minutes a second	1秒で10分	src/core/after/replay.js:22	
 1xgi8k0	ok	less than a minute	1分未満	src/core/after/replay.js:25	
-kv5an6#other	ok	No route was recorded. # stops and {0}.	ルートの記録がありません。立ち寄り先#か所、{0}。	src/core/after/replay.js:73	plural; # = n; {0} = marks; English: "No route was recorded. # stop and {0}." (one), "No route was recorded. # stops and {0}." (other); Note: {0} is the stamps counted, "スタンプ#個" / "# 个纪念章".
-1pigqmy#other	ok	{0} on the road, with # stops and {1}.	{0}の道のり。立ち寄り先#か所、{1}。	src/core/after/replay.js:75	plural; # = n; {0} = road; {1} = marks; English: "{0} on the road, with # stop and {1}." (one), "{0} on the road, with # stops and {1}." (other); Note: {1} is the stamps counted.
-aad9xo#other	ok	{0} on the road, from {1}, with # stops and {2}.	{1}から{0}の道のり。立ち寄り先#か所、{2}。	src/core/after/replay.js:76	plural; # = n; {0} = road; {1} = first; {2} = marks; English: "{0} on the road, from {1}, with # stop and {2}." (one), "{0} on the road, from {1}, with # stops and {2}." (other); Note: {2} is the stamps counted.
-p6d198#other	ok	{0} on the road, from {1} to {2}, with # stops and {3}.	{1}から{2}まで{0}の道のり。立ち寄り先#か所、{3}。	src/core/after/replay.js:77	plural; # = n; {0} = road; {1} = first; {2} = last; {3} = marks; English: "{0} on the road, from {1} to {2}, with # stop and {3}." (one), "{0} on the road, from {1} to {2}, with # stops and {3}." (other); Note: {3} is the stamps counted.
-118y86m	ok	Stopped	滞在中	src/core/after/replay.js:98	Note: where the replay is: at a stop with no name.
-17826bm	ok	At {0}	{0}に滞在中	src/core/after/replay.js:98	{0} = stay.name
-1q5u96o	ok	Driving	運転中	src/core/after/replay.js:99	
-1t1k02g	ok	Walking	徒歩で移動中	src/core/after/replay.js:99	
-bzqb1u	ok	Walking from {0}	{0}から徒歩で移動中	src/core/after/replay.js:99	{0} = prev.name
-d6w22	ok	Driving from {0}	{0}から運転中	src/core/after/replay.js:99	{0} = prev.name
-1i4bl4d	ok	Not started yet	出発前	src/core/after/replay.js:100	
-1ceq85s	ok	On the way	移動中	src/core/after/replay.js:101	
-tzwrpj	ok	After {0}	{0}を出発後	src/core/after/replay.js:101	{0} = prev.name
-1rgnrl8	ok	A stop	立ち寄り先	src/core/after/replay.js:117	
-1ml0xuv	ok	{0} · arrived · stamp	{0} · 到着 · スタンプ	src/core/after/replay.js:119	{0} = name
-4wysut	ok	{0} · arrived	{0} · 到着	src/core/after/replay.js:119	{0} = name
-esglmt	ok	{0} · {1} · stamp	{0} · {1} · スタンプ	src/core/after/replay.js:121	{0} = name; {1} = long
-1mng1sm	ok	Walked {0} · {1} (partly unseen: the phone was locked)	徒歩で{0} · {1}（画面ロック中のため一部記録なし）	src/core/after/replay.js:125	{0} = far; {1} = long
-2xd7wx	ok	Walked {0} · {1}	徒歩で{0} · {1}	src/core/after/replay.js:125	{0} = far; {1} = long
-1lwm8i6	ok	Drove {0} · {1} (partly unseen: the phone was locked)	車で{0} · {1}（画面ロック中のため一部記録なし）	src/core/after/replay.js:126	{0} = far; {1} = long
-s3mlgp	ok	Drove {0} · {1}	車で{0} · {1}	src/core/after/replay.js:126	{0} = far; {1} = long
-rqx5bo	ok	I adjusted my personality	性格を調整しました	src/core/after/replay.js:130	Note: Shiori's card, in her first person.
-1szxw8q	ok	a card	カード	src/core/after/replay.js:131	Note: read by a screen reader for a card with nothing else to read: "Shiori: a card".
-ngwtmh	ok	Shiori: {0}	Shiori：{0}	src/core/after/replay.js:131	{0} = words ? cut(String(words), 120) : t`a card`; Note: read by a screen reader; {0} is what she said or showed.
-1ot96wv	ok	You said: {0}	話した内容：{0}	src/core/after/replay.js:133	{0} = cut(e.text, 120); Note: what you said aloud, beside "You: {0}" for what you typed.
-zxi5vs	ok	You: {0}	入力した内容：{0}	src/core/after/replay.js:133	{0} = cut(e.text, 120)
-d4j0a5	ok	Photo {0}	写真：{0}	src/core/after/replay.js:134	{0} = e.path.split('/').pop()
-1e9ja08#other	ok	# stamps	スタンプ#個	src/core/after/stamps.js:64	plural; # = n; English: "# stamp" (one), "# stamps" (other)
+kv5an6#other	ok	No route was recorded. # stops and {0}.	ルートの記録がありません。立ち寄り先#か所、{0}。	src/core/after/replay.js:69	plural; # = n; {0} = marks; English: "No route was recorded. # stop and {0}." (one), "No route was recorded. # stops and {0}." (other); Note: {0} is the stamps counted, "スタンプ#個" / "# 个纪念章".
+1pigqmy#other	ok	{0} on the road, with # stops and {1}.	{0}の道のり。立ち寄り先#か所、{1}。	src/core/after/replay.js:71	plural; # = n; {0} = road; {1} = marks; English: "{0} on the road, with # stop and {1}." (one), "{0} on the road, with # stops and {1}." (other); Note: {1} is the stamps counted.
+aad9xo#other	ok	{0} on the road, from {1}, with # stops and {2}.	{1}から{0}の道のり。立ち寄り先#か所、{2}。	src/core/after/replay.js:72	plural; # = n; {0} = road; {1} = first; {2} = marks; English: "{0} on the road, from {1}, with # stop and {2}." (one), "{0} on the road, from {1}, with # stops and {2}." (other); Note: {2} is the stamps counted.
+p6d198#other	ok	{0} on the road, from {1} to {2}, with # stops and {3}.	{1}から{2}まで{0}の道のり。立ち寄り先#か所、{3}。	src/core/after/replay.js:73	plural; # = n; {0} = road; {1} = first; {2} = last; {3} = marks; English: "{0} on the road, from {1} to {2}, with # stop and {3}." (one), "{0} on the road, from {1} to {2}, with # stops and {3}." (other); Note: {3} is the stamps counted.
+118y86m	ok	Stopped	滞在中	src/core/after/replay.js:94	Note: where the replay is: at a stop with no name.
+17826bm	ok	At {0}	{0}に滞在中	src/core/after/replay.js:94	{0} = stay.name
+1q5u96o	ok	Driving	運転中	src/core/after/replay.js:95	
+1t1k02g	ok	Walking	徒歩で移動中	src/core/after/replay.js:95	
+bzqb1u	ok	Walking from {0}	{0}から徒歩で移動中	src/core/after/replay.js:95	{0} = prev.name
+d6w22	ok	Driving from {0}	{0}から運転中	src/core/after/replay.js:95	{0} = prev.name
+1i4bl4d	ok	Not started yet	出発前	src/core/after/replay.js:96	
+1ceq85s	ok	On the way	移動中	src/core/after/replay.js:97	
+tzwrpj	ok	After {0}	{0}を出発後	src/core/after/replay.js:97	{0} = prev.name
+1rgnrl8	ok	A stop	立ち寄り先	src/core/after/replay.js:113	
+1ml0xuv	ok	{0} · arrived · stamp	{0} · 到着 · スタンプ	src/core/after/replay.js:115	{0} = name
+4wysut	ok	{0} · arrived	{0} · 到着	src/core/after/replay.js:115	{0} = name
+esglmt	ok	{0} · {1} · stamp	{0} · {1} · スタンプ	src/core/after/replay.js:117	{0} = name; {1} = long
+1mng1sm	ok	Walked {0} · {1} (partly unseen: the phone was locked)	徒歩で{0} · {1}（画面ロック中のため一部記録なし）	src/core/after/replay.js:121	{0} = far; {1} = long
+2xd7wx	ok	Walked {0} · {1}	徒歩で{0} · {1}	src/core/after/replay.js:121	{0} = far; {1} = long
+1lwm8i6	ok	Drove {0} · {1} (partly unseen: the phone was locked)	車で{0} · {1}（画面ロック中のため一部記録なし）	src/core/after/replay.js:122	{0} = far; {1} = long
+s3mlgp	ok	Drove {0} · {1}	車で{0} · {1}	src/core/after/replay.js:122	{0} = far; {1} = long
+rqx5bo	ok	I adjusted my personality	性格を調整しました	src/core/after/replay.js:126	Note: Shiori's card, in her first person.
+1szxw8q	ok	a card	カード	src/core/after/replay.js:127	Note: read by a screen reader for a card with nothing else to read: "Shiori: a card".
+ngwtmh	ok	Shiori: {0}	Shiori：{0}	src/core/after/replay.js:127	{0} = words ? cut(String(words), 120) : t`a card`; Note: read by a screen reader; {0} is what she said or showed.
+1ot96wv	ok	You said: {0}	話した内容：{0}	src/core/after/replay.js:129	{0} = cut(e.text, 120); Note: what you said aloud, beside "You: {0}" for what you typed.
+zxi5vs	ok	You: {0}	入力した内容：{0}	src/core/after/replay.js:129	{0} = cut(e.text, 120)
+d4j0a5	ok	Photo {0}	写真：{0}	src/core/after/replay.js:130	{0} = e.path.split('/').pop()
+1e9ja08#other	ok	# stamps	スタンプ#個	src/core/after/stamps.js:80	plural; # = n; English: "# stamp" (one), "# stamps" (other)
 1ra42vm	ok	Today's model calls, voices and live talk cost {0} of the {1} a day you set. She can go on tomorrow, or you can raise it in Settings → Models → Spend per day.	今日のモデル、声、ライブ音声の利用額が{0}になり、設定した1日の上限{1}に達しました。明日になれば、Shioriはまた動けます。上限は「設定 → モデル → 1日の利用額」で引き上げられます。	src/core/agent/budgets.js:138	{0} = money(over.spent); {1} = money(over.perDay); Note: "She" is written as Shiori: 彼女 reads distant in Japanese. "model calls, voices and live talk": モデル、声、ライブ音声 as the Spending line says it; 利用額 as in the glossary's 1日の利用額 (not 呼び出し).
 bo3wjk	ok	Shiori stopped: today's budget is spent	Shioriが止まりました：今日の利用額が上限に達しました	src/core/agent/budgets.js:138	
 1o4yqf3	ok	She took the {0} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.	1回の起動で進められる上限の{0}ステップに達しました（「設定 → Shiori → Shioriが自分から動く頻度」）。続けてほしいときは、Shioriに頼んでください。	src/core/agent/budgets.js:142	{0} = num(over.steps); Note: ja names no subject (the card's title says Shiori stopped); the setting's path as the screens name it.; Note: "Ask her" is a request (頼んで), not the glossary's Ask (Safari's permission choice, 確認).
@@ -605,7 +607,7 @@ mowdsi	ok	Read {0}, last talked {1}?	Shioriが、{1}に最後に話した「{0}�
 8vx737	ok	Always for my trips	自分の旅はいつでも許可	src/core/agent/trip-tools.js:406	Note: an option on that card: Shiori may read any of the user's own trips from now on, without asking (Settings can turn it off); the Trace's line for that grant shows it too.
 c9wfke	ok	Not now	今はしない	src/core/agent/trip-tools.js:406	
 nfb55e	ok	Allow	許可	src/core/agent/trip-tools.js:406	
-n6hn1l	ok	Open	開く	src/core/agent/trip-tools.js:511	
+n6hn1l	ok	Open	開く	src/core/agent/trip-tools.js:512	
 18t4zpf	ok	annai couldn't reach {0}. Is the device offline, or the server down?	{0}に接続できませんでした。端末がオフラインか、サーバーが停止している可能性があります。	src/core/answer.js:21	{0} = where
 1u9lurh	ok	annai couldn't reach {0} ({1}). Is the device offline, or the server down?	{0}に接続できませんでした（{1}）。端末がオフラインか、サーバーが停止している可能性があります。	src/core/answer.js:21	{0} = where; {1} = s.info; Note: {1} is the browser's own words, often English.
 15czcef	ok	{0} answered {1}.	{0}が{1}を返しました。	src/core/answer.js:22	{0} = where; {1} = s.status; Note: {1} is an HTTP status code.
@@ -717,9 +719,9 @@ ub25px	ok	Planned now: {0}, at {1}.	今の予定：{0}（{1}）。	src/core/live
 9s8no9	ok	You've stopped somewhere that isn't on the itinerary.	旅程にない場所に立ち寄っています。	src/core/live/plan-watches.js:411	
 1qviskq	ok	{0}: its planned time is over.	{0}：予定の時間が終わりました。	src/core/live/plan-watches.js:414	{0} = String(say.title)
 1sam1dz	ok	Leave by {0}.	{0}までに出発してください。	src/core/live/plan-watches.js:415	{0} = clock(say.leave, say.next.tz)
-1jok3pb	ok	A simulation is already running. Stop it first.	シミュレーションはすでに実行中です。先に停止してください。	src/core/live/sim-run.js:90	
-ujhqxv	ok	Untitled trip	名称未設定の旅	src/core/live/sim-run.js:237	Note: a new simulated trip's name when its itinerary has none, before " (simulation)" is added.
-1426icm	ok	That trip isn't on this device any more.	その旅はもうこの端末にありません。	src/core/live/sim-run.js:277	
+1jok3pb	ok	A simulation is already running. Stop it first.	シミュレーションはすでに実行中です。先に停止してください。	src/core/live/sim-run.js:91	
+ujhqxv	ok	Untitled trip	名称未設定の旅	src/core/live/sim-run.js:238	Note: a new simulated trip's name when its itinerary has none, before " (simulation)" is added.
+1426icm	ok	That trip isn't on this device any more.	その旅はもうこの端末にありません。	src/core/live/sim-run.js:278	
 1o5lnqs	ok	{0} (simulation {1})	{0}（シミュレーション{1}）	src/core/live/sim-run.js:311	{0} = stem; {1} = num(n)
 1vpfjix	ok	{0} (simulation)	{0}（シミュレーション）	src/core/live/sim-run.js:311	{0} = stem; Note: a trip's title; it becomes the user's own once made.
 1cvk0p6	ok	That trip has no recorded track yet: GPS records one while it is on.	その旅にはまだ経路の記録がありません。経路はGPSがオンのあいだに記録されます。	src/core/live/simulate.js:113	
@@ -1051,11 +1053,11 @@ jfyqs1	ok	The MCP server {0} answered with a redirect, which annai doesn't follo
 5hoep6	ok	annai couldn't reach the MCP server {0}. Check its address, that it is running, and that it lets web apps call it (CORS).	MCPサーバー「{0}」に接続できませんでした。アドレス、サーバーが動作しているか、Webアプリからのアクセスを許可しているか（CORS）を確認してください。	src/plugins/mcp/client.js:256	{0} = this.server
 w6u4rv	ok	The MCP server {0} doesn't take requests from annai at {1}: it checks the Origin they come from. Add {2} to the origins it allows.	MCPサーバー「{0}」はリクエストの送信元（Origin）を確認しているため、{1} のannaiからのリクエストを受け付けません。許可する送信元に {2} を追加してください。	src/plugins/mcp/client.js:263	{0} = this.server; {1} = here; {2} = here; Note: {1} and {2} are both annai's own address, such as https://annai.guide.
 1e1o93i	ok	The MCP server {0} doesn't take requests from annai's address: it checks the Origin they come from. Add annai's address to the origins it allows.	MCPサーバー「{0}」はリクエストの送信元（Origin）を確認しているため、annaiのアドレスからのリクエストを受け付けません。許可する送信元にannaiのアドレスを追加してください。	src/plugins/mcp/client.js:264	{0} = this.server
-igm0pc	ok	The MCP server {0} refused annai's key. Check its token or headers in Settings → Tools → MCP servers.	MCPサーバー「{0}」がannaiのキーを拒否しました。「設定 → ツール → MCPサーバー」で、トークンまたはヘッダーを確認してください。	src/plugins/mcp/client.js:268	{0} = this.server
-1n9ii8g	ok	The MCP server {0} ended annai's session.	MCPサーバー「{0}」がannaiのセッションを終了しました。	src/plugins/mcp/client.js:272	{0} = this.server
-25n9uk	ok	The MCP server {0} started a session annai can't see. It must list Mcp-Session-Id in Access-Control-Expose-Headers.	MCPサーバー「{0}」が開始したセッションをannaiから確認できません。サーバー側でAccess-Control-Expose-HeadersにMcp-Session-Idを含める必要があります。	src/plugins/mcp/client.js:279	{0} = this.server; Note: Header names stay as written: they are what the server is set up with.
-lzl064	ok	The MCP server {0} sent an answer annai can't read.	MCPサーバー「{0}」から、読み取れない応答が届きました。	src/plugins/mcp/client.js:293	{0} = this.server
-1kq4f3c	ok	The MCP server {0} sent more than annai reads ({1} MB).	MCPサーバー「{0}」から、annaiが読み込める上限（{1} MB）を超えるデータが届きました。	src/plugins/mcp/client.js:298	{0} = this.server; {1} = num(ANSWER_MAX / 1_048_576)
+189pjyu	draft	The MCP server {0} didn't let annai in. Check its key (in its address, its token or its headers) in Settings → Tools → MCP servers. If it has none, the server may want one, or want you to sign in with an account, which annai can't do.	MCPサーバー「{0}」に接続を拒否されました。「設定 → ツール → MCPサーバー」で、キー（アドレス内のキー、トークン、ヘッダー）を確認してください。キーを設定していない場合は、キーが必要か、アカウントでのサインインが必要なサーバーかもしれません。annaiはアカウントでのサインインに対応していません。	src/plugins/mcp/client.js:269	{0} = this.server
+1n9ii8g	ok	The MCP server {0} ended annai's session.	MCPサーバー「{0}」がannaiのセッションを終了しました。	src/plugins/mcp/client.js:273	{0} = this.server
+25n9uk	ok	The MCP server {0} started a session annai can't see. It must list Mcp-Session-Id in Access-Control-Expose-Headers.	MCPサーバー「{0}」が開始したセッションをannaiから確認できません。サーバー側でAccess-Control-Expose-HeadersにMcp-Session-Idを含める必要があります。	src/plugins/mcp/client.js:280	{0} = this.server; Note: Header names stay as written: they are what the server is set up with.
+lzl064	ok	The MCP server {0} sent an answer annai can't read.	MCPサーバー「{0}」から、読み取れない応答が届きました。	src/plugins/mcp/client.js:294	{0} = this.server
+1kq4f3c	ok	The MCP server {0} sent more than annai reads ({1} MB).	MCPサーバー「{0}」から、annaiが読み込める上限（{1} MB）を超えるデータが届きました。	src/plugins/mcp/client.js:299	{0} = this.server; {1} = num(ANSWER_MAX / 1_048_576)
 195b0jb	ok	MCP servers	MCPサーバー	src/plugins/mcp/index.js:26	Note: The glossary's screen name.
 pnu9f5	ok	Tools from MCP servers you add in Settings → Tools.	「設定 → ツール」で追加したMCPサーバーのツール。	src/plugins/mcp/index.js:29	
 hs6d0h	ok	The token has a character a web request can't carry: U+{0}, at character {1}. Copy it again without it.	トークンに、Webリクエストで送れない文字（{1}文字目のU+{0}）が含まれています。その文字を除いてコピーし直してください。	src/plugins/mcp/index.js:56	{0} = code; {1} = n
@@ -1815,6 +1817,7 @@ ata72m	ok	Trace	記録	src/ui/screens/ext.js:36
 xb1ny3	ok	Trips	旅	src/ui/screens/ext.js:44	
 17o4v1i	ok	Conversation	会話	src/ui/screens/file.js:27	
 1r8pi2g	ok	Recap	振り返り	src/ui/screens/file.js:27	
+1ywsgdu	ok	Replay	リプレイ	src/ui/screens/file.js:27	
 43f6md	ok	Details	詳細	src/ui/screens/file.js:27	Note: the crumb back to a plan item's details screen, from the file it came from; also the crumb back to a file's or booking's details screen, from the raw file screen; and the crumb back to a conversation's Details (the screen talk's Details button opens), from its raw file screen.
 drvc96	ok	Deleting this file also deletes {0}.	このファイルを削除すると、{0}も削除されます。	src/ui/screens/file.js:68	{0} = list(also); Note: on the raw file screen of a file the user gave, above Delete file; {0} is a list ("2 bookings and 1 itinerary item").
 1jlj988	ok	Delete file	ファイルを削除	src/ui/screens/file.js:69	
@@ -2351,31 +2354,31 @@ ez9tf4	ok	The recap is written.	振り返りができました。	src/ui/screens
 mm3zdg	ok	The recap wasn't written	振り返りを書けませんでした	src/ui/screens/recap.js:52	
 70ec7n	ok	Shiori is getting ready to tell it.	Shioriが話す準備をしています。	src/ui/screens/recap.js:68	
 3hcj41	ok	Hear Shiori tell it	Shioriに話してもらう	src/ui/screens/recap.js:70	
-9ioii4	ok	No recap yet. annai's utility model writes it from everything in this conversation: where you stayed and went, the stamps, what you and Shiori said, your notes and some photos.	まだ振り返りはありません。annaiの補助モデルが、この会話のすべて（滞在した場所や訪れた場所、スタンプ、Shioriとの会話、メモ、写真の一部）をもとに書きます。	src/ui/screens/recap.js:77	Note: a stay is any stop, so 滞在した, not 泊まった.
+1j6ngdc	draft	No recap yet. annai's utility model writes it from what happened on the dates set in Details: where you stayed and went, the stamps, what you said, the cards Shiori showed you, your notes and some photos.	まだ振り返りはありません。annaiの補助モデルが、「詳細」で設定した日付の間の出来事（滞在した場所や訪れた場所、スタンプ、入力したり話したりした言葉、Shioriが見せたカード）と、メモ、写真の一部をもとに書きます。	src/ui/screens/recap.js:77	Note: a stay is any stop, so 滞在した, not 泊まった.
 1v25lb0	ok	Written {0}.	作成：{0}。	src/ui/screens/recap.js:78	{0} = relTime(got.entry.modified)
 nsh8oa	ok	Written {0}, then edited by you.	作成：{0}（その後、自分が編集）。	src/ui/screens/recap.js:78	{0} = relTime(got.entry.modified)
 1i1lcq9	ok	Edit	編集	src/ui/screens/recap.js:80	
-1ywsgdu	ok	Replay	リプレイ	src/ui/screens/recap.js:81	
 1xmt4f6	ok	What goes to {0}	{0}に送られるもの	src/ui/screens/recap.js:85	{0} = names(model.name)
 1cw9uku	ok	Add one in Settings → Models.	「設定 → モデル」で追加してください。	src/ui/screens/recap.js:87	
 1izysa3	ok	No model is set up to write it yet.	振り返りを書くモデルがまだ設定されていません。	src/ui/screens/recap.js:87	
 1ryjzrz	ok	Whole trip	旅全体	src/ui/screens/replay.js:42	
-2m5fua	ok	Nothing to replay yet. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.	まだリプレイできるものはありません。GPSがオンの間、annaiは訪れた場所を記録します。Shioriのカードや、送ったメッセージ、写真もここに表示されます。	src/ui/screens/replay.js:46	
-wl73p3	ok	The route: {0}	ルート：{0}	src/ui/screens/replay.js:72	{0} = r.words
-15c7htt	ok	You said	自分（音声）	src/ui/screens/replay.js:103	
-1efd4xo	ok	You	自分	src/ui/screens/replay.js:103	
-10ftdrc	ok	Photo {0}, {1}	写真「{0}」（{1}）	src/ui/screens/replay.js:105	{0} = e.path.split('/').pop(); {1} = timeIn(e.at, r.tz)
-1el9a17	ok	Open full size	大きく表示	src/ui/screens/replay.js:106	
-bk85tv	ok	Play	再生	src/ui/screens/replay.js:120	
-1kq44x8	ok	{0}, {1}	{0}、{1}	src/ui/screens/replay.js:152	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
-1ixl81m#other	ok	# stamps so far	これまでのスタンプ：#個	src/ui/screens/replay.js:158	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
-1bjla9w	ok	The timeline below lists each place in order.	下のタイムラインに、場所が順に並んでいます。	src/ui/screens/replay.js:170	
-z5puy8	ok	At this moment	この時点	src/ui/screens/replay.js:171	
-hg5a8z	ok	Time in the trip	再生位置	src/ui/screens/replay.js:174	
-2w2xwg	ok	Speed	速度	src/ui/screens/replay.js:175	
-7xq6tu	ok	The trip in order	旅の流れ	src/ui/screens/replay.js:176	
-djv8ja	ok	Timeline	タイムライン	src/ui/screens/replay.js:176	
-j4z771	ok	Pause	一時停止	src/ui/screens/replay.js:177	
+105h82x	ok	Photos with no date	日付のない写真	src/ui/screens/replay.js:45	
+1307k92	draft	Nothing to replay yet on the dates set in Details. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.	「詳細」で設定した日付には、まだリプレイできるものがありません。GPSがオンの間、annaiは訪れた場所を記録します。Shioriのカードや、送ったメッセージ、写真もここに表示されます。	src/ui/screens/replay.js:50	
+wl73p3	ok	The route: {0}	ルート：{0}	src/ui/screens/replay.js:76	{0} = r.words
+15c7htt	ok	You said	自分（音声）	src/ui/screens/replay.js:107	
+1efd4xo	ok	You	自分	src/ui/screens/replay.js:107	
+10ftdrc	ok	Photo {0}, {1}	写真「{0}」（{1}）	src/ui/screens/replay.js:109	{0} = e.path.split('/').pop(); {1} = timeIn(e.at, r.tz)
+1el9a17	ok	Open full size	大きく表示	src/ui/screens/replay.js:110	
+bk85tv	ok	Play	再生	src/ui/screens/replay.js:124	
+1kq44x8	ok	{0}, {1}	{0}、{1}	src/ui/screens/replay.js:158	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
+1ixl81m#other	ok	# stamps so far	これまでのスタンプ：#個	src/ui/screens/replay.js:164	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
+1bjla9w	ok	The timeline below lists each place in order.	下のタイムラインに、場所が順に並んでいます。	src/ui/screens/replay.js:176	
+z5puy8	ok	At this moment	この時点	src/ui/screens/replay.js:177	
+hg5a8z	ok	Time in the trip	再生位置	src/ui/screens/replay.js:180	
+2w2xwg	ok	Speed	速度	src/ui/screens/replay.js:181	
+7xq6tu	ok	The trip in order	旅の流れ	src/ui/screens/replay.js:182	
+djv8ja	ok	Timeline	タイムライン	src/ui/screens/replay.js:182	
+j4z771	ok	Pause	一時停止	src/ui/screens/replay.js:183	
 qxxy9e	ok	Its tools	ツール	src/ui/screens/sees.js:12	
 vvrw23	ok	Its setup: instructions	セッション設定：指示	src/ui/screens/sees.js:12	
 yxdp3q	ok	Its instructions	指示	src/ui/screens/sees.js:12	

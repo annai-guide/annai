@@ -2098,3 +2098,10 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: every query was taken for a sign-in's, as sign-ins were the only thing annai itself put there.
 - Lesson: what comes back to an address is told by what it carries: a query with none of a sign-in's names in it (`code`, `state`, `error`) is a link's that some app added to, and a warning about it is noise.
 - API changes: a plugin whose sign-in comes back under other names, after the 15 minutes, gets no card; within them nothing changed.
+
+## 2026-12-26 A time nobody knows gets no place among the known ones
+- Changed: a trip's journey (what its recap and Replay are made from) holds the trip's own dates and nothing outside them; a photo that doesn't say when it was taken and was added after the trip is no entry any more but in a list of its own (`undated`), with no time; a stop is two positions ten minutes or more apart, and GPS switched off no longer says when the last one ended.
+- Why we had to change: the recap and Replay began with the first line of planning, weeks before the trip, and a friend's photos made a day of their own weeks after it; a stay of a Sunday evening ran to Wednesday, when GPS was switched off.
+- Original design was wrong because: whatever lay in the conversation was the trip's, and each thing with no time of its own was given the nearest one at hand. The first two mends only chose better stand-ins (the trip's last moment, the end of the day, the trip's last thing), and each showed a wrong time, place or day somewhere else.
+- Lesson: a value that stands in for one nobody knows (a photo's moment, a stop's end) has to be remembered as made up by everything that reads it, and three rounds of review each found one more reader that had not: leave the unknown one out of the field, in a list of its own, so that no reader can take it for real.
+- API changes: none stored. `readJourney` gives `undated` beside `entries`.

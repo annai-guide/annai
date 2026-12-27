@@ -15,8 +15,15 @@ export class El extends Node {
     this.checked = false;
     this.value = '';
     this.className = '';
+    /** @type {Record<string, string>} */ this.attrs = {};
+    const added = new Set();
+    this.classList = { add: (/** @type {string} */ c) => added.add(c), remove: (/** @type {string} */ c) => added.delete(c), contains: (/** @type {string} */ c) => added.has(c) };
   }
-  setAttribute() {}
+  /** @param {string} k @param {unknown} v */
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+  /** @param {string} k */
+  removeAttribute(k) { delete this.attrs[k]; }
+  get firstElementChild() { return this.children.find((c) => c instanceof El) ?? null; }
   /** @param {string} type @param {(e?: any) => any} fn */
   addEventListener(type, fn) { this.on[type] = fn; }
   dispatchEvent() { return true; }
@@ -38,10 +45,10 @@ export class El extends Node {
 }
 
 const env = /** @type {any} */ (globalThis);
-const was = Object.fromEntries(['Node', 'location', 'document', 'addEventListener', 'removeEventListener'].map((k) => [k, env[k]]));
+const was = Object.fromEntries(['Node', 'location', 'document', 'addEventListener', 'removeEventListener', 'requestAnimationFrame'].map((k) => [k, env[k]]));
 Object.assign(env, {
-  Node, location: { href: 'https://annai.example.test/#/import', hash: '#/import' }, addEventListener() {}, removeEventListener() {},
-  document: { createElement: (/** @type {string} */ t) => new El(t), createTextNode: (/** @type {string} */ text) => ({ text }) },
+  Node, location: { href: 'https://annai.example.test/#/import', hash: '#/import' }, addEventListener() {}, removeEventListener() {}, requestAnimationFrame() {},
+  document: { createElement: (/** @type {string} */ t) => new El(t), createElementNS: (/** @type {string} */ _ns, /** @type {string} */ t) => new El(t), createTextNode: (/** @type {string} */ text) => ({ text }) },
 });
 after(() => {
   for (const [k, v] of Object.entries(was)) if (v === undefined) delete env[k]; else env[k] = v;

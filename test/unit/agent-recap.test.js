@@ -26,6 +26,12 @@ test('asked to tell the recap, Shiori reads it and says it aloud, even with voic
   assert.equal(k.voice.on, false); // the voice setting itself didn't change
 });
 
+// What she passes on to Kokoro comes back as text where voice is off, so the words she is woken with keep it with her (measured with a model, not here).
+test('the tap tells her that she alone can say it aloud: to read the recap herself, now, and pass it on to nobody', () => {
+  assert.match(TELL_RECAP, /only you can say it aloud\. Read \/trip\/recap\.md yourself, now, and tell it to them with speak/);
+  assert.match(TELL_RECAP, /; don't pass it on\.$/);
+});
+
 test('told aloud with voice mode off, she speaks but never opens the microphone (spec §10.5, §6.2: review 5)', async () => {
   const k = await agentKit([[
     // Two lines in one reply: both are said. No sleep: with voice on she would listen now.

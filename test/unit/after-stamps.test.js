@@ -76,6 +76,36 @@ test("stamps in words, and a trip's stamps read from its log for its card (spec 
   assert.deepEqual((await tripStamps({ store: k.store, ws: k.ws }, k.trip)).map((s) => s.name), ['Nepenthe']);
 });
 
+test("a trip that names no zone has one all the same, its plan's: its card and Replay count the same stamps, also those of old arrivals, which name none", async () => {
+  const { tripStamps } = await import('../../src/ui/stamps.js');
+  const { readJourney } = await import('../../src/core/after/journey.js');
+  const { logEvent } = await import('../../src/core/events.js');
+  const TOKYO = 'Asia/Tokyo';
+  const k = await liveKit({ live: false, plan: { walk: { title: 'Some day', fixed: false }, temple: { title: 'Kiyomizu-dera', fixed: false, start: { at: '2026-11-27T07:00:00+09:00', tz: TOKYO } } } });
+  const visit = (/** @type {string} */ when) => logEvent(k.store, k.trip, { type: 'trigger.fired', data: { type: 'plan', event: 'arrived', place: place('Kiyomizu-dera', { lat: 34.9949, lng: 135.785 }) } }, Date.parse(when));
+  // One day in Kyoto, two in Los Angeles (the tests' phone).
+  await visit('2026-11-27T07:00:00+09:00');
+  await visit('2026-11-27T23:30:00+09:00');
+  const j = await readJourney({ store: k.store, ws: k.ws, trip: k.trip });
+  assert.deepEqual([j.tz, j.stamps.length, (await tripStamps({ store: k.store, ws: k.ws }, k.trip)).length], [TOKYO, 1, 1]);
+});
+
+test("a trip's zone is its first when that is one, else its plan's first that is, else the phone's: a name that is no zone is passed over", async (t) => {
+  // The phone's zone for this test, put back as it ends: the public repo's checks run in UTC.
+  const was = process.env.TZ;
+  process.env.TZ = LA;
+  t.after(() => {
+    if (was === undefined) delete process.env.TZ;
+    else process.env.TZ = was;
+  });
+  const { tripClock } = await import('../../src/core/after/stamps.js');
+  const k = await liveKit({ live: false, plan: { a: { title: 'A', fixed: false, start: { at: iso('09:00'), tz: 'Nowhere/City' } }, b: { title: 'B', fixed: false, start: { at: iso('10:00'), tz: 'Asia/Tokyo' } } } });
+  await k.ws.patch(k.trip, '/trip.json', { timezones: ['Elsewhere/Town'] }, { author: 'user' });
+  assert.equal(await tripClock(k.ws, k.trip), 'Asia/Tokyo');
+  await k.ws.delete(k.trip, '/plan/b.json', { author: 'user' });
+  assert.equal(await tripClock(k.ws, k.trip), LA);
+});
+
 test("each stamp's day is the day where it was earned: its arrival names its zone, and the trip's first zone is only for entries that don't", async () => {
   const TOKYO = 'Asia/Tokyo';
   const kyoto = place('Kiyomizu-dera', { lat: 34.9949, lng: 135.785 });
