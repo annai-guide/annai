@@ -1,5 +1,5 @@
 {
-  "build": "af120be7545d",
+  "build": "6c974810e44b",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -31,10 +31,10 @@
     "/src/app/claim.js": "fc9e510c391d",
     "/src/app/main.js": "032be48bf0ff",
     "/src/app/version.js": "07a31129e186",
-    "/src/core/after/journey.js": "a1da8bd89843",
-    "/src/core/after/recap.js": "333188118bc6",
-    "/src/core/after/replay.js": "9eeee6d5d5f2",
-    "/src/core/after/route.js": "8cea9de5baca",
+    "/src/core/after/journey.js": "a606e88cd2cb",
+    "/src/core/after/recap.js": "9c0c4ac6b366",
+    "/src/core/after/replay.js": "bca8df4034e0",
+    "/src/core/after/route.js": "025ee2792513",
     "/src/core/after/stamps.js": "3cb17e76a28c",
     "/src/core/archive-crypto.js": "11b2f7ccf9d4",
     "/src/core/agent/blocks.js": "d553bb8cabcd",
@@ -101,7 +101,7 @@
     "/src/core/live/activity.js": "ee1b47a09fa6",
     "/src/core/live/clock.js": "e8699d74a329",
     "/src/core/live/geo.js": "f0c643995eb3",
-    "/src/core/live/live.js": "0df3d82eb925",
+    "/src/core/live/live.js": "960e75597591",
     "/src/core/live/plan-watches.js": "706a860a7c55",
     "/src/core/live/sim-run.js": "dc14e412fafa",
     "/src/core/live/simulate.js": "bcfb897dd644",
@@ -157,7 +157,7 @@
     "/src/core/request-photos.js": "c358b3d832c1",
     "/src/core/schema.js": "638f5de9738e",
     "/src/core/search.js": "62a0a393233e",
-    "/src/core/scopes.js": "d962731cf266",
+    "/src/core/scopes.js": "60a76eb5b20a",
     "/src/core/chats.js": "6876429dc920",
     "/src/core/settings.js": "55b554145f84",
     "/src/core/share-link.js": "9d7c69afb004",
@@ -286,7 +286,7 @@
     "/src/ui/screens/sees.js": "6a674fc473ae",
     "/src/ui/screens/talk.js": "f4b1b53d0a23",
     "/src/ui/screens/tools.js": "52d6c4d56a08",
-    "/src/ui/screens/trace.js": "08681790d7ca",
+    "/src/ui/screens/trace.js": "9b0d5705f55b",
     "/src/ui/screens/trip.js": "30984489ec06",
     "/src/ui/screens/trips.js": "66db75039191",
     "/src/ui/screens/updates.js": "663857e51861",
@@ -311,8 +311,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "c49243d54495",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "5544057e9eb3",
-    "/l10n/zh-Hans.json": "4b94fe448865",
-    "/l10n/zh-Hant.json": "16f24d022717"
+    "/l10n/ja.json": "055bb3302416",
+    "/l10n/zh-Hans.json": "bb248742865b",
+    "/l10n/zh-Hant.json": "1b356d2fa692"
   }
 }
