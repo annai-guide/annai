@@ -68,6 +68,15 @@ test("a tap on a card's choice lets go of its buttons: a second tap is no second
   await buttons[0].tap();
   assert.deepEqual(buttons.map((/** @type {any} */ b) => b.disabled), [true, true]);
   assert.deepEqual(sent, [['Kyoto', { chose: true }]]);
+  // One that wasn't sent (on Driving, where its conversation didn't open) can be tapped again.
+  let ok = false;
+  const card = /** @type {any} */ (renderCard({ choice: ['Kyoto', 'Nara'] }, { ctx: {}, onChoice: async () => ok }));
+  const again = card.querySelectorAll('button');
+  await again[1].tap();
+  assert.deepEqual(again.map((/** @type {any} */ b) => b.disabled), [false, false]);
+  ok = true;
+  await again[1].tap();
+  assert.deepEqual(again.map((/** @type {any} */ b) => b.disabled), [true, true]);
 });
 
 test("a card's photo lets its memory go once it has loaded, or couldn't be drawn", async (t) => {

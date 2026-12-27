@@ -314,7 +314,7 @@ test("Kokoro's words shown by annai draw their links as her cards do; the announ
 });
 
 // The user, 2026-12-22: "each answer once, from the one who looked it up, with its links and numbers as she found them".
-test("an address in a line of hers is a link that shows what it opens, as a card's is; nothing else of Markdown is read; their own lines stay words; the page stays the phone's width", async ({ page, context }) => {
+test("an address in a line of hers is a link that shows what it opens, as a card's is; a line no voice said draws its marks, one said aloud keeps them as words, as their own lines do; the page stays the phone's width", async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await context.route('https://menu.test/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Menu</p>' }));
   await openApp(page, '#/trips');
@@ -329,7 +329,8 @@ test("an address in a line of hers is a link that shows what it opens, as a card
   await page.goto('/#/talk');
   await atConversation(page);
   const hers = page.locator('.convo .shiori p');
-  await expect(hers).toHaveText(['The menu is at https://menu.test/today. **Open** daily.', `詳しくはhttps://menu.test/清水寺。次は[八坂神社](https://menu.test/yasaka) ${long}`, 'Last time: https://menu.test/recap']);
+  await expect(hers.first().locator('strong')).toHaveText('Open');
+  await expect(hers).toHaveText(['The menu is at https://menu.test/today. Open daily.', `詳しくはhttps://menu.test/清水寺。次は[八坂神社](https://menu.test/yasaka) ${long}`, 'Last time: https://menu.test/recap']);
   const links = hers.getByRole('link');
   const found = ['https://menu.test/today', 'https://menu.test/清水寺', 'https://menu.test/yasaka', long, 'https://menu.test/recap'];
   await expect(links).toHaveText(found);

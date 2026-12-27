@@ -343,7 +343,7 @@ export async function renderTalk(ctx, route) {
   const offs = [];
   const gone = () => { for (const off of offs.splice(0)) off(); };
   try {
-    const screen = await drawTalk(ctx, route, offs);
+    const screen = await drawTalk(ctx, offs, route);
     whenGone(screen, gone);
     return screen;
   } catch (e) {
@@ -358,8 +358,8 @@ const pageFrom = async (store, scope, before) => {
   return lines.length > PAGE ? lines[PAGE - 1].seq : 0;
 };
 
-/** @param {any} ctx @param {{ parts: string[] }} [route] @param {(() => void)[]} [offs] */
-async function drawTalk(ctx, route, offs = []) {
+/** renderTalk's screen. @param {any} ctx @param {(() => void)[]} offs @param {{ parts: string[] }} [route] */
+async function drawTalk(ctx, offs, route) {
   const agent = ctx.agent;
   // At a trip's own address (#/trip/<id>/talk), moving there opens that trip.
   if (route?.parts[0] === 'trip') openTrip(ctx);
@@ -784,9 +784,14 @@ async function drawTalk(ctx, route, offs = []) {
     break;
   }
   requestAnimationFrame(() => {
-    if (!list.isConnected || !lines.length) return; // another screen opened while this one was built, or nothing is said yet
+    if (!list.isConnected || !list.childElementCount) return; // another screen opened while this one was built, or nothing is said yet
     if (!read) return toEnd();
-    keep = () => scrollBy(0, /** @type {HTMLElement} */ (read).getBoundingClientRect().top - stands);
+    let left = scrollY;
+    keep = () => {
+      if (scrollY !== left) return void (keep = null); // scrolled with no event of theirs: a tap on an iPhone's status bar goes to the top
+      scrollBy(0, /** @type {HTMLElement} */ (read).getBoundingClientRect().top - stands);
+      left = scrollY;
+    };
     keep();
   });
   return screen;

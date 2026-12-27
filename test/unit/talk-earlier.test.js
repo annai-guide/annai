@@ -189,6 +189,11 @@ test('what they were reading stays where it is under their eyes as older lines c
   lines()[3].tall = 350;
   for (const fn of watching) fn();
   assert.equal(top(), was);
+  // A tap on an iPhone's status bar goes to the top with no event of the page's: nothing takes them back down.
+  toY(0);
+  lines()[5].tall = 350;
+  for (const fn of watching) fn();
+  assert.equal(page.scrollY, 0);
 });
 
 test('a redraw nobody asked for stays where the conversation is read, and at its end stays at its end', async () => {
