@@ -121,6 +121,8 @@ export function entryLine(e, tz) {
     if (e.mode === 'walk') return { when: at, text: e.gap ? t`Walked ${far} · ${long} (partly unseen)` : t`Walked ${far} · ${long}` };
     return { when: at, text: e.gap ? t`Drove ${far} · ${long} (partly unseen)` : t`Drove ${far} · ${long}` };
   }
+  // From and to: somewhere in that time they went, which may be a night at the inn and the drive after it. Neither how nor how far is known.
+  if (e.kind === 'unseen') return { when: `${at}–${timeIn(e.to, tz)}`, text: t`Went on · ${span(e.to - e.at)} unseen` };
   if (e.kind === 'card') {
     const c = e.card ?? {};
     const words = e.tune ? t`I adjusted my personality` : [c.title, c.text, c.place?.name].find((x) => typeof x === 'string' && x.trim());

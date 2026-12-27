@@ -484,12 +484,12 @@ imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	�
 10xm6na	ok	This conversation's notes and memory, and your profile.	この会話のメモと記憶、プロフィール。	src/core/after/recap.js:71	
 1dfn9hz	ok	Each photo's file name and size in pixels, its date and time, and where, by name or rounded to about 100 m.	各写真のファイル名と画像の大きさ、日付と時刻、場所（名前か、約100 m単位に丸めた位置で）。	src/core/after/recap.js:72	
 cuixrk	ok	Up to {0} photos, if the model takes photos.	モデルが写真を受け付ける場合、写真を最大{0}枚。	src/core/after/recap.js:73	{0} = RECAP_PHOTOS
-rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	補助とメインのどちらの役割にもモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:192	
-1hy1f74	ok	No model could write it.	どのモデルも振り返りを書けませんでした。	src/core/after/recap.js:193	Note: "it" is the recap (振り返り / 回顾).
-h5o9ec	ok	Check Settings → Models, then try again.	「設定 → モデル」を確認してから、もう一度お試しください。	src/core/after/recap.js:193	
-1ocmp3v	ok	Try again in a while.	しばらくしてからもう一度お試しください。	src/core/after/recap.js:195	
-11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	振り返りを書くモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:211	
-tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	モデルから空の振り返りが返ってきました。もう一度試すか、「設定 → モデル」で補助の役割の先頭に別のモデルを置いてください。	src/core/after/recap.js:255	
+rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	補助とメインのどちらの役割にもモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:193	
+1hy1f74	ok	No model could write it.	どのモデルも振り返りを書けませんでした。	src/core/after/recap.js:194	Note: "it" is the recap (振り返り / 回顾).
+h5o9ec	ok	Check Settings → Models, then try again.	「設定 → モデル」を確認してから、もう一度お試しください。	src/core/after/recap.js:194	
+1ocmp3v	ok	Try again in a while.	しばらくしてからもう一度お試しください。	src/core/after/recap.js:196	
+11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	振り返りを書くモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:212	
+tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	モデルから空の振り返りが返ってきました。もう一度試すか、「設定 → モデル」で補助の役割の先頭に別のモデルを置いてください。	src/core/after/recap.js:256	
 1sob3wf	ok	1 hour a second	1秒で1時間	src/core/after/replay.js:22	Note: a playback speed: one hour of the trip a second.
 6jq1bh	ok	1 minute a second	1秒で1分	src/core/after/replay.js:22	
 7013qq	ok	10 minutes a second	1秒で10分	src/core/after/replay.js:22	
@@ -516,12 +516,13 @@ esglmt	ok	{0} · {1} · stamp	{0} · {1} · スタンプ	src/core/after/replay.j
 2xd7wx	ok	Walked {0} · {1}	徒歩で{0} · {1}	src/core/after/replay.js:121	{0} = far; {1} = long
 pwuo0g	ok	Drove {0} · {1} (partly unseen)	車で{0} · {1}（一部記録なし）	src/core/after/replay.js:122	{0} = far; {1} = long
 s3mlgp	ok	Drove {0} · {1}	車で{0} · {1}	src/core/after/replay.js:122	{0} = far; {1} = long
-rqx5bo	ok	I adjusted my personality	性格を調整しました	src/core/after/replay.js:126	Note: Shiori's card, in her first person.
-1szxw8q	ok	a card	カード	src/core/after/replay.js:127	Note: read by a screen reader for a card with nothing else to read: "Shiori: a card".
-ngwtmh	ok	Shiori: {0}	Shiori：{0}	src/core/after/replay.js:127	{0} = words ? cut(String(words), 120) : t`a card`; Note: read by a screen reader; {0} is what she said or showed.
-1ot96wv	ok	You said: {0}	話した内容：{0}	src/core/after/replay.js:129	{0} = cut(e.text, 120); Note: what you said aloud, beside "You: {0}" for what you typed.
-zxi5vs	ok	You: {0}	入力した内容：{0}	src/core/after/replay.js:129	{0} = cut(e.text, 120)
-d4j0a5	ok	Photo {0}	写真：{0}	src/core/after/replay.js:130	{0} = e.path.split('/').pop()
+1kwlju3	ok	Went on · {0} unseen	移動 · {0}（記録なし）	src/core/after/replay.js:125	{0} = span(e.to - e.at); Note: beside 車で{0} and 徒歩で{0}: how they went (a flight, a taxi, on foot) isn't known, and 移動 says none of them.
+rqx5bo	ok	I adjusted my personality	性格を調整しました	src/core/after/replay.js:128	Note: Shiori's card, in her first person.
+1szxw8q	ok	a card	カード	src/core/after/replay.js:129	Note: read by a screen reader for a card with nothing else to read: "Shiori: a card".
+ngwtmh	ok	Shiori: {0}	Shiori：{0}	src/core/after/replay.js:129	{0} = words ? cut(String(words), 120) : t`a card`; Note: read by a screen reader; {0} is what she said or showed.
+1ot96wv	ok	You said: {0}	話した内容：{0}	src/core/after/replay.js:131	{0} = cut(e.text, 120); Note: what you said aloud, beside "You: {0}" for what you typed.
+zxi5vs	ok	You: {0}	入力した内容：{0}	src/core/after/replay.js:131	{0} = cut(e.text, 120)
+d4j0a5	ok	Photo {0}	写真：{0}	src/core/after/replay.js:132	{0} = e.path.split('/').pop()
 1e9ja08#other	ok	# stamps	スタンプ#個	src/core/after/stamps.js:80	plural; # = n; English: "# stamp" (one), "# stamps" (other)
 1ra42vm	ok	Today's model calls, voices and live talk cost {0} of the {1} a day you set. She can go on tomorrow, or you can raise it in Settings → Models → Spend per day.	今日のモデル、声、ライブ音声の利用額が{0}になり、設定した1日の上限{1}に達しました。明日になれば、Shioriはまた動けます。上限は「設定 → モデル → 1日の利用額」で引き上げられます。	src/core/agent/budgets.js:138	{0} = money(over.spent); {1} = money(over.perDay); Note: "She" is written as Shiori: 彼女 reads distant in Japanese. "model calls, voices and live talk": モデル、声、ライブ音声 as the Spending line says it; 利用額 as in the glossary's 1日の利用額 (not 呼び出し).
 bo3wjk	ok	Shiori stopped: today's budget is spent	Shioriが止まりました：今日の利用額が上限に達しました	src/core/agent/budgets.js:138	

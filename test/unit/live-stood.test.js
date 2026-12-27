@@ -37,11 +37,11 @@ const gps = async (/** @type {Kit} */ k, /** @type {number} */ t, /** @type {boo
 const elsewhere = (k, hm = '15:00') => k.fix(at(hm) + 5000, HEARST);
 const journey = (/** @type {Kit} */ k) => readJourney({ store: k.store, ws: k.ws, trip: k.trip });
 /** What the timeline says of the road: each row whole, from (and to) and what. @param {Kit} k */
-const road = async (k) => (replayOf(await journey(k))?.entries ?? []).filter((e) => e.kind === 'stay' || e.kind === 'move').map((e) => {
+const road = async (k) => (replayOf(await journey(k))?.entries ?? []).filter((e) => ['stay', 'move', 'unseen'].includes(e.kind)).map((e) => {
   const l = entryLine(e, LA);
   return `${l.when} ${l.text}`;
 });
-const stops = async (/** @type {Kit} */ k) => (await road(k)).filter((x) => /^\d\d:\d\d–/.test(x));
+const stops = async (/** @type {Kit} */ k) => (await road(k)).filter((x) => /^\d\d:\d\d–/.test(x) && !x.includes('Went on'));
 const stood = async (/** @type {Kit} */ k) => (await k.events(['stood'])).map((e) => e.ts);
 
 for (const [how, leave] of /** @type {[string, (k: Kit) => Promise<void>][]} */ ([
@@ -156,6 +156,87 @@ test('a night followed by breakfast 350 m away, first opened there: the way to i
   await k.stay(off(RIVER_INN, 350, 0), at('08:30', NEXT) + 5000, at('09:10', NEXT), 10);
   await lock(k, at('09:10', NEXT) + 1000);
   assert.deepEqual((await road(k)).slice(1), ['20:54–21:30 A stop · 35 min', '21:30 Walked 0.2 mi · 11 hr (partly unseen)', '08:30–09:09 A stop · 40 min']);
+});
+
+/** The flight's other end, 900 km off. */
+const HALL = { lat: 45.59, lng: -122.6 };
+/** A morning's flight: at the airport from 9:00, locked at 9:40, opened at the other end at 12:35, there for so many minutes. */
+async function flown(minutes = 25, /** @type {any} */ plan = {}) {
+  const k = await kit({ start: at('09:00'), plan });
+  await k.stay(RIVER_INN, at('09:00'), at('09:40'), 10);
+  await lock(k, at('09:40') + 1000);
+  await open(k, at('12:35'));
+  await k.stay(HALL, at('12:35') + 3000, at('12:35') + minutes * MIN, 10);
+  await lock(k, at('12:35') + minutes * MIN + 1000);
+  return k;
+}
+
+test("a way annai saw nothing of has a row of its own: that they went on, and for how long it wasn't seen; no distance, and not how they went: a flight, a taxi, a walk of a kilometer", async () => {
+  assert.deepEqual(await road(await flown()), ['09:00–09:40 A stop · 40 min', '09:40–12:35 Went on · 2 hr, 55 min unseen', '12:35–12:59 A stop · 25 min']);
+  // A look of three minutes at the other end is the last annai saw of them that day.
+  assert.deepEqual(await road(await flown(3)), ['09:00–09:40 A stop · 40 min', '09:40–12:35 Went on · 2 hr, 55 min unseen']);
+  for (const [far, minutes] of [[1100, 16], [6000, 12]]) {
+    const k = await atLunch();
+    await k.stay(RIVER_INN, at('12:00'), at('12:50'), 10);
+    await lock(k, at('12:50') + 1000);
+    const there = at('12:50') + minutes * MIN;
+    await open(k, there);
+    await k.stay(off(RIVER_INN, far, 0), there + 3000, at('13:40'), 10);
+    await lock(k, at('13:40') + 1000);
+    assert.deepEqual((await road(k)).slice(1), ['11:59–12:50 A stop · 50 min', `12:50–13:0${minutes - 10} Went on · ${minutes} min unseen`, `13:0${minutes - 10}–13:39 A stop · ${50 - minutes} min`], `${far} m`);
+  }
+  // The night at the inn and the drive on in the morning, first opened 30 km on: when in that time they left isn't known, so the row says from and to.
+  const night = await kit({ start: at('20:50') });
+  await night.stay(RIVER_INN, at('20:50'), at('21:30'), 10);
+  await lock(night, at('21:30') + 1000);
+  await open(night, at('09:00', NEXT));
+  await night.stay(off(RIVER_INN, 30_000, 0), at('09:00', NEXT) + 3000, at('09:20', NEXT), 10);
+  await lock(night, at('09:20', NEXT) + 1000);
+  assert.deepEqual(await road(night), ['20:50–21:30 A stop · 40 min', '21:30–09:00 Went on · 11 hr, 30 min unseen', '09:00–09:19 A stop · 20 min']);
+  // At home for eight minutes, then at the airport 30 km on.
+  const k = await kit({ start: at('08:00') });
+  await k.stay(off(RIVER_INN, 30_000, 0), at('08:00'), at('08:08'), 10);
+  await lock(k, at('08:08') + 1000);
+  await open(k, at('09:00'));
+  await k.stay(RIVER_INN, at('09:00') + 3000, at('09:30'), 10);
+  await lock(k, at('09:30') + 1000);
+  assert.deepEqual(await road(k), ['08:08–09:00 Went on · 52 min unseen', '09:00–09:29 A stop · 30 min']);
+});
+
+test("the recap reads the same row, and a flight on the plan is named there once, by the plan: nothing says that it was taken", async () => {
+  const plan = { fly: { ...item('AN 7 to Portland', RIVER_INN, '10:10'), kind: 'flight', end: { at: iso('12:05'), tz: LA }, place: { name: 'Test Airport', ...RIVER_INN } } };
+  const k = await flown(25, plan);
+  assert.deepEqual(await road(k), ['09:00–09:40 Test Airport · 40 min · stamp', '09:40–12:35 Went on · 2 hr, 55 min unseen', '12:35–12:59 A stop · 25 min']);
+  const text = recapText(await journey(k));
+  const way = text.split('\n## The way\n')[1].split('\n\n')[0].split('\n').slice(2).map((row) => row.split('\t').slice(1, 6));
+  assert.deepEqual(way, [['09:00', '09:40', 'stayed', 'Test Airport', ''], ['09:40', '12:35', "went on (unseen: when in this time, how and how far isn't known)", '', ''], ['12:35', '12:59', 'stayed', `unnamed, near ${HALL.lat.toFixed(3)}, ${HALL.lng.toFixed(3)}`, '']]);
+  assert.equal(text.split('AN 7').length - 1, 1);
+  assert.match(text, /^2026-11-27\t0\t2\t1\t0\t0$/m, 'the day: no distance, two stops, a stamp');
+});
+
+test("no such row over a night at the inn or a day out from it, nor where the phone put them kilometers off for minutes, nor beside a way annai saw", async () => {
+  const k = await kit({ start: at('20:20') });
+  await k.drive(BIXBY, RIVER_INN, at('20:25'), at('20:55'), 10);
+  await k.stay(RIVER_INN, at('20:55'), at('21:30'), 10);
+  await lock(k, at('21:30') + 1000);
+  await open(k, at('07:30', NEXT));
+  // The phone says 25 km off for three minutes, and is right again.
+  for (const s of [2, 60, 120, 180]) await k.fix(at('07:30', NEXT) + s * 1000, off(RIVER_INN, 25_000, 0), { accuracy: 800, speed: null });
+  await k.stay(RIVER_INN, at('07:34', NEXT), at('07:50', NEXT), 10);
+  await lock(k, at('07:50', NEXT) + 1000);
+  await open(k, at('19:00', NEXT)); // out all day
+  await k.stay(off(RIVER_INN, 20, 0), at('19:00', NEXT) + 3000, at('19:20', NEXT), 10);
+  await lock(k, at('19:20', NEXT) + 1000);
+  assert.deepEqual((await road(k)).slice(1), ['20:54–21:30 A stop · 35 min', `07:34–19:19 A stop · 11 hr, 46 min${UNSEEN}`]);
+});
+
+test('in Replay the dot waits where annai last saw them until it saw them again, over no road, and the words say only that they had left', async () => {
+  const k = await flown(25, { fly: item('Test Airport', RIVER_INN, '09:00') });
+  const r = /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(await journey(k)));
+  const [from, to] = [RIVER_INN, HALL].map((p) => r.map.xy(p));
+  const now = (/** @type {string} */ hm) => { const m = momentAt(r, at(hm)); return [m.where, String(m.xy) === String(from) ? 'there' : String(m.xy) === String(to) ? 'here' : m.xy, r.entries[m.index].kind]; };
+  assert.deepEqual([now('09:30'), now('09:41'), now('12:34'), now('12:40')], [['At Test Airport', 'there', 'stay'], ['After Test Airport', 'there', 'unseen'], ['After Test Airport', 'there', 'unseen'], ['Stopped', 'here', 'stay']]);
+  assert.equal(r.words, 'No route was recorded. 2 stops and 1 stamp.');
 });
 
 test('a walk whose phone gives no speed reads as walked, and so does a slow stroll', async () => {
@@ -612,6 +693,7 @@ test('a log with no `stood` at all, from before annai wrote them: its stops as t
   await log('08:00', off(NEPENTHE, 20, 0), NEXT);
   await k.ws.write(k.trip, '/files/lunch.jpg', new Uint8Array([1]), { author: 'user', type: 'image/jpeg', meta: { taken: '2026-11-27T12:40:00' } });
   assert.deepEqual(await stops(k), ['12:00–13:50 Test Diner · 1 hr, 50 min', '14:20–08:00 A stop · 17 hr, 40 min']);
+  assert.deepEqual((await road(k)).filter((x) => x.includes('Went on')), ['11:30–12:00 Went on · 30 min unseen', '13:50–14:20 Went on · 30 min unseen'], 'new to it: the ways between, where it had nothing');
   assert.match(recapText(await journey(k)), /\t\/trip\/files\/lunch\.jpg\tTest Diner\t/);
   // Opened again at home weeks later, GPS on, it gets one after its own days: that says nothing of them.
   await logEvent(k.store, k.trip, { type: 'stood', data: {} }, at('12:00', '2026-12-20'));

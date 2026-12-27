@@ -205,6 +205,23 @@ test("a way's speed is not told by a short first step out of a stop; it is by th
   assert.deepEqual(modes(visit(0, 0, 30), visit(28_660, 68), visit(28_830, 68.2), visit(29_000, 68.4, 100)), [[30, 'drive']]);
 });
 
+test('a way annai saw under 100 m of, to a place farther off than a stop reaches, is told by what it did not see: from its last word of them to its next', () => {
+  const ways = (/** @type {any[]} */ ...points) => legsOf(points).filter((l) => l.kind !== 'stay').map((l) => [l.kind, l.from / MIN, l.to / MIN]);
+  const inn = visit(0, 0, 30);
+  assert.deepEqual(ways(inn, visit(5000, 60, 90)), [['unseen', 30, 60]]);
+  // Under 100 m seen at its other end say nothing of the way; 100 m are one annai saw some of, as ever.
+  assert.deepEqual(ways(inn, visit(40, 31, 35), visit(5000, 60, 62), visit(5050, 63, 64)), [['unseen', 35, 60]]);
+  assert.deepEqual(ways(inn, visit(5000, 60, 62), visit(5100.1, 63, 64)), [['move', 30, 63]]);
+  // One look on the way, at a third place: what it did not see before the look, and after it.
+  assert.deepEqual(ways(inn, visit(9000, 60, 61), visit(4000, 90, 120)), [['unseen', 30, 60], ['unseen', 61, 90]]);
+  // The same look, and then back: within 200 m of where they were it is one place, and nothing is said (the look may have been a wrong position).
+  assert.deepEqual([201, 199].map((m) => ways(inn, visit(9000, 60, 61), visit(m, 90, 120)).length), [2, 0]);
+  // A flight, though the phone gave no time for it: over 20 km at once.
+  assert.deepEqual(ways(inn, visit(30_000, 31, 60)), [['unseen', 30, 31]]);
+  // A look at home, minutes long, before the first stop; one after the last.
+  assert.deepEqual(ways(visit(-8000, -60, -52), inn, visit(7000, 100, 103)), [['unseen', -52, 0], ['unseen', 30, 100]]);
+});
+
 test('the way on leaves when annai last saw them at the stop, and they stay there on the map until then', () => {
   const came = { ...MONTEREY, at: at('09:00'), until: at('09:50') };
   const points = [came, { ...off(MONTEREY, 800, 0), at: at('09:55') }];
