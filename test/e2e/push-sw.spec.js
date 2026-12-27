@@ -7,11 +7,13 @@ import { pushKit, fakeSubscription, notificationsOn, setUp, say, away, plus, sse
 // notifications; the default headless shell refuses them.
 
 test('a push for a reminder reaches the service worker while annai is away: a notification, and the catch-up says when it was shown', async ({ page, context }) => {
-  const start = Date.now();
-  const due = plus(start, 20_000);
+  let due = ''; // counted from her reply: a loaded machine can take the 20 s to set annai up
   const llm = await startModelServer({
     '/b/v1/messages': [
-      sse(anthropicToolReply([{ name: 'watch_set', input: { when: { type: 'time', at: due }, fallback: 'Call Grandma.' } }, { name: 'speak', input: { text: 'I will remind you.' } }, sleep])),
+      () => {
+        due = plus(Date.now(), 20_000);
+        return sse(anthropicToolReply([{ name: 'watch_set', input: { when: { type: 'time', at: due }, fallback: 'Call Grandma.' } }, { name: 'speak', input: { text: 'I will remind you.' } }, sleep]));
+      },
       sse(anthropicToolReply([sleep])),
     ],
   });

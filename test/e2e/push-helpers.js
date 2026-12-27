@@ -69,7 +69,7 @@ export async function setUp(page, origin) {
 export async function say(page, words) {
   await page.getByRole('button', { name: 'Type' }).click();
   await page.getByLabel('Message to Shiori').fill(words);
-  await page.getByRole('button', { name: 'Send' }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click(); // Notifications has "Send a test notification", on screen till the trip is drawn
 }
 
 /** The page as if the phone locked or annai went behind another app (true), or came back (false). @param {any} page @param {boolean} hidden */
