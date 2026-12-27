@@ -174,6 +174,20 @@ test("`me`'s old lines, which are only read, go back the same way", async () => 
   assert.deepEqual(c.said(), words(0, 250));
 });
 
+test('after Earlier lines the new button takes the focus, which the old one took with it, and moves nothing', async (t) => {
+  const c = await conversation(exchanges(450));
+  await c.draw(true);
+  /** @type {[any, any][]} */
+  const focused = [];
+  const focus = PageElement.prototype.focus;
+  PageElement.prototype.focus = function note(/** @type {any} */ o) { focused.push([this, o]); };
+  t.after(() => { PageElement.prototype.focus = focus; });
+  await c.earlier().tap();
+  assert.equal(focused.length, 1);
+  assert.ok(focused[0][0] === c.earlier(), 'the button now on the page'); // compared as a truth: a failed comparison of nodes would print the page
+  assert.deepEqual(focused[0][1], { preventScroll: true });
+});
+
 test('while it reads, the button takes no second tap; one whose draw came to nothing takes one again', async () => {
   const c = await conversation(exchanges(201));
   let letGo = () => {};

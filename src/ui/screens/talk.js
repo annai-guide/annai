@@ -759,12 +759,14 @@ async function drawTalk(ctx, offs, route) {
     }, () => {});
   }));
   const earlier = h('button', {
-    class: 'btn', type: 'button',
+    class: 'btn earlier', type: 'button',
     onclick: async () => {
       earlier.disabled = true; // until the conversation is drawn again, with them
       try {
         list.dataset.from = String(await pageFrom(ctx.store, scope, from));
         await ctx.render();
+        // The tapped button left with the old screen: the new one takes its place for a screen reader, moving nothing.
+        /** @type {HTMLElement | null} */ (document.querySelector('.earlier'))?.focus({ preventScroll: true });
       } finally {
         earlier.disabled = false;
       }
