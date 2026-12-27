@@ -845,6 +845,7 @@ test("a reminder annai says with no connection is written down as given there an
   try {
     await k.mirror.turnOn(RELAY);
     const w = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
+    const v = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:05') }, fallback: 'Walk.' });
     await k.flush();
     k.net.online = false;
     k.net.offline = true;
@@ -856,6 +857,9 @@ test("a reminder annai says with no connection is written down as given there an
     assert.match(String((await k.mirror.status()).problem?.message), /no connection/);
     await k.deliver(at('10:01'));
     assert.equal(k.pushed().at(-1).key, `${k.trip}|${w.id}`, 'the relay, never told, sent its copy');
+    await k.to(at('10:05')); // and the next one, still without a connection
+    await k.flush();
+    assert.deepEqual((await givenOf(k)).sort(), [`${k.trip}|${w.id}`, `${k.trip}|${v.id}`].sort());
   } finally {
     await k.stop();
   }
