@@ -100,7 +100,7 @@ test("a stream the page can't play (an iPhone's audio suspended): shown instead,
   await k.voice.unlock();
   assert.equal(k.voice.unlocked, true);
   const stream = k.platform.player.stream;
-  k.platform.player.stream = /** @type {any} */ ((/** @type {any} */ o) => ({ ...stream(o), running: Promise.resolve(false) }));
+  k.platform.player.stream = /** @type {any} */ ((/** @type {any} */ o) => ({ ...stream(o), done: Promise.resolve({ playedMs: 0, stalled: true }) }));
   const spoken = await k.voice.say('Hello.');
   assert.equal(spoken.failed, 'blocked');
   assert.equal(k.voice.unlocked, false, 'a tap tries again');

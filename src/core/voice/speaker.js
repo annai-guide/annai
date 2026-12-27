@@ -128,7 +128,7 @@ const STALL_MS = 3000;
  * A stream played through the stream player, started once readyToStart says the rest will be in before playback reaches it. It ends
  * played, or stopped by signal, with the fraction heard (the length estimated while the rest is still coming). A stream that fails stops
  * its player and throws, so the sentence can go to the next voice. A player whose sound doesn't play (an iPhone's audio suspended by an
- * interruption or a locked screen) says so, or isn't done STALL_MS after all of it could have played: then it is stopped, as a page that may not play sound.
+ * interruption or a locked screen) ends the stream as stalled, or isn't done STALL_MS after all of it could have played: then it is stopped, as a page that may not play sound.
  * @param {import('./platform.js').Player} player @param {Arrivals} a
  * @param {{ signal: AbortSignal, onLevel?: (x: number) => void, estimatedS: number, now: () => number }} o
  * @returns {Promise<{ ended: boolean, fraction: number }>}
@@ -151,7 +151,6 @@ export async function playStream(player, a, { signal, onLevel, estimatedS, now }
       if (a.error) throw a.error;
       if (!out && readyToStart({ bufferedS: a.samples / a.rate, receivedS: (a.samples - a.head) / a.rate, elapsedS: (now() - a.firstAt) / 1000, estimatedS, ended: a.ended })) {
         out = player.stream({ rate: a.rate, onLevel });
-        out.running?.then((ok) => { if (!ok) refuse(notAllowed()); });
         out.done.then((r) => { if (r.stalled) refuse(notAllowed()); }); // its player stopped it: the sound never came out
       }
       while (out && pushed < a.pieces.length) out.push(a.pieces[pushed++]);

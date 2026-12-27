@@ -37,6 +37,18 @@ export default function (test, assert) {
     assert.equal(next.ended, true);
   });
 
+  test('a clip replaced before it has started to play is stopped too, with nothing heard of it, and the one after plays to its end (sound-start 15.5)', async () => {
+    const { player } = browserPlatform();
+    const go = () => ({ signal: new AbortController().signal });
+    const first = player.play({ data: tone(4), mediaType: 'audio/wav' }, go());
+    const second = player.play({ data: tone(0.4, 660), mediaType: 'audio/wav' }, go()); // at once: the first one's play() is still starting
+    const was = await Promise.race([first, new Promise((r) => { setTimeout(r, 1500, 'still being said'); })]);
+    assert.equal(was.ended, false);
+    assert.equal(was.fraction, 0);
+    const next = await Promise.race([second, new Promise((r) => { setTimeout(r, 5000, 'never ended'); })]);
+    assert.equal(next.ended, true);
+  });
+
   test('the microphone, through the AudioWorklet and the detector, gives a segment', async () => {
     // A fake microphone: half a second of nothing, then 1.2 s of a tone that rises and falls like syllables.
     const ctx = new AudioContext();

@@ -365,13 +365,12 @@ test("a voice whose stream fails drops what it read ahead, unpaid: the next voic
   assert.deepEqual(reqs.filter((d) => d.model === 'v1').map((d) => d.outcome).sort(), ['cancelled', 'network'], "v1's read-ahead stopped, traced cancelled");
 });
 
-/** A player whose clock never moves, as an iPhone's suspended audio: nothing it is given plays, or ends. @param {{ running?: boolean }} [o] */
-function stuckPlayer({ running } = {}) {
+/** A player that never ends a stream by itself: nothing it is given plays, or ends. */
+function stuckPlayer() {
   const p = fakePlatform();
   p.player.stream = /** @type {any} */ (() => ({
     push() {}, end() {}, queued: () => 1, done: new Promise(() => {}),
     stop() { p.log.push('stream stop'); return { playedMs: 0 }; },
-    ...(running === undefined ? {} : { running: Promise.resolve(running) }),
   }));
   return p;
 }
@@ -393,15 +392,6 @@ test('a stream the player never plays (its audio suspended) gives up a moment af
   assert.equal(done.said, 0);
   assert.ok(p.log.includes('stream stop'));
   assert.deepEqual(blocked, ['blocked'], 'the Voice is told, so the next tap unlocks sound again');
-  // A player that says its audio isn't running gives up at once.
-  const q = stuckPlayer({ running: false });
-  const s2 = new Speaker({ entries: async () => [{ id: 'v1', name: 'v1', kind: 'api' }], bench: () => {}, platform: () => /** @type {any} */ (q), locale: 'en',
-    synthesize: async (_e, _t, signal) => fakeStream({ n: 3, at: () => 0, now: Date.now, signal }) });
-  const u2 = s2.begin();
-  u2.end('Hello.');
-  const t1 = Date.now();
-  assert.equal((await u2.done).failed, 'blocked');
-  assert.ok(Date.now() - t1 < 500, 'without waiting for the watchdog');
 });
 
 test('a stream whose link pauses 9 s mid-sentence, within the 10 s a piece may take, is said to its end, and the sentence after it: the pause is no stuck sound (sound-start 15.2)', async (t) => {
@@ -436,4 +426,23 @@ test('a player that ends a stream as stalled is no sentence said: playStream say
   u.end('One sentence.');
   assert.equal((await u.done).failed, 'blocked');
   assert.deepEqual(blocked, ['blocked']);
+});
+
+test('a stream its player ends as stalled while the sentence is still arriving ends it then, not when the last piece is in (15.2)', async () => {
+  const p = fakePlatform();
+  /** @type {(r: { playedMs: number, stalled: boolean }) => void} */
+  let settle = () => {};
+  p.player.stream = /** @type {any} */ (() => ({ push() {}, end() {}, queued: () => 1, stop: () => ({ playedMs: 0 }), done: new Promise((r) => { settle = r; }) }));
+  const speaker = new Speaker({ entries: async () => [{ id: 'v1', name: 'v1', kind: 'api' }], bench: () => {}, platform: () => /** @type {any} */ (p), locale: 'en',
+    // 40 pieces of a second each, one every 100 ms: it starts early and is still arriving 800 ms on.
+    synthesize: async (_e, _t, signal) => ({ rate: RATE, chunks: (async function* () {
+      for (let i = 0; i < 40 && !signal?.aborted; i++) { await tick(100); yield new Int16Array(RATE); }
+    })() }) });
+  const u = speaker.begin();
+  u.end('A long one.');
+  await tick(800);
+  const at = Date.now();
+  settle({ playedMs: 0, stalled: true });
+  assert.equal((await u.done).failed, 'blocked');
+  assert.ok(Date.now() - at < 1000, `heard of ${Date.now() - at} ms after`);
 });

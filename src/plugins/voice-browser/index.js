@@ -111,9 +111,9 @@ function settled() {
 
 /**
  * A stream whose player is known once made settles: what comes meanwhile is held, then handed on.
- * @param {Promise<PlayerStream>} made @param {Promise<boolean>} running @returns {PlayerStream}
+ * @param {Promise<PlayerStream>} made @returns {PlayerStream}
  */
-function heldStream(made, running) {
+function heldStream(made) {
   /** @type {PlayerStream | null} */
   let inner = null;
   /** @type {Int16Array[]} */
@@ -151,14 +151,13 @@ function heldStream(made, running) {
     },
     done,
     started,
-    running,
   };
 }
 
 /**
  * A stream through a player worklet's node: the page's side, apart so that it is tested without sound. queued() says a piece is
  * still to play from its push until a report has it played (a half-duplex microphone is deaf no shorter than her sound), and stop()
- * adds what has played since the last report. A node that tells nothing for stallMs once its context runs, or fails, is stopped: done, stalled.
+ * adds what has played since the last report. A node that tells nothing for stallMs once its context runs, one whose context never runs, or one that fails is stopped: done, stalled.
  * @param {{ port: { postMessage(m: any, t?: Transferable[]): void, onmessage: ((e: MessageEvent) => void) | null, close(): void }, disconnect(): void, onprocessorerror?: any }} node
  * @param {{ rate: number, sampleRate: number, now: () => number, onLevel?: (x: number) => void, running: Promise<boolean>, stallMs?: number, state?: () => string }} o
  *   rate: the stream's; sampleRate: the context's; now: the context's time, in seconds; state: the context's state, for the Trace
@@ -207,9 +206,10 @@ export function workletStream(node, { rate, sampleRate, now, onLevel = () => {},
   };
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let watch;
-  // From when its context runs: on one still resuming the worklet can tell nothing. One that doesn't run is stopped by whoever plays, who reads running too.
+  // From when its context runs: on one still resuming the worklet can tell nothing. One that doesn't run has stalled.
   running.then((ok) => {
-    if (!ok || result) return;
+    if (result) return;
+    if (!ok) return void stall();
     clearTimeout(watch);
     watch = setTimeout(stall, stallMs);
   });
@@ -250,14 +250,13 @@ export function workletStream(node, { rate, sampleRate, now, onLevel = () => {},
     },
     done,
     started,
-    running,
   };
 }
 
 /**
  * The player where AudioWorklet isn't, or its module didn't load: a buffer a piece, scheduled back to back on the context. Each
  * piece is resampled alone and stopped at once, so an edge or a stop can click. A clock that
- * stands still for STALL_MS (a suspended context) stops it: done, stalled.
+ * stands still for STALL_MS (a suspended context), or a context that never runs, stops it: done, stalled.
  * @param {AudioContext} c @param {{ rate: number, onLevel: (x: number) => void, running: Promise<boolean> }} o @returns {PlayerStream}
  */
 function bufferStream(c, { rate, onLevel, running }) {
@@ -306,6 +305,7 @@ function bufferStream(c, { rate, onLevel, running }) {
     onLevel(pieces.find((p) => p.at <= now)?.level ?? 0);
     if (ended && now >= next) finish();
   }, 50);
+  running.then((ok) => { if (!ok && !result) stop(true); });
   return {
     push(pcm) {
       if (result || !pcm.length) return;
@@ -327,7 +327,6 @@ function bufferStream(c, { rate, onLevel, running }) {
     },
     end() { ended = true; },
     queued: () => pieces.length,
-    running,
     stop: () => stop(),
     done,
     started,
@@ -514,7 +513,7 @@ export function browserPlatform({ limitMs = 2000 } = {}) {
             }
           }
           return bufferStream(c, { rate, onLevel, running });
-        }), running);
+        }));
       },
       // state and time (its clock, s): a dead context's clock stands still (not verified on a phone).
       output: () => (ctx ? { sampleRate: ctx.sampleRate, baseLatency: ctx.baseLatency, outputLatency: ctx.outputLatency, state: ctx.state, time: Math.round(ctx.currentTime * 1000) / 1000 } : null),

@@ -168,13 +168,15 @@ test("a stream that never plays out (a context suspended mid-reply) is stopped p
   }
 });
 
-test("a stream whose sound can't play (the page may not play sound now) is stopped at once, traced as stalled (review 5)", async () => {
+test("a stream whose sound can't play (its player ends it as stalled) is traced as stalled (review 5)", async () => {
   const k = await liveKit([{ heard: 'Where should we eat?', said: "There's a taco stand ahead.", audio: tone() }]);
   try {
-    k.platform.streamRunning = false;
+    k.platform.streamStalls = true;
     k.agent.tap();
     await until(() => k.agent.live.listening);
     await say(k, 'where-eat');
+    await until(() => k.platform.streams.length === 1);
+    k.platform.streams[0].stall();
     await soon(async () => (await k.events(['live.reply'])).length === 1);
     const [reply] = await k.events(['live.reply']);
     assert.equal(reply.data.stalled, true);

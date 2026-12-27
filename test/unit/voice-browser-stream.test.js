@@ -243,17 +243,29 @@ test('a player that tells before its context is known to run is watched from its
   assert.equal((await s.done).stalled, undefined);
 });
 
-test('the stream player gives a resuming context the microphone\'s 3 s: a resume of 1.4 s runs, and one that never settles (WebKit 281566) says it doesn\'t, so whoever plays is not left waiting', async (t) => {
+test('the stream player gives a resuming context the microphone\'s 3 s: a resume of 1.4 s is no stall', async (t) => {
   const { browserPlatform } = await import('../../src/plugins/voice-browser/index.js');
   const slow = fakeAudioGlobals({ state: 'suspended', resumeMs: 1400 });
-  assert.equal(await browserPlatform().player.stream({ rate: 24_000 }).running, true);
-  slow.restore();
-  const never = fakeAudioGlobals({ state: 'suspended', resumes: false });
-  t.after(never.restore);
-  const at = Date.now();
-  assert.equal(await Promise.race([browserPlatform().player.stream({ rate: 24_000 }).running, wait(6000)]), false);
-  assert.ok(Date.now() - at >= 2900, `${Date.now() - at} ms`);
+  t.after(slow.restore);
+  const s = browserPlatform().player.stream({ rate: 24_000 });
+  assert.equal(await Promise.race([s.done, wait(2000)]), undefined, 'the resume is not counted against it');
+  s.stop();
 });
+
+// Nobody else ends one: the live model's Test only waits for done.
+for (const [path, addModule] of /** @type {[string, () => Promise<void>][]} */ ([['the worklet', async () => {}], ['the buffers, where the worklet can\'t load', async () => { throw new Error('no worklet'); }]])) {
+  test(`a stream on a context that never runs (WebKit 281566) ends by itself, as stalled, after the 3 s: ${path}`, async (t) => {
+    const { browserPlatform } = await import('../../src/plugins/voice-browser/index.js');
+    const never = fakeAudioGlobals({ state: 'suspended', resumes: false, addModule });
+    t.after(never.restore);
+    const at = Date.now();
+    const s = browserPlatform().player.stream({ rate: 24_000 });
+    t.after(() => { s.stop(); }); // one that never ended would keep the test's process alive
+    const r = /** @type {any} */ (await Promise.race([s.done, wait(6000)]));
+    assert.equal(r?.stalled, true);
+    assert.ok(Date.now() - at >= 2900, `${Date.now() - at} ms`);
+  });
+}
 
 /**
  * The one audio element as the HTML standard has it: a new src takes the clip there away with no ended or error event, and refuses a play() still starting
@@ -350,6 +362,32 @@ test('"Play a sample" while she speaks cuts her as a tap does: nothing of hers s
   a.element().end();
   assert.equal((await Promise.race([next.done, wait(500)]))?.said, 1);
   assert.deepEqual([benched, speaker.speaking], [[], false]);
+});
+
+// The page's ask for a tap hangs on this: swallowed, the sentence would stay "being said".
+test('a clip the phone refuses to play (before a tap), which nobody replaced, rejects with its NotAllowedError (sound-start 15.5)', async (t) => {
+  const { browserPlatform } = await import('../../src/plugins/voice-browser/index.js');
+  const a = fakeAudioGlobals();
+  t.after(a.restore);
+  /** @type {any} */ (globalThis).Audio.prototype.play = async () => { throw new DOMException('No tap yet.', 'NotAllowedError'); };
+  await assert.rejects(browserPlatform().player.play(CLIP, plays()), { name: 'NotAllowedError' });
+});
+
+test('a sample that replaced her sentence, with nothing queued behind, plays on: the end of hers lets go of its abort signal (sound-start 15.5)', async (t) => {
+  const { browserPlatform } = await import('../../src/plugins/voice-browser/index.js');
+  const { Speaker } = await import('../../src/core/voice/speaker.js');
+  const a = oneElement();
+  t.after(a.restore);
+  const p = browserPlatform();
+  const u = new Speaker({ locale: 'en', platform: () => p, bench: () => {}, entries: async () => [{ id: 'v1', name: 'v1', kind: 'api' }], synthesize: async () => CLIP }).begin();
+  u.end('Her sentence.');
+  await wait(20);
+  const sample = p.player.play(CLIP, plays());
+  await u.done;
+  await wait(20);
+  assert.equal(a.element().paused, false, 'the sample is still playing');
+  a.element().end();
+  assert.deepEqual(await Promise.race([sample, wait(500)]), { ended: true, fraction: 1 });
 });
 
 test('the phone\'s own voice refused before a tap is told as sound not allowed yet, which rests nothing and asks for the tap; its other errors are the voice\'s (sound-start 15.7)', async (t) => {
