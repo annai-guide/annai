@@ -670,6 +670,9 @@ test('"Hear Shiori tell it" while Koe works: Koe tells the recap aloud, even wit
   assert.equal(micOpens(k), 0);
   assert.equal(k.sent['model-0'], undefined, 'Kokoro hears it in the conversation');
   assert.ok(read(k.agent.kokoro).includes(`[Koe said aloud] ${JSON.stringify('We drove the coast, and the fog lifted at ten.')}`));
+  // This turn has the voice, so its request doesn't end with voice off's rule (answer only a greeting yourself, pass the rest on): with it she read the recap and slept.
+  assert.match(k.sent['model-koe'][0].tail, /^voice: on/m);
+  assert.doesNotMatch(k.sent['model-koe'][0].tail, /Voice is off/);
 });
 
 test('"Hear Shiori tell it" after Kokoro has told something: what Koe passes on for it is taken up, on the page it was told on, never "nothing to add"', async (t) => {
