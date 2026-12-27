@@ -236,7 +236,7 @@ test('drawn again at its address, it is the same screen and the same download; c
   leave();
 });
 
-test('a file opened from the phone, or shared into annai, is the same screen when it is drawn again, its preview or its import with it; another file has its own', async (t) => {
+test('a file opened from the phone, shared into annai, or a backup previewed, is the same screen when it is drawn again, its preview or its import with it; another file has its own', async (t) => {
   const file = async (/** @type {string} */ title) => new File([await (await sender(title)).share()], 'trip.annai.zip');
   const { ctx, active } = await device();
   const draw = async (params = {}) => /** @type {any} */ (await renderImport(ctx, { params }));
@@ -270,6 +270,12 @@ test('a file opened from the phone, or shared into annai, is the same screen whe
   assert.equal(inbox.size, 0);
   assert.equal(await draw({ inbox: '1' }), shared);
   await until(() => /Shared Nara/.test(shared.textContent));
+  leave();
+  // A backup a git place told by its manifest alone, previewed: its files come as it is imported.
+  const { manifest } = await peekArchive(await (await sender('Peeked Oslo')).share());
+  setPendingImport([], { archive: true, from: { target: 't', remote: { id: 'c1', at: 0 } }, peeked: manifest });
+  const peeked = await draw();
+  assert.equal(await draw(), peeked);
   leave();
 });
 

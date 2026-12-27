@@ -297,6 +297,13 @@ test("the conversation's whole spend is read once a turn, not at each record of 
   assert.equal(reads(), once + 1);
 });
 
+test('a conversation whose screen never reaches the page stops listening', async () => {
+  const c = await conversation(exchanges(2));
+  await renderTalk({ ...c.ctx, moved: true }, { parts: ['talk'] });
+  frame();
+  assert.equal(c.listening.size, 0);
+});
+
 test("a conversation that couldn't be read leaves nothing listening", async () => {
   const c = await conversation(exchanges(2));
   const tx = c.store.tx.bind(c.store);
