@@ -105,6 +105,9 @@ test('what a bucket refuses comes back in plain words, with what to do', async (
     s3.denyNext('AccessDenied');
     await assert.rejects(type.check(ctx(s3)), refused('refused', /isn't allowed/));
     await assert.rejects(type.get(ctx(s3), named(1, 'phone0000a'), opts), refused('missing', /no longer in the bucket/));
+    // Busy: annai's own wait, which grows, and no time made up here.
+    s3.garbleNext({ method: 'GET', status: 503, body: '<Error><Code>SlowDown</Code></Error>' });
+    await assert.rejects(type.list(ctx(s3)), (/** @type {any} */ e) => refused('other', /HTTP 503: SlowDown\)\. annai tries again later/)(e) && e.retryAt === undefined);
     await assert.rejects(type.check(ctx(s3, { endpoint: 'http://example.com' })), refused('setup', /https/));
     await assert.rejects(type.check(ctx(s3, { bucket: 'Not A Bucket' })), refused('setup', /bucket's name/));
     await assert.rejects(type.check(ctx(s3, {}, { secretAccessKey: '' })), refused('setup', /secret access key/));

@@ -360,36 +360,35 @@ test("M6 fix: a backup place's bug counts against the plugin that registered its
 });
 
 // The emulator pass (m9 #35): Back up now in airplane mode blamed the server's browser access (CORS), and waited 15 minutes.
-test("a backup that fails while this phone is offline says it was offline, not that the place may block web apps, and tries again once it's back", async () => {
+test('Back up now with no connection says so, asks nothing of the place, and leaves what the place waits on as it was: no wait, a newer backup still to choose', async () => {
   let online = true;
   const place = memoryPlace();
   const d = await device(place, 'iPhone', undefined, () => online);
   const id = await placeOn(d);
   await d.backups.check(id);
+  const hold = async () => /** @type {any} */ ((await d.backups.get(id))?.hold);
+  const isOffline = (/** @type {any} */ e) => e.shown === "This phone was offline, so annai couldn't reach this place." && e.message === 'This phone is offline.';
   online = false;
-  place.failNext(new TypeError('Failed to fetch'));
-  await assert.rejects(d.backups.backUp(id), /offline/);
+  await assert.rejects(d.backups.backUp(id), isOffline);
+  assert.equal(await hold(), null);
+  assert.deepEqual(d.backups.running(), []);
   // Save and test says it too.
-  await assert.rejects(d.backups.check(id), (/** @type {any} */ e) => e.shown === "This phone was offline, so annai couldn't reach this place." && e.message === 'This phone is offline.');
-  const rec = (await d.backups.list()).find((t) => t.id === id);
-  assert.equal(rec?.hold?.kind, 'error');
-  const hold = /** @type {any} */ (rec?.hold);
-  // Kept as data, its words made where it is shown (localization L5f); the log and the hold keep English.
-  // True of a try that is over, whatever the phone is by the time it is read; it promises no time.
-  assert.equal(holdWords(hold), "This phone was offline, so annai couldn't reach this place.");
-  assert.equal(hold.message, 'This phone is offline.');
-  assert.deepEqual(hold.said, { code: 'offline', noun: 'phone' });
-  assert.equal(hold.needsYou, false);
-  assert.equal(hold.retryAt, d.now(), 'no 15-minute wait: due again as soon as the connection is');
-  // However often they ask for one offline, it stays due.
-  await assert.rejects(d.backups.backUp(id), /offline/);
-  assert.equal(/** @type {any} */ ((await d.backups.list()).find((t) => t.id === id)?.hold).retryAt, d.now());
-  // Online, an error is the place's own words, and waits.
+  await assert.rejects(d.backups.check(id), isOffline);
+  // Online, an error is the place's own words, and waits; a tap offline after it changes neither.
   online = true;
   place.failNext(new TypeError('Failed to fetch'));
   await assert.rejects(d.backups.backUp(id), /Failed to fetch/);
-  const after = /** @type {any} */ ((await d.backups.list()).find((t) => t.id === id)?.hold);
-  assert.equal(after.retryAt, d.now() + 3_600_000);
+  const failed = await hold();
+  assert.deepEqual([failed.count, failed.retryAt], [1, d.now() + 15 * 60_000]);
+  online = false;
+  await assert.rejects(d.backups.backUp(id), isOffline);
+  assert.deepEqual(await hold(), failed);
+  online = true;
+  place.failNext(new TargetError('newer', 'Another device backed up.', { remote: { id: 'x', at: 1 } }));
+  await assert.rejects(d.backups.backUp(id));
+  online = false;
+  await assert.rejects(d.backups.backUp(id, { over: true }), isOffline);
+  assert.equal((await hold())?.kind, 'newer');
 });
 
 test('a place that can peek tells what a backup holds from its manifest alone; one that cannot gets null (spec §12.4)', async () => {

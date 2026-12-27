@@ -123,7 +123,7 @@ function newerOf(listed, last, me, over = null) {
 /**
  * How long annai waits after the count-th failure in a row before trying a place again: 15 minutes, 30, then an hour each time. An hour is how often a
  * git place is backed up when all goes well (TIMINGS, backup-auto.js): a day of bad links puts a backup off by no more once the link is good, and what a
- * try costs is spent no oftener. Every failure counts, whoever's it was. @param {number} count
+ * try costs is spent no oftener after the first hour. Every failure counts, whoever's it was. @param {number} count
  */
 export function retryDelay(count) {
   return Math.min(15 * 60_000 * 2 ** (count - 1), 3_600_000);
@@ -233,6 +233,9 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     }, { strict: true });
   }
 
+  /** Offline, no place answers, whatever it would guess why (browser access, its limits, its address): said so. */
+  const offline = () => own('other', /* en */ `This ${noun} is offline.`, { code: 'offline', noun });
+
   /**
    * Calls a place's type. A bug in its code counts against its plugin (spec §5.5); every other
    * error comes back clean. signal: the traveller's stop, or a restore that goes first, which ends the call at once, whatever the plugin still waits on:
@@ -242,10 +245,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
   async function call(rec, what, fn, signal) {
     const type = typeOf(rec.type);
     if (!type) throw await about(rec, 'setup', (name) => /* en */ `The plugin for ${name} isn't running.`, { code: 'plugin-off' });
-    // Offline, no place answers, whatever it would guess why (browser access, its address): said so. Asked for with no connection, it is due as soon as
-    // there is one. A call that lost it on the way may have sent a whole file: it waits as any failure does, or that file would go at each return of the signal.
-    const offline = (/** @type {{ retryAt?: number }} */ o = {}) => own('other', /* en */ `This ${noun} is offline.`, { code: 'offline', noun }, o);
-    if (!online()) throw offline({ retryAt: now() });
+    if (!online()) throw offline();
     const by = registry.owner('storage-type', type.type)?.pluginId; // the plugin that registered it, never a field it carries
     try {
       const id = await deviceId(ws);
@@ -339,6 +339,9 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
   /** @param {string} id @param {{ over?: boolean, maxUpload?: number, reason?: 'auto' | 'user' }} o */
   async function backUpNow(id, { over = false, maxUpload = Infinity, reason = 'user' }) {
     const rec = await target(id);
+    // Asked for with no connection: said at once. Nothing was sent, so nothing waits for it, and what the place waits on (a newer backup, a failure) stays.
+    // One that loses the connection on the way may have sent a whole file: it waits as any failure does, or that file would go at each return of the signal.
+    if (!online()) throw offline();
     const stop = new AbortController();
     running.set(id, { phase: 'building', done: 0, total: 0, stop, reason });
     emit();

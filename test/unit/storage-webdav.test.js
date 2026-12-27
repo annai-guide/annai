@@ -149,6 +149,11 @@ test('what a WebDAV server refuses comes back in plain words, with what to do', 
     await assert.rejects(type.check(ctx(dav, { url: 'http://example.com/dav/' })), refused('setup', /https/));
     await assert.rejects(type.check(ctx(dav, { user: '' })), refused('setup', /user name/));
     await assert.rejects(type.get(ctx(dav), named(1, 'phone0000a'), opts), refused('missing', /no longer in the folder/));
+    // Busy, or a proxy with nothing behind it: annai's own wait, which grows, and no time made up here.
+    for (const status of [429, 503]) {
+      dav.garbleNext({ method: 'PROPFIND', status, body: 'busy' });
+      await assert.rejects(type.list(ctx(dav)), (/** @type {any} */ e) => refused('other', new RegExp(`HTTP ${status}\\)\\. annai tries again later`))(e) && e.retryAt === undefined);
+    }
   } finally {
     await dav.stop();
   }

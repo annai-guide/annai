@@ -429,11 +429,11 @@ storage-s3:15c84vt	ok	This device's clock is more than 15 minutes off, so the bu
 storage-s3:j42moo	ok	There is no bucket {0} at {1}. Check the name and the address.	{1} 上沒有儲存貯體 {0}。請檢查名稱和網址。	plugins-official/storage-s3/index.js:141	{0} = s.bucket; {1} = new URL(s.endpoint).host
 storage-s3:1svwfg6	ok	That backup is no longer in the bucket.	這個備份已不在儲存貯體中。	plugins-official/storage-s3/index.js:142	
 storage-s3:jz3aga	ok	The access key isn't allowed to do this in {0}. Give it permission to list, read, write and delete objects there.	此存取金鑰無權在 {0} 中執行該操作。請授予它在該儲存貯體中列出、讀取、寫入和刪除物件的權限。	plugins-official/storage-s3/index.js:143	{0} = s.bucket
-storage-s3:1ytxnj0	ok	The bucket asked annai to slow down. annai tries again in a few minutes.	儲存貯體要求降低請求頻率，幾分鐘後會自動重試。	plugins-official/storage-s3/index.js:144	
-storage-s3:1oijivd	ok	The bucket refused this (HTTP {0}). annai tries again later.	儲存貯體拒絕了這次請求（HTTP {0}）。稍後會自動重試。	plugins-official/storage-s3/index.js:146	{0} = res.status
-storage-s3:1yhneka	ok	The bucket refused this (HTTP {0}: {1}). annai tries again later.	儲存貯體拒絕了這次請求（HTTP {0}：{1}）。稍後會自動重試。	plugins-official/storage-s3/index.js:146	{0} = res.status; {1} = code
-storage-s3:14d0hy0	ok	annai couldn't reach {0}. If this device is online, the bucket doesn't allow browser access yet: paste the rules below into its CORS settings, then test again.	無法連線到 {0}。如果這台裝置已連網，表示儲存貯體尚未允許瀏覽器存取。請將下方規則貼到它的 CORS 設定中，然後重新測試。	plugins-official/storage-s3/index.js:159	{0} = s.bucket
-storage-s3:3rdj3o	ok	Works: annai can reach {0} and keep its backups in {1}.	測試通過：可以存取 {0}，備份會儲存在 {1} 中。	plugins-official/storage-s3/index.js:162	{0} = s.bucket; {1} = s.prefix
+storage-s3:1ytxnj0	retired	The bucket asked annai to slow down. annai tries again in a few minutes.	儲存貯體要求降低請求頻率，幾分鐘後會自動重試。	plugins-official/storage-s3/index.js:144	retired: storage-s3 0.2.3 says it; delete this row when 0.2.3 is out of use
+storage-s3:1oijivd	ok	The bucket refused this (HTTP {0}). annai tries again later.	儲存貯體拒絕了這次請求（HTTP {0}）。稍後會自動重試。	plugins-official/storage-s3/index.js:145	{0} = res.status
+storage-s3:1yhneka	ok	The bucket refused this (HTTP {0}: {1}). annai tries again later.	儲存貯體拒絕了這次請求（HTTP {0}：{1}）。稍後會自動重試。	plugins-official/storage-s3/index.js:145	{0} = res.status; {1} = code
+storage-s3:14d0hy0	ok	annai couldn't reach {0}. If this device is online, the bucket doesn't allow browser access yet: paste the rules below into its CORS settings, then test again.	無法連線到 {0}。如果這台裝置已連網，表示儲存貯體尚未允許瀏覽器存取。請將下方規則貼到它的 CORS 設定中，然後重新測試。	plugins-official/storage-s3/index.js:158	{0} = s.bucket
+storage-s3:3rdj3o	ok	Works: annai can reach {0} and keep its backups in {1}.	測試通過：可以存取 {0}，備份會儲存在 {1} 中。	plugins-official/storage-s3/index.js:161	{0} = s.bucket; {1} = s.prefix
 storage-webdav:@name	ok	WebDAV	WebDAV	plugins-official/storage-webdav/annai-plugin.json:3	
 storage-webdav:@description	ok	Backs up everything to a folder on a WebDAV server that allows browser access, one archive file per backup.	把所有內容備份到 WebDAV 伺服器上的資料夾（伺服器須允許瀏覽器存取），每次備份存成一個封存檔。	plugins-official/storage-webdav/annai-plugin.json:7	
 storage-webdav:1jyz6k5	ok	Folder address	資料夾網址	plugins-official/storage-webdav/index.js:57	
@@ -447,12 +447,12 @@ storage-webdav:i775ni	ok	{0} didn't accept the user name and password. Check the
 storage-webdav:13udcwn	ok	{0} doesn't let this user change the folder. Use a folder the user may write to.	{0} 不允許此使用者修改這個資料夾。請改用該使用者有寫入權限的資料夾。	plugins-official/storage-webdav/index.js:124	{0} = host
 storage-webdav:fc4qro	ok	That backup is no longer in the folder.	這個備份已不在資料夾中。	plugins-official/storage-webdav/index.js:125	
 storage-webdav:iwsy5a	ok	{0} is out of space. Free some there, or keep fewer backups.	{0} 的儲存空間已滿。請清出一些空間，或減少保留的備份數量。	plugins-official/storage-webdav/index.js:126	{0} = host
-storage-webdav:pc1rn5	ok	{0} is busy. annai tries again in a few minutes.	{0} 正忙，幾分鐘後會自動重試。	plugins-official/storage-webdav/index.js:127	{0} = host
-storage-webdav:h8lnld	ok	{0} refused this (HTTP {1}). annai tries again later.	{0} 拒絕了這次請求（HTTP {1}）。稍後會自動重試。	plugins-official/storage-webdav/index.js:128	{0} = host; {1} = res.status
-storage-webdav:kpd7yy	ok	The folder above {0} doesn't exist on the server, so annai can't make this one. Check the address.	伺服器上沒有 {0} 的上層資料夾，因此無法建立這個資料夾。請檢查網址。	plugins-official/storage-webdav/index.js:134	{0} = shownOf(w.url)
-storage-webdav:ibf8pj	ok	annai couldn't reach {0}. If this device is online, the server doesn't allow browser access yet: see what it needs below, then test again.	無法連線到 {0}。如果這台裝置已連網，表示伺服器尚未允許瀏覽器存取。請依下方說明設定後再測試一次。	plugins-official/storage-webdav/index.js:148	{0} = new URL(w.url).host
-storage-webdav:nr7x2z	ok	Works: annai made the folder {0} and can keep its backups there.	測試通過：已建立資料夾 {0}，可以在其中儲存備份。	plugins-official/storage-webdav/index.js:152	{0} = shownOf(w.url)
-storage-webdav:1hxwq6b	ok	Works: annai can keep its backups in {0}.	測試通過：可以把備份儲存在 {0} 中。	plugins-official/storage-webdav/index.js:155	{0} = shownOf(w.url)
+storage-webdav:h8lnld	ok	{0} refused this (HTTP {1}). annai tries again later.	{0} 拒絕了這次請求（HTTP {1}）。稍後會自動重試。	plugins-official/storage-webdav/index.js:127	{0} = host; {1} = res.status
+storage-webdav:pc1rn5	retired	{0} is busy. annai tries again in a few minutes.	{0} 正忙，幾分鐘後會自動重試。	plugins-official/storage-webdav/index.js:127	retired: storage-webdav 0.2.3 says it; delete this row when 0.2.3 is out of use; {0} = host
+storage-webdav:kpd7yy	ok	The folder above {0} doesn't exist on the server, so annai can't make this one. Check the address.	伺服器上沒有 {0} 的上層資料夾，因此無法建立這個資料夾。請檢查網址。	plugins-official/storage-webdav/index.js:133	{0} = shownOf(w.url)
+storage-webdav:ibf8pj	ok	annai couldn't reach {0}. If this device is online, the server doesn't allow browser access yet: see what it needs below, then test again.	無法連線到 {0}。如果這台裝置已連網，表示伺服器尚未允許瀏覽器存取。請依下方說明設定後再測試一次。	plugins-official/storage-webdav/index.js:147	{0} = new URL(w.url).host
+storage-webdav:nr7x2z	ok	Works: annai made the folder {0} and can keep its backups there.	測試通過：已建立資料夾 {0}，可以在其中儲存備份。	plugins-official/storage-webdav/index.js:151	{0} = shownOf(w.url)
+storage-webdav:1hxwq6b	ok	Works: annai can keep its backups in {0}.	測試通過：可以把備份儲存在 {0} 中。	plugins-official/storage-webdav/index.js:154	{0} = shownOf(w.url)
 1aajvdy	ok	Opening annai…	正在開啟 annai…	src/app/boot.js:37	
 1v76pcd	ok	annai is open in another tab	annai 已在另一個分頁中開啟	src/app/main.js:94	
 cohfbh	ok	Only one copy of annai runs at a time, so your trips stay consistent.	同一時間只能執行一個 annai，以確保旅行資料一致。	src/app/main.js:95	
@@ -650,14 +650,14 @@ al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	請�
 1nmp8kr	ok	This computer was offline, so annai couldn't reach this place.	當時這台電腦處於離線狀態，無法連線到這個備份位置。	src/core/backup.js:55	
 1ifacum	ok	This device was offline, so annai couldn't reach this place.	當時這台裝置處於離線狀態，無法連線到這個備份位置。	src/core/backup.js:56	
 16b3dai	ok	That backup place was removed.	該備份位置已被移除。	src/core/backup.js:189	
-mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	無法啟動這類備份位置的外掛程式。請重試。	src/core/backup.js:419	
-lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	請輸入以 MB 為單位的數字，留空則不限。	src/core/backup.js:436	
-1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	請把使用者名稱和密碼填在各自的欄位中，不要寫進網址裡。	src/core/backup.js:447	
-tzkuq7	ok	Type a passphrase for the encrypted backups, then save.	請輸入加密備份的密碼片語，然後儲存。	src/core/backup.js:456	
-230717	ok	API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.	API 金鑰只能放在加密備份中。請先勾選「用密碼片語加密備份」。	src/core/backup.js:457	Note: the checkbox's own words; keep them as its row says them.
-107ikf9	ok	Works.	測試通過。	src/core/backup.js:499	Note: the result of Save and test when the place says nothing itself.
-1w4k6nl	ok	This backup was made by a newer annai: update annai first.	這個備份是用較新版本的 annai 建立的，請先更新 annai。	src/core/backup.js:550	
-173rmiu	ok	This backup is damaged.	此備份已損壞。	src/core/backup.js:551	
+mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	無法啟動這類備份位置的外掛程式。請重試。	src/core/backup.js:422	
+lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	請輸入以 MB 為單位的數字，留空則不限。	src/core/backup.js:439	
+1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	請把使用者名稱和密碼填在各自的欄位中，不要寫進網址裡。	src/core/backup.js:450	
+tzkuq7	ok	Type a passphrase for the encrypted backups, then save.	請輸入加密備份的密碼片語，然後儲存。	src/core/backup.js:459	
+230717	ok	API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.	API 金鑰只能放在加密備份中。請先勾選「用密碼片語加密備份」。	src/core/backup.js:460	Note: the checkbox's own words; keep them as its row says them.
+107ikf9	ok	Works.	測試通過。	src/core/backup.js:502	Note: the result of Save and test when the place says nothing itself.
+1w4k6nl	ok	This backup was made by a newer annai: update annai first.	這個備份是用較新版本的 annai 建立的，請先更新 annai。	src/core/backup.js:553	
+173rmiu	ok	This backup is damaged.	此備份已損壞。	src/core/backup.js:554	
 1lbu7g8	ok	Photo · {0}	照片 · {0}	src/core/chats.js:132	{0} = time
 1nqtd5y	ok	Voice · {0}	語音 · {0}	src/core/chats.js:133	{0} = time
 146ozuk	ok	New conversation	新對話	src/core/chats.js:134	

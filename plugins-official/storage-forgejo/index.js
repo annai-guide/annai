@@ -259,9 +259,9 @@ async function failure(g, res) {
   if (res.status === 404) return refuse(g, 'missing', both`There is no repository ${named(g)} on ${g.host} that this token can see. Create a private repository named ${g.repo} there first (annai doesn't make one), or check the owner and the name.`);
   if (quota) return refuse(g, 'refused', both`Your account on ${g.host} is out of space: its quota is used up. Free some there, or ask whoever runs the server for more, then back up again.`);
   if (res.status === 423) return refuse(g, 'refused', both`${named(g)} on ${g.host} is archived, so nothing can be added to it. Unarchive it in the repository's settings, or choose another.`);
-  if (res.status === 429 || res.status === 503) {
-    const after = Number(res.headers.get('retry-after'));
-    const wait = Number.isFinite(after) && after > 0 ? after * 1000 : 5 * 60_000;
+  const after = Number(res.headers.get('retry-after'));
+  if ((res.status === 429 || res.status === 503) && Number.isFinite(after) && after > 0) {
+    const wait = after * 1000;
     const m = Math.max(1, Math.round(wait / 60_000));
     return new g.TargetError('rate', `${g.host} is busy. annai tries again in about ${m} ${m === 1 ? 'minute' : 'minutes'}.`, {
       retryAt: Date.now() + wait, shown: g.l10n.plural(m, '{0} is busy. annai tries again in about # minute.', '{0} is busy. annai tries again in about # minutes.', g.host),

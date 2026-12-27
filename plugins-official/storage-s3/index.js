@@ -141,7 +141,6 @@ async function failure(s, res) {
   if (code === 'NoSuchBucket') return refuse(s, 'missing', both`There is no bucket ${s.bucket} at ${new URL(s.endpoint).host}. Check the name and the address.`);
   if (code === 'NoSuchKey') return refuse(s, 'missing', both`That backup is no longer in the bucket.`);
   if (code === 'AccessDenied' || res.status === 403) return refuse(s, 'refused', both`The access key isn't allowed to do this in ${s.bucket}. Give it permission to list, read, write and delete objects there.`);
-  if (code === 'SlowDown' || res.status === 503) return refuse(s, 'rate', both`The bucket asked annai to slow down. annai tries again in a few minutes.`, { retryAt: Date.now() + 5 * 60_000 });
   // The bucket's own code, as it gave it.
   return refuse(s, 'other', code ? both`The bucket refused this (HTTP ${res.status}: ${code}). annai tries again later.` : both`The bucket refused this (HTTP ${res.status}). annai tries again later.`);
 }

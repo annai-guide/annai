@@ -56,8 +56,10 @@ test("a backup that fails offline: its card and status in Japanese, made from wh
   const d = await device(place, 'iPhone', undefined, () => online);
   const id = await placeOn(d);
   await d.backups.check(id);
-  online = false;
-  place.failNext(new TypeError('Failed to fetch'));
+  place.type.put = async () => {
+    online = false; // on the way
+    throw new TypeError('Failed to fetch');
+  };
   const e = await d.backups.backUp(id).then(() => null, (x) => x);
   assert.equal(e?.shown, 'この端末はオフラインだったため、このバックアップ先に接続できませんでした。');
   assert.equal(e?.message, 'This phone is offline.');

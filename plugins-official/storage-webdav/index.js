@@ -124,7 +124,6 @@ function failure(w, res) {
   if (res.status === 403) return refuse(w, 'refused', both`${host} doesn't let this user change the folder. Use a folder the user may write to.`);
   if (res.status === 404) return refuse(w, 'missing', both`That backup is no longer in the folder.`);
   if (res.status === 507) return refuse(w, 'refused', both`${host} is out of space. Free some there, or keep fewer backups.`);
-  if (res.status === 429 || res.status === 503) return refuse(w, 'rate', both`${host} is busy. annai tries again in a few minutes.`, { retryAt: Date.now() + 5 * 60_000 });
   return refuse(w, 'other', both`${host} refused this (HTTP ${res.status}). annai tries again later.`);
 }
 
