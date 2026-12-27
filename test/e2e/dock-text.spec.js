@@ -400,7 +400,14 @@ test('the same with a word the browser itself composes: a real tap on Send sends
   await expect(box(page)).toHaveValue('駅まであるいて');
   // As an iPhone's Safari, which gives a tapped button no focus: the box keeps it, its word still underlined.
   await page.locator('.send-arrow').evaluate((el) => el.addEventListener('mousedown', (e) => e.preventDefault()));
+  // The row is about that word only while the browser still composes it as the box is sent: it says so itself.
+  await box(page).evaluate((el) => {
+    let composing = true;
+    el.addEventListener('compositionend', () => { composing = false; });
+    document.addEventListener('submit', () => { /** @type {any} */ (window).sentComposing = composing; }, { capture: true });
+  });
   await page.getByRole('button', { name: 'Send', exact: true }).tap();
+  expect(await page.evaluate(() => /** @type {any} */ (window).sentComposing)).toBe(true);
   await atConversation(page);
   await expect(page.locator('.convo .you')).toHaveCount(1);
   await expect(page.locator('.convo .you')).toContainText('駅まであるいて');

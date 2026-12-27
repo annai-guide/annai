@@ -76,6 +76,7 @@ test('Earlier lines brings the lines before the newest 400 above what is being r
   await expect(page.locator('.convo > li')).toHaveCount(413, FIRST_DRAW);
   await expect(button).toHaveCount(0); // nothing is older
   await settled(top);
+  expect(await page.locator('.convo .card-image').evaluateAll((all) => all.filter((img) => /** @type {HTMLImageElement} */ (img).naturalWidth > 0).length)).toBe(0); // none is in yet
   await page.evaluate(() => /** @type {any} */ (window).letPhotos());
   await expect.poll(() => page.locator('.convo .card-image').evaluateAll((all) => all.filter((img) => /** @type {HTMLImageElement} */ (img).naturalHeight > 0 && img.getBoundingClientRect().height > 40).length)).toBe(3);
   await settled(top);

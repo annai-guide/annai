@@ -4,7 +4,7 @@
 // hand-over. Nothing of the record reaches the model.
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { startModelServer, anthropicToolReply, modelSetUp, startTrip, openApp, pressStop } from './helpers.js';
+import { startModelServer, anthropicToolReply, modelSetUp, startTrip, openApp, pressStop, FIRST_DRAW } from './helpers.js';
 
 const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
 const MESSAGES = '/b/v1/messages';
@@ -900,7 +900,7 @@ test('a long conversation draws its newest 400 lines, whatever wakes and turn en
     return id;
   });
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
-  await expect(page.locator('.convo').getByText('Filing it.', { exact: true })).toBeVisible();
+  await expect(page.locator('.convo').getByText('Filing it.', { exact: true })).toBeVisible(FIRST_DRAW);
   // The newest 400 lines: the hand-over's two and 199 exchanges before them; the wakes and turn ends, read beside them, take no places.
   await expect(page.locator('.convo > li:not(.undo-line)')).toHaveCount(400, { timeout: 30_000 });
   await expect(page.getByRole('button', { name: 'Undo what Shiori did with these files' })).toBeVisible();
