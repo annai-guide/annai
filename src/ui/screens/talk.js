@@ -39,7 +39,8 @@ const BESIDE = ['heard.text', 'tool.result', 'wake', 'error', 'paused', 'note', 
 const ENTRIES = [...LINES, ...BESIDE];
 /**
  * 400 is what the conversation drew from its first build on (2026-10-16, no reason given then); measured 2026-12-26: 200 exchanges, whose draw takes 20 ms of script on the
- * tests' machine and grows evenly with the lines (2,000: 83 ms), so a draw again after several taps stays short.
+ * tests' machine and grows evenly with the lines (2,000: 83 ms), so a draw again after several taps stays short. Measured on short records, in memory, with no layout;
+ * beside them it reads no stored text (a look-up's result can be long).
  */
 const PAGE = 400;
 /** Wakes that are lines of their own: the user's, typed or heard, what the halves tell each other, and annai's own lines to her (a cue, a move's). */
@@ -508,6 +509,8 @@ async function drawTalk(ctx, offs, route) {
       for (const b of q.node.querySelectorAll('button')) b.disabled = true;
       asks.delete(q);
     }
+    // A look-up's result only ends a question (above), and a note that isn't shown draws nothing: their stored words, which can be long, are not read.
+    if (e.type === 'tool.result' || (e.type === 'note' && !(halves && d.why !== 'card'))) return null;
     const texts = { ...d, ...(await storedTexts(ctx.store, e)) };
     if (e.type === 'msg.user') {
       // Photos sent alone, and a recording no one wrote down: the log's placeholder is the model's, the bubble's in the screens' words. Files handed over alone: no words.
@@ -596,7 +599,7 @@ async function drawTalk(ctx, offs, route) {
     }
     // What the halves tell each other, set apart from her reminders; annai's own blocks to them, and its ask for a word about a card (no words of Kokoro's),
     // stay in the Trace.
-    if (e.type === 'note') return halves && d.why !== 'card' ? h('li', { class: 'halves-note' }, h('strong', { text: d.from === 'koe' ? t`Koe to Kokoro:` : t`Kokoro to Koe:` }), sentenceGap(), h('span', { ...hers(String(texts.text ?? '')), text: String(texts.text ?? '') })) : null;
+    if (e.type === 'note') return h('li', { class: 'halves-note' }, h('strong', { text: d.from === 'koe' ? t`Koe to Kokoro:` : t`Kokoro to Koe:` }), sentenceGap(), h('span', { ...hers(String(texts.text ?? '')), text: String(texts.text ?? '') }));
     if (e.type === 'wake') {
       // What Shiori said of a trip before, written into the trip she started or opened for a hand-over: her line, in her words.
       const recap = (d.reasons ?? []).find((/** @type {any} */ r) => typeof r?.recap === 'string' && r.recap);

@@ -1,10 +1,12 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { standInPage, PageElement } from './page-kit.js';
-import { noteQueries } from './store-spy.js';
+import { noteBlobReads, noteQueries } from './store-spy.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { ensureBaseScopes, createTrip, ME } from '../../src/core/scopes.js';
+import { updateAppSettings } from '../../src/core/settings.js';
+import { record, INLINE_MAX } from '../../src/core/agent/log.js';
 
 // Every line of a conversation can be read back: the newest 400 lines, and 400 more at each tap on Earlier lines; and a conversation drawn again stays where it
 // was read. The page here is laid out by hand (a line is 50 px tall); a real one is the browser tests' (conversation-height.spec.js).
@@ -206,6 +208,21 @@ test('a redraw nobody asked for stays where the conversation is read, and at its
   await c.put([{ type: 'out.speak', data: { text: 'one more' } }]);
   await c.draw(false);
   assert.equal(page.scrollY, height() - page.innerHeight);
+});
+
+test("a draw reads no look-up's stored result, nor a note it doesn't show", async () => {
+  const c = await conversation(exchanges(2));
+  await updateAppSettings(c.ws, { shiori: { showHalves: false } });
+  await c.draw(true);
+  const reads = noteBlobReads(c.store);
+  await c.draw(false);
+  const without = reads.whole;
+  const long = 'x'.repeat(INLINE_MAX + 1); // a blob of its own
+  await record(c.store, c.trip, { type: 'tool.result', actor: 'system', data: { id: 'long' }, texts: [['content', long]] });
+  await record(c.store, c.trip, { type: 'note', actor: 'shiori', data: { from: 'koe' }, texts: [['text', `${long}!`]] });
+  reads.whole = 0;
+  await c.draw(false);
+  assert.equal(reads.whole, without);
 });
 
 test("the conversation's whole spend is read once a turn, not at each record of it", async () => {
