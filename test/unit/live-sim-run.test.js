@@ -185,6 +185,7 @@ test("a recorded trip played again stands at its last place until GPS was switch
   await log('state', { live: 'off' }, at('17:50'));
   await log('state', { voice: 'off' }, at('18:10'));
   await log('state', { live: 'off' }, at('18:30'));
+  await log('state', { live: 'off' }, at('19:00')); // the first one after the last point ends it, not a later one
   await simAtOnce(run.start({ kind: 'trip', trip: k.trip }, { speed: 'fast' }));
   run.stop();
   await simAtOnce(run.finished);

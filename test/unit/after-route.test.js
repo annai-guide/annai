@@ -97,4 +97,6 @@ test("a track's last point begins no stay: nothing after it says how long they s
   assert.deepEqual(legs.map((l) => l.kind), ['move', 'stay']);
   assert.deepEqual([/** @type {any} */ (legs[1]).lat, legs[1].to], [CAMBRIA.lat, at('19:02')]);
   assert.ok(Math.abs(legs[1].from - at('18:32')) <= 30_000);
+  const two = (/** @type {number} */ ms) => legsOf([{ ...CAMBRIA, at: 0 }, { ...off(CAMBRIA, 0, 150), at: ms }]).map((l) => l.kind);
+  assert.deepEqual([two(10 * MIN - 1000), two(10 * MIN)], [['move'], ['stay']]);
 });

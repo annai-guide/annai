@@ -102,7 +102,7 @@ test("a photo with no date added after the trip goes with no time, no stop's nam
   const photo = (/** @type {string} */ name, /** @type {any} */ meta) => k.ws.write(k.trip, `/files/${name}`, new TextEncoder().encode(`640x${480 + name.length}`), { author: 'user', type: 'image/jpeg', ...(meta ? { meta } : {}) });
   const days = async () => /^2026-11-27\t[\d.]+\t(.*)$/m.exec(recapText(await readJourney({ store: k.store, ws: k.ws, trip: k.trip })))?.[1];
   assert.equal(await days(), '2\t1\t8\t2'); // stays, stamps, photos, words
-  await photo('bridge.jpg', { taken: '2026-11-27T09:40:00' });
+  await photo('bridge.jpg', { taken: '2026-11-27T09:40:00', place: { lat: 37.9, lng: -122.5 } }); // the stop's name comes before its own position
   k.ws.now = () => at('10:00', '2026-12-05');
   await photo('friend.jpg', null);
   await photo('mei.jpg', { place: { lat: 37.9, lng: -122.5 } });
