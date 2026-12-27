@@ -2091,3 +2091,10 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: nothing ended a request that the network never answered, and the wait's six hours made it matter whose fault a failure was. Three rounds of review each found one more failure that should not count, each with a mark or a threshold in a plugin.
 - Lesson: put the limit on what can hang (one request), at the door every request passes, not on the job made of many: only something that ended by itself can be asked again, and code already out there gets the end without a change. End the wait at a person's stop, whatever the callee does. Which failures should count drew a new exception every round: lower what a wrong answer costs (the longest wait) until all can count. An absence in a log proves nothing: only a written start with no written end says that something was cut.
 - API changes: requests of a plugin with a backup place end by themselves. A whole-file place's `put` stores the file under `archive.name` and returns that name as its `id`, and `list` gives each file with its name as `id`: a plugin with ids of its own works as before, but its half files count as backups. `backup.send` is a new entry in the log.
+
+## 2026-12-26 A sign-in that came back late is told only for a sign-in's query
+- Changed: a query at annai's address that no plugin expected is removed as before; the card "A sign-in came back too late" is shown only when the query holds `code`, `state` or `error`.
+- Why we had to change: any link to annai with something added to it (`fbclid`, `utm_source`) opened with a card about a sign-in nobody had begun.
+- Original design was wrong because: every query was taken for a sign-in's, as sign-ins were the only thing annai itself put there.
+- Lesson: what comes back to an address is told by what it carries: a query with none of a sign-in's names in it (`code`, `state`, `error`) is a link's that some app added to, and a warning about it is noise.
+- API changes: a plugin whose sign-in comes back under other names, after the 15 minutes, gets no card; within them nothing changed.
