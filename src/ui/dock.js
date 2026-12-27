@@ -391,6 +391,13 @@ export function createDock(ctx) {
   // Plugins' status chips and dock actions (spec §16.4), drawn again whenever they change (refreshSlots).
   const pluginChips = h('span', { class: 'plugin-chips' });
   const pluginActions = h('span', { class: 'plugin-actions' });
+  // The states line. It is centred, so a chip that comes later moves the others, and just after annai starts it isn't known yet whether Live stands in it: its chips
+  // show all at once when Koe's way is known, or its first read has failed; till then the line holds its height (shiori.css).
+  const states = h('div', { class: 'voice-row' }, chip?.el, live?.el, halves, pluginChips);
+  if (chip && ctx.agent.live && !ctx.agent.way) {
+    states.classList.add('unsettled');
+    ctx.agent.ready.then(() => states.classList.remove('unsettled'));
+  }
   // The buttons used most sit above; the states line, used less, at the very bottom, which is harder to reach.
   const el = h('nav', { class: 'dock', 'aria-label': t`Shiori` },
     inConvo,
@@ -404,7 +411,7 @@ export function createDock(ctx) {
       h('span', { class: 'dock-end' },
         typeButton,
         pluginActions)),
-    h('div', { class: 'voice-row' }, chip?.el, live?.el, halves, pluginChips));
+    states);
   const refreshSlots = () => {
     cleanUp('dock');
     pluginChips.replaceChildren(...slotEntries(ctx, 'ui:status-chip').map((e) => {

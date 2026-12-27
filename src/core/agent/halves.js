@@ -561,6 +561,9 @@ export class Halves {
   /** Koe's way, for the Live chip: the mode chosen, the list Koe runs on, and whether a live model exists. */
   get way() { return this.#way; }
 
+  /** Settles once the first read of the settings is over, however it ends: Koe's way is known by then, unless that read failed. */
+  get ready() { return this.#ready; }
+
   /** The Live chip's switch: Koe's live list or its chat list, kept with the lists; it applies at once. @param {import('../llm/config.js').KoeMode} mode */
   async chooseKoe(mode) {
     const saved = saveKoeMode(this.ws, mode);

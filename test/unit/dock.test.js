@@ -321,3 +321,22 @@ test("a photo that can't be kept takes its line with it, and a later one still s
   await p.release(/door/);
   assert.deepEqual(p.said(), ['', '']);
 });
+
+// A chip that came later would move the others under a finger: the row is centred (shiori.css: .voice-row.unsettled shows none of its chips).
+test('just after annai starts, the row under Shiori shows no chip until it is known whether Live stands in it', async () => {
+  const p = await phone();
+  const voice = { on: false, mode: { on: false }, speaker: { outLoud: false, onSpeaking: () => () => {} }, onChange: () => () => {}, onLevel: () => () => {}, unlock() {} };
+  let read = () => {};
+  const ready = new Promise((r) => { read = () => r(undefined); });
+  /** A dock with voice, over an agent with what `halves` adds to it. @param {object} halves */
+  const rowOf = (halves) => createDock({ ...p.ctx, voice, agent: { ...p.agent, ...halves } }).el.querySelector('.voice-row');
+  const shows = (/** @type {any} */ row) => !row.classList.contains('unsettled');
+  assert.ok(shows(rowOf({})), 'one half has no Live chip');
+  assert.ok(shows(rowOf({ live: {}, way: { mode: 'realtime', live: true }, ready })), 'it is known already');
+  const row = rowOf({ live: {}, way: null, ready });
+  await settle();
+  assert.ok(!shows(row), 'not known yet');
+  read();
+  await settle();
+  assert.ok(shows(row));
+});

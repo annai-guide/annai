@@ -1,5 +1,5 @@
 {
-  "build": "d27cd5763ae9",
+  "build": "f1c9007e16b6",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -40,7 +40,7 @@
     "/src/core/agent/budgets.js": "e6d6e0afb55c",
     "/src/core/agent/compaction.js": "8278d74e89f4",
     "/src/core/agent/context.js": "66c523fc566f",
-    "/src/core/agent/halves.js": "83bafad2a5e6",
+    "/src/core/agent/halves.js": "bd8d46999012",
     "/src/core/agent/instructions.js": "5fb847aaeef6",
     "/src/core/agent/listen.js": "c2a0a301d7b0",
     "/src/core/agent/log.js": "200f9d833473",
@@ -215,7 +215,7 @@
     "/src/ui/cards.js": "63112a14bbb5",
     "/src/ui/composer.js": "e4521b95bee3",
     "/src/ui/credits.js": "18a978a19298",
-    "/src/ui/dock.js": "ab70d81f0cfe",
+    "/src/ui/dock.js": "15525df41b28",
     "/src/ui/plus.js": "9872d454f7e3",
     "/src/ui/dom.js": "7c2ec2ded176",
     "/src/ui/add-files.js": "fa01920ecce3",
@@ -296,7 +296,7 @@
     "/src/ui/shell.js": "9eae9e62b86d",
     "/src/ui/slots.js": "e31a463cce4d",
     "/src/ui/stamps.js": "41133a90026c",
-    "/src/ui/shiori.css": "3ac88987eb57",
+    "/src/ui/shiori.css": "016006cfcb5f",
     "/src/ui/speech-check.js": "892fb22519e1",
     "/src/ui/storage-full.js": "104720278679",
     "/src/ui/talk-panel.js": "088871369d44",
