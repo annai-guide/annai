@@ -1096,10 +1096,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### With Koe · Live, on a poor link an answer can come late
 - **Kind:** known limitation.
-- **What the traveller sees:** when the link dies annai notices about 9 s after a 2 s question and about 25 s after an 11 s one, a minute or more after half a minute of talk or music without a stop, and then asks again on a new connection. When a link only turns very slow in the middle (about 70 kbit/s), annai takes it for dead once: the answer comes about half a minute after a short question, two minutes after a long one, a minute and a half after a photo. (Real Gemini 3.8 Live, 59 runs, 2026-12-23.)
+- **What the traveller sees:** when the link dies annai notices about 9 s after a 2 s question and about 25 s after an 11 s one, a minute or more after half a minute of talk or music without a stop, and then asks again on a new connection. When a link only turns very slow in the middle (about 70 kbit/s), annai takes it for dead once: the answer comes about half a minute after a short question, two minutes after a long one, a minute and a half after a photo. (Real Gemini 3.8 Live, 59 runs, 2026-12-23.) After a photo sent with a typed line, a link that dies is noticed later still, by the time the photo is given to go up: up to about 20 s, and 40 s or more where the link was slow as the talk began. annai allows for it even once her answer has shown that the photo arrived.
 - **Why:** waiting less cuts links that are only slow; waiting more slows every dead one. annai allows for 128 kbit/s.
 - **Revisit when:** annai can measure a session's upload as it goes.
-- **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HH option (a); undo: "build the upload measuring for poor links first".
+- **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HH option (a); undo: "build the upload measuring for poor links first". The sentence on a photo sent with a typed line: 2026-12-26, chief's decision C1551 (not the user's words), Q-JE option (a); undo: "build the count".
 
 ### With Koe · Live, other people's talk cuts her answer, and she takes a short line of theirs for yours
 - **Kind:** known limitation.
