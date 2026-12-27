@@ -344,6 +344,22 @@ for (const [what, comes] of /** @type {[string, (k: any) => unknown][]} */ ([
   });
 }
 
+// Only while annai speaks does such a session wait for its voice: otherwise a refresh of the way gives it one (a settings write, a route or drive change).
+test('a live session open before any tap, with nothing of annai\'s being said, takes the voice at the next refresh after a tap that is no Say it', async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }]);
+  try {
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    assert.equal(k.agent.live.voiced, false);
+    await k.voice.unlock();
+    await k.agent.split();
+    assert.equal(k.agent.live.voiced, true);
+  } finally {
+    await k.done();
+  }
+});
+
 test("a piece is not held for what is being said first: remind returns while the line before it is still sounding, with its card out and its entry aloud (plan ahead, §5; the wait taken out in fix round 2)", async () => {
   const k = await agentKit([[sleep]], { voice: { playMs: 3000 } }); // the earlier line sounds for 3 s, long beside remind's own work (the card and the entry, in memory)
   await k.voice.unlock();
