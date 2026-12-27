@@ -457,13 +457,14 @@ export const anotherThing = (it, booking) => {
   return a !== b && THINGS.has(a) && THINGS.has(b);
 };
 /**
- * Whether a plan item's place is the airport a flight leaves from: the flight's own, and that of what stands on its booking before it leaves (a bag drop, a lounge,
- * breakfast there). A stay, a car or a ride on the booking has a place of its own: a hotel, a desk, a stop. Told by the link and the time, as no flight with a bag drop
- * had a position of its own to compare with in the kept runs (2026-12-27). @param {any} it @param {any} booking
+ * Whether a plan item's place is at an airport: a flight's own, and that of what stands on a flight's booking (a bag drop, a lounge, breakfast there, the flight
+ * back's too). A stay, a car or a ride annai knows by its kind has a place of its own: a hotel, a desk, a stop. Told by the link alone, as no flight with a bag drop
+ * had a position of its own to compare with in the kept runs, and only stays, cars and rides stood on a flight's booking after it left (2026-12-27).
+ * @param {any} it @param {any} booking
  */
 export const atAirport = (it, booking) => {
   const kind = kindOf(it, booking);
-  return kind === 'flight' || (kindOf(null, booking) === 'flight' && !CARRIERS.has(kind) && !anotherThing(it, booking) && momentOf(it?.start, 'UTC') < momentOf(booking.start, 'UTC'));
+  return kind === 'flight' || (kindOf(null, booking) === 'flight' && !CARRIERS.has(kind) && !anotherThing(it, booking));
 };
 
 /** A car kept this long is a rental, its place its desk: the longest taxi or shuttle in kept runs takes 40 min. A longer private transfer reads as a rental, as on main. */

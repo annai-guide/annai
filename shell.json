@@ -1,5 +1,5 @@
 {
-  "build": "15d608f74081",
+  "build": "9a0feca1471e",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -144,7 +144,7 @@
     "/src/core/wiki.js": "a8d9880cd5d0",
     "/src/core/paths.js": "5e352c868ea6",
     "/src/core/place-editions.js": "7e22ea8b959a",
-    "/src/core/plan.js": "b6c2f2e38aa6",
+    "/src/core/plan.js": "8637b942d074",
     "/src/core/plugins.js": "2fae70c71295",
     "/src/core/push/mirror.js": "37154237bc6b",
     "/src/core/push/relay-client.js": "007a9b1cfcc5",
