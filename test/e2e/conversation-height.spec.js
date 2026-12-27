@@ -50,25 +50,66 @@ test('Earlier lines brings the lines before the newest 400 above what is being r
   await putFile(page, id, '/files/pier.jpg', await readFile(new URL('../fixtures/photos/upright.jpg', import.meta.url)), 'image/jpeg');
   for (let i = 0; i < 3; i++) await writeEvent(page, id, { type: 'out.show', data: { id: `card-${i}`, card: { title: `The pier ${i}`, image: '/trip/files/pier.jpg' } } });
   await lines(page, id, 'Line', 400);
+  for (let i = 0; i < 20; i++) await writeEvent(page, id, { type: 'model.turn', data: { tag: 'utility', cost: 0.01 } }); // calls with a price: the line above the list says what they cost
+  // The photos of the older cards wait until their lines are in front, so they take their height under what is being read.
+  await page.evaluate(async () => {
+    const { Workspace } = await import(/** @type {string} */ ('/src/core/workspace.js'));
+    const { read } = Workspace.prototype;
+    const held = new Promise((go) => { /** @type {any} */ (window).letPhotos = go; });
+    Workspace.prototype.read = async function (/** @type {string} */ scope, /** @type {string} */ path, /** @type {any[]} */ ...rest) {
+      if (path === '/files/pier.jpg') await held;
+      return read.call(this, scope, path, ...rest);
+    };
+  });
   await goToHash(page, `#/trip/${id}/talk`);
   await expect(page.locator('.convo > li')).toHaveCount(400, FIRST_DRAW);
+  await expect(page.locator('.convo > li').last()).toBeInViewport(); // after the conversation's own first scroll to its end
   const button = page.getByRole('button', { name: 'Earlier lines', exact: true });
   // To the top, by the user's own scroll.
   await page.evaluate(() => { dispatchEvent(new Event('wheel')); scrollTo(0, 0); });
   await expect(button).toBeInViewport();
+  await expect(page.locator('.convo > li').last()).not.toBeInViewport();
   expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   const top = () => page.locator('.convo > li').filter({ hasText: /Line 0$/ }).evaluate((el) => Math.round(el.getBoundingClientRect().top));
   const before = await top();
   await button.click();
   await expect(page.locator('.convo > li')).toHaveCount(413, FIRST_DRAW);
   await expect(button).toHaveCount(0); // nothing is older
+  await settled(top);
+  await page.evaluate(() => /** @type {any} */ (window).letPhotos());
   await expect.poll(() => page.locator('.convo .card-image').evaluateAll((all) => all.filter((img) => /** @type {HTMLImageElement} */ (img).naturalHeight > 0 && img.getBoundingClientRect().height > 40).length)).toBe(3);
   await settled(top);
   expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(1); // a device pixel's rounding
+  // The cost line above the list takes its height only when the spend is read, after the screen is drawn: a line that grows there moves nothing either.
+  await expect(page.locator('.screen > p.sub')).toContainText('$0.20');
+  await page.locator('.screen > p.sub').evaluate((el) => el.append(document.createElement('br'), 'and more'));
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await settled(top);
+  expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(1);
   // Their own scroll moves it again, up to the first line.
   await page.evaluate(() => { dispatchEvent(new Event('wheel')); scrollTo(0, 0); });
   await expect(page.locator('.convo > li').first()).toBeInViewport();
   await expect(page.locator('.convo > li').first()).toContainText('Old 0');
+});
+
+// A tap on an iPhone's status bar goes to the top with no event for the page: no wheel, touch or key.
+test("a tap on an iPhone's status bar goes to the top and stays there, though something at the end takes its height", async ({ page }) => {
+  await openApp(page, '#/trips');
+  const id = await startTrip(page, 'Testville');
+  await lines(page, id, 'Line', 40);
+  await goToHash(page, `#/trip/${id}/talk`);
+  await expect(page.locator('.convo > li')).toHaveCount(40, FIRST_DRAW);
+  await expect(page.locator('.convo > li').last()).toBeInViewport(); // at its end, as it opens
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(page.locator('.convo > li').last()).not.toBeInViewport();
+  // Something tall comes at the end, as a photo that loads or a line of hers does.
+  await page.evaluate(() => {
+    const tall = document.createElement('li');
+    tall.style.height = '600px';
+    document.querySelector('.convo')?.append(tall);
+    return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
+  expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
 test('Shiori set the dates keeps its height with and without its Undo: a tap on Undo at the end of a long conversation moves nothing above it', async ({ page }) => {

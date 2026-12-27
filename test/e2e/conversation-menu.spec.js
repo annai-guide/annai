@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, startTrip, writeRecords, writeEvent, goToHash, atConversation, goHome } from './helpers.js';
+import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, startTrip, writeRecords, writeEvent, goToHash, atConversation, goHome, FIRST_DRAW } from './helpers.js';
 
 // "do you think we should have some way to let the user compact or clear the transcript / session manually?" (the user, 2026-10-23):
 // a menu on the Conversation screen, Summarize now and Start fresh (spec §6.5, §16.2).
@@ -212,8 +212,10 @@ test('Start fresh from the middle of a long conversation shows its divider, at t
   for (let i = 0; i < 40; i++) await writeEvent(page, id, { type: 'out.speak', data: { id: `s${i}`, text: `Line ${i} of a long conversation, long enough to fill the screen.` } });
   await goToHash(page, `#/trip/${id}/talk`);
   await page.reload(); // so she has read the lines written beside her
-  await expect(page.locator('.convo > li')).toHaveCount(40);
+  await expect(page.locator('.convo > li')).toHaveCount(40, FIRST_DRAW);
+  await expect(page.locator('.convo > li').last()).toBeInViewport(); // after the conversation's own first scroll to its end
   await page.evaluate(() => { dispatchEvent(new Event('wheel')); scrollTo(0, 400); });
+  await expect(page.locator('.convo > li').last()).not.toBeInViewport();
   await page.getByRole('button', { name: 'Conversation menu', exact: true }).click();
   await page.getByRole('button', { name: 'Start fresh' }).click();
   await page.getByRole('dialog', { name: 'Start fresh?' }).getByRole('button', { name: 'Start fresh' }).click();

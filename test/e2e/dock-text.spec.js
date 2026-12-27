@@ -398,6 +398,8 @@ test('the same with a word the browser itself composes: a real tap on Send sends
   const keyboard = await page.context().newCDPSession(page);
   await keyboard.send('Input.imeSetComposition', { text: 'あるいて', selectionStart: 4, selectionEnd: 4 });
   await expect(box(page)).toHaveValue('駅まであるいて');
+  // As an iPhone's Safari, which gives a tapped button no focus: the box keeps it, its word still underlined.
+  await page.locator('.send-arrow').evaluate((el) => el.addEventListener('mousedown', (e) => e.preventDefault()));
   await page.getByRole('button', { name: 'Send', exact: true }).tap();
   await atConversation(page);
   await expect(page.locator('.convo .you')).toHaveCount(1);

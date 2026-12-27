@@ -323,14 +323,14 @@ test("an address in a line of hers is a link that shows what it opens, as a card
   for (const ev of [
     { type: 'msg.user', data: { text: 'I saw https://menu.test/mine today' } },
     { type: 'out.speak', data: { id: 's1', text: 'The menu is at https://menu.test/today. **Open** daily.' } },
-    { type: 'out.speak', data: { id: 's2', half: 'koe', voice: true, text: `詳しくはhttps://menu.test/清水寺。次は[八坂神社](https://menu.test/yasaka) ${long}` } },
+    { type: 'out.speak', data: { id: 's2', half: 'koe', voice: true, text: `詳しくはhttps://menu.test/清水寺。次は[八坂神社](https://menu.test/yasaka) ${long} **Open**` } },
     { type: 'wake', data: { id: 'w1', reasons: [{ kind: 'recap', recap: 'Last time: https://menu.test/recap' }] } },
   ]) await writeEvent(page, trip, ev);
   await page.goto('/#/talk');
   await atConversation(page);
   const hers = page.locator('.convo .shiori p');
   await expect(hers.first().locator('strong')).toHaveText('Open');
-  await expect(hers).toHaveText(['The menu is at https://menu.test/today. Open daily.', `詳しくはhttps://menu.test/清水寺。次は[八坂神社](https://menu.test/yasaka) ${long}`, 'Last time: https://menu.test/recap']);
+  await expect(hers).toHaveText(['The menu is at https://menu.test/today. Open daily.', `詳しくはhttps://menu.test/清水寺。次は[八坂神社](https://menu.test/yasaka) ${long} **Open**`, 'Last time: https://menu.test/recap']);
   const links = hers.getByRole('link');
   const found = ['https://menu.test/today', 'https://menu.test/清水寺', 'https://menu.test/yasaka', long, 'https://menu.test/recap'];
   await expect(links).toHaveText(found);

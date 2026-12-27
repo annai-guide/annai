@@ -117,7 +117,7 @@ test('words sent with two photos and one from the camera button, and annai is cl
     await page.getByLabel('Give Shiori photos or files').setInputFiles([photo('dish.png'), photo('menu.png')]);
     await page.getByLabel('Message to Shiori').fill('Is this dish vegetarian?');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(page.locator('.type-sheet').getByText('Keeping 2 of 2…')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('nav.dock').getByText('Keeping 2 of 2…')).toBeVisible({ timeout: 30_000 });
     await page.locator('#dock-camera').setInputFiles(photo('gate.png'));
     await expect.poll(() => entries(page, trip, 'msg.held'), { timeout: 30_000 }).toBe(2);
     expect([await entries(page, trip, 'msg.user'), llm.bodies('/b/v1/messages').length]).toEqual([0, 0]);

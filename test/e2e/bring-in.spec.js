@@ -510,6 +510,9 @@ test("the camera's photo is said in the dock while it is kept, then its conversa
   await openApp(page);
   const trip = await startTrip(page, 'Thanksgiving');
   const says = page.locator('nav.dock').getByText('Keeping the photo…');
+  // The lines of the dock that say what is kept stay in the page while empty: a screen reader may not speak one that appears with its words.
+  await expect(page.locator('nav.dock .keeping')).toHaveCount(2);
+  for (const line of await page.locator('nav.dock .keeping').all()) await expect(line).toHaveCSS('display', 'block');
   for (const away of [false, true]) {
     await goToHash(page, `#/trip/${encodeURIComponent(trip)}`);
     await slowKeep(page);
@@ -536,16 +539,17 @@ test('files sent from the box: a field typed in elsewhere while they are kept ke
   await page.getByLabel('Give Shiori photos or files').setInputFiles([{ name: 'one.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 one') }]);
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.locator('nav.dock').getByText('Keeping 1 of 1…')).toBeVisible();
-  await goToHash(page, '#/plugins');
-  const search = page.getByLabel('Search your plugins', { exact: true });
-  await search.fill('map');
-  await expect(search).toBeFocused();
+  // The trip's Details, where the dock's row stays: a screen without it couldn't have its focus taken.
+  await goToHash(page, `#/trip/${encodeURIComponent(trip)}`);
+  const name = page.getByLabel('Name', { exact: true });
+  await name.fill('Harvest');
+  await expect(name).toBeFocused();
   await release(page);
   await expect.poll(async () => (await userLines(page, trip)).length).toBe(1);
   await expect(page.getByLabel('Message to Shiori')).toBeHidden();
-  await expect(search).toBeFocused();
+  await expect(name).toBeFocused();
   await page.keyboard.type('s');
-  await expect(search).toHaveValue('maps');
+  await expect(name).toHaveValue('Harvests');
 });
 
 /** A share of one PDF and one photo, on the share screen: the photo is the one that fails in the tests below, so what is left to add is a photo. @param {import('@playwright/test').Page} page */
