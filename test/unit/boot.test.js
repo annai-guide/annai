@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { QUIET_MS } from '../../src/core/answer.js';
 
 const root = new URL('../../', import.meta.url);
 /** The static and the dynamic imports of a file, as paths from the repository root. @param {string} file */
@@ -45,6 +46,48 @@ test('a catalog that parses but is not an object is no catalog: boot.js falls to
   const { src } = await importsOf('src/app/boot.js');
   assert.match(src, /!words \|\| typeof words !== 'object' \|\| Array\.isArray\(words\)\) throw/);
   assert.ok(src.indexOf("Array.isArray(words)") < src.indexOf('setWords(tag, words)'), 'checked before the words are set');
+});
+
+/**
+ * boot.js run as a page runs it, up to the app: its own text, main.js left out and its imports by their files' addresses, on a stand-in page whose choice is
+ * Japanese. @param {import('node:test').TestContext} t @param {(url: string) => Promise<Response>} fetch @returns {Promise<{ run: Promise<unknown>, html: any }>}
+ */
+async function booted(t, fetch) {
+  const { src } = await importsOf('src/app/boot.js');
+  const text = src.replace("await import('./main.js');", '').replaceAll(/from '(\.\.\/core\/[^']+)'/g, (_, at) => `from '${new URL(at, new URL('src/app/boot.js', root)).href}'`);
+  const html = { lang: '', dir: '', dataset: /** @type {Record<string, string>} */ ({}) };
+  const g = /** @type {any} */ (globalThis);
+  const was = Object.fromEntries(['document', 'location', 'fetch', 'localStorage'].map((k) => [k, Object.getOwnPropertyDescriptor(g, k)]));
+  const set = (/** @type {Record<string, any>} */ o) => { for (const [k, value] of Object.entries(o)) Object.defineProperty(g, k, { configurable: true, writable: true, value }); };
+  set({ document: { documentElement: html, querySelector: () => null }, location: { hostname: 'annai.guide', search: '' }, fetch, localStorage: { getItem: () => 'ja' } });
+  t.after(() => { for (const [k, d] of Object.entries(was)) if (d) Object.defineProperty(g, k, d); else delete g[k]; });
+  return { run: import(`data:text/javascript,${encodeURIComponent(text)}#${t.name}`), html };
+}
+/** Enough turns of the event loop for a fetch's answer to be read. */
+const settled = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => { setImmediate(r); }); };
+
+test("a start whose words the link never brings goes on in English after 20 s, with the card, not on the opening mark for good; the request goes on, so the worker keeps the words for the next start (sound-start 6.1)", async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const asked = [];
+  const { run, html } = await booted(t, (url, /** @type {any} */ init = undefined) => { asked.push([url, init?.signal]); return new Promise(() => {}); });
+  let over = false;
+  run.then(() => { over = true; });
+  await settled();
+  t.mock.timers.tick(QUIET_MS - 1);
+  await settled();
+  assert.deepEqual([over, asked], [false, [['/l10n/ja.json', undefined]]], 'waited for, and never ended');
+  t.mock.timers.tick(1);
+  await settled();
+  assert.deepEqual([over, html.lang, html.dataset.l10nFailed], [true, 'en', 'ja']);
+});
+
+test('a start whose words stop half-way goes on too', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const half = await booted(t, async () => new Response(new ReadableStream({ start: (c) => c.enqueue(new TextEncoder().encode('{"a')) })));
+  await settled();
+  t.mock.timers.tick(QUIET_MS);
+  await settled();
+  assert.deepEqual([half.html.lang, half.html.dataset.l10nFailed], ['en', 'ja']);
 });
 
 test('boot.js takes a choice kept on the device from the shipped and the unfinished languages, and leaves the card to main.js when the words fail', async () => {

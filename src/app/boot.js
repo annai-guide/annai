@@ -20,9 +20,11 @@ if (pseudo === 'en-XA' || pseudo === 'ar-XB') {
   setWords(tag, null, (await import('../core/l10n-pseudo.js')).pseudoFor(tag));
 } else if (tag !== 'en') {
   try {
-    /* en */ const got = await fetch(`/l10n/${tag}.json`);
-    if (!got.ok) throw new Error(String(got.status));
-    const words = await got.json();
+    // A request has no end of its own on a link that is up and answers nothing, and a start must not wait for good: 20 s is how long annai's own site may be
+    // silent (core/answer.js QUIET_MS, measured there; written out, as this file may import nothing but the words). The request itself goes on: the worker
+    // keeps the words when they do come, for the next start.
+    const late = new Promise((r) => { setTimeout(r, 20_000); });
+    /* en */ const words = await Promise.race([fetch(`/l10n/${tag}.json`).then((got) => (got.ok ? got.json() : null)), late]);
     if (!words || typeof words !== 'object' || Array.isArray(words)) throw new Error(/* en */ 'not a catalog');
     setWords(tag, words);
   } catch {
