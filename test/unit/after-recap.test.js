@@ -97,23 +97,24 @@ test('six photos at most go with it, spread over the trip', async () => {
   assert.deepEqual(recapPhotos(j).map((p) => p.path), ['/files/2026-11-27-1000.jpg', '/files/2026-11-27-1010.jpg', '/files/2026-11-27-1030.jpg', '/files/2026-11-27-1040.jpg', '/files/2026-11-27-1060.jpg', '/files/2026-11-27-1070.jpg']);
 });
 
-test("a photo that doesn't stand at its own time goes with no time and no stop's name, only its own position: neither is made up", async () => {
+test("a photo with no date added after the trip goes with no time, no stop's name and on no day, only its own position; one with a time goes with it, its day and its stop's name", async () => {
   const k = await aTrip();
-  const photo = (/** @type {string} */ name, /** @type {number} */ added, /** @type {any} */ meta) => {
-    k.ws.now = () => added;
-    return k.ws.write(k.trip, `/files/${name}`, new TextEncoder().encode(meta ? '641x480' : '640x480'), { author: 'user', type: 'image/jpeg', ...(meta ? { meta } : {}) });
-  };
-  // An old one with its own place, shown to her at the bridge; a friend's with no date, added a week after the trip.
-  await photo('old.jpg', at('09:40'), { taken: '2025-07-01T12:00:00', place: { lat: 37.9, lng: -122.5 } });
-  await photo('friend.jpg', at('10:00', '2026-12-05'), null);
-  const text = recapText(await readJourney({ store: k.store, ws: k.ws, trip: k.trip }));
-  assert.match(text, /^not known\t\/trip\/files\/old\.jpg\tnear 37\.900, -122\.500\t$/m);
-  assert.match(text, /^not known\t\/trip\/files\/friend\.jpg\t\t$/m);
-  assert.match(text, /^2026-11-27 10:00\t\/trip\/files\/2026-11-27-1000\.jpg\t/m);
+  const photo = (/** @type {string} */ name, /** @type {any} */ meta) => k.ws.write(k.trip, `/files/${name}`, new TextEncoder().encode(`640x${480 + name.length}`), { author: 'user', type: 'image/jpeg', ...(meta ? { meta } : {}) });
+  const days = async () => /^2026-11-27\t[\d.]+\t(.*)$/m.exec(recapText(await readJourney({ store: k.store, ws: k.ws, trip: k.trip })))?.[1];
+  assert.equal(await days(), '2\t1\t8\t2'); // stays, stamps, photos, words
+  await photo('bridge.jpg', { taken: '2026-11-27T09:40:00' });
+  k.ws.now = () => at('10:00', '2026-12-05');
+  await photo('friend.jpg', null);
+  await photo('mei.jpg', { place: { lat: 37.9, lng: -122.5 } });
+  assert.equal(await days(), '2\t1\t9\t2');
+  const j = await readJourney({ store: k.store, ws: k.ws, trip: k.trip });
+  assert.match(recapText({ ...j, entries: [] }), /^not known\t\/trip\/files\/friend\.jpg\t\t$/m); // a trip with nothing else
+  const text = recapText(j);
+  assert.match(text, /^2026-11-27 09:40\t\/trip\/files\/bridge\.jpg\tBixby Creek Bridge\t$/m);
+  assert.match(text, /\nnot known\t\/trip\/files\/friend\.jpg\t\t\nnot known\t\/trip\/files\/mei\.jpg\tnear 37\.900, -122\.500\t(\n|$)/);
   await writeRecap({ store: k.store, ws: k.ws, llm: k.llm, trip: k.trip, codec: fakeCodec(), locale: 'en-US' });
   const captions = k.requests.at(-1).messages[0].parts.slice(1).filter((/** @type {any} */ p) => p.type === 'text').map((/** @type {any} */ p) => p.text);
-  assert.deepEqual([captions[0], captions[1], captions.at(-1)], [
-    'Photo /trip/files/old.jpg, time not known:', 'Photo /trip/files/2026-11-27-1010.jpg, 2026-11-27 10:10:', 'Photo /trip/files/friend.jpg, time not known:']);
+  assert.deepEqual([captions[0], captions.at(-1)], ['Photo /trip/files/bridge.jpg, 2026-11-27 09:40:', 'Photo /trip/files/mei.jpg, time not known:']);
 });
 
 test('the recap prompt tells the model never to write coordinates, and what to call a stop it has no name for', () => {

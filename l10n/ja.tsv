@@ -483,12 +483,12 @@ imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	�
 10xm6na	ok	This conversation's notes and memory, and your profile.	この会話のメモと記憶、プロフィール。	src/core/after/recap.js:70	
 1dfn9hz	ok	Each photo's file name and size in pixels, its date and time, and where, by name or rounded to about 100 m.	各写真のファイル名と画像の大きさ、日付と時刻、場所（名前か、約100 m単位に丸めた位置で）。	src/core/after/recap.js:71	
 cuixrk	ok	Up to {0} photos, if the model takes photos.	モデルが写真を受け付ける場合、写真を最大{0}枚。	src/core/after/recap.js:72	{0} = RECAP_PHOTOS
-rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	補助とメインのどちらの役割にもモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:186	
-1hy1f74	ok	No model could write it.	どのモデルも振り返りを書けませんでした。	src/core/after/recap.js:187	Note: "it" is the recap (振り返り / 回顾).
-h5o9ec	ok	Check Settings → Models, then try again.	「設定 → モデル」を確認してから、もう一度お試しください。	src/core/after/recap.js:187	
-1ocmp3v	ok	Try again in a while.	しばらくしてからもう一度お試しください。	src/core/after/recap.js:189	
-11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	振り返りを書くモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:205	
-tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	モデルから空の振り返りが返ってきました。もう一度試すか、「設定 → モデル」で補助の役割の先頭に別のモデルを置いてください。	src/core/after/recap.js:250	
+rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	補助とメインのどちらの役割にもモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:185	
+1hy1f74	ok	No model could write it.	どのモデルも振り返りを書けませんでした。	src/core/after/recap.js:186	Note: "it" is the recap (振り返り / 回顾).
+h5o9ec	ok	Check Settings → Models, then try again.	「設定 → モデル」を確認してから、もう一度お試しください。	src/core/after/recap.js:186	
+1ocmp3v	ok	Try again in a while.	しばらくしてからもう一度お試しください。	src/core/after/recap.js:188	
+11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	振り返りを書くモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:204	
+tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	モデルから空の振り返りが返ってきました。もう一度試すか、「設定 → モデル」で補助の役割の先頭に別のモデルを置いてください。	src/core/after/recap.js:248	
 1sob3wf	ok	1 hour a second	1秒で1時間	src/core/after/replay.js:22	Note: a playback speed: one hour of the trip a second.
 6jq1bh	ok	1 minute a second	1秒で1分	src/core/after/replay.js:22	
 7013qq	ok	10 minutes a second	1秒で10分	src/core/after/replay.js:22	
@@ -721,8 +721,8 @@ ub25px	ok	Planned now: {0}, at {1}.	今の予定：{0}（{1}）。	src/core/live
 1jok3pb	ok	A simulation is already running. Stop it first.	シミュレーションはすでに実行中です。先に停止してください。	src/core/live/sim-run.js:91	
 ujhqxv	ok	Untitled trip	名称未設定の旅	src/core/live/sim-run.js:238	Note: a new simulated trip's name when its itinerary has none, before " (simulation)" is added.
 1426icm	ok	That trip isn't on this device any more.	その旅はもうこの端末にありません。	src/core/live/sim-run.js:278	
-1o5lnqs	ok	{0} (simulation {1})	{0}（シミュレーション{1}）	src/core/live/sim-run.js:309	{0} = stem; {1} = num(n)
-1vpfjix	ok	{0} (simulation)	{0}（シミュレーション）	src/core/live/sim-run.js:309	{0} = stem; Note: a trip's title; it becomes the user's own once made.
+1o5lnqs	ok	{0} (simulation {1})	{0}（シミュレーション{1}）	src/core/live/sim-run.js:311	{0} = stem; {1} = num(n)
+1vpfjix	ok	{0} (simulation)	{0}（シミュレーション）	src/core/live/sim-run.js:311	{0} = stem; Note: a trip's title; it becomes the user's own once made.
 1cvk0p6	ok	That trip has no recorded track yet: GPS records one while it is on.	その旅にはまだ経路の記録がありません。経路はGPSがオンのあいだに記録されます。	src/core/live/simulate.js:113	
 h8yuqy	ok	annai can reach this address from the browser.	ブラウザからこのアドレスに接続できます。	src/core/llm/check.js:63	
 152u1pq	ok	The key works. The model said: "{0}".	キーは有効です。モデルの返答：「{0}」	src/core/llm/check.js:64	{0} = r.text.trim().slice(0, 60)
@@ -1814,6 +1814,7 @@ ata72m	ok	Trace	記録	src/ui/screens/ext.js:36
 xb1ny3	ok	Trips	旅	src/ui/screens/ext.js:44	
 17o4v1i	ok	Conversation	会話	src/ui/screens/file.js:27	
 1r8pi2g	ok	Recap	振り返り	src/ui/screens/file.js:27	
+1ywsgdu	ok	Replay	リプレイ	src/ui/screens/file.js:27	
 43f6md	ok	Details	詳細	src/ui/screens/file.js:27	Note: the crumb back to a plan item's details screen, from the file it came from; also the crumb back to a file's or booking's details screen, from the raw file screen; and the crumb back to a conversation's Details (the screen talk's Details button opens), from its raw file screen.
 drvc96	ok	Deleting this file also deletes {0}.	このファイルを削除すると、{0}も削除されます。	src/ui/screens/file.js:68	{0} = list(also); Note: on the raw file screen of a file the user gave, above Delete file; {0} is a list ("2 bookings and 1 itinerary item").
 1jlj988	ok	Delete file	ファイルを削除	src/ui/screens/file.js:69	
@@ -2357,20 +2358,20 @@ mm3zdg	ok	The recap wasn't written	振り返りを書けませんでした	src/u
 1v25lb0	ok	Written {0}.	作成：{0}。	src/ui/screens/recap.js:78	{0} = relTime(got.entry.modified)
 nsh8oa	ok	Written {0}, then edited by you.	作成：{0}（その後、自分が編集）。	src/ui/screens/recap.js:78	{0} = relTime(got.entry.modified)
 1i1lcq9	ok	Edit	編集	src/ui/screens/recap.js:80	
-1ywsgdu	ok	Replay	リプレイ	src/ui/screens/recap.js:81	
 1xmt4f6	ok	What goes to {0}	{0}に送られるもの	src/ui/screens/recap.js:85	{0} = names(model.name)
 1cw9uku	ok	Add one in Settings → Models.	「設定 → モデル」で追加してください。	src/ui/screens/recap.js:87	
 1izysa3	ok	No model is set up to write it yet.	振り返りを書くモデルがまだ設定されていません。	src/ui/screens/recap.js:87	
 1ryjzrz	ok	Whole trip	旅全体	src/ui/screens/replay.js:42	
-1307k92	draft	Nothing to replay yet on the dates set in Details. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.	「詳細」で設定した日付には、まだリプレイできるものがありません。GPSがオンの間、annaiは訪れた場所を記録します。Shioriのカードや、送ったメッセージ、写真もここに表示されます。	src/ui/screens/replay.js:46	
-wl73p3	ok	The route: {0}	ルート：{0}	src/ui/screens/replay.js:72	{0} = r.words
-15c7htt	ok	You said	自分（音声）	src/ui/screens/replay.js:104	
-1efd4xo	ok	You	自分	src/ui/screens/replay.js:104	
-10ftdrc	ok	Photo {0}, {1}	写真「{0}」（{1}）	src/ui/screens/replay.js:106	{0} = e.path.split('/').pop(); {1} = timeIn(e.at, r.tz)
-1el9a17	ok	Open full size	大きく表示	src/ui/screens/replay.js:107	
-bk85tv	ok	Play	再生	src/ui/screens/replay.js:121	
-1kq44x8	ok	{0}, {1}	{0}、{1}	src/ui/screens/replay.js:155	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
-1ixl81m#other	ok	# stamps so far	これまでのスタンプ：#個	src/ui/screens/replay.js:161	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
+105h82x	ok	Photos with no date	日付のない写真	src/ui/screens/replay.js:45	
+1307k92	draft	Nothing to replay yet on the dates set in Details. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.	「詳細」で設定した日付には、まだリプレイできるものがありません。GPSがオンの間、annaiは訪れた場所を記録します。Shioriのカードや、送ったメッセージ、写真もここに表示されます。	src/ui/screens/replay.js:50	
+wl73p3	ok	The route: {0}	ルート：{0}	src/ui/screens/replay.js:76	{0} = r.words
+15c7htt	ok	You said	自分（音声）	src/ui/screens/replay.js:107	
+1efd4xo	ok	You	自分	src/ui/screens/replay.js:107	
+10ftdrc	ok	Photo {0}, {1}	写真「{0}」（{1}）	src/ui/screens/replay.js:109	{0} = e.path.split('/').pop(); {1} = timeIn(e.at, r.tz)
+1el9a17	ok	Open full size	大きく表示	src/ui/screens/replay.js:110	
+bk85tv	ok	Play	再生	src/ui/screens/replay.js:124	
+1kq44x8	ok	{0}, {1}	{0}、{1}	src/ui/screens/replay.js:157	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
+1ixl81m#other	ok	# stamps so far	これまでのスタンプ：#個	src/ui/screens/replay.js:163	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
 1bjla9w	ok	The timeline below lists each place in order.	下のタイムラインに、場所が順に並んでいます。	src/ui/screens/replay.js:175	
 z5puy8	ok	At this moment	この時点	src/ui/screens/replay.js:176	
 hg5a8z	ok	Time in the trip	再生位置	src/ui/screens/replay.js:179	

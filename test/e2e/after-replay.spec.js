@@ -82,7 +82,7 @@ test("the replay of a trip planned weeks before opens as the trip begins, with i
   await expect(page.locator('.replay-where')).toHaveText('Driving');
 });
 
-test('two photos with no date, added after the trip, stand at one moment: each is shown at its own tap, and says no time', async ({ page }) => {
+test('a photo with no date, added after the trip, is listed after its timeline and opens as a file; Back is Replay', async ({ page }) => {
   await openApp(page);
   const trip = await startTrip(page, 'Big Sur', { start: '2026-11-27', end: '2026-11-27' });
   await seedMorning(page, trip);
@@ -93,19 +93,15 @@ test('two photos with no date, added after the trip, stand at one moment: each i
     const store = await createIdbStore();
     const ws = new Workspace(store);
     ws.now = () => Date.parse('2026-12-05T10:00:00-08:00');
-    for (const size of [192, 512]) await ws.write(trip, `/files/friend-${size}.png`, new Uint8Array(await (await fetch(`/assets/icons/icon-${size}.png`)).arrayBuffer()), { author: 'user', type: 'image/png' });
+    await ws.write(trip, '/files/friend.png', new Uint8Array(await (await fetch('/assets/icons/icon-192.png')).arrayBuffer()), { author: 'user', type: 'image/png' });
     store.close();
   }, trip);
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/replay`);
-  const timeline = page.getByRole('list', { name: 'Timeline' });
-  const picture = page.locator('.replay-shown img');
-  for (const name of ['friend-192.png', 'friend-512.png', 'friend-192.png']) {
-    await timeline.getByRole('button', { name: `Photo ${name}`, exact: true }).click(); // the row's words hold no time
-    await expect(picture).toHaveAttribute('alt', `Photo ${name}`);
-    await expect(picture).toHaveAttribute('src', /^blob:/);
-    await expect(page.locator('.replay-shown figcaption .sub')).toHaveText('');
-    await expect(timeline.locator('.replay-entry.now')).toContainText(name);
-  }
+  await expect(page.getByRole('list', { name: 'Timeline' }).getByRole('button')).toHaveCount(7); // the morning's own
+  await page.getByRole('region', { name: 'Photos with no date' }).getByRole('link', { name: 'friend.png' }).click();
+  await expect(page.locator('.preview img')).toHaveAttribute('src', /^blob:/);
+  await page.locator('.crumbs').getByRole('link', { name: 'Replay' }).click();
+  await expect(page.getByRole('heading', { name: 'Photos with no date' })).toBeVisible();
 });
 
 test("the moment's spoken line never tells another moment than the scrubber's, after a drag or a tap on a stop", async ({ page }) => {

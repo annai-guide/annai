@@ -87,9 +87,9 @@ export function recapModels(cfg) {
   return ids.map((/** @type {string} */ id) => (cfg.models?.[id] ? modelOf(cfg.models[id]) : null)).filter(Boolean);
 }
 
-/** The photos sent with the recap: up to RECAP_PHOTOS, spread evenly over the trip; the first, for a model that takes one a request. @param {Journey} j */
+/** The photos sent with the recap: up to RECAP_PHOTOS, spread evenly over the trip and those with no time; the first, for a model that takes one a request. @param {Journey} j @returns {(import('./journey.js').Photo & { at?: number })[]} */
 export function recapPhotos(j, max = RECAP_PHOTOS) {
-  const all = j.entries.filter((e) => e.kind === 'photo');
+  const all = [...j.entries.filter((e) => e.kind === 'photo'), ...j.undated];
   if (all.length <= max) return all;
   return [...new Set(Array.from({ length: max }, (_, i) => Math.round((i * (all.length - 1)) / Math.max(1, max - 1))))].map((i) => all[i]);
 }
@@ -132,11 +132,10 @@ export function recapText(j, { profile = '', memory = '', notes = [], language =
   const plan = /* en */ tsv(['day', 'time', 'item', 'place', 'constraint', 'visited'], j.plan.map((p) => [p.at === null ? '' : day(p.at), p.at === null ? '' : time(p.at), p.title, p.place?.name ?? '', fixedWords(p.fixed, { unsure: p.unsure, kind: p.kind }), p.visited ? 'yes' : 'no']));
   /** Where a moment was: the stay it fell in. @param {number} t */
   const where = (t) => /** @type {any} */ (stays.find((s) => t >= s.at && t <= /** @type {any} */ (s).to))?.name ?? '';
-  // A photo not at its own time (untimed): its time isn't known, so neither is the stop it was at; only its own position, if it has one.
-  const photoList = /* en */ tsv(['time', 'path', 'where', 'size'], photos.map((p) => {
-    const ph = /** @type {Extract<Entry, { kind: 'photo' }>} */ (p);
-    return [ph.untimed ? 'not known' : `${day(ph.at)} ${time(ph.at)}`, `/trip${ph.path}`, (ph.untimed ? '' : where(ph.at)) || (ph.place ? `near ${ph.place.lat.toFixed(3)}, ${ph.place.lng.toFixed(3)}` : ''), ph.width && ph.height ? `${ph.width}×${ph.height}` : ''];
-  }));
+  const photoRow = (/** @type {import('./journey.js').Photo} */ p, /** @type {string} */ when, /** @type {string} */ stop) => [
+    when, `/trip${p.path}`, stop || (p.place ? `near ${p.place.lat.toFixed(3)}, ${p.place.lng.toFixed(3)}` : ''), p.width && p.height ? `${p.width}×${p.height}` : ''];
+  const photoList = /* en */ tsv(['time', 'path', 'where', 'size'], [
+    ...photos.map((p) => photoRow(p, `${day(p.at)} ${time(p.at)}`, where(p.at))), ...j.undated.map((p) => photoRow(p, 'not known', ''))]);
   const rows = /* en */ words.map((w) => {
     if (w.kind === 'card') {
       const c = w.card ?? {};
@@ -155,7 +154,7 @@ export function recapText(j, { profile = '', memory = '', notes = [], language =
     j.stamps.length ? `## Stamps (places visited)\n${stamps}` : '',
     j.plan.length ? `## The plan\n${plan}` : '',
     rows.length ? `## What was said and shown\n${tsv(['time', 'who', 'text'], said)}${left ? `\n[${left} lines left out to fit]` : ''}` : '',
-    photos.length ? `## Photos\n${photoList}` : '',
+    photos.length || j.undated.length ? `## Photos\n${photoList}` : '',
     tail.length ? `## Notes\n${tail.join('\n\n')}` : '',
     memory.trim() ? `## Trip memory\n${cut(memory.trim(), NOTE_CHARS)}` : '',
   ].filter(Boolean).join('\n\n');
@@ -228,8 +227,7 @@ export async function writeRecap({ store, ws, llm, trip, codec = null, namer, lo
     // The trip's own photos, read for the trip (reach.js).
     const copies = codec ? new PhotoCopies({ codec: /** @type {any} */ (codec), read: (h) => blobBytes(store, trip, h, { via: 'recap' }) }) : null;
     let used = 0;
-    for (const p of recapPhotos(j, Math.min(RECAP_PHOTOS, limits.maxCount ?? RECAP_PHOTOS))) {
-      const ph = /** @type {Extract<Entry, { kind: 'photo' }>} */ (p);
+    for (const ph of recapPhotos(j, Math.min(RECAP_PHOTOS, limits.maxCount ?? RECAP_PHOTOS))) {
       try {
         const c = copies
           ? await copies.copy(ph, limits)
@@ -237,7 +235,7 @@ export async function writeRecap({ store, ws, llm, trip, codec = null, namer, lo
         const data = c.data ?? toBase64(/** @type {Uint8Array} */ ((await blobBytes(store, trip, c.hash, { via: 'recap' })) ?? new Uint8Array()));
         if (!data || used + data.length > PHOTO_ROOM) continue;
         used += data.length;
-        const when = ph.untimed ? /* en */ 'time not known' : `${dayIn(ph.at, j.tz)} ${timeIn(ph.at, j.tz)}`;
+        const when = ph.at === undefined ? /* en */ 'time not known' : `${dayIn(ph.at, j.tz)} ${timeIn(ph.at, j.tz)}`;
         parts.push({ type: 'text', text: /* en */ `Photo /trip${ph.path}, ${when}:` }, { type: 'image', mediaType: c.mediaType, data, hash: c.hash, path: `/trip${ph.path}` });
         blobs.push(c.data ? { bytes: fromBase64(c.data), type: c.mediaType } : { hash: c.hash, type: c.mediaType });
       } catch {

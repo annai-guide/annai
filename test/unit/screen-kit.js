@@ -20,7 +20,9 @@ export class El extends Node {
   }
   /** @param {string} k @param {unknown} v */
   setAttribute(k, v) { this.attrs[k] = String(v); }
-  removeAttribute() {}
+  /** @param {string} k */
+  removeAttribute(k) { delete this.attrs[k]; }
+  get firstElementChild() { return this.children.find((c) => c instanceof El) ?? null; }
   /** @param {string} type @param {(e?: any) => any} fn */
   addEventListener(type, fn) { this.on[type] = fn; }
   dispatchEvent() { return true; }

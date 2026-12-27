@@ -3,7 +3,7 @@ import { ManualClock, PlayClock, realClock } from './clock.js';
 import { createTrip, removeTrip, listTrips } from '../scopes.js';
 import { readAppSettings, updateAppSettings } from '../settings.js';
 import { validZone, deviceZone, dayIn } from '../time.js';
-import { pointsOf, endOf } from '../after/route.js';
+import { pointsOf } from '../after/route.js';
 import { tripClock } from '../after/stamps.js';
 import { PLAN_FILE, BOOKING_FILE } from '../plan.js';
 import { t } from '../l10n.js';
@@ -280,7 +280,9 @@ export class SimRun {
     const points = pointsOf(events.filter((e) => e.type === 'location'));
     const info = (await ws.readJSON(id, '/trip.json').catch(() => null)) ?? {};
     const tz = await tripClock(ws, id);
-    const track = trackFromLog(points, { end: endOf(events, points, tz) });
+    // GPS switched off after the last point: the last stop is played until then, so that what comes due there does.
+    const end = events.find((e) => e.type === 'state' && e.data?.live === 'off' && e.ts > (points.at(-1)?.at ?? Infinity))?.ts;
+    const track = trackFromLog(points, { end });
     const stem = scope.title.slice(0, 150);
     const title = simTitle(stem, 1);
     /** @type {[string, any][]} */

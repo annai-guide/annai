@@ -1,4 +1,4 @@
-import { pointsOf, legsOf, endOf } from './route.js';
+import { pointsOf, legsOf } from './route.js';
 import { stampsOf, isArrival, tripClock } from './stamps.js';
 import { meters } from '../live/geo.js';
 import { validZone, instantOf, dayIn, dayStart } from '../time.js';
@@ -19,24 +19,23 @@ import { sourceOf } from '../request-photos.js';
  *   | { kind: 'move', at: number, to: number, km: number, mode: 'drive' | 'walk', gap: boolean }
  *   | { kind: 'card', at: number, card: any, tune?: true, seq: number, wake?: string }
  *   | { kind: 'said', at: number, text: string, spoken: boolean }
- *   | import('../request-photos.js').Source & { kind: 'photo', at: number, path: string, place: { lat: number, lng: number } | null, untimed?: boolean }} Entry  a card's tune: a
- *   personality tuning's, whose title the screens make; seq, wake: its entry's (replyBefore); a photo untimed: it doesn't stand at its own time (when it was
- *   taken, else added), so no time is said of it anywhere
+ *   | Photo & { at: number }} Entry  a card's tune: a personality tuning's, whose title the screens make; seq, wake: its entry's (replyBefore)
+ * @typedef {import('../request-photos.js').Source & { kind: 'photo', path: string, place: { lat: number, lng: number } | null }} Photo
  * @typedef {{ title: string, at: number | null, place: { name: string, lat: number, lng: number } | null, fixed: boolean, unsure: boolean, visited: boolean, kind?: string }} PlanLine
  *   visited: arrived at, or for a spot (plan ahead) its circle came: a spot is passed, never arrived at; an item with no time, and a spot, have no arrival
  *   reminder of their own, so any stop at the place; kind: the item's own, for the recap's constraint (fixedWords)
  *   unsure: its start is a time Shiori isn't sure of (timeUnsure, from the booking it stands for)
  * @typedef {{ trip: string, title: string, tz: string, info: any, points: Point[], stamps: Stamp[], entries: Entry[],
- *   plan: PlanLine[], lines: string[], days: string[] }} Journey
- *   info: trip.json; days: each day something happened, in the trip's zone; lines: all the user ever said or typed in it, the planning too, for the
- *   language a recap is written in (summaryLanguage).
- *   A stay whose to is its at is an arrival the road shows no stay for (the track ended there with live mode on).
+ *   undated: Photo[], plan: PlanLine[], lines: string[], days: string[] }} Journey
+ *   info: trip.json; undated: the trip's photos whose time annai doesn't know, so they are no entries: on no day and at no moment; days: each day something
+ *   happened, in the trip's zone; lines: all the user ever said or typed in it, the planning too, for the language a recap is written in (summaryLanguage).
+ *   A stay whose to is its at is an arrival the road shows no stay for (the track ended there).
  */
 
 /** A stay is named by an arrival or a plan place this close (the namer keeps its own reach: the offline pack's 500 m). */
 export const NAMED_M = 300;
 /** What the journey reads from the log, by type (the log is never walked). */
-export const JOURNEY_TYPES = Object.freeze(['location', 'trigger.fired', 'out.show', 'msg.user', 'heard', 'heard.text', 'state']);
+export const JOURNEY_TYPES = Object.freeze(['location', 'trigger.fired', 'out.show', 'msg.user', 'heard', 'heard.text']);
 const MIN = 60_000;
 
 /** @param {any} p @returns {p is { lat: number, lng: number }} */
@@ -60,8 +59,8 @@ export function takenAt(taken, tz) {
  * A trip's own days, by its dates in Details and nothing else: from the start of the first to the end of the last (one with only a first day is that day, as
  * home has it; an end before the start is no end). It begins in the zone of the earliest time planned or booked on those dates and ends in that of the latest
  * (a flight over the date line), else in the trip's: an errand at home weeks before says nothing of where the first day began. With none on those dates and
- * none of the trip's own (trip.json) the days are the phone's, wherever it is now, so the day before and the day after count too: a trip far from home isn't
- * cut. A trip with no dates is all there is.
+ * none of the trip's own (trip.json) nothing says which clock was the trip's, so the day before and the day after count too: a trip far from home isn't cut.
+ * A trip with no dates is all there is.
  * @param {any} info trip.json @param {{ tz: string, times: any[] }} o tz: the trip's, else the phone's; times: those of its plan and bookings, { at, tz }
  * @returns {[number, number]} when they begin, and when they are over
  */
@@ -118,8 +117,7 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
   };
   /** @type {Entry[]} */
   const entries = [];
-  const off = endOf(events, points, tz);
-  for (const l of legsOf(points, off === undefined ? {} : { end: Math.min(off, until - 1) })) {
+  for (const l of legsOf(points)) {
     if (l.kind === 'move') {
       entries.push({ kind: 'move', at: l.from, to: l.to, km: l.km, mode: l.mode, gap: l.gap });
       continue;
@@ -129,7 +127,7 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
     const stamp = name ? stamps.find((x) => x.name.toLowerCase() === name.toLowerCase() && dayIn(x.at, tz) === day) ?? null : null;
     entries.push({ kind: 'stay', at: l.from, to: l.to, lat: l.lat, lng: l.lng, name, stamp });
   }
-  // An arrival the road shows no stay for (the track ended there, live mode still on) is still a place of the trip.
+  // An arrival the road shows no stay for (the track ended there) is still a place of the trip.
   for (const a of arrivals) {
     const covered = entries.some((e) => e.kind === 'stay' && a.ts >= e.at - 15 * MIN && a.ts <= e.to + MIN && meters(a.data.place, e) <= NAMED_M);
     if (covered) continue;
@@ -151,26 +149,22 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
       if (own(at)) entries.push({ kind: 'said', at, text: words, spoken: e.type === 'heard' || Boolean(d.claim) }); // a claim ("This was for Shiori") is words that were spoken
     }
   }
-  /** Photos with no date of their own that came after the trip. */
-  const late = [];
+  /** @type {Photo[]} */
+  const undated = [];
   for (const f of tripPhotos(files)) {
     const m = f.meta ?? {};
     const taken = takenAt(m.taken, tz);
-    const photo = { ...sourceOf(f), kind: /** @type {const} */ ('photo'), path: f.path, place: hasPoint(m.place) ? { lat: m.place.lat, lng: m.place.lng } : null };
-    // When it was taken, on the trip's days; else when it was added, on them (a camera's wrong clock, an old photo shown to her there). Else it is left out.
-    const at = [taken, f.created].find((x) => x !== null && own(x));
-    if (typeof at === 'number') entries.push({ ...photo, at, untimed: at !== (taken ?? f.created) });
-    else if (taken === null && f.created >= until) late.push(photo);
+    /** @type {Photo} */
+    const photo = { ...sourceOf(f), kind: 'photo', path: f.path, place: hasPoint(m.place) ? { lat: m.place.lat, lng: m.place.lng } : null };
+    // When it was taken; one that doesn't say, when it was added. One that doesn't say and came after the trip (a friend's) has no time.
+    const at = taken ?? f.created;
+    if (own(at)) entries.push({ ...photo, at });
+    else if (taken === null && at >= until) undated.push(photo);
   }
   entries.sort((a, b) => a.at - b.at);
-  if (late.length) {
-    // They stand with the trip's last thing; with nothing else, as its first day begins (not the day before, which a trip that names no zone counts too).
-    const at = entries.at(-1)?.at ?? dayStart(String(tripMirror(info).start), tz);
-    entries.push(...late.map((p) => ({ ...p, at, untimed: true })));
-  }
   const times = [...entries.flatMap((e) => ('to' in e ? [e.at, e.to] : [e.at])), ...(points.length ? [points[0].at, points[points.length - 1].at] : [])];
   /* en */ return {
-    trip, title: scope?.title ?? String(info.title ?? 'Trip'), tz, info, points, stamps, entries, lines,
+    trip, title: scope?.title ?? String(info.title ?? 'Trip'), tz, info, points, stamps, entries, undated, lines,
     plan: items
       .map(({ path, item }) => {
         const slug = path.slice('/plan/'.length, -'.json'.length);

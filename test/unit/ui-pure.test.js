@@ -1576,6 +1576,7 @@ test('cameFrom: the trip, the Conversation, the Plan, Now, an item, and an old b
   assert.equal(cameFrom('#/now', 't-1', 't-2'), null);
   assert.deepEqual(cameFrom('#/trip/t-1/item?path=%2Fplan%2Fa.json', 't-1', null), { hash: '#/trip/t-1/item?path=%2Fplan%2Fa.json', name: 'item' });
   assert.deepEqual(cameFrom('#/trip/t-1/recap', 't-1', null), { hash: '#/trip/t-1/recap', name: 'recap' });
+  assert.deepEqual(cameFrom('#/trip/t-1/replay', 't-1', null), { hash: '#/trip/t-1/replay', name: 'replay' });
 });
 
 test('recordHref: a file the user gave and a booking open the details screen; a plan item its own; anything else the raw file', () => {

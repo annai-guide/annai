@@ -8,7 +8,7 @@ import { shownCard } from '../cards.js';
 import { openPhotoViewer } from '../photo-viewer.js';
 import { stampMarks } from '../stamps.js';
 import { readAppSettings } from '../../core/settings.js';
-import { day as dayText, dayClock, sentences, wording, replyBefore } from '../format.js';
+import { day as dayText, dayClock, sentences, wording, replyBefore, fileHref } from '../format.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -41,9 +41,13 @@ export async function renderReplay(ctx, route) {
     h('h1', { class: 'title', text: t`Replay` }),
     j.days.length > 1 ? h('nav', { class: 'tabs', 'aria-label': t`Days` }, tab(null, t`Whole trip`), ...j.days.map((d) => tab(d, dayName(d)))) : null,
   ];
+  // Photos whose time annai doesn't know, after the whole trip's timeline: on no day and at no moment of the playback, each opens as a file.
+  const undated = day || !j.undated.length ? null : h('section', { 'aria-label': t`Photos with no date` }, h('h2', { class: 'section', text: t`Photos with no date` }),
+    h('ul', { class: 'file-list' }, ...j.undated.map((p) => h('li', { class: 'trip-file' }, h('a', { class: 'file-row', href: fileHref(id, p.path, base) },
+      h('span', { class: 'name', dir: 'auto', text: p.path.split('/').pop() }), h('span', { class: 'go', 'aria-hidden': 'true', text: '›' }))))));
   if (!r) {
     return h('div', { class: 'screen replay' }, ...head,
-      h('p', { class: 'empty', text: t`Nothing to replay yet on the dates set in Details. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.` }));
+      h('p', { class: 'empty', text: t`Nothing to replay yet on the dates set in Details. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.` }), undated);
   }
   const app = await readAppSettings(ctx.ws);
   const hers = wording(app, true);
@@ -93,8 +97,7 @@ export async function renderReplay(ctx, route) {
       shown.replaceChildren();
       return;
     }
-    const untimed = e.kind === 'photo' && e.untimed; // not at its own time: its picture says none
-    const when = h('span', { class: 'sub', text: untimed ? '' : timeIn(e.at, r.tz) });
+    const when = h('span', { class: 'sub', text: timeIn(e.at, r.tz) });
     if (e.kind === 'card') {
       // Her card alone reads her reply from the log, and is drawn then if still the one to show.
       const card = e;
@@ -103,7 +106,7 @@ export async function renderReplay(ctx, route) {
       });
     } else if (e.kind === 'said') shown.replaceChildren(h('div', { class: 'shiori-card' }, h('span', { class: 'who', text: e.spoken ? t`You said` : t`You` }), h('p', { ...mine(e.text), text: e.text }), when));
     else {
-      const img = h('img', { class: 'replay-photo', alt: untimed ? t`Photo ${e.path.split('/').pop()}` : t`Photo ${e.path.split('/').pop()}, ${timeIn(e.at, r.tz)}` });
+      const img = h('img', { class: 'replay-photo', alt: t`Photo ${e.path.split('/').pop()}, ${timeIn(e.at, r.tz)}` });
       const open = h('button', { class: 'btn ghost', type: 'button', disabled: true }, t`Open full size`);
       shown.replaceChildren(h('figure', { class: 'replay-figure' }, img, h('figcaption', {}, when, open)));
       const shownNow = e;
@@ -136,12 +139,11 @@ export async function renderReplay(ctx, route) {
   });
 
   let was = { index: -2, where: '', minute: NaN, stamps: -1 };
-  /** The row marked, whose entry is shown. */
-  let marked = -2;
-  /** @param {boolean} [say] tell the moment, though paused @param {number} [row] the row tapped: it is the one shown, though others stand at its moment */
+  /** @param {boolean} [say] tell the moment, though paused @param {number} [row] the row tapped: its own entry is shown, though another (a photo of the same second) stands at its moment */
   const draw = (say = false, row) => {
     const at = Math.min(r.to, Math.max(r.from, clock.now()));
     const m = momentAt(r, at);
+    const index = row ?? m.index;
     if (m.xy) {
       here.setAttribute('cx', String(m.xy[0]));
       here.setAttribute('cy', String(m.xy[1]));
@@ -159,16 +161,14 @@ export async function renderReplay(ctx, route) {
     if (say || (clock.playing && m.where !== was.where)) told.textContent = t`${timeIn(at, r.tz)}, ${m.where}`;
     else if (!clock.playing) told.textContent = '';
     if (m.stamps !== was.stamps) soFar.textContent = plural(m.stamps, '# stamp so far', '# stamps so far');
-    // A tapped row stays until the moment reaches another entry.
-    if (row !== undefined || m.index !== was.index) {
-      items[marked]?.classList.remove('now');
-      items[marked]?.firstElementChild?.removeAttribute('aria-current');
-      marked = row ?? m.index;
-      items[marked]?.classList.add('now');
-      items[marked]?.firstElementChild?.setAttribute('aria-current', 'true');
-      showLatest(marked);
+    if (index !== was.index) {
+      items[was.index]?.classList.remove('now');
+      items[was.index]?.firstElementChild?.removeAttribute('aria-current');
+      items[index]?.classList.add('now');
+      items[index]?.firstElementChild?.setAttribute('aria-current', 'true');
+      showLatest(index);
     }
-    was = { index: m.index, where: m.where, minute, stamps: m.stamps };
+    was = { index, where: m.where, minute, stamps: m.stamps };
   };
   const root = h('div', { class: 'screen replay' }, ...head,
     stampMarks(r.stamps, { max: 24, big: true }),
@@ -178,7 +178,7 @@ export async function renderReplay(ctx, route) {
       h('div', { class: 'acts' }, play),
       h('label', { class: 'field' }, h('span', { class: 'field-label', text: t`Time in the trip` }), scrub),
       field(t`Speed`, speed)),
-    h('section', { 'aria-label': t`The trip in order` }, h('h2', { class: 'section', text: t`Timeline` }), h('ol', { class: 'timeline', 'aria-label': t`Timeline` }, ...items)));
+    h('section', { 'aria-label': t`The trip in order` }, h('h2', { class: 'section', text: t`Timeline` }), h('ol', { class: 'timeline', 'aria-label': t`Timeline` }, ...items)), undated);
   const setPlaying = (/** @type {boolean} */ on) => { play.textContent = on ? t`Pause` : t`Play`; };
   /** The screen is gone: playback stops with it, and the photo shown lets its memory go. */
   const gone = () => {

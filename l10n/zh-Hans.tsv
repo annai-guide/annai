@@ -483,12 +483,12 @@ imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	�
 10xm6na	ok	This conversation's notes and memory, and your profile.	这段对话的笔记和记忆，以及个人资料。	src/core/after/recap.js:70	
 1dfn9hz	ok	Each photo's file name and size in pixels, its date and time, and where, by name or rounded to about 100 m.	每张照片的文件名和尺寸、日期和时间，以及地点：用地名，或只精确到约 100 米的坐标。	src/core/after/recap.js:71	
 cuixrk	ok	Up to {0} photos, if the model takes photos.	最多 {0} 张照片（模型支持照片时）。	src/core/after/recap.js:72	{0} = RECAP_PHOTOS
-rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	“辅助”和“主要”角色都没有设置模型。请在设置 → 模型中添加。	src/core/after/recap.js:186	
-1hy1f74	ok	No model could write it.	所有模型都没能写出回顾。	src/core/after/recap.js:187	Note: "it" is the recap (振り返り / 回顾).
-h5o9ec	ok	Check Settings → Models, then try again.	请检查设置 → 模型，然后再试一次。	src/core/after/recap.js:187	
-1ocmp3v	ok	Try again in a while.	请稍后再试。	src/core/after/recap.js:189	
-11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	没有设置用来写回顾的模型。请在设置 → 模型中添加。	src/core/after/recap.js:205	
-tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	模型返回的回顾是空的。请重试，或在设置 → 模型中，把另一个模型移到“辅助”角色的第一位。	src/core/after/recap.js:250	
+rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	“辅助”和“主要”角色都没有设置模型。请在设置 → 模型中添加。	src/core/after/recap.js:185	
+1hy1f74	ok	No model could write it.	所有模型都没能写出回顾。	src/core/after/recap.js:186	Note: "it" is the recap (振り返り / 回顾).
+h5o9ec	ok	Check Settings → Models, then try again.	请检查设置 → 模型，然后再试一次。	src/core/after/recap.js:186	
+1ocmp3v	ok	Try again in a while.	请稍后再试。	src/core/after/recap.js:188	
+11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	没有设置用来写回顾的模型。请在设置 → 模型中添加。	src/core/after/recap.js:204	
+tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	模型返回的回顾是空的。请重试，或在设置 → 模型中，把另一个模型移到“辅助”角色的第一位。	src/core/after/recap.js:248	
 1sob3wf	ok	1 hour a second	每秒 1 小时	src/core/after/replay.js:22	Note: a playback speed: one hour of the trip a second.
 6jq1bh	ok	1 minute a second	每秒 1 分钟	src/core/after/replay.js:22	
 7013qq	ok	10 minutes a second	每秒 10 分钟	src/core/after/replay.js:22	
@@ -721,8 +721,8 @@ ub25px	ok	Planned now: {0}, at {1}.	现在的行程：{0}（{1}）。	src/core/l
 1jok3pb	ok	A simulation is already running. Stop it first.	已有模拟正在运行，请先停止。	src/core/live/sim-run.js:91	
 ujhqxv	ok	Untitled trip	未命名旅行	src/core/live/sim-run.js:238	Note: a new simulated trip's name when its itinerary has none, before " (simulation)" is added.
 1426icm	ok	That trip isn't on this device any more.	这台设备上已经没有这次旅行了。	src/core/live/sim-run.js:278	
-1o5lnqs	ok	{0} (simulation {1})	{0}（模拟 {1}）	src/core/live/sim-run.js:309	{0} = stem; {1} = num(n)
-1vpfjix	ok	{0} (simulation)	{0}（模拟）	src/core/live/sim-run.js:309	{0} = stem; Note: a trip's title; it becomes the user's own once made.
+1o5lnqs	ok	{0} (simulation {1})	{0}（模拟 {1}）	src/core/live/sim-run.js:311	{0} = stem; {1} = num(n)
+1vpfjix	ok	{0} (simulation)	{0}（模拟）	src/core/live/sim-run.js:311	{0} = stem; Note: a trip's title; it becomes the user's own once made.
 1cvk0p6	ok	That trip has no recorded track yet: GPS records one while it is on.	这趟旅行还没有记录轨迹。GPS 开启时才会记录。	src/core/live/simulate.js:113	
 h8yuqy	ok	annai can reach this address from the browser.	浏览器可以连接到这个地址。	src/core/llm/check.js:63	
 152u1pq	ok	The key works. The model said: "{0}".	密钥可用。模型回复：“{0}”。	src/core/llm/check.js:64	{0} = r.text.trim().slice(0, 60)
@@ -1814,6 +1814,7 @@ ata72m	ok	Trace	记录	src/ui/screens/ext.js:36
 xb1ny3	ok	Trips	旅行	src/ui/screens/ext.js:44	
 17o4v1i	ok	Conversation	对话	src/ui/screens/file.js:27	
 1r8pi2g	ok	Recap	回顾	src/ui/screens/file.js:27	
+1ywsgdu	ok	Replay	回放	src/ui/screens/file.js:27	
 43f6md	ok	Details	详情	src/ui/screens/file.js:27	Note: the crumb back to a plan item's details screen; also the crumb back to a file's or booking's details screen, from the raw file screen; and the crumb back to a conversation's Details (the screen talk's Details button opens), from its raw file screen.
 drvc96	ok	Deleting this file also deletes {0}.	删除此文件也会一并删除 {0}。	src/ui/screens/file.js:68	{0} = list(also); Note: on the raw file screen of a file the user gave, above Delete file; {0} is a list ("2 bookings and 1 itinerary item").
 1jlj988	ok	Delete file	删除文件	src/ui/screens/file.js:69	
@@ -2357,20 +2358,20 @@ mm3zdg	ok	The recap wasn't written	回顾撰写失败	src/ui/screens/recap.js:52
 1v25lb0	ok	Written {0}.	{0}写成。	src/ui/screens/recap.js:78	{0} = relTime(got.entry.modified)
 nsh8oa	ok	Written {0}, then edited by you.	{0}写成，后来你编辑过。	src/ui/screens/recap.js:78	{0} = relTime(got.entry.modified)
 1i1lcq9	ok	Edit	编辑	src/ui/screens/recap.js:80	
-1ywsgdu	ok	Replay	回放	src/ui/screens/recap.js:81	
 1xmt4f6	ok	What goes to {0}	发送给 {0} 的内容	src/ui/screens/recap.js:85	{0} = names(model.name)
 1cw9uku	ok	Add one in Settings → Models.	请在设置 → 模型中添加。	src/ui/screens/recap.js:87	
 1izysa3	ok	No model is set up to write it yet.	还没有设置用来撰写回顾的模型。	src/ui/screens/recap.js:87	
 1ryjzrz	ok	Whole trip	全程	src/ui/screens/replay.js:42	
-1307k92	draft	Nothing to replay yet on the dates set in Details. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.	“详情”中所设日期内还没有可回放的内容。GPS 开启时，annai 会记录你去过的地方；Shiori 的卡片、你的消息和照片也会显示在这里。	src/ui/screens/replay.js:46	
-wl73p3	ok	The route: {0}	路线：{0}	src/ui/screens/replay.js:72	{0} = r.words
-15c7htt	ok	You said	你说	src/ui/screens/replay.js:104	
-1efd4xo	ok	You	你	src/ui/screens/replay.js:104	
-10ftdrc	ok	Photo {0}, {1}	照片 {0}，{1}	src/ui/screens/replay.js:106	{0} = e.path.split('/').pop(); {1} = timeIn(e.at, r.tz)
-1el9a17	ok	Open full size	放大查看	src/ui/screens/replay.js:107	
-bk85tv	ok	Play	播放	src/ui/screens/replay.js:121	
-1kq44x8	ok	{0}, {1}	{0}，{1}	src/ui/screens/replay.js:155	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
-1ixl81m#other	ok	# stamps so far	已集 # 枚纪念章	src/ui/screens/replay.js:161	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
+105h82x	ok	Photos with no date	没有日期的照片	src/ui/screens/replay.js:45	
+1307k92	draft	Nothing to replay yet on the dates set in Details. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.	“详情”中所设日期内还没有可回放的内容。GPS 开启时，annai 会记录你去过的地方；Shiori 的卡片、你的消息和照片也会显示在这里。	src/ui/screens/replay.js:50	
+wl73p3	ok	The route: {0}	路线：{0}	src/ui/screens/replay.js:76	{0} = r.words
+15c7htt	ok	You said	你说	src/ui/screens/replay.js:107	
+1efd4xo	ok	You	你	src/ui/screens/replay.js:107	
+10ftdrc	ok	Photo {0}, {1}	照片 {0}，{1}	src/ui/screens/replay.js:109	{0} = e.path.split('/').pop(); {1} = timeIn(e.at, r.tz)
+1el9a17	ok	Open full size	放大查看	src/ui/screens/replay.js:110	
+bk85tv	ok	Play	播放	src/ui/screens/replay.js:124	
+1kq44x8	ok	{0}, {1}	{0}，{1}	src/ui/screens/replay.js:157	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
+1ixl81m#other	ok	# stamps so far	已集 # 枚纪念章	src/ui/screens/replay.js:163	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
 1bjla9w	ok	The timeline below lists each place in order.	下方时间线按顺序列出了每个地点。	src/ui/screens/replay.js:175	
 z5puy8	ok	At this moment	此时	src/ui/screens/replay.js:176	
 hg5a8z	ok	Time in the trip	旅途时间	src/ui/screens/replay.js:179	

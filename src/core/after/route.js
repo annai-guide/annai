@@ -1,5 +1,4 @@
 import { meters } from '../live/geo.js';
-import { dayIn, dayStart } from '../time.js';
 
 /**
  * The road a trip took, from its location points (spec §4.5, §13): where the user stayed and how
@@ -46,21 +45,6 @@ export function pointsOf(events) {
   return out.sort((a, b) => a.at - b.at);
 }
 
-/**
- * When the last stop of a track ended, for all the log says: at GPS switched off after its last point, or when they were next seen still there (within a
- * stay's STAY_M), on that point's own day or the next, and then as that day ends at most. Anything later, or a position elsewhere, says nothing of where they
- * were meanwhile. The day's last millisecond, so that the stop is still of that day. The journey and a simulation of a recorded trip both ask here.
- * @param {{ ts: number, type: string, data?: any }[]} events the log's, its location and state entries among them @param {Point[]} points in time order
- * @param {string} tz the zone the days are in @returns {number | undefined}
- */
-export function endOf(events, points, tz) {
-  const last = points.at(-1);
-  if (!last) return undefined;
-  const seen = events.find((e) => e.ts > last.at && ((e.type === 'state' && e.data?.live === 'off') || (e.type === 'location' && meters(e.data ?? {}, last) <= STAY_M)))?.ts;
-  const day = String(dayIn(last.at, tz));
-  return seen !== undefined && seen < dayStart(day, tz, 2) ? Math.min(seen, dayStart(day, tz, 1) - 1) : undefined;
-}
-
 /** Whether the track jumps from a to b. @param {Point} a @param {Point} b */
 export function jumps(a, b) {
   const d = meters(a, b);
@@ -87,25 +71,21 @@ export function segmentsOf(points) {
 /**
  * Where the user stayed and how they moved between: a stay is STAY_MIN minutes or more
  * within STAY_M of where it began, placed at the point that waited longest for the next; a move is
- * what lies between, from a stay's last point to the next one's first. The track's last stay has no
- * point after it to say when it ended: with end (endOf) it lasts until then.
- * @param {Point[]} points in time order @param {{ end?: number }} [o] @returns {Leg[]}
+ * what lies between, from a stay's last point to the next one's first. Both ends of a stay are points:
+ * nothing else in the log (GPS switched off) says where they were, so a track's last point begins no stay.
+ * @param {Point[]} points in time order @returns {Leg[]}
  */
-export function legsOf(points, { end } = {}) {
+export function legsOf(points) {
   const n = points.length;
-  /** @type {{ i: number, j: number, best: number, to: number }[]} */
+  /** @type {{ i: number, j: number, best: number }[]} */
   const runs = [];
   for (let i = 0; i < n;) {
     let j = i;
     while (j + 1 < n && meters(points[i], points[j + 1]) <= STAY_M) j++;
-    // The track ends in this run: with end, it lasts until then.
-    const last = j === n - 1 && typeof end === 'number' && end > points[j].at ? end : points[j].at;
-    if (last - points[i].at >= STAY_MIN * MIN) {
-      /** How long point k waited for the next (the last one, for the end). @param {number} k */
-      const wait = (k) => (k < j ? points[k + 1].at - points[k].at : last - points[j].at);
+    if (points[j].at - points[i].at >= STAY_MIN * MIN) {
       let best = i;
-      for (let k = i + 1; k <= j; k++) if (wait(k) > wait(best)) best = k;
-      runs.push({ i, j, best, to: last });
+      for (let k = i + 1; k < j; k++) if (points[k + 1].at - points[k].at > points[best + 1].at - points[best].at) best = k;
+      runs.push({ i, j, best });
       i = j + 1;
     } else i++;
   }
@@ -131,7 +111,7 @@ export function legsOf(points, { end } = {}) {
   for (const r of runs) {
     move(last, r.i);
     const p = points[r.best];
-    legs.push({ kind: 'stay', lat: p.lat, lng: p.lng, from: points[r.i].at, to: r.to });
+    legs.push({ kind: 'stay', lat: p.lat, lng: p.lng, from: points[r.i].at, to: points[r.j].at });
     last = r.j;
   }
   if (n) move(last, n - 1);
