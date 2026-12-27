@@ -82,6 +82,32 @@ test("the replay of a trip planned weeks before opens as the trip begins, with i
   await expect(page.locator('.replay-where')).toHaveText('Driving');
 });
 
+test('two photos with no date, added after the trip, stand at one moment: each is shown at its own tap, and says no time', async ({ page }) => {
+  await openApp(page);
+  const trip = await startTrip(page, 'Big Sur', { start: '2026-11-27', end: '2026-11-27' });
+  await seedMorning(page, trip);
+  await page.evaluate(async (trip) => {
+    const load = (/** @type {string} */ url) => import(url);
+    const { createIdbStore } = await load('/src/core/store-idb.js');
+    const { Workspace } = await load('/src/core/workspace.js');
+    const store = await createIdbStore();
+    const ws = new Workspace(store);
+    ws.now = () => Date.parse('2026-12-05T10:00:00-08:00');
+    for (const size of [192, 512]) await ws.write(trip, `/files/friend-${size}.png`, new Uint8Array(await (await fetch(`/assets/icons/icon-${size}.png`)).arrayBuffer()), { author: 'user', type: 'image/png' });
+    store.close();
+  }, trip);
+  await page.goto(`/#/trip/${encodeURIComponent(trip)}/replay`);
+  const timeline = page.getByRole('list', { name: 'Timeline' });
+  const picture = page.locator('.replay-shown img');
+  for (const name of ['friend-192.png', 'friend-512.png', 'friend-192.png']) {
+    await timeline.getByRole('button', { name: `Photo ${name}`, exact: true }).click(); // the row's words hold no time
+    await expect(picture).toHaveAttribute('alt', `Photo ${name}`);
+    await expect(picture).toHaveAttribute('src', /^blob:/);
+    await expect(page.locator('.replay-shown figcaption .sub')).toHaveText('');
+    await expect(timeline.locator('.replay-entry.now')).toContainText(name);
+  }
+});
+
 test("the moment's spoken line never tells another moment than the scrubber's, after a drag or a tap on a stop", async ({ page }) => {
   await openApp(page);
   const trip = await startTrip(page, 'Big Sur');
