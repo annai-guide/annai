@@ -549,9 +549,11 @@ test('Start fresh goes to its divider, and scrolls no screen they went to while 
 
 test('a conversation whose screen never reaches the page stops listening', async () => {
   const c = await conversation(exchanges(2));
+  heard.clear();
   await renderTalk({ ...c.ctx, moved: true }, { parts: ['talk'] });
   frame();
   assert.equal(c.listening.size, 0);
+  assert.deepEqual([...heard].filter(([, fns]) => fns.size).map(([type]) => type), [], "the window's listeners");
 });
 
 test("a conversation that couldn't be read leaves nothing listening", async () => {

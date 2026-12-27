@@ -1382,7 +1382,7 @@ dc30do	ok	annai shows English until it is online.	オンラインになるまで
 zjll6w	ok	spoken · not written down	音声 · 文字起こしなし	src/ui/line-kind.js:48	Note: the label under the user's own spoken line, whose recording waited for a model when annai was closed: it was never turned into text and never will be (so not as 'no words yet', 文字起こし前).
 jsl5hz	ok	tapped	タップで選択	src/ui/line-kind.js:49	
 1t64j2j	ok	typed	文字入力	src/ui/line-kind.js:50	
-1mmwlaa#other	ok	# files weren't sent	ファイル#件は送れませんでした	src/ui/line-kind.js:52	plural; # = d.coming; English: "# file wasn't sent" (one), "# files weren't sent" (other); Note: the label under the user's own line in the Conversation, after how and when it was sent: annai was closed while it still kept the photos or files sent with the line, so none reached Shiori; 送れませんでした as in "A photo wasn't sent to Shiori".
+1mmwlaa#other	ok	# files weren't sent	ファイル#件を送れませんでした	src/ui/line-kind.js:52	plural; # = d.coming; English: "# file wasn't sent" (one), "# files weren't sent" (other); Note: the label under the user's own line in the Conversation, after how and when it was sent: annai was closed while it still kept the photos or files sent with the line, so none reached Shiori; 送れませんでした as in "A photo wasn't sent to Shiori".
 1ec2jy4	ok	heard · she didn't answer	聞き取り · 返事なし	src/ui/line-kind.js:56	
 1u1gp6u	ok	heard · judged not for her	聞き取り · 話しかけではないと判断	src/ui/line-kind.js:56	
 xsou0a	ok	spoken · no words yet	音声 · 文字起こし前	src/ui/line-kind.js:58	
