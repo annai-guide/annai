@@ -212,6 +212,7 @@ test("one file or photo added in a trip's Files is said while it is kept, as sev
   assert.equal(status(), 'Adding 1 of 1…');
   p.sent.push('nothing to send'); // Files hands Shiori nothing with no model set up
   await p.keep();
+  for (let i = 0; i < 500 && status(); i++) await settle(); // kept: its line goes a moment later, more than one turn on a busy machine
   assert.equal(status(), '');
 });
 

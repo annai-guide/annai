@@ -75,6 +75,19 @@ test("a plugin that finishes starting while its setting is typed: the page waits
   await expect(page.getByLabel('Server address', { exact: true })).toHaveValue('https://tides.example/api');
 });
 
+test('Export everything, opened while a plugin still starts, stays open when it has started, its file built too', async ({ page }) => {
+  await slowInstalled(page);
+  await page.addInitScript(() => { /** @type {any} */ (globalThis).__hold = true; });
+  await page.goto('/#/settings');
+  await page.reload();
+  await page.getByRole('button', { name: 'Export everything' }).click();
+  await page.getByRole('button', { name: 'Build file' }).click();
+  await expect(page.getByRole('button', { name: 'Save file' })).toBeVisible();
+  await release(page);
+  await later(page);
+  await expect(page.getByRole('button', { name: 'Save file' })).toBeVisible();
+});
+
 test("a key typed and not saved, its field let go, is not drawn away by a plugin that finishes starting (fails on main)", async ({ page }) => {
   await slowInstalled(page);
   await page.addInitScript(() => { /** @type {any} */ (globalThis).__hold = true; });

@@ -176,7 +176,7 @@ export function exportPanel(ctx, what) {
       for (const el of [preset, checks]) el.inert = on;
     },
   };
-  const panel = h('section', { class: 'panel', 'aria-label': t`Export`, oninput: changed },
+  const panel = h('section', { class: 'panel', 'data-open': '', 'aria-label': t`Export`, oninput: changed },
     h('h2', { class: 'section', text: isTrip ? t`Export ${what.title}` : t`Export everything` }),
     preset, checks, ...file);
   return panel;

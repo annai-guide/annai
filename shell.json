@@ -1,5 +1,5 @@
 {
-  "build": "33b81a1daf28",
+  "build": "cff086c832a1",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -223,7 +223,7 @@
     "/src/ui/ask.js": "1e2b52f84164",
     "/src/ui/avatar.js": "f19d1f607908",
     "/src/ui/bring-in.js": "2a4826ae35c6",
-    "/src/ui/export-panel.js": "b6f69cfdb893",
+    "/src/ui/export-panel.js": "6bddee012cbb",
     "/src/ui/file-delete.js": "07c9a503062a",
     "/src/ui/format.js": "a2900d643c93",
     "/src/ui/grounding.html": "57094c568513",
@@ -293,7 +293,7 @@
     "/src/ui/screens/welcome.js": "00df6bb749f7",
     "/src/ui/search-panel.js": "a611625f9ce8",
     "/src/ui/share-link.js": "bb92f7af3fe4",
-    "/src/ui/shell.js": "ebffbe0f7ce3",
+    "/src/ui/shell.js": "c759bb9f522c",
     "/src/ui/slots.js": "e31a463cce4d",
     "/src/ui/stamps.js": "41133a90026c",
     "/src/ui/shiori.css": "182f3db636b8",

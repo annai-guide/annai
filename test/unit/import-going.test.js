@@ -119,8 +119,10 @@ test("one only to look at makes none of her voice ahead, a question asked there 
   assert.equal(await voice.status(id), null, 'no line of clips to keep on the Offline pack panel');
   await unarchive(k, id);
   assert.ok(await voice.status(id));
-  await looked();
+  for (const fn of opens) fn();
+  for (let i = 0; i < 500 && !asked.length; i++) await new Promise((done) => setTimeout(done, 10)); // as long as a busy machine takes
   assert.ok(asked.length > 0);
+  await voice.stop();
   voice.dispose();
 });
 

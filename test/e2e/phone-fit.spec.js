@@ -442,6 +442,7 @@ test('review S2: a card that lands while the screen is at its top moves it down,
   const how = page.getByRole('region', { name: 'Install annai' }).getByRole('button', { name: 'Show me how' });
   const steps = page.getByRole('region', { name: 'Install annai' }).locator('ol.steps');
   const was = /** @type {{ x: number, y: number, width: number, height: number }} */ (await how.boundingBox());
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000)); // from here time passes only as runFor says: on a busy machine the moment was over before the tap
   await raiseCard(page);
   await expect(page.locator('.notice')).toHaveCount(1);
   const now = /** @type {{ x: number, y: number, width: number, height: number }} */ (await how.boundingBox());

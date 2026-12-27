@@ -302,7 +302,8 @@ export function startShell(root, core) {
   main.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('button, a[href], summary, [role=button], input[type=submit], input[type=button]')) tappedAt = ++beat; }, true);
   /**
    * Would a draw again take what the traveller is doing: a control typed or chosen in and not stored (a save says so: `stored`), the caret in a
-   * field they entered; with no tap asking (unasked), all of it, the caret in any field, an error shown (not data-kept), a list being dragged or a
+   * field they entered; with no tap asking (unasked), all of it, the caret in any field, an error shown (not data-kept), a panel their tap opened on the
+   * screen (data-open: Export), a list being dragged or a
    * press on (dock-hides.js: until its click, or a moment after it is up), or a two-step act of theirs under way (a booking's Delete).
    * @param {{ unasked?: boolean }} o
    */
@@ -313,7 +314,7 @@ export function startShell(root, core) {
     const a = caretIn();
     return (a !== null && (enteredAt.get(a) ?? 0) > since)
       || [...main.querySelectorAll('input:not([type=file]), select, textarea')].some((el) => (typedAt.get(el) ?? 0) > since)
-      || (o.unasked === true && (pressing() || main.querySelector('.role-item.dragging, .two-step:disabled, [role=alert]:not([hidden]):not(:empty):not([data-kept])') !== null));
+      || (o.unasked === true && (pressing() || main.querySelector('.role-item.dragging, .two-step:disabled, [data-open], [role=alert]:not([hidden]):not(:empty):not([data-kept])') !== null));
   };
   /** @param {{ moved?: boolean, unasked?: boolean }} [o] moved: a new screen or an entry of the history, not a redraw of this one; unasked: no tap asked for it */
   async function render(o = {}) {
