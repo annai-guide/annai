@@ -128,7 +128,7 @@ test('a WebM Opus file: EBML header, DocType webm, one audio track A_OPUS, block
   assert.deepEqual([last[0], (last[1] << 8) | last[2]], [0x81, 2000]);
   assert.deepEqual([...last.subarray(4)], [...packets(101)[100]]);
   assert.equal(num(child(group, 0x75a2)), Math.round((648 / 48_000) * 1e9));
-  assert.equal(child(info, 0x4d80), undefined, 'no MuxingApp or WritingApp');
+  assert.deepEqual([0x4d80, 0x5741].map((id) => text(/** @type {Uint8Array} */ (child(info, id)))), ['annai', 'annai'], 'MuxingApp and WritingApp, which RFC 9559 asks for');
 });
 
 test('ADTS frames carry the right length and sample-rate index; FLAC starts fLaC with STREAMINFO', () => {
