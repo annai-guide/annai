@@ -93,6 +93,8 @@
 
 /* The dock (spec §16.2): camera · Shiori · type, at the bottom of a trip's screens (off them see no-dock, below). Not her seat, whose size is also called dock. */
 body { padding-bottom: calc(var(--dock-h, 154px) + 52px); } /* the working sign floats above the bar: the end of the page stays readable under it */
+/* A conversation ends 16 px, the page's gutter, above that room. One of a line or none keeps the 96 px of the other screens (base.css): its ⋯ menu needs the page to lift it (talk.js); so do `me`'s lines, which have home's +. */
+body:not(.home) .view:has(.convo > li + li) { padding-bottom: 16px; }
 .dock:not(.seat) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--paper); border-top: 1px solid var(--line);
   padding: 8px 16px calc(10px + env(safe-area-inset-bottom)); }
 /* A text field outside the dock has focus (dock-hides.js): the dock steps aside, keeping its box and its place in the accessibility tree, so nothing moves as the keyboard comes and goes, and taps go through to the page. */

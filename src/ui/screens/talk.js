@@ -668,8 +668,8 @@ async function drawTalk(ctx, offs, route) {
    * the line they read (below). @type {(() => void) | null}
    */
   let keep = null;
-  // The end of the conversation: the page's foot keeps its last words clear of the dock.
-  const atEnd = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 120;
+  // Near the end: the last line is still whole above the dock, over the foot (16 + 52 px, shiori.css).
+  const atEnd = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 68;
   let y = 0; // where the page last stood, by its own scroll or put there here
   const toEnd = () => {
     if (!list.isConnected) return; // still being built: the page shows another screen
