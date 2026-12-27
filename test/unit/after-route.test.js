@@ -130,6 +130,7 @@ test("two stops with no point between them are one where their positions can't t
   assert.deepEqual(two(230, 65), [[150, 0, 50]], 'one table by positions good to 65 m');
   assert.deepEqual([two(205, 17), two(205, 18)].map((x) => x.length), [2, 1], '55 m apart: 20 and both accuracies');
   assert.deepEqual(two(230, 65, 90), [[230, 0, 90]], 'the second the longer');
+  assert.deepEqual(two(1050, 1400), [[150, 0, 30], [1050, 31, 50]], '900 m apart, however coarse the positions');
 });
 
 test('a point they were at a moment after a long wait 150 m back does not name the stop', () => {
@@ -156,6 +157,8 @@ test("a way's speed is not told by a short first step out of a stop; it is by th
   assert.deepEqual(modes(visit(0, 0, 20), visit(900, 23), visit(1000, 25)), [[20, 'drive']]);
   // Locked for 45 minutes and 2 km, opened with one rough position: 130 m in 12 seconds is no drive.
   assert.deepEqual(modes(visit(0, 0, 30), visit(2000, 75), visit(2130, 75.2, 78)), [[30, 'walk']]);
+  // 29 km locked, seen for the last 340 m: a drive.
+  assert.deepEqual(modes(visit(0, 0, 30), visit(28_660, 68), visit(28_830, 68.2), visit(29_000, 68.4, 100)), [[30, 'drive']]);
 });
 
 test('the way on leaves when annai last saw them at the stop, and they stay there on the map until then', () => {

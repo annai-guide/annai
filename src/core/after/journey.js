@@ -100,13 +100,13 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
   const arrivals = fired.filter((e) => isArrival(e.data) && hasPoint(e.data.place) && typeof e.data.place.name === 'string' && e.data.place.name.trim());
   const places = items.map((x) => x.item.place).filter(hasPoint).map((p) => ({ name: String(/** @type {any} */ (p).name ?? ''), lat: p.lat, lng: p.lng })).filter((p) => p.name);
   /**
-   * Where a stay was: the nearest place annai had said they reached that day (at one close to the last, it says so while they are still there), else the nearest plan
-   * place (it may be another day's), else the namer's.
+   * Where a stay was. Where annai said "arrived" in its time: the nearest of all the places it had said by then (at one close to the last, it said so while they were
+   * still there; at the inn, on the first night). Else the nearest plan place, which may be another day's, else the namer's.
    * @param {{ lat: number, lng: number, from: number, to: number }} s
    */
   const nameOf = (s) => {
-    const day = String(dayIn(s.from, tz));
-    for (const near of [arrivals.filter((e) => String(dayIn(e.ts, tz)) >= day && e.ts <= s.to + MIN).map((e) => e.data.place), places]) {
+    const told = arrivals.filter((e) => e.ts <= s.to + MIN && meters(e.data.place, s) <= NAMED_M);
+    for (const near of [told.some((e) => e.ts >= s.from - 15 * MIN) ? told.map((e) => e.data.place) : [], places]) {
       /** @type {{ name: string, m: number } | null} */
       let best = null;
       for (const p of near) {

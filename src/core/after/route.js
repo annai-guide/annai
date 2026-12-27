@@ -120,7 +120,7 @@ export function legsOf(points) {
       for (let k = i + 1; k <= j; k++) if (near(k) && wait(k) > wait(best)) best = k;
       // The stop before, with nothing between, is this one where their two positions can't tell the places apart (their accuracy, and the KEEP_M between two kept points):
       // a position that wandered off for a while cut it in two.
-      if (before && before.j === i - 1 && meters(points[before.best], points[best]) <= KEEP_M + (points[before.best].accuracy ?? 0) + (points[best].accuracy ?? 0)) {
+      if (before && before.j === i - 1 && meters(points[before.best], points[best]) <= Math.min(STAY_M, KEEP_M + (points[before.best].accuracy ?? 0) + (points[best].accuracy ?? 0))) {
         if (wait(best) > wait(before.best)) before.best = best;
         before.j = j;
       } else runs.push({ i, j, best });
@@ -152,8 +152,9 @@ export function legsOf(points) {
       ms += points[k].at - (k === a + 1 ? from : points[k - 1].at);
     }
     if (m < 100) return;
-    // Seen for so short a way with nothing to time it (the step out was all of it), or beside a gap (one rough position after it), they walked.
-    const kmh = m <= STAY_M && (gap || !ms) ? 0 : ms > 0 ? fastM / 1000 / (ms / 3_600_000) : Infinity;
+    // Seen for so short a way beside a gap, its two ends say it (one rough position would not); with nothing to time it (the step out was all of it), they walked.
+    const kmh = m <= STAY_M && gap ? meters(points[a], points[b]) / 1000 / ((points[b].at - from) / 3_600_000)
+      : ms > 0 ? fastM / 1000 / (ms / 3_600_000) : m <= STAY_M ? 0 : Infinity;
     legs.push({ kind: 'move', from, to: points[b].at, km: Math.round(m / 100) / 10, mode: kmh < WALK_KMH ? 'walk' : 'drive', gap });
   };
   let last = 0;
