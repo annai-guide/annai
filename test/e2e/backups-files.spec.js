@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { openApp, pastWelcome, allFiles, startTrip, goToHash } from './helpers.js';
+import { readFile } from 'node:fs/promises';
+import { openApp, pastWelcome, allFiles, startTrip, goToHash, waitForServiceWorker, pickFile } from './helpers.js';
 import { startS3, ACCESS, SECRET } from '../fakes/s3.js';
 import { startWebDAV, USER, PASSWORD } from '../fakes/webdav.js';
 import { startGitLab, PROJECT, TOKEN } from '../fakes/gitlab.js';
+import { ZipWriter } from '../../src/core/zip.js';
 
 /** Automatic backups on a short clock. @param {import('@playwright/test').Page} page */
 async function fastBackups(page) {
@@ -23,7 +25,7 @@ async function tripWithNote(page, title, path, content) {
   await page.getByRole('button', { name: 'Create' }).click();
   await page.getByLabel('Content').fill(content);
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await expect(page.getByText('Saved', { exact: true }).last()).toBeVisible(); // two trips made one after the other leave two
 }
 
 /**
@@ -201,11 +203,22 @@ for (const [label, start, fields, held] of /** @type {const} */ ([
   });
 }
 
+/** The fixture plugin whose start the page can hold (form-keep.spec.js), as a zip. */
+async function slowZip() {
+  const z = new ZipWriter();
+  for (const name of ['annai-plugin.json', 'index.js']) await z.add(`slow/${name}`, new Uint8Array(await readFile(new URL(`../fixtures/plugins/slow/${name}`, import.meta.url))));
+  return Buffer.from(await z.finish().arrayBuffer());
+}
+
 // While installed plugins start, nothing is said of a place's: once they have, the screen open is drawn again (main.js).
 test("a place whose plugin is off: after a reload, Settings says nothing is backed up now, and Backups that the plugin isn't running", async ({ page }) => {
   const dav = await startWebDAV({ folders: ['/dav/'] });
   try {
     await openApp(page);
+    await waitForServiceWorker(page);
+    await pickFile(page, { name: 'slow.zip', mimeType: 'application/zip', buffer: await slowZip() });
+    await page.getByRole('button', { name: 'Install anyway' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Plugins' })).toBeVisible();
     await addPlace(page, 'WebDAV', { 'Folder address': `${dav.origin}/dav/annai`, 'User name': USER, Password: PASSWORD });
     await page.getByRole('button', { name: 'Save and test' }).click();
     await expect(page.getByText(/^Works/)).toBeVisible({ timeout: 30_000 });
@@ -213,8 +226,15 @@ test("a place whose plugin is off: after a reload, Settings says nothing is back
     await page.getByRole('button', { name: 'Turn off' }).click();
     await expect(page.getByRole('button', { name: 'Turn on' })).toBeVisible();
     await goToHash(page, '#/settings');
+    // From the next load on, the plugins are still starting until the slow one's start is let go.
+    await page.addInitScript(() => { /** @type {any} */ (globalThis).__hold = true; });
     await page.reload();
-    await expect(page.getByText('Nothing is backed up automatically now. Open Automatic backups to see why.')).toBeVisible({ timeout: 30_000 });
+    const line = page.getByText('Nothing is backed up automatically now. Open Automatic backups to see why.');
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible({ timeout: 30_000 });
+    await page.waitForFunction(() => typeof (/** @type {any} */ (globalThis)).__release === 'function');
+    await expect(line).toHaveCount(0);
+    await page.evaluate(() => (/** @type {any} */ (globalThis)).__release());
+    await expect(line).toBeVisible({ timeout: 30_000 });
     await page.getByRole('link', { name: 'Automatic backups' }).click();
     await expect(page.getByText("The plugin for WebDAV isn't running, so annai can't back up here.")).toBeVisible();
   } finally {
