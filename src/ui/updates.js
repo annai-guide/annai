@@ -40,8 +40,6 @@ export class Updates {
   #running = null;
   /** @type {Promise<boolean> | null} */
   #restarting = null;
-  /** The restart asked for: Don't restart, or its swap, ends it. @type {object | null} */
-  #asked = null;
   /** What a card offered already, by id and version. */
   #offered = new Set();
   /** What the last check found, and whether this one changed it. */
@@ -185,31 +183,29 @@ export class Updates {
 
   /** Restarts annai, into the version that waits if one does, once Shiori's turn is over and a tap's unlock and module load settled (up to 2 s). Says whether it did (not if called off). @returns {Promise<boolean>} */
   restart() {
-    this.#restarting ??= this.#restartOnce({});
+    this.#restarting ??= this.#restartOnce().finally(() => { this.#restarting = null; });
     return this.#restarting;
   }
 
-  /** @param {object} me */
-  async #restartOnce(me) {
-    this.#asked = me;
-    const off = () => this.#asked !== me;
-    try {
-      if (this.agent?.busy) {
+  /** restart's one run: whether it did. */
+  async #restartOnce() {
+    let off = false;
+    if (this.agent?.busy) {
+      // Don't restart ends the wait itself: her turn may go on for minutes, and Settings → Languages says "Restarting…" until then.
+      const calledOff = new Promise((end) => {
         this.notices?.card({
           title: t`annai restarts once Shiori has finished`, body: t`She is in the middle of something, and annai never restarts during her turn. Press Stop beside her work to stop her now, or answer her if she is waiting for you.`,
-          actions: [{ label: t`Don't restart`, run: () => { this.#asked = this.#restarting = null; this.changed(false); } }],
+          actions: [{ label: t`Don't restart`, run: () => { off = true; end(undefined); this.changed(false); } }],
         });
-        while (this.agent.busy && !off()) await this.agent.idle();
-      }
-      // Chromium can lose skip-waiting to the player worklet's module fetch in flight, so the restart waits for it. 2 s: MODULE_LOAD_MS
-      // (1.5 s) and half a second's margin: that load, started before this call, settles within 1.5 s of its own start, so its own cap ends the wait and this limit
-      // binds only when the silent clip's play() itself hangs (the restart then waits 2 s where it waited 1 s before).
-      await this.voice?.settled(2000);
-      if (off()) return false;
-      (this.#swap ?? this.reload)();
-      return true;
-    } finally {
-      if (!off()) this.#asked = this.#restarting = null;
+      });
+      while (this.agent.busy && !off) await Promise.race([this.agent.idle(), calledOff]);
     }
+    // Chromium can lose skip-waiting to the player worklet's module fetch in flight, so the restart waits for it. 2 s: MODULE_LOAD_MS
+    // (1.5 s) and half a second's margin: that load, started before this call, settles within 1.5 s of its own start, so its own cap ends the wait and this limit
+    // binds only when the silent clip's play() itself hangs (the restart then waits 2 s where it waited 1 s before).
+    if (!off) await this.voice?.settled(2000);
+    if (off) return false;
+    (this.#swap ?? this.reload)();
+    return true;
   }
 }
