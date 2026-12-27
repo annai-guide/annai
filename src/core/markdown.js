@@ -19,8 +19,8 @@ export const MD_MAX = 20_000;
 // stars, it closes on the last two when a word comes before them (`***very***` closes, `Card ***1234 and ***5678` doesn't), and it holds any other star as text (`**Gate code: *1234#**`,
 // `**3 * 4 = 12**`); its inside is read again by these rules (`**a *b* c**`).
 // A link's address may hold a space (`Big Sur`) but not before a quote, which starts a title (`[a](x 'title')` reads as `"title"` does: the address, then the words). One with a space, or with a
-// letter no address holds (anything but printable ASCII), is a link only to http(s), `tel:` or `mailto:`: else `[sic](and then left)` and `[A出口](徒歩5分)` are words in brackets, then words
-// in parentheses, as written.
+// letter no address holds (anything but printable ASCII), is a link only to http(s), `tel:`, `mailto:` or a path from `/`: else `[sic](and then left)` and `[A出口](徒歩5分)` are words in brackets,
+// then words in parentheses, as written.
 // A `\` before ASCII punctuation is CommonMark's escape and reads as the mark alone, outside a code span, an address, and an emphasis opened before it (which has taken the star).
 const WORD = String.raw`[\p{Script=Latin}\p{N}]`;
 const IN_ADDRESS = String.raw`[^\s<>()\[\]{}|${ADDRESS_ENDS}]`;
@@ -37,7 +37,7 @@ const INLINE = new RegExp([
   String.raw`\*\*(?!\s)((?:[^*\n]|\*(?!\*)|(?<![*\s])\*(?=\*\*(?!\*)))+)(?<!\s)\*\*`,
   String.raw`\*(?![\s\p{Nd}#])([^*\n]+)(?<!\s)\*(?![\p{Nd}#])`,
   String.raw`(?<!${WORD})_(?!\s)([^_\n]+)(?<!\s)_(?!${WORD})`,
-  String.raw`\[([^\[\]\n]+)\]\((?=\s*(?:https?|tel|mailto):|(?:${ASCII_CHAR}|\((?:${ASCII_CHAR})*\))+\))(${LINK_ADDRESS})\)`,
+  String.raw`\[([^\[\]\n]+)\]\((?=\s*(?:(?:https?|tel|mailto):|\/)|(?:${ASCII_CHAR}|\((?:${ASCII_CHAR})*\))+\))(${LINK_ADDRESS})\)`,
   String.raw`(${BARE})`,
   String.raw`\\([!-\/:-@\[-\x60{-~])`,
 ].join('|'), 'gu');

@@ -228,8 +228,10 @@ test('markdown: brackets are a link only where what stands in the parentheses ca
   // A space, or a letter no address holds, and no scheme before it: words in brackets, then words in parentheses, none lost.
   for (const words of ['[A出口](徒歩5分)を出て右', '[东口](步行5分钟)', '[Exit A](5 min walk)']) assert.deepEqual(parseInline(words), [{ t: 'text', v: words }], words);
   assert.deepEqual(parseInline('[東京](https://ja.wikipedia.org/wiki/東京)'), [{ t: 'a', href: 'https://ja.wikipedia.org/wiki/%E6%9D%B1%E4%BA%AC', c: [{ t: 'text', v: '東京' }] }]);
-  // A file's address: by its name, never a link, as before.
+  // A file's address: by its name, never a link, as before; a path from `/` is one, whatever letters it holds.
   assert.deepEqual(parseInline('[the ticket](files/ticket.pdf)'), [{ t: 'text', v: 'the ticket' }]);
+  for (const path of ['/trip/files/切符.pdf', '/trip/files/新幹線 切符.pdf']) assert.deepEqual(parseInline(`[切符](${path})`), [{ t: 'text', v: '切符' }], path);
+  assert.deepEqual(parseInline('[左/右](左/右)'), [{ t: 'text', v: '[左/右](左/右)' }]); // a `/` inside is no path
 });
 
 test('markdown: hostile output stays text', () => {
