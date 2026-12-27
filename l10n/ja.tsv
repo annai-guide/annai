@@ -484,44 +484,45 @@ imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	�
 10xm6na	ok	This conversation's notes and memory, and your profile.	この会話のメモと記憶、プロフィール。	src/core/after/recap.js:71	
 1dfn9hz	ok	Each photo's file name and size in pixels, its date and time, and where, by name or rounded to about 100 m.	各写真のファイル名と画像の大きさ、日付と時刻、場所（名前か、約100 m単位に丸めた位置で）。	src/core/after/recap.js:72	
 cuixrk	ok	Up to {0} photos, if the model takes photos.	モデルが写真を受け付ける場合、写真を最大{0}枚。	src/core/after/recap.js:73	{0} = RECAP_PHOTOS
-rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	補助とメインのどちらの役割にもモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:192	
-1hy1f74	ok	No model could write it.	どのモデルも振り返りを書けませんでした。	src/core/after/recap.js:193	Note: "it" is the recap (振り返り / 回顾).
-h5o9ec	ok	Check Settings → Models, then try again.	「設定 → モデル」を確認してから、もう一度お試しください。	src/core/after/recap.js:193	
-1ocmp3v	ok	Try again in a while.	しばらくしてからもう一度お試しください。	src/core/after/recap.js:195	
-11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	振り返りを書くモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:211	
-tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	モデルから空の振り返りが返ってきました。もう一度試すか、「設定 → モデル」で補助の役割の先頭に別のモデルを置いてください。	src/core/after/recap.js:255	
-1sob3wf	ok	1 hour a second	1秒で1時間	src/core/after/replay.js:22	Note: a playback speed: one hour of the trip a second.
-6jq1bh	ok	1 minute a second	1秒で1分	src/core/after/replay.js:22	
-7013qq	ok	10 minutes a second	1秒で10分	src/core/after/replay.js:22	
-1xgi8k0	ok	less than a minute	1分未満	src/core/after/replay.js:25	
-kv5an6#other	ok	No route was recorded. # stops and {0}.	ルートの記録がありません。立ち寄り先#か所、{0}。	src/core/after/replay.js:69	plural; # = n; {0} = marks; English: "No route was recorded. # stop and {0}." (one), "No route was recorded. # stops and {0}." (other); Note: {0} is the stamps counted, "スタンプ#個" / "# 个纪念章".
-1pigqmy#other	ok	{0} on the road, with # stops and {1}.	{0}の道のり。立ち寄り先#か所、{1}。	src/core/after/replay.js:71	plural; # = n; {0} = road; {1} = marks; English: "{0} on the road, with # stop and {1}." (one), "{0} on the road, with # stops and {1}." (other); Note: {1} is the stamps counted.
-aad9xo#other	ok	{0} on the road, from {1}, with # stops and {2}.	{1}から{0}の道のり。立ち寄り先#か所、{2}。	src/core/after/replay.js:72	plural; # = n; {0} = road; {1} = first; {2} = marks; English: "{0} on the road, from {1}, with # stop and {2}." (one), "{0} on the road, from {1}, with # stops and {2}." (other); Note: {2} is the stamps counted.
-p6d198#other	ok	{0} on the road, from {1} to {2}, with # stops and {3}.	{1}から{2}まで{0}の道のり。立ち寄り先#か所、{3}。	src/core/after/replay.js:73	plural; # = n; {0} = road; {1} = first; {2} = last; {3} = marks; English: "{0} on the road, from {1} to {2}, with # stop and {3}." (one), "{0} on the road, from {1} to {2}, with # stops and {3}." (other); Note: {3} is the stamps counted.
-118y86m	ok	Stopped	滞在中	src/core/after/replay.js:94	Note: where the replay is: at a stop with no name.
-17826bm	ok	At {0}	{0}に滞在中	src/core/after/replay.js:94	{0} = stay.name
-1q5u96o	ok	Driving	運転中	src/core/after/replay.js:95	
-1t1k02g	ok	Walking	徒歩で移動中	src/core/after/replay.js:95	
-bzqb1u	ok	Walking from {0}	{0}から徒歩で移動中	src/core/after/replay.js:95	{0} = prev.name
-d6w22	ok	Driving from {0}	{0}から運転中	src/core/after/replay.js:95	{0} = prev.name
-1i4bl4d	ok	Not started yet	出発前	src/core/after/replay.js:96	
-1ceq85s	ok	On the way	移動中	src/core/after/replay.js:97	
-tzwrpj	ok	After {0}	{0}を出発後	src/core/after/replay.js:97	{0} = prev.name
-1rgnrl8	ok	A stop	立ち寄り先	src/core/after/replay.js:113	
-1ml0xuv	ok	{0} · arrived · stamp	{0} · 到着 · スタンプ	src/core/after/replay.js:115	{0} = name
-4wysut	ok	{0} · arrived	{0} · 到着	src/core/after/replay.js:115	{0} = name
-1q312rk	ok	{0} (partly unseen)	{0}（一部記録なし）	src/core/after/replay.js:116	{0} = span(e.to - e.at)
-esglmt	ok	{0} · {1} · stamp	{0} · {1} · スタンプ	src/core/after/replay.js:117	{0} = name; {1} = long
-1m2lans	ok	Walked {0} · {1} (partly unseen)	徒歩で{0} · {1}（一部記録なし）	src/core/after/replay.js:121	{0} = far; {1} = long
-2xd7wx	ok	Walked {0} · {1}	徒歩で{0} · {1}	src/core/after/replay.js:121	{0} = far; {1} = long
-pwuo0g	ok	Drove {0} · {1} (partly unseen)	車で{0} · {1}（一部記録なし）	src/core/after/replay.js:122	{0} = far; {1} = long
-s3mlgp	ok	Drove {0} · {1}	車で{0} · {1}	src/core/after/replay.js:122	{0} = far; {1} = long
-rqx5bo	ok	I adjusted my personality	性格を調整しました	src/core/after/replay.js:126	Note: Shiori's card, in her first person.
-1szxw8q	ok	a card	カード	src/core/after/replay.js:127	Note: read by a screen reader for a card with nothing else to read: "Shiori: a card".
-ngwtmh	ok	Shiori: {0}	Shiori：{0}	src/core/after/replay.js:127	{0} = words ? cut(String(words), 120) : t`a card`; Note: read by a screen reader; {0} is what she said or showed.
-1ot96wv	ok	You said: {0}	話した内容：{0}	src/core/after/replay.js:129	{0} = cut(e.text, 120); Note: what you said aloud, beside "You: {0}" for what you typed.
-zxi5vs	ok	You: {0}	入力した内容：{0}	src/core/after/replay.js:129	{0} = cut(e.text, 120)
-d4j0a5	ok	Photo {0}	写真：{0}	src/core/after/replay.js:130	{0} = e.path.split('/').pop()
+rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	補助とメインのどちらの役割にもモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:193	
+1hy1f74	ok	No model could write it.	どのモデルも振り返りを書けませんでした。	src/core/after/recap.js:194	Note: "it" is the recap (振り返り / 回顾).
+h5o9ec	ok	Check Settings → Models, then try again.	「設定 → モデル」を確認してから、もう一度お試しください。	src/core/after/recap.js:194	
+1ocmp3v	ok	Try again in a while.	しばらくしてからもう一度お試しください。	src/core/after/recap.js:196	
+11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	振り返りを書くモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/after/recap.js:212	
+tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	モデルから空の振り返りが返ってきました。もう一度試すか、「設定 → モデル」で補助の役割の先頭に別のモデルを置いてください。	src/core/after/recap.js:256	
+1sob3wf	ok	1 hour a second	1秒で1時間	src/core/after/replay.js:23	Note: a playback speed: one hour of the trip a second.
+6jq1bh	ok	1 minute a second	1秒で1分	src/core/after/replay.js:23	
+7013qq	ok	10 minutes a second	1秒で10分	src/core/after/replay.js:23	
+1xgi8k0	ok	less than a minute	1分未満	src/core/after/replay.js:26	
+kv5an6#other	ok	No route was recorded. # stops and {0}.	ルートの記録がありません。立ち寄り先#か所、{0}。	src/core/after/replay.js:71	plural; # = n; {0} = marks; English: "No route was recorded. # stop and {0}." (one), "No route was recorded. # stops and {0}." (other); Note: {0} is the stamps counted, "スタンプ#個" / "# 个纪念章".
+1pigqmy#other	ok	{0} on the road, with # stops and {1}.	{0}の道のり。立ち寄り先#か所、{1}。	src/core/after/replay.js:73	plural; # = n; {0} = road; {1} = marks; English: "{0} on the road, with # stop and {1}." (one), "{0} on the road, with # stops and {1}." (other); Note: {1} is the stamps counted.
+aad9xo#other	ok	{0} on the road, from {1}, with # stops and {2}.	{1}から{0}の道のり。立ち寄り先#か所、{2}。	src/core/after/replay.js:74	plural; # = n; {0} = road; {1} = first; {2} = marks; English: "{0} on the road, from {1}, with # stop and {2}." (one), "{0} on the road, from {1}, with # stops and {2}." (other); Note: {2} is the stamps counted.
+p6d198#other	ok	{0} on the road, from {1} to {2}, with # stops and {3}.	{1}から{2}まで{0}の道のり。立ち寄り先#か所、{3}。	src/core/after/replay.js:75	plural; # = n; {0} = road; {1} = first; {2} = last; {3} = marks; English: "{0} on the road, from {1} to {2}, with # stop and {3}." (one), "{0} on the road, from {1} to {2}, with # stops and {3}." (other); Note: {3} is the stamps counted.
+118y86m	ok	Stopped	滞在中	src/core/after/replay.js:86	Note: where the replay is: at a stop with no name.
+17826bm	ok	At {0}	{0}に滞在中	src/core/after/replay.js:86	{0} = stay.name
+1q5u96o	ok	Driving	運転中	src/core/after/replay.js:87	
+1t1k02g	ok	Walking	徒歩で移動中	src/core/after/replay.js:87	
+bzqb1u	ok	Walking from {0}	{0}から徒歩で移動中	src/core/after/replay.js:87	{0} = left
+d6w22	ok	Driving from {0}	{0}から運転中	src/core/after/replay.js:87	{0} = left
+1ceq85s	ok	On the way	移動中	src/core/after/replay.js:88	
+1i4bl4d	ok	Not started yet	出発前	src/core/after/replay.js:88	
+tzwrpj	ok	After {0}	{0}を出発後	src/core/after/replay.js:88	{0} = left
+1rgnrl8	ok	A stop	立ち寄り先	src/core/after/replay.js:104	
+1ml0xuv	ok	{0} · arrived · stamp	{0} · 到着 · スタンプ	src/core/after/replay.js:106	{0} = name
+4wysut	ok	{0} · arrived	{0} · 到着	src/core/after/replay.js:106	{0} = name
+1q312rk	ok	{0} (partly unseen)	{0}（一部記録なし）	src/core/after/replay.js:107	{0} = span(e.to - e.at)
+esglmt	ok	{0} · {1} · stamp	{0} · {1} · スタンプ	src/core/after/replay.js:108	{0} = name; {1} = long
+1m2lans	ok	Walked {0} · {1} (partly unseen)	徒歩で{0} · {1}（一部記録なし）	src/core/after/replay.js:112	{0} = far; {1} = long
+2xd7wx	ok	Walked {0} · {1}	徒歩で{0} · {1}	src/core/after/replay.js:112	{0} = far; {1} = long
+pwuo0g	ok	Drove {0} · {1} (partly unseen)	車で{0} · {1}（一部記録なし）	src/core/after/replay.js:113	{0} = far; {1} = long
+s3mlgp	ok	Drove {0} · {1}	車で{0} · {1}	src/core/after/replay.js:113	{0} = far; {1} = long
+1kwlju3	ok	Went on · {0} unseen	移動（{0}は記録なし）	src/core/after/replay.js:116	{0} = span(e.to - e.at); Note: beside 車で{0} and 徒歩で{0}: how they went (a flight, a taxi, on foot) isn't known, and 移動 says none of them. The time stands with 記録なし: after a "·" it would read as how long they travelled.
+rqx5bo	ok	I adjusted my personality	性格を調整しました	src/core/after/replay.js:119	Note: Shiori's card, in her first person.
+1szxw8q	ok	a card	カード	src/core/after/replay.js:120	Note: read by a screen reader for a card with nothing else to read: "Shiori: a card".
+ngwtmh	ok	Shiori: {0}	Shiori：{0}	src/core/after/replay.js:120	{0} = words ? cut(String(words), 120) : t`a card`; Note: read by a screen reader; {0} is what she said or showed.
+1ot96wv	ok	You said: {0}	話した内容：{0}	src/core/after/replay.js:122	{0} = cut(e.text, 120); Note: what you said aloud, beside "You: {0}" for what you typed.
+zxi5vs	ok	You: {0}	入力した内容：{0}	src/core/after/replay.js:122	{0} = cut(e.text, 120)
+d4j0a5	ok	Photo {0}	写真：{0}	src/core/after/replay.js:123	{0} = e.path.split('/').pop()
 1e9ja08#other	ok	# stamps	スタンプ#個	src/core/after/stamps.js:80	plural; # = n; English: "# stamp" (one), "# stamps" (other)
 1ra42vm	ok	Today's model calls, voices and live talk cost {0} of the {1} a day you set. She can go on tomorrow, or you can raise it in Settings → Models → Spend per day.	今日のモデル、声、ライブ音声の利用額が{0}になり、設定した1日の上限{1}に達しました。明日になれば、Shioriはまた動けます。上限は「設定 → モデル → 1日の利用額」で引き上げられます。	src/core/agent/budgets.js:138	{0} = money(over.spent); {1} = money(over.perDay); Note: "She" is written as Shiori: 彼女 reads distant in Japanese. "model calls, voices and live talk": モデル、声、ライブ音声 as the Spending line says it; 利用額 as in the glossary's 1日の利用額 (not 呼び出し).
 bo3wjk	ok	Shiori stopped: today's budget is spent	Shioriが止まりました：今日の利用額が上限に達しました	src/core/agent/budgets.js:138	
@@ -2371,15 +2372,15 @@ wl73p3	ok	The route: {0}	ルート：{0}	src/ui/screens/replay.js:76	{0} = r.wor
 10ftdrc	ok	Photo {0}, {1}	写真「{0}」（{1}）	src/ui/screens/replay.js:109	{0} = e.path.split('/').pop(); {1} = timeIn(e.at, r.tz)
 1el9a17	ok	Open full size	大きく表示	src/ui/screens/replay.js:110	
 bk85tv	ok	Play	再生	src/ui/screens/replay.js:124	
-1kq44x8	ok	{0}, {1}	{0}、{1}	src/ui/screens/replay.js:158	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
-1ixl81m#other	ok	# stamps so far	これまでのスタンプ：#個	src/ui/screens/replay.js:164	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
-1bjla9w	ok	The timeline below lists each place in order.	下のタイムラインに、場所が順に並んでいます。	src/ui/screens/replay.js:176	
-z5puy8	ok	At this moment	この時点	src/ui/screens/replay.js:177	
-hg5a8z	ok	Time in the trip	再生位置	src/ui/screens/replay.js:180	
-2w2xwg	ok	Speed	速度	src/ui/screens/replay.js:181	
-7xq6tu	ok	The trip in order	旅の流れ	src/ui/screens/replay.js:182	
-djv8ja	ok	Timeline	タイムライン	src/ui/screens/replay.js:182	
-j4z771	ok	Pause	一時停止	src/ui/screens/replay.js:183	
+1kq44x8	ok	{0}, {1}	{0}、{1}	src/ui/screens/replay.js:157	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
+1ixl81m#other	ok	# stamps so far	これまでのスタンプ：#個	src/ui/screens/replay.js:163	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
+1bjla9w	ok	The timeline below lists each place in order.	下のタイムラインに、場所が順に並んでいます。	src/ui/screens/replay.js:175	
+z5puy8	ok	At this moment	この時点	src/ui/screens/replay.js:176	
+hg5a8z	ok	Time in the trip	再生位置	src/ui/screens/replay.js:179	
+2w2xwg	ok	Speed	速度	src/ui/screens/replay.js:180	
+7xq6tu	ok	The trip in order	旅の流れ	src/ui/screens/replay.js:181	
+djv8ja	ok	Timeline	タイムライン	src/ui/screens/replay.js:181	
+j4z771	ok	Pause	一時停止	src/ui/screens/replay.js:182	
 qxxy9e	ok	Its tools	ツール	src/ui/screens/sees.js:12	
 vvrw23	ok	Its setup: instructions	セッション設定：指示	src/ui/screens/sees.js:12	
 yxdp3q	ok	Its instructions	指示	src/ui/screens/sees.js:12	
