@@ -703,16 +703,23 @@ test('play moving starts a new road, once its plan is read: the stop and the las
   }
 }));
 
-test('a look at no trip keeps the reminders of the plan that was in play: looking changes nothing', () => quiet(async () => {
-  const k = await pushKit({ plan: ROAD, live: false, start: at('08:30', '2026-11-20') });
+test('a look at no trip keeps what the plan in play remembers: its reminders stay, and the one already given is not given again', () => quiet(async () => {
+  // A week before the trip: it is in play by its open conversation alone.
+  const early = { title: 'Call the inn', fixed: true, start: { at: iso('09:00', '2026-11-20'), tz: LA } };
+  const k = await pushKit({ plan: { ...ROAD, early }, live: false, start: at('08:30', '2026-11-20') });
   try {
     await k.settle();
     const keys = async () => (await k.live.reminders())?.map((r) => [r.key, r.due]) ?? [];
+    await k.to(at('08:46', '2026-11-20')); // its coming-up, at 08:45
+    await k.settle();
+    assert.equal(k.agent.wakes.length, 1);
     const before = await keys();
     assert.ok(before.length);
     k.agent.opened(null);
     await k.settle();
-    assert.deepEqual(await keys(), before);
+    await k.to(at('08:50', '2026-11-20'));
+    await k.settle();
+    assert.deepEqual([k.agent.wakes.length, await keys()], [1, before]);
   } finally {
     await k.stop();
   }

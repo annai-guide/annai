@@ -489,6 +489,21 @@ test('a watch that fired and is gone, and a plan item removed, remind no more; t
   assert.ok(left.some((id) => id.startsWith('plan:nepenthe:')), left.join(', '));
 });
 
+// What live mode remembers of a watch goes with the watch, or a dwell watch written back would say "you've been there 30 min" too early.
+test('a dwell watch removed by its file and written back (an Undo, a restored file) counts its minutes again from then', async () => {
+  const k = await liveKit({ start: at('09:00') });
+  const w = await k.live.setWatch(k.trip, { when: { type: 'dwell', ...BIXBY, radius: 200, minutes: 30 }, fallback: 'Half an hour here.' });
+  const path = `/watches/${w.id}.json`;
+  await k.stay(BIXBY, at('09:01'), at('09:21'), 60);
+  const file = await k.ws.readJSON(k.trip, path);
+  await k.ws.delete(k.trip, path, { author: 'user' });
+  await k.settle();
+  await k.ws.write(k.trip, path, file, { author: 'user' });
+  await k.settle();
+  await k.stay(BIXBY, at('09:22'), at('09:35'), 60);
+  assert.equal((await k.events(['trigger.fired'])).filter((e) => e.data.watch === w.id).length, 0, 'not yet: it counts from when it came back');
+});
+
 test("a plan item removed and made again remembers what it fired, as the log does: its arrival doesn't fire a second time", async () => {
   const k = await liveKit({ plan: { bixby: BIX } });
   await k.stay(BIXBY, at('09:30'), at('09:33'));
