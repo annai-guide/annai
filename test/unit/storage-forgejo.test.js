@@ -541,7 +541,7 @@ test('a backup larger than one request goes as several commits; only the last is
   }
 });
 
-test("one file alone whose upload got no answer: the words name the link and the server's limit, nobody is told to raise one, and it goes no second time", async () => {
+test("one file alone whose upload got no answer: a failure of no kind the traveller must mend, its words name the link and the server's limit, and it goes no second time", async () => {
   for (const size of [2000, 1_000_000]) {
     const fj = await startForgejo({ repos: { [REPO]: {} } });
     try {

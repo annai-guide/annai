@@ -4,6 +4,7 @@ import { peekArchive, NeedsPassphraseError } from '../../src/core/archive.js';
 import { SYS } from '../../src/core/scopes.js';
 import { backupFileName, parseBackupFileName, TargetError } from '../../src/core/storage-types.js';
 import { deviceId, setTarget } from '../../src/core/backup-targets.js';
+import { createBackups } from '../../src/core/backup.js';
 import { memoryFilePlace, device, everything, until } from './backup-kit.js';
 
 /** Backups made a moment apart get names that sort apart. */
@@ -320,6 +321,57 @@ test('a phone that refuses to write down that a file goes still backs up, and wh
   const next = (await phone.backups.backUp(id)).id;
   assert.equal(place.files.size, 3);
   assert.ok(place.files.has(first) && place.files.has(next));
+});
+
+/** n backups that arrive at a place, made a moment apart; their names. @param {Awaited<ReturnType<typeof device>>['backups']} backups @param {string} id @param {number} n */
+async function arrive(backups, id, n) {
+  /** @type {string[]} */
+  const names = [];
+  for (let i = 0; i < n; i++) {
+    await later();
+    names.push((await backups.backUp(id)).id);
+  }
+  return names;
+}
+
+test('annai closed in the middle of an upload, where nothing of that try ever runs again: the half the place keeps costs no good backup', async () => {
+  const place = memoryFilePlace();
+  const phone = await device(place);
+  const id = await filePlaceOn(phone);
+  const made = await arrive(phone.backups, id, 3);
+  const { put } = place.type;
+  let up = false;
+  place.type.put = async (c, a, o) => {
+    await put(c, a, o);
+    up = true;
+    return new Promise(() => {});
+  };
+  await later();
+  phone.backups.backUp(id);
+  await until(() => up);
+  place.type.put = put;
+  const again = createBackups({ store: phone.store, ws: phone.ws, registry: phone.registry, app: 'test', label: 'iPhone', noun: 'phone', now: phone.now });
+  const [next] = await arrive(again, id, 1);
+  assert.deepEqual([...place.files.keys()].sort(), [made[1], made[2], next].sort());
+});
+
+test('a half left at the place by a place since removed is still a half', async () => {
+  const place = memoryFilePlace();
+  const phone = await device(place);
+  let id = await filePlaceOn(phone);
+  const made = await arrive(phone.backups, id, 3);
+  const { put } = place.type;
+  place.type.put = async (c, a, o) => {
+    await put(c, a, o);
+    throw new TargetError('other', 'It broke.');
+  };
+  await later();
+  await assert.rejects(phone.backups.backUp(id));
+  place.type.put = put;
+  await phone.backups.remove(id);
+  id = await filePlaceOn(phone);
+  const [next] = await arrive(phone.backups, id, 1);
+  assert.deepEqual([...place.files.keys()].sort(), [made[1], made[2], next].sort());
 });
 
 test('a whole file over the limit waits for the user, before anything is sent', async () => {

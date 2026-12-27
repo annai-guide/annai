@@ -231,26 +231,32 @@ test("after the traveller's Stop no automatic backup starts there for an hour; B
 
 /**
  * annai's looks, on Wi-Fi, two quiet minutes after the last change: one at once, as on opening.
- * @param {Awaited<ReturnType<typeof device>>} d @param {() => number} [now]
+ * @param {Awaited<ReturnType<typeof device>>} d @param {() => number} [now] @param {(t: any) => void} [onHold]
  */
-const looking = (d, now = () => Date.now()) => startAutoBackup({
+const looking = (d, now = () => Date.now(), onHold = () => {}) => startAutoBackup({
   backups: d.backups, store: d.store, timings: { ...TIMINGS, tickMs: 24 * H }, now: () => now() + TIMINGS.quietMs + 1000,
-  env: () => ({ visible: true, connection: 'wifi' }), onHold: () => {},
+  env: () => ({ visible: true, connection: 'wifi' }), onHold,
 });
 /** Long enough for a look to reach its places, on a store in memory. */
 const aWhile = () => new Promise((resolve) => setTimeout(resolve, 50));
 
-test("a look starts nothing while a Back up now runs: after their Stop of it, the same upload doesn't start by itself, and none does for an hour", async () => {
+test("a look starts nothing while a Back up now runs, yet tells of what another place waits on; after their Stop of it, the looks that follow don't start the same upload", async () => {
   const shared = memoryPlace();
   const d = await device(shared);
   const id = await placeOn(d);
   await d.backups.check(id);
+  const other = await placeOn(d); // one with a newer backup to say: held, so no look starts anything there
+  shared.failNext(new TargetError('newer', 'Another device backed up.', { remote: { id: 'x', at: 1 } }));
+  await assert.rejects(d.backups.backUp(other));
+  /** @type {string[]} */
+  const told = [];
   const release = shared.pause();
   const byHand = d.backups.backUp(id);
   await until(() => shared.waiting() === 1);
-  const auto = looking(d); // the minute's look, or coming back on screen, while the upload by hand is under way
+  const auto = looking(d, undefined, (t) => told.push(t.id)); // the minute's look, or coming back on screen, while the upload by hand is under way
   try {
     await aWhile();
+    assert.deepEqual(told, [other], 'the card comes while the upload runs');
     d.backups.stop(id);
     await assert.rejects(byHand, { name: 'AbortError' });
     await aWhile();
