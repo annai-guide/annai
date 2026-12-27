@@ -117,7 +117,7 @@ test('words sent with two photos and one from the camera button, and annai is cl
     await page.getByLabel('Give Shiori photos or files').setInputFiles([photo('dish.png'), photo('menu.png')]);
     await page.getByLabel('Message to Shiori').fill('Is this dish vegetarian?');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(page.locator('.type-sheet').getByText('Keeping 2 of 2…')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('nav.dock').getByText('Keeping 2 of 2…')).toBeVisible({ timeout: 30_000 });
     await page.locator('#dock-camera').setInputFiles(photo('gate.png'));
     await expect.poll(() => entries(page, trip, 'msg.held'), { timeout: 30_000 }).toBe(2);
     expect([await entries(page, trip, 'msg.user'), llm.bodies('/b/v1/messages').length]).toEqual([0, 0]);
@@ -194,5 +194,5 @@ test('a photo or files alone that were never sent say so in the words of the scr
   await page.evaluate(() => localStorage.setItem('annai.ui', 'ja'));
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
   await page.reload();
-  await expect(page.locator('.convo .you')).toHaveText(['（写真）ファイル1件は送れませんでした', 'ファイル3件は送れませんでした', '…音声 · 文字起こしなし', 'And the museum?音声']);
+  await expect(page.locator('.convo .you')).toHaveText(['（写真）ファイル1件を送れませんでした', 'ファイル3件を送れませんでした', '…音声 · 文字起こしなし', 'And the museum?音声']);
 });

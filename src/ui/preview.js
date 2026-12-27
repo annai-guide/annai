@@ -14,67 +14,45 @@ const TINY_PDF = '%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n
 /** @type {Promise<boolean> | null} */
 let draws = null;
 
+/** Whether an <img> draws the PDF at this URL, by its first page drawn (decode), so a locked or broken one is no. @param {string} url @returns {Promise<boolean>} */
+async function drawsPdf(url) {
+  const img = new Image();
+  img.src = url;
+  return img.decode().then(() => img.naturalWidth > 0, () => false);
+}
+
 /**
  * Whether this browser's <img> draws a PDF's first page (Safari): told once, by drawing a tiny PDF made here, never by the browser's
  * name. @returns {Promise<boolean>}
  */
 export function imgDrawsPdf() {
-  draws ??= (async () => {
+  if (!draws) {
     const url = URL.createObjectURL(new Blob([TINY_PDF], { type: 'application/pdf' }));
-    try {
-      const img = new Image();
-      img.src = url;
-      await img.decode();
-      return img.naturalWidth > 0;
-    } catch {
-      return false;
-    } finally {
-      URL.revokeObjectURL(url);
-    }
-  })();
+    draws = drawsPdf(url).finally(() => URL.revokeObjectURL(url));
+  }
   return draws;
 }
 
 /**
- * Whether an <img> takes this URL: for a photo, its type read from its first bytes (load), never the whole photo decoded; for a PDF,
- * its first page drawn (decode), so a locked or broken one is no. @param {string} url @param {boolean} draw
- * @returns {Promise<boolean>}
- */
-function takes(url, draw) {
-  const img = new Image();
-  return new Promise((resolve) => {
-    img.onerror = () => resolve(false);
-    img.onload = () => resolve(img.naturalWidth > 0);
-    img.src = url;
-    if (draw) img.decode().then(() => resolve(img.naturalWidth > 0), () => resolve(false));
-  });
-}
-
-/**
- * An object URL of the file's first page as a picture, or null when nothing here can draw it (the caller shows the file card). The
- * caller revokes the URL when it stops showing it. It never throws.
+ * An object URL of the file's first page as a picture (a photo's own, whether or not this browser draws its type), or null when nothing here can make one (the
+ * caller shows the file card). The caller revokes the URL when it stops showing it. It never throws.
  * @param {Blob} file its type says what it is @param {{ registry?: import('../core/registry.js').Registry | null, signal?: AbortSignal }} [o]
  * @returns {Promise<string | null>}
  */
 export async function previewOf(file, o = {}) {
-  /** @type {string | null} */
-  let url = null;
+  if (file.type.startsWith('image/')) return URL.createObjectURL(file);
+  if (file.type !== 'application/pdf') return null;
   try {
-    if (file.type.startsWith('image/') || (file.type === 'application/pdf' && (await imgDrawsPdf()))) {
-      // A photo type this browser shows (a HEIC isn't, outside Safari); a PDF where its <img> draws this one.
-      url = URL.createObjectURL(file);
-      if (await takes(url, !file.type.startsWith('image/'))) return url;
+    if (await imgDrawsPdf()) {
+      const url = URL.createObjectURL(file);
+      if (await drawsPdf(url)) return url;
       URL.revokeObjectURL(url);
-      url = null;
-      if (file.type !== 'application/pdf') return null;
     }
-    if (file.type !== 'application/pdf') return null;
     const plugin = runningPdfPages(o.registry);
     if (!plugin) return null;
     const [page] = (await plugin.pages(new Uint8Array(await file.arrayBuffer()), { max: 1, edge: PREVIEW_EDGE, signal: o.signal })).pages;
     return page ? URL.createObjectURL(new Blob([/** @type {BlobPart} */ (page.bytes)], { type: page.type })) : null;
   } catch {
-    if (url) URL.revokeObjectURL(url);
     return null;
   }
 }
@@ -174,10 +152,13 @@ export async function filePreview(ctx, scope, path, o = {}) {
   }
   url ??= await previewOf(file, { registry: ctx.registry });
   if (!url) return card();
-  const img = h('img', { class: 'file-preview', src: url, alt: name });
-  const done = () => URL.revokeObjectURL(/** @type {string} */ (url));
-  img.addEventListener('load', done, { once: true });
-  // One the browser can't draw after all: its card instead.
-  img.addEventListener('error', () => { done(); img.replaceWith(card()); }, { once: true });
-  return img;
+  // Shown once it has loaded, with its height, so nothing under it moves; one this browser can't draw (a HEIC outside Safari) is its card.
+  const img = h('img', { class: 'file-preview', alt: name });
+  const drawn = await new Promise((resolve) => {
+    img.onload = () => resolve(true);
+    img.onerror = () => resolve(false);
+    img.src = url;
+  });
+  URL.revokeObjectURL(url);
+  return drawn ? img : card();
 }

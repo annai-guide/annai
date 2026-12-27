@@ -215,13 +215,23 @@ test('markdown: paragraphs, lists, headings, code; inline bold, italic, code and
   assert.deepEqual(parseMarkdown('Hi **there**\n\n- one\n- *two*\n\n1. a\n2. b\n\n## Head\n\n```\nx <b>\n```'), [
     { t: 'p', c: [{ t: 'text', v: 'Hi ' }, { t: 'b', c: [{ t: 'text', v: 'there' }] }] },
     { t: 'ul', items: [[{ t: 'text', v: 'one' }], [{ t: 'i', c: [{ t: 'text', v: 'two' }] }]] },
-    { t: 'ol', items: [[{ t: 'text', v: 'a' }], [{ t: 'text', v: 'b' }]] },
+    { t: 'ol', values: [1, 2], items: [[{ t: 'text', v: 'a' }], [{ t: 'text', v: 'b' }]] },
     { t: 'h', c: [{ t: 'text', v: 'Head' }] },
     { t: 'pre', v: 'x <b>' },
   ]);
   assert.deepEqual(parseInline('See [the menu](https://nepenthe.com/menu) or `code`'), [
     { t: 'text', v: 'See ' }, { t: 'a', href: 'https://nepenthe.com/menu', c: [{ t: 'text', v: 'the menu' }] }, { t: 'text', v: ' or ' }, { t: 'code', c: 'code' },
   ]);
+});
+
+test('markdown: brackets are a link only where what stands in the parentheses can be an address; else the whole stays as written', () => {
+  // A space, or a letter no address holds, and no scheme before it: words in brackets, then words in parentheses, none lost.
+  for (const words of ['[A出口](徒歩5分)を出て右', '[东口](步行5分钟)', '[Exit A](5 min walk)']) assert.deepEqual(parseInline(words), [{ t: 'text', v: words }], words);
+  assert.deepEqual(parseInline('[東京](https://ja.wikipedia.org/wiki/東京)'), [{ t: 'a', href: 'https://ja.wikipedia.org/wiki/%E6%9D%B1%E4%BA%AC', c: [{ t: 'text', v: '東京' }] }]);
+  // A file's address: by its name, never a link, as before; a path from `/` is one, whatever letters it holds.
+  assert.deepEqual(parseInline('[the ticket](files/ticket.pdf)'), [{ t: 'text', v: 'the ticket' }]);
+  for (const path of ['/trip/files/切符.pdf', '/trip/files/新幹線 切符.pdf']) assert.deepEqual(parseInline(`[切符](${path})`), [{ t: 'text', v: '切符' }], path);
+  assert.deepEqual(parseInline('[左/右](左/右)'), [{ t: 'text', v: '[左/右](左/右)' }]); // a `/` inside is no path
 });
 
 test('markdown: hostile output stays text', () => {
@@ -271,7 +281,7 @@ test("the trace's one-line summaries say what Shiori did, sent and read", () => 
   assert.equal(traceSummary(e('error', { kind: 'budget', message: 'Steps used up.' })), 'budget: Steps used up.');
 });
 
-test('follow: it listens before it reads, so what happens meanwhile is shown once, after what was read, in order; it stops once the screen is gone', async () => {
+test('follow: it listens before it reads, so what happens meanwhile is shown once, after what was read, in order; what it answers with stops it, and a log it cannot read does', async () => {
   /** @type {Set<(e: any) => void>} */
   const fns = new Set();
   const agent = { on: (/** @type {string} */ _kind, /** @type {(e: any) => void} */ fn) => { fns.add(fn); return () => fns.delete(fn); } };
@@ -279,9 +289,7 @@ test('follow: it listens before it reads, so what happens meanwhile is shown onc
   const ev = (/** @type {number} */ seq, scope = 'trip-1') => ({ seq, scope, type: 'out.speak' });
   /** @type {number[]} */
   const shown = [];
-  /** @type {'building' | 'shown' | 'gone'} */
-  let state = 'building';
-  await follow(agent, 'trip-1', {
+  const stop = await follow(agent, 'trip-1', {
     read: async () => {
       emit(ev(2)); // written before the read, emitted while it runs
       emit(ev(3)); // written after the read
@@ -291,17 +299,18 @@ test('follow: it listens before it reads, so what happens meanwhile is shown onc
       shown.push(e.seq);
       if (e.seq === 3) emit(ev(4)); // comes while the early ones are shown
     },
-    state: () => state,
   });
   emit(ev(2)); // one the log had, told only now (a reminder written while its conversation was being opened: Loop's #joinLate): drawn once
   emit(ev(5)); // the screen isn't on the page yet: still shown
   emit(ev(6, 'trip-2')); // another conversation's
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(shown, [1, 2, 3, 4, 5]);
-  state = 'gone';
+  stop();
   emit(ev(7));
   assert.equal(fns.size, 0);
   assert.deepEqual(shown, [1, 2, 3, 4, 5]);
+  await assert.rejects(follow(agent, 'trip-1', { read: async () => { throw new Error('no log'); }, show: async () => {} }), /no log/);
+  assert.equal(fns.size, 0);
 });
 
 test("follow: an event that comes while an earlier one is still being drawn (a long line's text read apart) is drawn after it, not above it", async () => {
@@ -317,7 +326,6 @@ test("follow: an event that comes while an earlier one is still being drawn (a l
       if (e.seq === 1) await new Promise((r) => setTimeout(r, 30)); // the first waits for a stored text, the others for nothing
       drawn.push(e.seq);
     },
-    state: () => 'shown',
   });
   for (const fn of fns) { fn(ev(1)); fn(ev(2)); fn(ev(3)); }
   await new Promise((r) => setTimeout(r, 100));
@@ -341,7 +349,6 @@ test('follow: a line that fails to draw (its stored text unread) is reported, as
       if (e.seq === 2 || e.seq === 5) throw Object.assign(new Error('the stored text could not be read'), { seq: e.seq });
       drawn.push(e.seq);
     },
-    state: () => 'shown',
   });
   for (const fn of fns) { fn(ev(4)); fn(ev(5)); fn(ev(6)); }
   await new Promise((r) => setTimeout(r, 50));

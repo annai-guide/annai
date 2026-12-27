@@ -74,6 +74,8 @@ export function startShell(root, core) {
     ...core, notices,
     go: (/** @type {string} */ hash) => { if (location.hash === hash) render(); else location.hash = hash; },
     render: () => render(),
+    /** Draws the screen again, no tap having asked for it: it waits for the traveller (holds). */
+    redraw: () => redraw(),
     replace: (/** @type {string} */ hash) => replaceHash(hash),
     /** A message in the app's place, with one action, settled once it is tapped: annai has stopped (Erase). @param {{ title: string, body: string, action: string }} msg */
     block: (msg) => showBlocking(root, msg),
@@ -155,9 +157,15 @@ export function startShell(root, core) {
   let entry = '';
   /** The address, the name and the entry's key of the screen drawn now. @type {{ hash: string, name: string, entry: string }} */
   let shown = { hash: '', name: '', entry: '' };
-  addEventListener('scroll', () => { if (entry) scrolls.set(entry, scrollY); }, { passive: true });
+  /** Where you are on an entry, now; the entries stand by when each was last scrolled, so a reload keeps the 50 used last. @param {string} key */
+  const place = (key) => {
+    if (!key) return;
+    scrolls.delete(key);
+    scrolls.set(key, scrollY);
+  };
+  addEventListener('scroll', () => place(entry), { passive: true });
   addEventListener('pagehide', () => {
-    if (entry) scrolls.set(entry, scrollY);
+    place(entry);
     try {
       sessionStorage.setItem(KEPT, JSON.stringify([...scrolls].slice(-50)));
     } catch {
@@ -299,7 +307,8 @@ export function startShell(root, core) {
    * @param {{ unasked?: boolean }} o
    */
   const holds = (o) => {
-    if (location.hash !== drawnHash) return false; // the screen is being left: a draw now draws the address, as the move does
+    // The screen is being left: a draw a tap asked for draws the address, as the move does; one nobody asked for never takes the move's place.
+    if (location.hash !== drawnHash) return o.unasked === true;
     const since = o.unasked ? 0 : tappedAt;
     const a = caretIn();
     return (a !== null && (enteredAt.get(a) ?? 0) > since)
@@ -319,7 +328,7 @@ export function startShell(root, core) {
     }
     // An address that names no trip goes to the open one's, in place of this entry, so Back never lands on it again and bounces ("#/now": today's
     // Itinerary of the trip in play). A redraw of another trip's conversation (Shiori moved on: a hand-over, an Undo) goes to the open one's the
-    // same way, opening nothing.
+    // same way, opening nothing. An address no screen has (an old bookmark, a plugin's `ui.go`) goes home the same way, so all that reads it agrees.
     const asked = parseHash(location.hash);
     // The trip in play is live mode's choice from the trips once it has read them; till then the open conversation stands in. "#/now" names it, so a
     // cold load there waits for that read, drawing nothing; a move made meanwhile is drawn by its own render.
@@ -330,13 +339,14 @@ export function startShell(root, core) {
     }
     const target = core.agent?.target ?? null;
     const to = redirectOf(asked, target, { play: drivingTrip(core) })
-      ?? (!o.moved && asked.name === 'talk' && asked.parts[0] === 'trip' && asked.parts[1] !== target ? talkOf(ctx) : null);
+      ?? (!o.moved && asked.name === 'talk' && asked.parts[0] === 'trip' && asked.parts[1] !== target ? talkOf(ctx) : null)
+      ?? (Object.hasOwn(SCREENS, asked.name) ? null : '#/trips');
     if (to) return replaceHash(to);
     const my = ++seq;
     lastHash = location.hash;
     if (o.moved) {
       // Where you were on the screen you're leaving, now: a scroll event can come a frame late, after the move.
-      if (shown.entry) scrolls.set(shown.entry, scrollY); // the screen's, not an entry passed over without drawing
+      place(shown.entry); // the screen's, not an entry passed over without drawing
       if (shown.name === 'trips') homeY = scrollY;
       pending = arrive();
     }
@@ -406,7 +416,7 @@ export function startShell(root, core) {
     // "shiori bottom bar shall only be visible in a trip?", and "Only in a conversation" for home. Elsewhere it shows in the cases shiori.css names.
     document.body.classList.toggle('no-dock', !(route.parts[0] === 'trip' || route.name === 'drive' || route.name === 'ext'));
     /** @type {any} */ (ctx).dock?.setLarge(route.name === 'drive'); // the big dock while Driving is on screen, voice or not (spec §16.2)
-    const screen = SCREENS[route.name] ?? SCREENS.trips;
+    const screen = SCREENS[route.name];
     try {
       if (failed) throw failed.error;
       // Its screen's ctx says which render it is, so what it draws after a newer one began is cleaned up at once.

@@ -1,4 +1,4 @@
-import { previewOf, imgDrawsPdf } from '../../../src/ui/preview.js';
+import { previewOf, filePreview, imgDrawsPdf } from '../../../src/ui/preview.js';
 import { Registry } from '../../../src/core/registry.js';
 import { pages } from '../../../plugins-official/pdf-pages/index.js';
 
@@ -40,8 +40,14 @@ export default function (test, assert) {
     if (await imgDrawsPdf()) URL.revokeObjectURL(/** @type {string} */ (url));
     else assert.equal(url, null);
   });
-  test("a PDF no browser here can draw (broken), and a photo it can't take, are null without the plugin: never a broken picture", async () => {
+  test("a PDF no browser here can draw (broken) without the plugin, and a photo it can't take, are their cards: never a broken picture; a photo comes with its height", async () => {
     assert.equal(await previewOf(new Blob(['%PDF-1.4 booking'], { type: 'application/pdf' }), { registry: new Registry() }), null);
-    assert.equal(await previewOf(new Blob(['not a photo'], { type: 'image/jpeg' })), null);
+    const shown = async (/** @type {Blob} */ file) => {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      return /** @type {any} */ (await filePreview({ ws: { read: async () => ({ entry: { type: file.type, hash: 'x' }, bytes }) } }, 'trip', '/files/a.jpg'));
+    };
+    assert.equal((await shown(new Blob(['not a photo'], { type: 'image/jpeg' }))).className, 'file-card');
+    const photo = await shown(await blob('/test/fixtures/photos/upright.jpg', 'image/jpeg'));
+    assert.deepEqual([photo.className, photo.naturalHeight > 0], ['file-preview', true]);
   });
 }

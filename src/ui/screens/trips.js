@@ -13,6 +13,7 @@ import { timelineRows, dayOfTrip, recentFrom, talkedAt } from '../../core/timeli
 import { upcoming, over } from '../../core/now.js';
 import { dayIn, deviceZone, nextDay } from '../../core/time.js';
 import { storedTexts } from '../../core/agent/log.js';
+import { plainWords } from '../../core/markdown.js';
 import { nowOf } from '../today.js';
 import { realClock } from '../../core/live/clock.js';
 import { keepRows } from '../keep-rows.js';
@@ -146,7 +147,7 @@ function followClock(ctx, screen, o, places, follow, stop) {
   const at = location.hash;
   const redraw = () => {
     if (!screen.isConnected || location.hash !== at) return; // gone, or going: a redraw now would send a tap's move back
-    ctx.render();
+    ctx.redraw(); // nobody asked: it waits for a press to end, or the row pressed would be another by its release
   };
   const clock = ctx.live?.clock ?? realClock();
   const next = Math.min(nextDay(o.now, o.zone), ...o.due);
@@ -310,7 +311,9 @@ export function litOf(phase, step) {
 async function herLast(ctx, scope) {
   const [e] = await ctx.store.tx(['events'], 'readonly', async (/** @type {any} */ x) => x.listEvents(scope, { types: ['out.speak'], reverse: true, limit: 1, after: await fileEnd(x, scope) }));
   if (!e) return { text: '', before: [] };
-  return { text: String({ ...e.data, ...(await storedTexts(ctx.store, e)) }.text ?? '').slice(0, SHOWN), before: await replyBefore(ctx.store, scope, e).catch(() => []) };
+  const text = String({ ...e.data, ...(await storedTexts(ctx.store, e)) }.text ?? '');
+  // One no voice said can hold marks, which the conversation draws: here, as plain words.
+  return { text: (e.data?.voice ? text : plainWords(text)).slice(0, SHOWN), before: await replyBefore(ctx.store, scope, e).catch(() => []) };
 }
 
 /** When the user last talked in `me`, read once a page load: it takes no more lines, but an import can replace it (forgetMeTalked). @type {Promise<number | null> | null} */

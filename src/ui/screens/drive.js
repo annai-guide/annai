@@ -5,6 +5,7 @@ import { annais } from '../../core/agent/loop.js';
 import { talks, fileEnd } from '../../core/scopes.js';
 import { shownSettings } from '../../core/shown.js';
 import { shownCard, cardWho } from '../cards.js';
+import { inlineMarkdown } from '../markdown.js';
 import { explainStorageFull } from '../storage-full.js';
 import { routeStrip, nextStop, dayStrip } from '../../core/now.js';
 import { loadLinks, mapsLinks } from '../../core/links.js';
@@ -288,9 +289,9 @@ async function eventCard(ctx, e) {
   const say = wording(app, true);
   const hers = (/** @type {string} */ x) => say(x, { before });
   const who = () => h('span', { class: 'who', text: t`Shiori` });
-  if (e.type === 'out.show') return h('div', { class: 'shiori-card' }, h('span', { class: 'who', text: cardWho(ctx, d.card ?? {}) }), shownCard(d, { ctx, onChoice: (o) => { askShiori(ctx, o, { of: e.scope }); }, say: hers }));
+  if (e.type === 'out.show') return h('div', { class: 'shiori-card' }, h('span', { class: 'who', text: cardWho(ctx, d.card ?? {}) }), shownCard(d, { ctx, onChoice: (o) => askShiori(ctx, o, { of: e.scope }), say: hers }));
   const text = String({ ...d, ...(await storedTexts(ctx.store, e)) }.text ?? '');
-  if (!d.voice) return h('div', { class: 'shiori-card' }, who(), h('p', { ...hers(text), text }));
+  if (!d.voice) return h('div', { class: 'shiori-card' }, who(), h('p', hers(text), ...inlineMarkdown(text)));
   // Said aloud: its words show, marked; with "Show what she says" off they fold away until asked (spec §2 principle 4, §16.1).
   if (shownSettings(app).showWords) return h('div', { class: 'shiori-card' }, h('span', { class: 'who-row' }, who(), h('span', { class: 'sub said-mark', text: t`said aloud` })), h('p', { ...hers(text), class: 'said-words', text }));
   const words = h('p', { ...hers(text), text, hidden: true });

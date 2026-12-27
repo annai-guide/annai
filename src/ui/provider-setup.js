@@ -185,7 +185,8 @@ export function featuredStart(ctx) {
 /**
  * When this page load is annai's address coming back to the plugin that expected it (decision 16): Models says it is
  * finishing, and once plugins have started, the query and the note go and the plugin's returned() takes the rest; how
- * it ends is on a card. Until then a reload (spec §5.3) finishes it. Any other query is removed, and a card says so.
+ * it ends is on a card. Until then a reload (spec §5.3) finishes it. Any other query is removed, and a card
+ * says so when it is a sign-in's.
  * @param {any} ctx llm, store, registry, plugins, notices, render, go; held: why plugins can't load on this page, if so
  * @param {{ location?: { search: string, pathname: string, hash: string }, history?: { replaceState: History['replaceState'] }, storage?: KeyValue, now?: number }} [env]
  * @returns {Promise<boolean>} whether it was a return
@@ -199,8 +200,9 @@ export async function finishReturn(ctx, env = {}) {
   const to = (/** @type {string} */ address) => (env.history ?? history).replaceState(null, '', `${loc.pathname}${address}`);
   to(back ? `${search}#/models` : loc.hash);
   if (!back) {
-    // In annai's own words: no plugin's are known for it.
-    if (new URLSearchParams(search).size) ctx.notices.card({ tone: 'warn', title: t`A sign-in came back too late`, body: t`A sign-in came back, but annai no longer expected it: more than 15 minutes passed, or it was finished already. Start it again from Settings → Models.` });
+    // In annai's own words: no plugin's are known for it. A query with nothing of a sign-in's in it is a link's that an app added to (fbclid, utm_source).
+    const query = new URLSearchParams(search);
+    if (['code', 'state', 'error'].some((k) => query.has(k))) ctx.notices.card({ tone: 'warn', title: t`A sign-in came back too late`, body: t`A sign-in came back, but annai no longer expected it: more than 15 minutes passed, or it was finished already. Start it again from Settings → Models.` });
     return false;
   }
   const name = String((await ctx.plugins.installed())[back.plugin]?.name ?? back.plugin);

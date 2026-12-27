@@ -4,7 +4,8 @@ import { ADDRESS_ENDS } from './address-ends.js';
  * annai's own small Markdown reader (spec §15): model output becomes data, never HTML. Paragraphs, headings, lists, code blocks; bold, italic, code
  * and links to http(s) addresses; a link to anything else by its name (a phone or mail link with its number or address). Anything else, HTML included, is text. Drawn by src/ui/markdown.js; read as plain words by plainWords.
  * @typedef {{ t: 'text', v: string } | { t: 'b', c: Inline[] } | { t: 'i', c: Inline[] } | { t: 'code', c: string } | { t: 'a', href: string, c: Inline[] }} Inline
- * @typedef {{ t: 'p', c: Inline[] } | { t: 'h', c: Inline[] } | { t: 'ul', items: Inline[][] } | { t: 'ol', items: Inline[][] } | { t: 'pre', v: string }} Block
+ * @typedef {{ t: 'p', c: Inline[] } | { t: 'h', c: Inline[] } | { t: 'ul', items: Inline[][] } | { t: 'ol', values: number[], items: Inline[][] } | { t: 'pre', v: string }} Block
+ *   values: each item's number as drawn: the one written, or, where all are written the same, counting up from it
  */
 
 export const MD_MAX = 20_000;
@@ -17,13 +18,15 @@ export const MD_MAX = 20_000;
 // never an italic's (a code's star after its digits, `1234*`, has no such guard); the cost is an italic that starts or ends at a digit (`*3 nights*`, `*大人*1000円`), which shows its stars, and whose closing star can pair with the next star on the line in text without spaces. A bold closes at the first `**` after it, and only when no space stands before that `**` (else it doesn't draw); of three
 // stars, it closes on the last two when a word comes before them (`***very***` closes, `Card ***1234 and ***5678` doesn't), and it holds any other star as text (`**Gate code: *1234#**`,
 // `**3 * 4 = 12**`); its inside is read again by these rules (`**a *b* c**`).
-// A link's address may hold a space (`Big Sur`) but not before a quote, which starts a title (`[a](x 'title')` reads as `"title"` does: the address, then the words), and one with a space is a
-// link only to http(s), `tel:` or `mailto:` (`[sic](and then left)` is words in brackets, then words in parentheses, as written).
+// A link's address may hold a space (`Big Sur`) but not before a quote, which starts a title (`[a](x 'title')` reads as `"title"` does: the address, then the words). One with a space, or with a
+// letter no address holds (anything but printable ASCII), is a link only to http(s), `tel:`, `mailto:` or a path from `/`: else `[sic](and then left)` and `[A出口](徒歩5分)` are words in brackets,
+// then words in parentheses, as written.
 // A `\` before ASCII punctuation is CommonMark's escape and reads as the mark alone, outside a code span, an address, and an emphasis opened before it (which has taken the star).
 const WORD = String.raw`[\p{Script=Latin}\p{N}]`;
 const IN_ADDRESS = String.raw`[^\s<>()\[\]{}|${ADDRESS_ENDS}]`;
 const LINK_CHAR = String.raw`(?!\s['"])[^()\n"]`; // no quote, and no space before one: that is a title's
 const LINK_ADDRESS = String.raw`(?:${LINK_CHAR}|\((?:${LINK_CHAR})*\))+`;
+const ASCII_CHAR = String.raw`(?![()"])[!-~]`; // one of an address with no scheme: printable ASCII, no space, quote or parenthesis
 /** A bare address. @param {string} char one character of it @param {string} stops the marks that can't be its last */
 const bare = (char, stops) => String.raw`https?:\/\/(?:${char}|\((?:${char})*\))*(?:(?![${stops}])${char}|\((?:${char})*\))`;
 const BARE = bare(IN_ADDRESS, String.raw`.,;:!?'"`);
@@ -34,7 +37,7 @@ const INLINE = new RegExp([
   String.raw`\*\*(?!\s)((?:[^*\n]|\*(?!\*)|(?<![*\s])\*(?=\*\*(?!\*)))+)(?<!\s)\*\*`,
   String.raw`\*(?![\s\p{Nd}#])([^*\n]+)(?<!\s)\*(?![\p{Nd}#])`,
   String.raw`(?<!${WORD})_(?!\s)([^_\n]+)(?<!\s)_(?!${WORD})`,
-  String.raw`\[([^\[\]\n]+)\]\((?=\s*(?:https?|tel|mailto):|(?:[^\s()"]|\([^\s()"]*\))+\))(${LINK_ADDRESS})\)`,
+  String.raw`\[([^\[\]\n]+)\]\((?=\s*(?:(?:https?|tel|mailto):|\/)|(?:${ASCII_CHAR}|\((?:${ASCII_CHAR})*\))+\))(${LINK_ADDRESS})\)`,
   String.raw`(${BARE})`,
   String.raw`\\([!-\/:-@\[-\x60{-~])`,
 ].join('|'), 'gu');
@@ -112,7 +115,7 @@ export function parseInline(s, inLink = false) {
   return out;
 }
 
-/** A line of hers as said, bare addresses alone links (HERS): a model's words, so a link shows what it opens. @param {string} s @returns {Inline[]} */
+/** A line of hers said aloud, as said, bare addresses alone links (HERS): a model's words, so a link shows what it opens. @param {string} s @returns {Inline[]} */
 export function addressLinks(s) {
   const text = (/** @type {string} */ v) => /** @type {Inline} */ ({ t: 'text', v });
   return s.split(HERS).map((part, i) => (i % 2 && safeHref(part) ? { t: /** @type {const} */ ('a'), href: part, c: [text(part)] } : text(part))).filter((x) => x.t !== 'text' || x.v);
@@ -138,10 +141,20 @@ export function parseMarkdown(src) {
       i++;
     } else if (/^\s*[-*]\s/.test(line) || /^\s*\d+[.)]\s/.test(line)) {
       const ordered = /^\s*\d+[.)]\s/.test(line);
-      const re = ordered ? /^\s*\d+[.)]\s+/ : /^\s*[-*]\s+/;
+      const re = ordered ? /^\s*(\d+)[.)]\s+/ : /^\s*[-*]\s+/;
       const items = [];
-      for (; i < lines.length && re.test(lines[i]); i++) items.push(parseInline(lines[i].replace(re, '')));
-      blocks.push(ordered ? { t: 'ol', items } : { t: 'ul', items });
+      /** @type {number[]} */
+      const written = [];
+      // A blank line doesn't end a numbered list, so "1." written each time counts up across them.
+      for (; i < lines.length && (re.test(lines[i]) || (ordered && !lines[i].trim())); i++) {
+        const m = re.exec(lines[i]);
+        if (!m) continue;
+        items.push(parseInline(lines[i].slice(m[0].length)));
+        written.push(Number(m[1]));
+      }
+      // Each item keeps the number written (a sub-step's 1 and 2 are not the steps after it); only a list whose numbers are all the same counts up from it.
+      const values = written.every((v) => v === written[0]) ? written.map((v, k) => v + k) : written;
+      blocks.push(ordered ? { t: 'ol', values, items } : { t: 'ul', items });
     } else {
       const para = [];
       for (; i < lines.length && lines[i].trim() && !/^(```|#{1,6}\s|\s*[-*]\s|\s*\d+[.)]\s)/.test(lines[i]); i++) para.push(lines[i]);
@@ -173,8 +186,7 @@ function addressWords(address) {
  * A model's Markdown as plain words, for what draws no link and no mark: the card annai shows Kokoro's words in, and the voice (loop.js remind). The drawer's
  * reading, as words, one line at a time (every rule of the inline reader is within a line): a link by its name, one named by its address (a bare one) by
  * addressWords; no marks of bold, italic, code, a heading or a bullet; a star the parser pairs with nothing stays as written (a star before a code's digits or `#`
- * always does); a number as written (the block reader keeps none, a blank line or a nested bullet
- * would restart a count); a fenced block as written; no blank line and no fence line. @param {string} src
+ * always does); a number as written; a fenced block as written; no blank line and no fence line. @param {string} src
  */
 export function plainWords(src) {
   /** @param {Inline[]} c @returns {string} */
