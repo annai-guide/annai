@@ -787,12 +787,17 @@ for (const [who, mode] of /** @type {const} */ ([['Koe', 'off'], ['Koe', 'on'], 
     });
     const asked = () => k.sent[one || handed ? 'model-0' : 'model-koe'] ?? [];
     const cards = () => k.notices.filter((/** @type {any} */ n) => n.title === "Shiori didn't answer");
+    /** @type {string[]} */
+    const down = [];
+    k.agent.on('clear', (/** @type {string} */ key) => { if (key.startsWith('silent:')) down.push(key); });
     await k.agent.wake({ kind: 'recap', aloud: true, text: TELL_RECAP });
     await idleAtOnce(k);
-    assert.deepEqual([asked().length, cards().length, k.said], [2, 1, []]);
+    assert.deepEqual([asked().length, cards().length, k.said, down], [2, 1, [], []]);
+    // No note of it in the Conversation: its Try again would ask about their last line.
+    assert.deepEqual((await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'silent').map((/** @type {any} */ e) => e.data.quiet), [true]);
     cards()[0].actions[0].run();
     await idleAtOnce(k);
-    assert.deepEqual([asked().length, cards().length, k.said], [3, 1, [RECAP]]);
+    assert.deepEqual([asked().length, cards().length, k.said, down], [3, 1, [RECAP], [cards()[0].key]], 'told, and the card is gone');
     assert.match(asked()[2].tail, /hear the trip.s recap/);
   });
 }
@@ -815,6 +820,32 @@ test('a typed line answered with nothing while the recap waits for its turn: the
   k.agent.send('What time is it?');
   await idleAtOnce(k);
   assert.deepEqual([k.notices.filter((/** @type {any} */ n) => n.title === "Shiori didn't answer").length, k.said], [1, [RECAP]]);
+});
+
+test('a typed line and the recap answered with nothing in one turn: the card is the line\'s, whose Try again asks about the line, and the Conversation notes it', async (t) => {
+  useClock(t);
+  const { TELL_RECAP } = await import('../../src/core/after/recap.js');
+  /** @type {any} */
+  let k = null;
+  let out = 0;
+  k = await agentKit([[sleep]], {
+    // With voice on the recap joins the turn under way.
+    koe: { type: [{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, sleep, sleep, calls(['speak', { text: 'It is noon.' }])] }, voice: { mode: 'on', speechIn: ['m-hear'] },
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId !== 'model-koe' || ++out !== 1) return;
+      await k.agent.wake({ kind: 'recap', aloud: true, text: TELL_RECAP });
+      await new Promise((r) => setTimeout(r, 5)); // the route it takes to her
+    },
+  });
+  k.agent.send('What time is it?');
+  await idleAtOnce(k);
+  const cards = k.notices.filter((/** @type {any} */ n) => n.title === "Shiori didn't answer");
+  const notes = (await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'silent');
+  assert.deepEqual([cards.length, notes.map((/** @type {any} */ e) => e.data.quiet), k.said], [1, [undefined], []]);
+  cards[0].actions[0].run();
+  await idleAtOnce(k);
+  assert.match(k.sent['model-koe'].at(-1).tail, /answer their last message/);
+  assert.deepEqual(k.said, ['It is noon.']);
 });
 
 for (const what of ['has told it', 'is stopped on it']) test(`"Hear Shiori tell it", and Koe ${what} before her model fails: Kokoro isn't handed it`, async (t) => {

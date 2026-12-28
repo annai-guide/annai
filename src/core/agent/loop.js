@@ -2821,10 +2821,10 @@ export class Agent {
       this.#by = null;
       await this.#afterTurn(ok, wakeId, by).catch((e) => this.#notSaved(e)); // the chatter heard and the words written down: the user's lines
       // A turn that worked takes down the cards about a model failing; a turn of the user's that spoke to them, the card about
-      // her saying nothing in its conversation (not a reminder's turn, nor another conversation's).
+      // her saying nothing in its conversation (not a reminder's turn, nor another conversation's); the recap they asked to hear is one.
       if (ok) {
         this.#emit('clear', 'model');
-        if (this.#facts.spoke && wakes.some(isTheirs)) this.#emit('clear', `silent:${this.scope}`);
+        if (this.#facts.spoke && wakes.some((w) => isTheirs(w) || w.kind === 'recap')) this.#emit('clear', `silent:${this.scope}`);
       }
       this.#turning = this.#addOn = false;
       try {
@@ -2965,7 +2965,9 @@ export class Agent {
      * The user's own words wait for an answer: their message, or their answer to her question or a line they typed into her wait, that nothing she
      * has made reached them since (unless the turn told the other half), or what they wrote in Koe's wait.
      */
-    const unanswered = () => wrote || (((direct() ? passed : theirs) || this.#facts.answeredAt === this.#reached) && !this.#facts.told);
+    const wordless = () => wrote || (((direct() ? passed : theirs) || this.#facts.answeredAt === this.#reached) && !this.#facts.told);
+    /** Those, or the recap they asked to hear. */
+    const unanswered = () => wordless() || (recaps.length > 0 && !this.#facts.told);
     /**
      * Wakes joining the turn (first: those that began it): what they owe; not a note a reply that reached the user had read already (a
      * wake can trail its note). A hand-over the turn takes up here (one that joins it, or one still owed that the user's words take up) is
@@ -2978,8 +2980,7 @@ export class Agent {
       const had = this.#handover;
       this.#handover = handoverOf(more) ?? this.#handover ?? (more.some(owesAnswer) ? this.transcript.owedHandover : null);
       for (const h of [this.#handover, ...more.map((w) => w.handover)]) if (h && !this.#handovers.includes(h)) this.#handovers.push(h);
-      // The recap they asked to hear is owed an answer in this turn too. Not through owesAnswer: a recap takes up no hand-over, and one that waits is no line of theirs.
-      theirs ||= more.some((w) => owesAnswer(w) || w.kind === 'recap');
+      theirs ||= more.some(owesAnswer);
       recaps.push(...more.filter((w) => w.kind === 'recap'));
       // The newest of Koe's (by seq: take() puts the user's first) decides: a line it passed on is owed, one it answered ("never mind") ends that.
       const koes = more.filter((w) => w.from === 'koe').sort((a, b) => Number(a.seq) - Number(b.seq)).at(-1);
@@ -3382,12 +3383,13 @@ export class Agent {
       // Asked once more, she still said nothing: the user isn't left waiting in silence.
       const body = t`Her model finished without saying anything to you.`;
       const scope = this.scope;
-      const again = recaps[0];
+      // The recap alone: the card asks for it again, and the Conversation has no note, whose Try again would ask about their last line. With words of theirs unanswered too, those come first: the recap has its own button.
+      const again = wordless() ? undefined : recaps[0];
       // Two such cards from two conversations must tell apart: each names its own.
       const whose = scope === ME ? scopeTitle({ id: ME, title: '' }) : (await this.store.tx(['scopes'], 'readonly', (tx) => tx.getScope(scope)).catch(() => null))?.title;
       if (!waits) await this.#notice({ tone: 'warn', title: t`Shiori didn't answer`, body: whose ? t`${whose}: ${body}` : body, key: `silent:${scope}`, actions: [{ label: t`Try again`, primary: true, run: () => { if (again) this.wake(again); else this.tryAgain(scope); } }] });
       // The Conversation makes its line from the kind; the log keeps annai's English.
-      await this.#log({ type: 'error', actor: 'system', data: { kind: 'silent', wake: wakeId, message: /* en */ 'Her model finished without saying anything to you.', ...(waits ? { quiet: true } : {}) } });
+      await this.#log({ type: 'error', actor: 'system', data: { kind: 'silent', wake: wakeId, message: /* en */ 'Her model finished without saying anything to you.', ...(waits || again ? { quiet: true } : {}) } });
     }
     settle();
     // Woken to talk to them herself, as Koe can't, after she last told Koe: if she has said, asked or shown them nothing herself in this turn (a search card of her model's isn't that), what the log
