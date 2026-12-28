@@ -488,7 +488,8 @@ about this and Change it stay as they are (item.js:54-55, checked): tuning is as
 tap stops it (the Test passes `test`, which the bar doesn't follow: src/ui/screens/voice.js:75, speaker.js:200-224, checked). It says it
 with voice on or off (a direct ask), and writes nothing. A failure is told as the Test's is. Its tap unlocks sound as any tap does
 (src/app/main.js:171, src/ui/unlock.js, checked). Where a live Koe is talking, her turn gives way first, as to a piece that comes by itself (§6.2), and only then
-is the session told of the piece; one of hers that only waits to sound waits for annai's voice too (Halves `makeWay`, for the silent card's Say it as well; 2026-12-27).
+is the session told of the piece. Where nothing of hers sounds, one that only waits to sound waits for annai's voice too; one already waiting behind what she is
+saying is written, not said, as at a piece that comes by itself (Halves `makeWay`, for the silent card's Say it as well; 2026-12-27).
 
 **A booked stop's row opens the booking** (`detailsHref`, format.js:88, checked: a row that stands for a booking opens the booking's
 details), whose "On the itinerary" list links each of its plan items and shows its notes under the link (src/ui/screens/booking.js:52-56,

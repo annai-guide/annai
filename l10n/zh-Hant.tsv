@@ -529,14 +529,14 @@ bo3wjk	ok	Shiori stopped: today's budget is spent	Shiori 已停止：今天的�
 1o4yqf3	ok	She took the {0} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.	這次喚醒最多可以做 {0} 步（設定 → Shiori → 她主動行動的頻率），她已經做完了。想讓她繼續，告訴她就好。	src/core/agent/budgets.js:142	{0} = num(over.steps); Note: "Ask her to go on" is the verb (告訴她), not the glossary's Ask, Safari's 詢問 choice; the setting's path as the screens name it.
 67wvld	ok	Shiori stopped: step limit	Shiori 已停止：步數已達上限	src/core/agent/budgets.js:142	
 8ex9ib	ok	Thinking…	思考中…	src/core/agent/halves.js:505	
-1vskjkw	ok	Live is resting; Koe · Chat is answering	即時語音暫停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:748	
-yvabm6	ok	Koe's live voice couldn't start	Koe 的即時語音無法啟動	src/core/agent/halves.js:851	Note: "live voice" is the glossary's Live voice (即時語音), not a voice she speaks with (聲音).
-13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暫時由 Shiori 直接回答。原因請見「記錄」中的「模型」；Koe 幾分鐘後會自動重試。	src/core/agent/halves.js:857	Note: Models is the Trace's Kind filter, as it is named there.
-bzrasi	ok	Shiori answers as one half for now	Shiori 暫時獨自回答	src/core/agent/halves.js:1106	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
-o0lfar	ok	annai couldn't pass your message to Koe: {0}	無法把訊息轉給 Koe：{0}	src/core/agent/halves.js:1106	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-9vjc08	ok	Tap to try again.	請點一下重試。	src/core/agent/halves.js:1289	
-13548dd	ok	That conversation didn't open	無法開啟那段對話	src/core/agent/halves.js:1525	Note: Taiwan wording: 開啟 for open, 對話 as the glossary's Conversation.
-1mjdfzn	ok	Shiori can't reach her model	Shiori 無法連線到模型	src/core/agent/halves.js:1736	
+1vskjkw	ok	Live is resting; Koe · Chat is answering	即時語音暫停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:751	
+yvabm6	ok	Koe's live voice couldn't start	Koe 的即時語音無法啟動	src/core/agent/halves.js:854	Note: "live voice" is the glossary's Live voice (即時語音), not a voice she speaks with (聲音).
+13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暫時由 Shiori 直接回答。原因請見「記錄」中的「模型」；Koe 幾分鐘後會自動重試。	src/core/agent/halves.js:860	Note: Models is the Trace's Kind filter, as it is named there.
+bzrasi	ok	Shiori answers as one half for now	Shiori 暫時獨自回答	src/core/agent/halves.js:1109	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
+o0lfar	ok	annai couldn't pass your message to Koe: {0}	無法把訊息轉給 Koe：{0}	src/core/agent/halves.js:1109	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+9vjc08	ok	Tap to try again.	請點一下重試。	src/core/agent/halves.js:1292	
+13548dd	ok	That conversation didn't open	無法開啟那段對話	src/core/agent/halves.js:1528	Note: Taiwan wording: 開啟 for open, 對話 as the glossary's Conversation.
+1mjdfzn	ok	Shiori can't reach her model	Shiori 無法連線到模型	src/core/agent/halves.js:1739	
 15junxn	ok	One moment…	請稍候…	src/core/agent/loop.js:176	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	點一下說話	src/core/agent/loop.js:176	
 1ldobgc	ok	Tap to interrupt	點一下打斷	src/core/agent/loop.js:176	
@@ -676,8 +676,8 @@ gnrtev	ok	Shiori can't reach her model.	Shiori 無法連線到模型。	src/core
 1acz027	ok	just now	剛剛	src/core/intl.js:152	
 18cz4q0	ok	On the phone's speaker, annai can't hear you while she speaks, so what you say over her is lost. A tap cuts her off and listens.	使用手機喇叭時，Shiori 說話期間聽不到你的聲音，插話會被忽略。點一下就能打斷她，開始聽你說。	src/core/koe/live.js:752	
 1ml2kgi	ok	Tap Shiori to talk over her	點一下 Shiori 即可打斷她	src/core/koe/live.js:752	Note: The dock's Shiori button: tap it to talk over her.
-10gw29f	ok	Koe's live voice was interrupted	Koe 的即時語音已中斷	src/core/koe/live.js:2433	Note: a card's title: Koe's live voice ended for good (the link lost it, the provider ended it, or the live model rests) in a session with a line of theirs in it, or with the microphone listening or starting and the live model not resting, or the page went out of view (the phone locked, another app in front) before anything of hers answered a line of theirs (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (no session then, for a line sent with the page already out of view). Its body is "Tap to try again." only where the session dropped (the link, the provider or the model ended it, whatever the cause) with the microphone listening or starting and the live model not resting (a tap then asks for the live voice again); it never comes at the page's close, which always says "If no answer comes, send your message again." (1b8cdfs), for a line they sent, and a tap of their own that stops a session gives no card. No card when the provider says "not found" (Gemini's close of an idle session). When it shows, and what it leaves: docs/limitations.md, the entries "A line sent to Koe's live voice, or what was said into it, isn't sent again when the link, the provider or the model ends the session" and "A line sent to Koe's live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it". 中斷 as in a call or a download cut off; "live voice" is the glossary's Live voice (即時語音), not a voice she speaks with (聲音).
-1b8cdfs	ok	If no answer comes, send your message again.	如果一直沒收到回覆，請重新傳送訊息。	src/core/koe/live.js:2443	Note: a card's body for a line the traveller sent to Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, or a hand-over) that may have no answer: its session ended (the link or the provider lost it, except a "not found" close, or the live model rests), or the page went out of view before anything of hers answered it (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (a line sent with the page already out of view gets it at once, no session then); under "Koe's live voice was interrupted" (where the session dropped with the microphone listening or starting and the live model not resting, that card says "Tap to try again." instead, never at the page's close; 10gw29f), or under "Koe's live voice couldn't start" where no session can come up for it while Koe stays live. It says nothing of whether Koe answered, which annai can't know, so it can show after she did: they send the line again if no answer comes. When it shows: docs/limitations.md, the two entries named at 10gw29f. 訊息 as in annai's own "your message" (o0lfar); 回覆 as the word for an answer that was cut off (9rf9qv), where annai's word for Shiori's own answer is 回答 (13gz10, 1szzjml); 沒收到回覆 is the translator's wording; 重新傳送 as the app's own "sent again" (the Trace's 1t1zawl; 傳送 as the type box's Send).
+10gw29f	ok	Koe's live voice was interrupted	Koe 的即時語音已中斷	src/core/koe/live.js:2434	Note: a card's title: Koe's live voice ended for good (the link lost it, the provider ended it, or the live model rests) in a session with a line of theirs in it, or with the microphone listening or starting and the live model not resting, or the page went out of view (the phone locked, another app in front) before anything of hers answered a line of theirs (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (no session then, for a line sent with the page already out of view). Its body is "Tap to try again." only where the session dropped (the link, the provider or the model ended it, whatever the cause) with the microphone listening or starting and the live model not resting (a tap then asks for the live voice again); it never comes at the page's close, which always says "If no answer comes, send your message again." (1b8cdfs), for a line they sent, and a tap of their own that stops a session gives no card. No card when the provider says "not found" (Gemini's close of an idle session). When it shows, and what it leaves: docs/limitations.md, the entries "A line sent to Koe's live voice, or what was said into it, isn't sent again when the link, the provider or the model ends the session" and "A line sent to Koe's live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it". 中斷 as in a call or a download cut off; "live voice" is the glossary's Live voice (即時語音), not a voice she speaks with (聲音).
+1b8cdfs	ok	If no answer comes, send your message again.	如果一直沒收到回覆，請重新傳送訊息。	src/core/koe/live.js:2444	Note: a card's body for a line the traveller sent to Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, or a hand-over) that may have no answer: its session ended (the link or the provider lost it, except a "not found" close, or the live model rests), or the page went out of view before anything of hers answered it (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (a line sent with the page already out of view gets it at once, no session then); under "Koe's live voice was interrupted" (where the session dropped with the microphone listening or starting and the live model not resting, that card says "Tap to try again." instead, never at the page's close; 10gw29f), or under "Koe's live voice couldn't start" where no session can come up for it while Koe stays live. It says nothing of whether Koe answered, which annai can't know, so it can show after she did: they send the line again if no answer comes. When it shows: docs/limitations.md, the two entries named at 10gw29f. 訊息 as in annai's own "your message" (o0lfar); 回覆 as the word for an answer that was cut off (9rf9qv), where annai's word for Shiori's own answer is 回答 (13gz10, 1szzjml); 沒收到回覆 is the translator's wording; 重新傳送 as the app's own "sent again" (the Trace's 1t1zawl; 傳送 as the type box's Send).
 3fqfy0	ok	Languages	語言	src/core/languages.js:554	
 1an5v4b	ok	The languages you speak, and the language Shiori answers in, are told to every model that hears or speaks, so a short reply is not taken for another language.	你說的語言和 Shiori 的回答語言會告知每個負責聽和說的模型，以免簡短的回覆被誤認成其他語言。	src/core/languages.js:555	
 1giusr1	ok	Languages you speak	你說的語言	src/core/languages.js:556	
@@ -703,24 +703,24 @@ bgn4sv	ok	Shiori answers in the language you speak to her	Shiori 會用你對她
 k4u05v	ok	The language you speak to her	你對她說的語言	src/core/languages.js:574	
 cc69cl	ok	None picked: annai uses the browser’s language.	未選擇時，annai 使用瀏覽器的語言。	src/core/languages.js:575	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
 1dyfzsg	ok	A simulation is already running.	已有模擬正在執行。	src/core/live/live.js:342	
-157qf8n	ok	Flight {0} departs {1}, {2}	航班 {0} 於 {1} 起飛（{2}）	src/core/live/plan-watches.js:381	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
-1tvx4k9	ok	Flight {0} departs {1}	航班 {0} 於 {1} 起飛	src/core/live/plan-watches.js:381	{0} = w.flight; {1} = time
-1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}，{2}）	src/core/live/plan-watches.js:382	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
-1wwrs1d	ok	{0} at {1}	{0}（{1}）	src/core/live/plan-watches.js:382	{0} = w.title; {1} = time; Note: an item in a few words: its title, then its time.
-1nq6h1n	ok	About {0} min by car.	開車約 {0} 分鐘。	src/core/live/plan-watches.js:386	{0} = num(minutes)
-1s9ayzz	ok	About {0} min on foot.	步行約 {0} 分鐘。	src/core/live/plan-watches.js:386	{0} = num(minutes)
-4lxlla	ok	Nothing more is on the itinerary.	接下來沒有其他行程了。	src/core/live/plan-watches.js:395	
-yc6345	ok	Next on the itinerary: {0} at {1}.	下一項行程：{0}（{1}）。	src/core/live/plan-watches.js:395	{0} = calledNext(next); {1} = next.later ? dayClock(next.at, knownZone(next.tz)) : clock(next.at, next.tz)
-ypynbt	ok	Leave soon: {0}.	該出發了：{0}。	src/core/live/plan-watches.js:405	{0} = what
-osmwu5	ok	Leave in about {0} min: {1}.	約 {0} 分鐘後出發：{1}。	src/core/live/plan-watches.js:406	{0} = num(say.left ?? LEAVE_LEAD_MIN); {1} = what
-12cmqu6	ok	Running late: {0}.	要遲到了：{0}。	src/core/live/plan-watches.js:407	{0} = what
-3qig1w	ok	About {0} min away.	還有約 {0} 分鐘路程。	src/core/live/plan-watches.js:407	{0} = num(say.minutes)
-ub25px	ok	Planned now: {0}, at {1}.	現在的行程：{0}（{1}）。	src/core/live/plan-watches.js:408	{0} = String(say.title); {1} = String(say.place); Note: label: value, the place in brackets.
-195jjr0	ok	{0}: {1}.	{0}：{1}。	src/core/live/plan-watches.js:409	{0} = String(say.place); {1} = String(say.title); Note: a place, then the plan item there.
-1yqg2at	ok	In {0} min: {1}.	{0} 分鐘後：{1}。	src/core/live/plan-watches.js:410	{0} = num(say.left ?? COMING_UP_MIN); {1} = what
-9s8no9	ok	You've stopped somewhere that isn't on the itinerary.	你停留的地方不在行程中。	src/core/live/plan-watches.js:411	
-1qviskq	ok	{0}: its planned time is over.	{0}：預定時間已結束。	src/core/live/plan-watches.js:414	{0} = String(say.title)
-1sam1dz	ok	Leave by {0}.	請在 {0} 前出發。	src/core/live/plan-watches.js:415	{0} = clock(say.leave, say.next.tz)
+157qf8n	ok	Flight {0} departs {1}, {2}	航班 {0} 於 {1} 起飛（{2}）	src/core/live/plan-watches.js:384	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
+1tvx4k9	ok	Flight {0} departs {1}	航班 {0} 於 {1} 起飛	src/core/live/plan-watches.js:384	{0} = w.flight; {1} = time
+1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}，{2}）	src/core/live/plan-watches.js:385	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
+1wwrs1d	ok	{0} at {1}	{0}（{1}）	src/core/live/plan-watches.js:385	{0} = w.title; {1} = time; Note: an item in a few words: its title, then its time.
+1nq6h1n	ok	About {0} min by car.	開車約 {0} 分鐘。	src/core/live/plan-watches.js:389	{0} = num(minutes)
+1s9ayzz	ok	About {0} min on foot.	步行約 {0} 分鐘。	src/core/live/plan-watches.js:389	{0} = num(minutes)
+4lxlla	ok	Nothing more is on the itinerary.	接下來沒有其他行程了。	src/core/live/plan-watches.js:398	
+yc6345	ok	Next on the itinerary: {0} at {1}.	下一項行程：{0}（{1}）。	src/core/live/plan-watches.js:398	{0} = calledNext(next); {1} = next.later ? dayClock(next.at, knownZone(next.tz)) : clock(next.at, next.tz)
+ypynbt	ok	Leave soon: {0}.	該出發了：{0}。	src/core/live/plan-watches.js:408	{0} = what
+osmwu5	ok	Leave in about {0} min: {1}.	約 {0} 分鐘後出發：{1}。	src/core/live/plan-watches.js:409	{0} = num(say.left ?? LEAVE_LEAD_MIN); {1} = what
+12cmqu6	ok	Running late: {0}.	要遲到了：{0}。	src/core/live/plan-watches.js:410	{0} = what
+3qig1w	ok	About {0} min away.	還有約 {0} 分鐘路程。	src/core/live/plan-watches.js:410	{0} = num(say.minutes)
+ub25px	ok	Planned now: {0}, at {1}.	現在的行程：{0}（{1}）。	src/core/live/plan-watches.js:411	{0} = String(say.title); {1} = String(say.place); Note: label: value, the place in brackets.
+195jjr0	ok	{0}: {1}.	{0}：{1}。	src/core/live/plan-watches.js:412	{0} = String(say.place); {1} = String(say.title); Note: a place, then the plan item there.
+1yqg2at	ok	In {0} min: {1}.	{0} 分鐘後：{1}。	src/core/live/plan-watches.js:413	{0} = num(say.left ?? COMING_UP_MIN); {1} = what
+9s8no9	ok	You've stopped somewhere that isn't on the itinerary.	你停留的地方不在行程中。	src/core/live/plan-watches.js:414	
+1qviskq	ok	{0}: its planned time is over.	{0}：預定時間已結束。	src/core/live/plan-watches.js:417	{0} = String(say.title)
+1sam1dz	ok	Leave by {0}.	請在 {0} 前出發。	src/core/live/plan-watches.js:418	{0} = clock(say.leave, say.next.tz)
 1jok3pb	ok	A simulation is already running. Stop it first.	已有模擬正在執行，請先停止。	src/core/live/sim-run.js:91	
 ujhqxv	ok	Untitled trip	未命名旅行	src/core/live/sim-run.js:238	Note: a new simulated trip's name when its itinerary has none, before " (simulation)" is added.
 1426icm	ok	That trip isn't on this device any more.	這台裝置上已經沒有這趟旅行了。	src/core/live/sim-run.js:278	
@@ -904,8 +904,8 @@ sksosh	ok	Car	租車	src/core/plan.js:84	Note: A kind of booking: a car, nearly 
 1lsabjg	ok	Check out · {0}	退房 · {0}	src/core/plan.js:419	{0} = name; Note: Taiwan wording: 退房, as hotels say; a stay's last row on the Plan.
 1rqiggj	ok	Check in · {0}	入住 · {0}	src/core/plan.js:420	{0} = name; Note: Taiwan wording: 入住, as hotels say; a stay's first row on the Plan.
 jn2a2i	ok	Pick up · {0}	取車 · {0}	src/core/plan.js:420	{0} = name; Note: Taiwan wording; a rental car's pick-up, its first row on the Plan.
-1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	無法辨識時區「{0}」，改以 {1} 顯示。	src/core/plan.js:486	{0} = String(own ?? ''); {1} = fallbackTz
-vveb0v	ok	Its date or time is missing.	時間不明。	src/core/plan.js:653	Note: Taiwan wording; under a booking in "Not on a day" whose departure, check-in or start is missing.
+1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	無法辨識時區「{0}」，改以 {1} 顯示。	src/core/plan.js:496	{0} = String(own ?? ''); {1} = fallbackTz
+vveb0v	ok	Its date or time is missing.	時間不明。	src/core/plan.js:663	Note: Taiwan wording; under a booking in "Not on a day" whose departure, check-in or start is missing.
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	「{0}」已被 annai 自身的某個部分使用，不能用作技能名稱。	src/core/plugins.js:212	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	與 annai 內建外掛程式的 ID 相同。	src/core/plugins.js:213	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名稱「{0}」與 annai 或其某個部分的名稱相同。請聯絡作者改名。	src/core/plugins.js:217	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
@@ -1142,18 +1142,18 @@ a8awk7	ok	Free web search for web_search, and a reader of pages other readers ca
 1a5kitj	ok	Web search for web_search, with your key, once the Serper Search plugin is installed.	安裝「Serper 搜尋」外掛程式後，用你的金鑰為 web_search 提供網頁搜尋。	src/ui/credits.js:89	Note: Names the plugin as its own zh name, Serper 搜尋 (L7).
 1yvqge7	ok	Read pages that don't let web apps read them, and search the web, for Shiori's fetch and web_search tools, as Settings → Tools chooses.	讀取不允許網頁應用程式讀取的網頁，並進行網頁搜尋，供 Shiori 的 fetch 和 web_search 工具依設定 → 工具中的選擇使用。	src/ui/credits.js:96	
 l5jx6y	ok	Shiori's art: designed for annai with AI image generation, then traced into vector art.	Shiori 的形象：用 AI 生成圖像為 annai 設計，再描繪成向量圖。	src/ui/credits.js:114	
-gb19et	ok	Message to Shiori	傳訊息給 Shiori	src/ui/dock.js:56	
-1vatbdb	ok	Send	傳送	src/ui/dock.js:95	
-12d978v	ok	Your message is back in the box.	訊息已放回輸入框。	src/ui/dock.js:165	Note: a sentence of a card, when the line typed in the box could not be saved or sent and is back in it: the storage card's first, or its second after "Your files didn't reach Shiori." when files went with the line, and the first of the body on the card a hand-over of files shows for another failure; 輸入框 for the type box.
-abxwjc	ok	Your files didn't reach Shiori	檔案沒能交給 Shiori	src/ui/dock.js:165	Note: Taiwan wording: 檔案; built on 交給, as the + says.
-1m2zofh	ok	Type	輸入	src/ui/dock.js:190	Note: The dock's keyboard button: it opens the box to type in (a verb).
-1dcb0v0	ok	The photo wasn't added	未能新增照片	src/ui/dock.js:232	
-1nyg58x	ok	Take the photo again.	請重新拍攝。	src/ui/dock.js:232	
-gotq3d	ok	Keeping the photo…	正在儲存照片…	src/ui/dock.js:242	Note: the dock's line while the camera button's photo is written to the device, a second or two; Taiwan's 儲存, as "Keeping {0} of {1}…".
-1dni2yt	ok	Stop Shiori	讓 Shiori 停下	src/ui/dock.js:363	
-ky4lc5	ok	Stop	停止	src/ui/dock.js:363	
-snj02s	ok	In {0} ›	{0} 的對話 ›	src/ui/dock.js:385	{0} = scopeTitle(typeof title === 'string' ? { ...rec, title } : rec)
-1s6dmy6	ok	Camera	相機	src/ui/dock.js:402	
+gb19et	ok	Message to Shiori	傳訊息給 Shiori	src/ui/dock.js:73	
+1vatbdb	ok	Send	傳送	src/ui/dock.js:112	
+12d978v	ok	Your message is back in the box.	訊息已放回輸入框。	src/ui/dock.js:186	Note: a sentence of a card, when the line typed in the box could not be saved or sent and is back in it: the storage card's first, or its second after "Your files didn't reach Shiori." when files went with the line, and the first of the body on the card a hand-over of files shows for another failure; 輸入框 for the type box.
+abxwjc	ok	Your files didn't reach Shiori	檔案沒能交給 Shiori	src/ui/dock.js:186	Note: Taiwan wording: 檔案; built on 交給, as the + says.
+1m2zofh	ok	Type	輸入	src/ui/dock.js:211	Note: The dock's keyboard button: it opens the box to type in (a verb).
+1dcb0v0	ok	The photo wasn't added	未能新增照片	src/ui/dock.js:253	
+1nyg58x	ok	Take the photo again.	請重新拍攝。	src/ui/dock.js:253	
+gotq3d	ok	Keeping the photo…	正在儲存照片…	src/ui/dock.js:263	Note: the dock's line while the camera button's photo is written to the device, a second or two; Taiwan's 儲存, as "Keeping {0} of {1}…".
+1dni2yt	ok	Stop Shiori	讓 Shiori 停下	src/ui/dock.js:386	
+ky4lc5	ok	Stop	停止	src/ui/dock.js:386	
+snj02s	ok	In {0} ›	{0} 的對話 ›	src/ui/dock.js:408	{0} = scopeTitle(typeof title === 'string' ? { ...rec, title } : rec)
+1s6dmy6	ok	Camera	相機	src/ui/dock.js:432	
 1rm0t76	ok	{0} isn't valid JSON.	「{0}」不是有效的 JSON。	src/ui/dom.js:156	{0} = label; Note: {0} is a field's label.
 1a791in	ok	{0} has to be an object: { … }.	「{0}」必須是物件：{ … }。	src/ui/dom.js:158	{0} = label; Note: {0} is a field's label.
 1gkm7i5	ok	Saving…	正在儲存…	src/ui/dom.js:268	

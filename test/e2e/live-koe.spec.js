@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { readFile, writeFile } from 'node:fs/promises';
-import { openApp, waitForServiceWorker, addProvider, pickProvider, savedBy, leaveSaved, startModelServer, anthropicToolReply, fakeMicrophone, filterTrace, happeningTrip, userLines, startTrip, atConversation, openTalk, writeEvent } from './helpers.js';
+import { openApp, waitForServiceWorker, addProvider, pickProvider, savedBy, leaveSaved, startModelServer, anthropicToolReply, fakeMicrophone, filterTrace, happeningTrip, userLines, startTrip, atConversation, openTalk, writeEvent, pickFile } from './helpers.js';
 import { startRealtimeServer } from '../fakes/realtime-server.js';
+import { ZipWriter } from '../../src/core/zip.js';
 
 // Koe live (the Koe and Kokoro plan, K5): Gemini Live as Koe, against the stand-in realtime server, with a
 // fake microphone; Kokoro on a stand-in Anthropic server. Both browsers.
@@ -569,4 +570,50 @@ test('a question annai shows for Kokoro keeps its buttons through words begun be
   await atConversation(page);
   await expect(page.locator('.convo .you.heard p')).toHaveText(['Wait, what?', 'Yes, please.']);
   await expect(buttons(page).first()).toBeDisabled();
+});
+
+// The row under Shiori is centred, so a chip that came later moved the others: just after a start, a tap meant for Voice or GPS landed on Live, or on nothing.
+test('just after a start with a live voice set up, the row under Shiori shows no chip until the setup is read; then Voice, Live and GPS come at once, and Voice stays where it first showed', async ({ page }) => {
+  const s = await startRealtimeServer({ flavour: 'gemini', key: KEY, turns: [{}] });
+  const kokoro = await startModelServer({ '/kokoro/v1/messages': [sse([sleep])] });
+  try {
+    await liveSetUp(page, kokoro.origin, s.origin);
+    // A plugin whose start the page holds (test/fixtures/plugins/slow) holds back the first reading of the setup, which waits for every plugin.
+    const zip = new ZipWriter();
+    for (const name of ['annai-plugin.json', 'index.js']) await zip.add(`slow/${name}`, new Uint8Array(await readFile(new URL(`../fixtures/plugins/slow/${name}`, import.meta.url))));
+    await pickFile(page, { name: 'slow.zip', mimeType: 'application/zip', buffer: Buffer.from(await zip.finish().arrayBuffer()) });
+    await page.getByRole('button', { name: 'Install anyway' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Plugins' })).toBeVisible();
+    await openTalk(page);
+    await page.addInitScript(() => { /** @type {any} */ (globalThis).__hold = true; });
+    await page.reload();
+    await page.waitForFunction(() => typeof (/** @type {any} */ (globalThis)).__release === 'function');
+    const chips = ['.voice-chip', '.koe-live-chip', '.live-chip'].map((c) => page.locator(c));
+    for (const chip of chips) {
+      await expect(chip).toHaveCount(1);
+      await expect(chip).toBeHidden();
+    }
+    // The sign over the bar is no part of that: its Stop shows as she works.
+    expect(await page.evaluate(() => { const s = /** @type {HTMLElement} */ (document.querySelector('.voice-row > .halves-sign')); s.classList.remove('idle'); const v = getComputedStyle(s).visibility; s.classList.add('idle'); return v; })).toBe('visible');
+    // At every frame from here on in which Voice shows: where it is, and whether Live and GPS show with it.
+    await page.evaluate(() => {
+      const w = /** @type {any} */ (window);
+      w.__row = [];
+      const at = (/** @type {string} */ c) => /** @type {HTMLElement} */ (document.querySelector(c));
+      const shows = (/** @type {string} */ c) => getComputedStyle(at(c)).visibility === 'visible' && at(c).getClientRects().length > 0;
+      const look = () => {
+        if (shows('.voice-chip')) w.__row.push(`x ${Math.round(at('.voice-chip').getBoundingClientRect().x)}, Live ${shows('.koe-live-chip')}, GPS ${shows('.live-chip')}`);
+        requestAnimationFrame(look);
+      };
+      look();
+      w.__release();
+    });
+    for (const chip of chips) await expect(chip).toBeVisible();
+    await page.waitForTimeout(500); // a chip that moved would have by now: the Live chip came part of a second after the others
+    const seen = await page.evaluate(() => /** @type {string[]} */ ((/** @type {any} */ (window)).__row));
+    expect([...new Set(seen)]).toEqual([expect.stringMatching(/^x \d+, Live true, GPS true$/)]);
+  } finally {
+    await s.stop();
+    await kokoro.stop();
+  }
 });

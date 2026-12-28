@@ -612,10 +612,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### With Koe · Live, a live session that is busy when annai says a piece is not told of it
 - **Kind:** known limitation.
-- **What the traveller sees:** if they were speaking or had just tapped her, her answer had no word yet, a note of Kokoro's was on its way, a lookup was running or the connection was coming back when a piece came, the live session is not told that the piece was said (once she has begun to speak, she is cut and told at once); asked about it right after, Koe names another place of the plan first and corrects herself when Kokoro's note comes, or says she is checking and asks him, so the right answer comes 5 to 8 s after the question (5 and 1 of 6 times in sessions that knew nothing of the piece; real Gemini 3.8 Live, 2026-12-25). The same when her answer is waiting to sound and a note of Kokoro's waits too: the cut lets the note go in first, and the piece's told text is then not sent. A session opened later knows, but only in the piece's own conversation: its setup has the last five things annai said or showed itself there, of those since its forty lines began (since 2026-12-25). A piece of a trip that isn't open is written into that trip's conversation, and the open one's session has nothing of it.
+- **What the traveller sees:** if they were speaking or had just tapped her, her answer had no word yet, a note of Kokoro's was on its way, a lookup was running or the connection was coming back when a piece came, the live session is not told that the piece was said (once she has begun to speak, she is cut and told at once); asked about it right after, Koe names another place of the plan first and corrects herself when Kokoro's note comes, or says she is checking and asks him, so the right answer comes 5 to 8 s after the question (5 and 1 of 6 times in sessions that knew nothing of the piece; real Gemini 3.8 Live, 2026-12-25). The same when her answer is waiting to sound and a note of Kokoro's waits too: the cut lets the note go in first, and the piece's told text is then not sent. A session opened later knows, but only in the piece's own conversation: its setup has the last five things annai said or showed itself there, of those since its forty lines began (since 2026-12-25). A piece of a trip that isn't open is written into that trip's conversation, and the open one's session has nothing of it. Say it tells the session only where it cuts her, and then not in these moments either; tapped while she is silent, it tells the session nothing.
 - **Why:** holding the told text until the session is free is the state every review round and the first real check found a hole in (a second session opened for it, a hand-on, half a minute's delay, an unasked microphone); the design check of 2026-11-30 took it out: the told text goes in at once or not at all. Kokoro's transcript has the piece, and so has the next session, 30 s of quiet later by default.
 - **Revisit when:** a trace shows a question about a piece answered late or wrong with Live open; or the user says Live should always know what annai said.
-- **Approved:** 2026-11-30, chief's decision C350 (not the user's words), Q-BI 1 and 1b option (a); undo: "hold the told text". Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends". A piece and an end in one moment: the session is told of the piece only. Reworded 2026-12-25: chief's decision C1399 (not the user's words).
+- **Approved:** 2026-11-30, chief's decision C350 (not the user's words), Q-BI 1 and 1b option (a); undo: "hold the told text". Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends". A piece and an end in one moment: the session is told of the piece only. Reworded 2026-12-25: chief's decision C1399 (not the user's words). Say it too: chief's decision C1669, 2026-12-27 (not the user's words), Q-JT option (a); undo: "Say it gets its own handling in live sessions".
 
 ### A note of Shiori's that comes while annai says a piece waits for the piece's last word
 - **Kind:** known limitation.
@@ -624,19 +624,19 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the user says a note should cut a piece short.
 - **Approved:** 2026-12-01, the user's pick (U185, through chief's dialog), Q-BI 2: "Accept it (Recommended)". Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends".
 
-### With Koe · Live, a piece that cuts her in a moment the session can't be told leaves Gemini making the cut answer to its end
+### With Koe · Live, a piece, by itself or by Say it, that cuts her in a moment the session can't be told leaves Gemini making the cut answer to its end
 - **Kind:** known limitation.
 - **What the traveller sees:** rarely (an urgent note not yet answered, a lookup of that turn running, or what she says after a lookup still due), a note of Kokoro's waits until Gemini has finished making the answer nobody hears, up to its length.
 - **Why:** Gemini Live has no message that stops a reply except a new input, and the told text is the only input annai has for it.
 - **Revisit when:** Gemini Live gets a cancel (then its plugin gets a `cut`, for a tap's cut too), or a trace shows it.
-- **Approved:** 2026-11-30, chief's decision C351 (not the user's words), Q-BI 3 option (a). Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends".
+- **Approved:** 2026-11-30, chief's decision C351 (not the user's words), Q-BI 3 option (a). Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends". Say it too: chief's decision C1669, 2026-12-27 (not the user's words), Q-JT option (a); undo: "Say it gets its own handling in live sessions".
 
 ### When a piece cuts her while a second answer of hers waits to sound, the waiting answer's line stands above the cut one
 - **Kind:** known limitation.
-- **What the traveller sees:** two lines of hers in the conversation in the wrong order, both there; the second was never spoken. The same when an urgent reminder of annai's, or an urgent note of Kokoro's, cuts her.
+- **What the traveller sees:** two lines of hers in the conversation in the wrong order, both there; the second was never spoken. The same when Say it, an urgent reminder of annai's, or an urgent note of Kokoro's, cuts her. Where the second answer was still coming in, only what had come is there, marked ✂; asked again, she tells it.
 - **Why:** writing them in order means writing the waiting line later, after the session may have changed; that write drew findings in two review rounds of plan ahead. A close and a drop already write them this way.
 - **Revisit when:** the traveller notices it; or her lines are written by one path that carries what each line needs.
-- **Approved:** 2026-11-30, chief's decision C352 (not the user's words), Q-BI 4 option (a). Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends". Wider words 2026-12-25: chief's decision C1399 (not the user's words).
+- **Approved:** 2026-11-30, chief's decision C352 (not the user's words), Q-BI 4 option (a). Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends". Wider words 2026-12-25: chief's decision C1399 (not the user's words). Say it too: chief's decision C1669, 2026-12-27 (not the user's words), Q-JT option (a); undo: "Say it gets its own handling in live sessions".
 
 ### With Koe · Live, a live session that says nothing back when told of a piece keeps a waiting note for 8 seconds
 - **Kind:** known limitation.
@@ -1054,10 +1054,24 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### With Koe · Live, what you say or type while she looks something up waits until she tells it
 - **Kind:** known limitation.
-- **What the traveller sees:** from "Let me check." until she begins to tell what she found (about 11 s, longer for a recap) everything waits: a correction, "stop" or an emergency too. A request in it ("move dinner to eight") is begun by Kokoro only once she has told what she found, 8 to 20 seconds later than if he began at once: so an answer comes once, not twice. **A tap stops her at once,** and what she was looking up isn't said then. Once she is telling, what they say goes in at once (in the car or on earphones; on the phone's speaker, after a tap), and a line they typed goes in after her answer to that. In the car or on earphones, sound that doesn't pause (a radio, people talking) holds that line, and any typed after it, as long as it lasts. If they speak just as she stops, Koe may leave the line out; Kokoro reads every typed line and usually answers it.
+- **What the traveller sees:** from "Let me check." until she begins to tell what she found (about 11 s, longer for a recap) everything waits: a correction, "stop" or an emergency too. A request in it ("move dinner to eight") is begun by Kokoro only once she has told what she found, 8 to 20 seconds later than if he began at once: so an answer comes once, not twice. **A tap stops her at once,** and what she was looking up isn't said at the tap; where it comes after they have said or typed something else, she may tell it then. Once she is telling, what they say goes in at once (in the car or on earphones; on the phone's speaker, after a tap), and a line they typed goes in after her answer to that. In the car or on earphones, sound that doesn't pause (a radio, people talking) holds that line, and any typed after it, as long as it lasts. If they speak just as she stops, Koe may leave the line out; Kokoro reads every typed line and usually answers it.
 - **Why:** real Gemini answers only the last thing it was given: without the wait, a "thanks" in that moment lost the question in 10 of 13 made-up runs; with it she told the answer in 15 of 16 and passed one on to Kokoro (2026-12-22 and 23).
 - **Revisit when:** something has to be said twice on a drive, or a provider says which input a reply answers.
-- **Approved:** 2026-12-23, chief's decision C1136 (not the user's words; the user is told), Q-GY option (a); undo: "what I say must cut in while Koe looks something up". The request begun later: chief's decision C1192, 2026-12-23, Q-HY; undo: "begin a request at once, even while Koe looks something up".
+- **Approved:** 2026-12-23, chief's decision C1136 (not the user's words; the user is told), Q-GY option (a); undo: "what I say must cut in while Koe looks something up". The request begun later: chief's decision C1192, 2026-12-23, Q-HY; undo: "begin a request at once, even while Koe looks something up". What may still come after a tap: chief's decision C1658, 2026-12-27, Q-JR.
+
+### With Koe · Live, in a loud place what Shiori looked up can come late
+- **Kind:** known limitation.
+- **What the traveller sees:** beside people talking she starts at their second pause (after 8 to 15 s in test runs, up to 18 where she looks up two things in a row); with sound that doesn't pause (a radio, clatter) when it has filled a turn of theirs, about 15 s, at worst about 30. With headphones or in the car, where speaking cuts her off, a second later still, up to about 30 s beside people talking, and talk that goes on can cut her there (heard whole in 10 of 16). Someone who really is still talking then is talked over. A tap stops her.
+- **Why:** annai can't tell a loud place from someone still talking to her, and starting over them cut their sentence off.
+- **Revisit when:** a drive or a café shows long waits.
+- **Approved:** 2026-12-27, chief's decision C1658 (not the user's words), Q-JR option (a); undo: "she must not wait for a loud place".
+
+### Talking over "Let me check." can show a note she then says too
+- **Kind:** known limitation.
+- **What the traveller sees:** with headphones or in the car, with Cut her off by speaking on, they speak over "Checking your notes.": a note or a reminder she had not said yet goes on a silent card, and after the look-up she may say it too.
+- **Why:** annai can't tell whether she will still say it; without the card it was neither heard nor seen.
+- **Revisit when:** the doubles bother the traveller.
+- **Approved:** 2026-12-27, chief's decision C1658 (not the user's words), Q-JR option (a); undo: "no card for what she may still say".
 
 ### In live voice, a song about as loud as your quiet words is taken for a line
 - **Kind:** known limitation.
@@ -1273,11 +1287,19 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a plan written since then has one.
 - **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "read such an item by its own time and place". Narrower words: 2026-12-26, chief's decision C1487 (not the user's words).
 
-### In an airport, a bag drop can be called late
-- **Kind:** deferred.
-- **What the traveller sees:** a bag drop in the plan stands on the airport's own map point, which can be 600 m and more from the check-in hall, and annai counts them as there within 300 m only. Standing in the hall a few minutes before it closes, they can read "Running late: Bag drop closes at 08:05 ... About 12 min away".
-- **Why:** an item of kind `other` has a stop's circle, not the airport's 2 km that a flight has. Found 2026-12-25 on the test talks (all four bag drops with a position).
-- **Revisit when:** the next build on the plan's reminders: an item on a flight's booking, before it leaves, gets the airport's circle.
+### In an airport, a bag drop that isn't on a flight's booking can be called late
+- **Kind:** known limitation.
+- **What the traveller sees:** a bag drop Shiori wrote with a booking of its own, or none, stands on the airport's map point, which can be 600 m and more from the check-in hall. Standing in the hall a few minutes before it closes, they can read "Running late: Bag drop closes at 08:05 ... About 12 min away".
+- **Why:** annai knows an airport by the flight's booking: a bag drop on it has the airport's 2 km, one that isn't has a stop's 300 m.
+- **Revisit when:** a traveller reports it, or a plan gives its flights a position.
+- **Approved:** 2026-12-27, chief's decision C1659 (not the user's words), Q-JS option (a); undo: "every bag drop gets the airport's circle".
+
+### In a hotel by the airport, annai can say they have arrived there
+- **Kind:** known limitation.
+- **What the traveller sees:** in a hotel within 2 km of the airport's map point, from three hours before the bag drop closes, annai says its arrival in the room ("SFO: Bag drop closes. Row C."), and that bag drop gets no "Leave soon" or "Running late". The flight's own "Leave soon" still comes when the flight has no position. A lounge or a meal on the booking is said the same way there, and can earn its stamp without a visit.
+- **Why:** the airport's point can be 600 m and more from the hall, so what stands on a flight's booking counts as reached within 2 km. With the arrival alone at 300 m, someone waiting in the hall would be taken as stopped off the plan.
+- **Revisit when:** a traveller gets such a line in a hotel, or a plan gives its flights a position.
+- **Approved:** 2026-12-27, chief's decision C1659 (not the user's words; the user is told), Q-JS option (a); undo: "300 m for a bag drop's arrival".
 
 ### A flight, train or ride the Plan can't split still draws a leg from where it leaves
 - **Kind:** known limitation.
@@ -1578,10 +1600,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### On a nearly full phone, something they sent can be sent twice
 - **Kind:** known limitation.
-- **What the traveller sees:** the phone has almost no room left. They send a line, a tap or a photo, annai says that it couldn't be kept and gives the words back in the box; they send them again, and at the next start annai sends the first copy too, so Shiori answers the same thing twice. A tap or a photo they gave up on can arrive that way later. The storage card is up by then.
+- **What the traveller sees:** the phone has almost no room left. They send a line, a tap or a photo, annai says that it couldn't be kept and gives the words back in the box; they send them again, and at the next start annai sends the first copy too, so Shiori answers the same thing twice. A tap or a photo they gave up on can arrive that way later. The storage card is up by then. After a restart the words also wait in the box while annai sends the first copy; sent from there, they go twice.
 - **Why:** what they send is held in the log before anything else is written (`msg.held`, holdLine in src/core/agent/loop.js), and what says that this copy is done is a write too, which a full phone refuses. It takes a phone that fills in that very moment: the held copy takes the last room, the phone has filled up by the next opening, or a photo fills it after its words were held. Room kept aside for that one write (a file of annai's own, freed when the phone is full) would be one more part for a rare case, in which nothing is lost.
 - **Revisit when:** a traveller reports something sent twice on a phone that isn't full.
-- **Approved:** 2026-12-23, chief's decision C1105 (not the user's words), Q-GS option (a); undo: "keep room aside so that annai never sends a line twice on a full phone".
+- **Approved:** 2026-12-23, chief's decision C1105 (not the user's words), Q-GS option (a); undo: "keep room aside so that annai never sends a line twice on a full phone". After a restart: chief's decision C1659, 2026-12-27, Q-JS.
 
 ### Two typed lines refused in the same instant come back in the wrong order
 - **Kind:** known limitation.
@@ -2169,8 +2191,8 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### With OpenAI Realtime, a tap can cancel the answer to a line typed while she talked
 - **Kind:** deferred.
-- **What the traveller sees:** with Koe · Live on OpenAI's Realtime (not the user's), they type a line while a reply of hers still plays and tap before the line's answer begins. The tap stops her voice and also cancels that answer, so the line isn't answered, and a waiting note of Kokoro's comes about 8 s later instead of 2 (7.7 s on the stand-in). annai did so before the tap's cut reached replies with no sound, too.
-- **Why:** the cut cancels whatever reply is being made, and by then that is the line's answer, the one playing being all made (the review of realtime-small-next, 2026-12-25, on the stand-in).
+- **What the traveller sees:** with Koe · Live on OpenAI's Realtime, they type a line while a reply of hers still plays and tap before the line's answer begins. The tap stops her voice and also cancels that answer, so the line isn't answered, and a waiting note of Kokoro's comes about 8 s later instead of 2 (7.7 s on the stand-in). annai did so before the tap's cut reached replies with no sound, too. An answer already all made and not sounding yet at the tap is marked cut though it is whole, and OpenAI is told that none of it was heard. A piece annai says over her, by itself or by Say it, cancels that answer too.
+- **Why:** the cut cancels whatever reply is being made, and by then that is the line's answer, the one playing being all made (the review of realtime-small-next, 2026-12-25, on the stand-in). A mend that keeps that answer has to hold three things that the review of a first try (2026-12-27) found missing or unpinned: its sound, never played, must not make the next reply end late; OpenAI must not be told later to truncate it as if it had been cut; and their speech or an urgent note must still cancel it.
 - **Revisit when:** the next change to the tap or to the OpenAI plugin, or the OpenAI Realtime run (its row in docs/progress.md).
 
 ### The token rule counts a PDF's pages while it is in the window
@@ -2699,11 +2721,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a real Kokoro writes it, or the traveller sees it.
 - **Approved:** 2026-12-23, chief's decision C1151 (not the user's words), Q-HE option (a); undo: "keep the choices so the buttons never come twice".
 
-### A line typed and not yet sent goes when annai restarts
-- **Kind:** deferred.
-- **What the traveller sees:** they type a line, or add photos, files or a saved mail to the box, and don't send it, then turn off or remove a third party's plugin whose code ran, or tap Restart now: annai restarts, and the box comes back empty.
-- **Why:** the type box keeps its words, and what was added to it, in memory only, and on Plugins it is out of sight.
-- **Revisit when:** the next version: the words are kept in sessionStorage at `pagehide` and put back in the box at the next start; what was added is weighed with them, as sessionStorage holds no files.
+### Photos and files added to the box and not sent go when annai restarts
+- **Kind:** known limitation.
+- **What the traveller sees:** they add photos, files, a saved mail or a long paste to the box, or tap "Ask Shiori about this", and don't send; annai restarts (Restart now, a third party's plugin turned off or removed, the phone closing annai). The words they typed are in the box at Type; the chips above it are gone, and they pick or paste them again.
+- **Why:** the chips are in memory only, and the store the words are in holds no files. Kept as they are picked, new files would need a place of their own and a rule for when they go.
+- **Revisit when:** a traveller loses something that way.
+- **Approved:** 2026-12-27, chief's decision C1659 (not the user's words), Q-JS option (a); undo: "keep what was added, too".
 
 ### Places' names in annai's own lines have no quotes
 - **Kind:** deferred.
@@ -2751,8 +2774,8 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller finds it bothersome; then going out of view ends the reminder in her turn, as a Stop does.
 - **Approved:** 2026-12-27, chief's decision C1613 (not the user's words), Q-JO option (a); undo: "going out of view ends the reminder in her turn, as a Stop does". The fuller words here and in the three entries that name C1641: 2026-12-27, chief's decision C1641 (not the user's words), Q-JQ option (a); undo: "C1613's words as they are".
 
-### Just after annai starts, the Live chip pushes Voice and GPS aside
+### annai's card question and the voice's Test are said over a live Koe who is talking
 - **Kind:** deferred.
-- **What the traveller sees:** with a live voice set up, the row under Shiori first shows "Voice off" and "GPS off", and part of a second later "Live" comes between them and moves both. A tap on either in that moment does nothing, or lands on Live. Seen in 1 to 3 of 50 test runs that tap at once (2026-12-27); it was so before.
-- **Why:** the chip shows once annai has read which voices are set up, and nothing keeps its place until then.
-- **Revisit when:** the next version: the row shows once it is known what stands in it.
+- **What the traveller sees:** with Koe · Live talking, annai's own card question (such as "Carry on in Kyoto?") is said over her, two voices at once. So is "Test the voice" in Settings → Voice, if she is still talking as they tap it. And where they type "good night" while annai says a piece, her goodbye, which ends the session, starts at once, over the piece (by reading, 2026-12-27).
+- **Why:** the first two go straight to annai's voice, and neither has her give way first, as a piece and Say it do. A session that closes lets what waited be said at once, whoever is speaking (`closeSoon` in src/core/koe/live.js).
+- **Revisit when:** the next version: she gives way first, by the road Say it takes, and her goodbye waits until annai is done.

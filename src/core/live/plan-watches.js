@@ -1,7 +1,7 @@
 import { quote } from '../agent/blocks.js';
 import { meters, travelMinutes, modeFor, kmText, TRAVEL } from './geo.js';
 import { timeIn, validZone, instantAt, dayIn, dueWords, isoInZone } from '../time.js';
-import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, RIDE_MAX_MS, kindOf, kindOfRow, kindWord, anotherThing, comesForThem, isRide, bookingTitle, CARRIERS, isSpot, pieceSaid, pieceMoment, planRows, timedRows, partName, partWords, PLAN_FILE, BOOKING_FILE } from '../plan.js';
+import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, RIDE_MAX_MS, kindOf, kindOfRow, kindWord, anotherThing, atAirport, comesForThem, isRide, bookingTitle, CARRIERS, isSpot, pieceSaid, pieceMoment, planRows, timedRows, partName, partWords, PLAN_FILE, BOOKING_FILE } from '../plan.js';
 import { t } from '../l10n.js';
 import { sentences, num, list, when as clockAt, dayClock } from '../intl.js';
 import { plainWords } from '../markdown.js';
@@ -151,6 +151,9 @@ export function waitsFor(rides, x) {
   return ends.length ? Math.max(...ends) : null;
 }
 
+/** How far from its place counts as there: the airport's point can be a kilometer from its hall, so a bag drop has the flight's circle ("Running late" in the hall). @param {any} it @param {any} booking */
+const circleOf = (it, booking) => (atAirport(it, booking) ? AIRPORT_M : ARRIVE_M);
+
 /** An Itinerary row as what comes next. @param {import('../plan.js').PlanRow} r @param {{ fallbackTz: string }} o @returns {Stop} */
 function stopOf(r, o) {
   const { item: it, booking, set, tz } = r;
@@ -162,7 +165,7 @@ function stopOf(r, o) {
   return {
     title, ...(partWords('', set) ? { set } : {}), at, tz, by: flight ? at - AIRPORT_EARLY_MIN * MIN : at, fixed: it.fixed, stay: kind === 'lodging',
     ride: !(set && kind === 'car') && comesForThem(it, booking), // a car with a set is a rental, its pick-up and its return at the desk
-    unsure: timeUnsure([it.start], booking, o), place, radius: flight ? AIRPORT_M : ARRIVE_M,
+    unsure: timeUnsure([it.start], booking, o), place, radius: circleOf(it, booking),
   };
 }
 
@@ -239,7 +242,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
     // fallback: annai's English, for Shiori; say: the data the user's words are made from.
     /* en */
     if (place) {
-      const there = { place, radius: flight ? AIRPORT_M : ARRIVE_M };
+      const there = { place, radius: circleOf(it, booking) };
       if (ride) {
         // Its time, and how far its place is, when leave would come: never to leave, late or off the plan (in time at the airport: "Running late: Taxi …").
         if (base.fixed) add('coming-up', `Coming up: ${base.what}.`, { event: 'coming-up', what: short }, { ...there, by, after: waits, from: before });

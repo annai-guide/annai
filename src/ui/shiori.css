@@ -163,6 +163,8 @@ a.attach-chip, .attach-chip.gone { padding-inline: 12px; text-decoration: none; 
 .voice-row .live-chip, .voice-row .plugin-chip { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .voice-row > :not(:empty):not(.halves-sign) ~ :not(:empty):not(.halves-sign) { border-left: 1px solid var(--line); padding-left: 4px; margin-left: 4px; }
 .voice-row .voice-chip-wrap, .voice-row .plugin-chips, .voice-row .halves-sign { display: inline-flex; align-items: center; gap: 4px; }
+/* Until it is known whether Live stands in the row (dock.js), its chips keep their height unseen and take no tap, so none moves under a finger. The sign floats over the bar and is no part of that. */
+.voice-row.unsettled > :not(.halves-sign) { visibility: hidden; }
 /* The sign (her work's words and Stop) floats just above the bar at every size, so nothing in the bar moves as she starts and stops. Never wider than the
    screen: long words (a task's) are cut with an ellipsis; Stop is a 44 px touch target, as wide as the voice menu's buttons. */
 .voice-row .halves-sign { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; margin: 0 0 4px; padding: 0 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper);

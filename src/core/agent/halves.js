@@ -566,6 +566,9 @@ export class Halves {
   /** Koe's way, for the Live chip: the mode chosen, the list Koe runs on, and whether a live model exists. */
   get way() { return this.#way; }
 
+  /** Settles once the first read of the settings is over, however it ends: Koe's way is known by then, unless that read failed. */
+  get ready() { return this.#ready; }
+
   /** The Live chip's switch: Koe's live list or its chat list, kept with the lists; it applies at once. @param {import('../llm/config.js').KoeMode} mode */
   async chooseKoe(mode) {
     const saved = saveKoeMode(this.ws, mode);
@@ -1605,8 +1608,8 @@ export class Halves {
 
   /**
    * The traveller tapped Say it, on a piece's silent card (Agent.remind) or in an item's details (ui/screens/item.js), voice on or off: where a live Koe is talking, her turn gives way before annai's voice begins, as for
-   * a piece that comes by itself (#pieces). One of hers that only waits to sound is left: it waits for annai's voice as well (LiveKoe #mayPlay). The session is told of the piece only where it cut her: that text ends her
-   * cut reply at Gemini, which would hold what waits for her until its end. @param {import('./loop.js').Reminder} piece
+   * a piece that comes by itself (#pieces). Where nothing of hers sounds, one that only waits to sound is left, and waits for annai's voice (LiveKoe #mayPlay); one already waiting behind what she is saying is written,
+   * not said, as at a piece (giveWay). The session is told of the piece only where it cut her: that text ends her cut reply at Gemini, which would hold what waits for her until its end. @param {import('./loop.js').Reminder} piece
    */
   makeWay(piece) {
     if (this.live.view.name !== 'speaking') return;

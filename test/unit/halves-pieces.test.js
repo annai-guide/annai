@@ -241,7 +241,7 @@ for (const [where, sayIt] of SAY_ITS) {
         assert.ok(Date.now() - at < 3000, `the note was said ${Date.now() - at} ms after the tap, her cut reply having had 5.6 s to go`);
         await k.voice.speaker.quiet();
         assert.deepEqual(clips, [['m-say:Coming up is Kestrel Bridge, the long white arch over the gorge.', false], ['m-say:Look left as you cross.', false]], 'the piece, whole, with her voice silent');
-        assert.equal(textsIn(k).filter((x) => TOLD.test(x) || /annai has just said this to the user itself, word for word, written ahead for "Kestrel Bridge"/.test(x)).length, 1, 'told once');
+        assert.equal(textsIn(k).filter((x) => TOLD.test(x)).length, 1, 'told once');
         const said = (await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text.endsWith('✂'), Boolean(e.data.voice)]);
         assert.deepEqual(said, [[true, true], [false, true]], 'her line up to where it was cut, and the note, aloud');
         assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.aloud), [undefined], 'Say it writes nothing: only the silent card\'s entry');
@@ -343,6 +343,22 @@ for (const [what, comes] of /** @type {[string, (k: any) => unknown][]} */ ([
     }
   });
 }
+
+// Only while annai speaks does such a session wait for its voice: otherwise a refresh of the way gives it one (a settings write, a route or drive change).
+test('a live session open before any tap, with nothing of annai\'s being said, takes the voice at the next refresh after a tap that is no Say it', async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }]);
+  try {
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    assert.equal(k.agent.live.voiced, false);
+    await k.voice.unlock();
+    await k.agent.split();
+    assert.equal(k.agent.live.voiced, true);
+  } finally {
+    await k.done();
+  }
+});
 
 test("a piece is not held for what is being said first: remind returns while the line before it is still sounding, with its card out and its entry aloud (plan ahead, §5; the wait taken out in fix round 2)", async () => {
   const k = await agentKit([[sleep]], { voice: { playMs: 3000 } }); // the earlier line sounds for 3 s, long beside remind's own work (the card and the entry, in memory)
