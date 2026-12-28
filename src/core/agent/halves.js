@@ -1546,7 +1546,7 @@ export class Halves {
       const done = this.kokoro.wake({ ...w, scope: trip });
       if (!opening) await done;
     }
-    // What the halves write of the conversation they leave (a line or cue they held, a session's last words) is written by now: the caller's line about the move settles it, but a line they typed or sent (transcript.js).
+    // What the halves write of the conversation they leave (a line or cue they held, a session's last words) is written by now: the caller's line about the move settles it, but a file added or a line they typed or sent (transcript.js).
     await left;
     await this.live.written();
   }
