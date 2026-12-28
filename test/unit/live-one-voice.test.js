@@ -121,3 +121,107 @@ test("annai's card question cuts her, and their spoken no after it is heard and 
   }
 });
 
+// They type "good night" while annai says a piece: her goodbye ends the session (her sleep).
+const PIECE = 'Coming up is Kestrel Bridge, the long white arch over the gorge.';
+const NIGHT = { said: 'Good night.', audio: tone(0.3), tool: { name: 'sleep', args: {} } };
+/**
+ * annai says a piece, and her goodbye has come and waits, her sleep with it. @param {any} [o] liveKit's
+ * @param {(k: any) => void} [first] before annai begins
+ */
+async function goodbye(o = {}, first = () => {}) {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, NIGHT], { voice: { playMs: 1500, ...o.voice } });
+  try {
+    await k.voice.unlock();
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    k.platform.streamSpeed = 1;
+    first(k);
+    const said = k.voice.say(PIECE);
+    k.agent.send('Good night');
+    await soon(async () => (await k.events(['tool.result'])).some((/** @type {any} */ e) => e.data.name === 'sleep'), 5000);
+    await wait(100);
+    assert.equal(k.platform.streams.length, 1, 'her goodbye waits: only her first line has sounded');
+    assert.equal(k.agent.live.state, 'open');
+    return { k, said };
+  } catch (e) {
+    await k.done(); // else the open socket keeps the run from ending
+    throw e;
+  }
+}
+/** Closed by her sleep, her goodbye said whole and aloud. @param {any} k */
+async function saidAndClosed(k) {
+  await soon(async () => k.agent.live.state === 'closed', 5000);
+  await soon(async () => (await lives(k, 'closed')).length === 1, 5000);
+  const last = (await k.events(['out.speak'])).at(-1).data;
+  assert.deepEqual([last.text, last.voice, last.cut], ['Good night.', true, undefined]);
+  assert.equal((await lives(k, 'open')).length, 1, 'no other session was opened');
+}
+
+test('they type "good night" while annai says a piece: the piece is said whole, then her goodbye, and the session closes after it', async () => {
+  const { k, said } = await goodbye();
+  try {
+    const r = await said;
+    assert.deepEqual([r.said, r.cut], [1, null], 'the piece, whole');
+    assert.equal(k.platform.streams.length, 1, 'hers not begun yet');
+    await saidAndClosed(k);
+    assert.equal((await lives(k, 'closed'))[0].data.why, 'sleep');
+  } finally {
+    await k.done();
+  }
+});
+
+for (const [how, ends] of /** @type {[string, (k: any) => unknown][]} */ ([
+  ["annai's piece is stopped", (k) => k.voice.speaker.stop()],
+  ['the link drops meanwhile', (k) => k.server.close(1011, 'Internal error.')],
+])) {
+  test(`her goodbye waits behind a piece of annai's, and ${how}: it is said, and the session closes after it`, async () => {
+    const { k } = await goodbye();
+    try {
+      ends(k);
+      await saidAndClosed(k);
+    } finally {
+      await k.done();
+    }
+  });
+}
+
+test("her goodbye waits behind a piece of annai's whose voice fails: it is said, and the session closes after it", async () => {
+  /** @type {(e: Error) => void} */
+  let fail = () => {};
+  const { k, said } = await goodbye({}, (x) => { x.platform.player.play = () => new Promise((_, r) => { fail = r; }); });
+  try {
+    fail(new Error('The clip broke off.'));
+    k.llm.synthesize = async () => { throw new Error('no connection'); };
+    assert.equal((await said).failed, 'no-voice');
+    await saidAndClosed(k);
+  } finally {
+    await k.done();
+  }
+});
+
+test("her goodbye waits behind a piece of annai's, and they tap Shiori: annai stops, the session is theirs to talk in, and it still closes once nothing more is said", async () => {
+  const { k, said } = await goodbye({ voice: { closeAfterSeconds: 60 } });
+  try {
+    assert.equal(k.agent.tap(), 'listening');
+    assert.equal((await said).cut?.index, 0, 'annai stopped');
+    await soon(async () => k.agent.live.listening, 5000);
+    await soon(async () => k.agent.live.state === 'closed', 10_000);
+    await soon(async () => (await lives(k, 'closed'))[0]?.data.why === 'quiet', 5000);
+  } finally {
+    await k.done();
+  }
+});
+
+test("her goodbye waits behind a voice of annai's that never ends: after the longest wait there is, it is written, not said, and the session closes", async () => {
+  const { k } = await goodbye({}, (x) => { x.platform.player.play = () => new Promise(() => {}); });
+  try {
+    await soon(async () => k.agent.live.state === 'closed', 15_000); // 60 of the session's seconds, 125 ms each here: 7.5 s
+    const last = (await k.events(['out.speak'])).at(-1).data;
+    assert.deepEqual([last.text, last.voice, last.cut], ['Good night.', undefined, undefined]);
+    assert.equal(k.platform.streams.length, 1, 'never over annai');
+    await soon(async () => (await lives(k, 'closed'))[0]?.data.why === 'sleep');
+  } finally {
+    await k.done();
+  }
+});

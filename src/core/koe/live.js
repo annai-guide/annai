@@ -123,7 +123,7 @@ const FADED_MARGIN_MS = 20;
 const STALL_S = 3;
 /** A session that gives no answer this many seconds after the user's turn (from when their words come back as she heard them) or a text turn is silent. (One that gives nothing at all back after their turn is a dead link, which openLive finds by its own limit.) */
 export const SILENT_S = 8;
-/** The longest a session waits for annai's own voice, in case that never ends: one that opens (Halves #voiceOut), and one that connects again, for a line of hers behind it (#later). */
+/** The longest a session waits for annai's own voice, in case that never ends: one that opens (Halves #voiceOut), and one that connects again or is about to close, for a line of hers behind it (#later). */
 export const SAID_WAIT_S = 60;
 /** An urgent note's mark ends this long after it went in if no sound of hers has begun, and this long after it however long she talks. */
 const URGENT_S = SILENT_S;
@@ -901,7 +901,7 @@ export class LiveKoe {
     this.#input = null;
     this.listening = false;
     input?.stop();
-    if (this.#pending) this.#release(); // nobody can go on now: what waited is said at once
+    if (this.#pending && this.#mayPlay(this.#pending)) this.#release(); // nobody can go on now: what waited is said at once, but never over annai's other voice (#later asks again)
     this.#changed();
   }
 
@@ -1765,8 +1765,8 @@ export class LiveKoe {
     clearTimeout(this.#holdTimer);
     this.#holdTimer = setTimeout(() => {
       if (!this.#pending) return;
-      // With the connection gone the next one waits for this line (#closed): one that can't begin (annai's own voice never ends, the microphone stopped mid-word) is written, as at a close.
-      if (!this.#s && Date.now() - this.#pending.wordAt >= SAID_WAIT_S * this.#unit()) return void this.#cut(true);
+      // With the connection gone the next one waits for this line (#closed), and so does the close of a session that ends after it (closeSoon): one that can't begin (annai's own voice never ends, the microphone stopped mid-word) is written, as at a close.
+      if ((!this.#s || this.#closing) && Date.now() - this.#pending.wordAt >= SAID_WAIT_S * this.#unit()) return void this.#cut(true);
       if (this.#sounding || !this.#mayPlay(this.#pending)) return this.#later();
       this.#release();
     }, Math.max(50, this.#endedAt + HOLD_MS - Date.now()));

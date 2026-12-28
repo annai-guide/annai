@@ -2773,9 +2773,3 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** a double is better than a loss, and nothing tells how much of a cut line they heard.
 - **Revisit when:** a traveller finds it bothersome; then going out of view ends the reminder in her turn, as a Stop does.
 - **Approved:** 2026-12-27, chief's decision C1613 (not the user's words), Q-JO option (a); undo: "going out of view ends the reminder in her turn, as a Stop does". The fuller words here and in the three entries that name C1641: 2026-12-27, chief's decision C1641 (not the user's words), Q-JQ option (a); undo: "C1613's words as they are".
-
-### annai's card question and the voice's Test are said over a live Koe who is talking
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Live talking, annai's own card question (such as "Carry on in Kyoto?") is said over her, two voices at once. So is "Test the voice" in Settings → Voice, if she is still talking as they tap it. And where they type "good night" while annai says a piece, her goodbye, which ends the session, starts at once, over the piece (by reading, 2026-12-27).
-- **Why:** the first two go straight to annai's voice, and neither has her give way first, as a piece and Say it do. A session that closes lets what waited be said at once, whoever is speaking (`closeSoon` in src/core/koe/live.js).
-- **Revisit when:** the next version: she gives way first, by the road Say it takes, and her goodbye waits until annai is done.
