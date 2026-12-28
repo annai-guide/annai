@@ -1116,10 +1116,11 @@ export class Agent {
     if (!this.#leftOwing.has(scope)) this.#leftOwing.set(scope, 'closed');
   }
 
-  /** A writer for a conversation that isn't open, whose lines are heard like the open one's. @param {string} scope */
+  /** A writer for a conversation that isn't open, whose lines are heard like the open one's. Koe's wake records keep its mark: unmarked, Kokoro reads them as hers. @param {string} scope */
   #keptIn(scope) {
     return async (/** @type {any} */ ev) => {
-      const stored = await record(this.store, scope, { now: this.#stamp(scope), ...ev });
+      const mark = ev.type === 'wake' && this.#half.name === 'koe' ? this.#mark(ev.type) : {};
+      const stored = await record(this.store, scope, { now: this.#stamp(scope), ...ev, data: { ...ev.data, ...mark } });
       this.#emit('event', stored);
       return stored;
     };

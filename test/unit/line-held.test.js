@@ -53,10 +53,12 @@ async function kit(setup, { hang = () => false, reply = () => null, kit: more = 
   k.at = { hang, reply };
   /** What each request of hers held, in order. @type {any[]} */
   k.asked = [];
+  /** And Koe's. @type {any[]} */
+  k.koeAsked = [];
   k.llm.types().get('scripted').run = async function* (/** @type {any} */ { model, request, signal }) {
     const half = model.providerId === 'model-koe' ? 'koe' : 'kokoro';
     const has = holds(request);
-    if (half === 'kokoro') k.asked.push(has);
+    (half === 'kokoro' ? k.asked : k.koeAsked).push(has);
     if (await k.at.hang(half, has)) await new Promise((_, no) => { signal?.addEventListener('abort', () => no(signal.reason), { once: true }); });
     const own = k.at.reply(half, has);
     if (own?.error) throw new ProviderError(own.error, 'Scripted failure.', own.status ? { status: own.status } : {});
@@ -2239,12 +2241,37 @@ test('a file added while she works, then another conversation opened: it is writ
     await k.agent.open(kyoto);
     await idleAtOnce(k, 1e6);
     assert.deepEqual([await wokeFor(k), await heldIn(k), await filesToRead(k.store, k.trip), (await eventsIn(k, ['msg.held'], kyoto)).length], [[[FERRY]], [], [FERRY], 0], setup);
+    const hers = (await eventsIn(k, ['wake'])).filter((e) => e.data.half !== 'koe' && e.data.reasons.some((/** @type {any} */ r) => r.kind === 'file'));
+    assert.deepEqual(hers.map((e) => 'half' in e.data), [false], `${setup}: hers has no mark, so the chat shows its line`);
     await nextPage(k);
     assert.deepEqual([await wokeFor(k), await filesToRead(k.store, k.trip)], [[[FERRY]], []], setup);
     await nextPage(k);
     assert.equal(k.asked.length, 0, setup);
   }
 });
+
+// With two halves a file added while Koe is busy waits in both queues. A conversation left writes Koe's copy into it, marked Koe's as one written in its turn is.
+for (const setup of [TWO, ALOUD]) for (const read of [true, false]) {
+  test(`a file added while Koe is busy, the conversation then left: she is told of it once, and it is in what Koe reads (${read ? 'read by her before' : 'not read by then'}; ${setup})`, async (t) => {
+    useClock(t);
+    const k = await kit(setup, { hang: (half) => half === 'koe' || !read });
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+    k.agent.send('Q1 a?');
+    await until(() => k.koeAsked.length === 1, 5000);
+    await addFile(k);
+    await pause(200);
+    k.at.hang = () => false;
+    await k.agent.open(kyoto);
+    await idleAtOnce(k, 1e6);
+    assert.deepEqual(await filesToRead(k.store, k.trip), read ? [] : [FERRY]);
+    k.asked.length = 0;
+    await k.agent.open(k.trip);
+    await idleAtOnce(k, 1e6);
+    assert.deepEqual([k.asked.map((/** @type {any} */ x) => x.heard.split(FERRY).length - 1), await filesToRead(k.store, k.trip)], [read ? [] : [1], []]);
+    const koes = (await Transcript.load(k.store, k.trip, { half: 'koe' })).messages;
+    assert.match(linesOf(koes).join('\n'), /added a file: \/trip\/files\/ferry\.pdf/);
+  });
+}
 
 test('a file no turn has taken, in what a tidy-up covers, is read on the next page', async (t) => {
   useClock(t);
