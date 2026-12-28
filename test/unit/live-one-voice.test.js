@@ -44,6 +44,7 @@ const tests = async (k) => {
 /** What annai says over her: what it is called, how it comes, its clip, and what the session is told. @type {[string, (k: any) => unknown, string, RegExp][]} */
 const LINES = [
   ["annai's card question", asks, `m-say:${QUESTION}`, /annai is asking the user this itself, on its own card with buttons: \\?"Carry on in Otterburn\?/],
+  ["the voice's Test", tests, 'm-say:Hello!', /The user is trying out annai's own voice in Settings/],
 ];
 const TOLD = /annai is asking the user|trying out annai's own voice/;
 
