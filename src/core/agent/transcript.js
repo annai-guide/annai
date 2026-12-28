@@ -20,7 +20,7 @@ import { replyPrompt } from './compaction.js';
  * @typedef {import('../types.js').Store} Store
  * @typedef {{ texts: Record<string, string>, images: Part[] }} Resolved
  * @typedef {import('../llm/call.js').Native} Native
- * @typedef {{ seq: number, parts: Part[], owed: '' | 'wake' | 'user', sent?: number, handover?: string }} Line  a line that isn't a result: where it stands in the log, and what it still wakes her for after a move ('wake': files added; 'user': a line of theirs, with when they sent it and its hand-over; '': nothing, as every line of Koe's)
+ * @typedef {{ seq: number, parts: Part[], owed: '' | 'wake' | 'user', sent?: number, handover?: string }} Line  a line that isn't a result: where it stands in the log, and what it still wakes her for after a move ('wake': files added, which a Stop leaves hers too; 'user': a line of theirs, with when they sent it and its hand-over; '': nothing, as every line of Koe's)
  * @typedef {'one' | 'kokoro' | 'koe'} HalfName  whose rules (the Koe and Kokoro design): Kokoro reads labelled blocks, Koe a window with Kokoro's notes
  */
 
@@ -485,7 +485,7 @@ export class Transcript {
       if (this.#mine(d) && d.kind === 'stopped' && !d.waits) this.sentAt = undefined; // any other error leaves it: Try again answers that line, and says when it was sent
       // The Stop is in her context where it happened, after the stopped tool's result when a tool ran (a held line, #line); what comes after it settles nothing.
       if (!this.#mine(d) || d.kind !== 'stopped') return;
-      this.#ends(STOP_LINE, (x) => x.seq >= (d.waits ?? Infinity));
+      this.#ends(STOP_LINE, (x) => x.owed === 'wake' || x.seq >= (d.waits ?? Infinity)); // a file no request of hers has read isn't what they asked: hers to read, below the line that drops that
     } else if (e.type === 'heard') {
       // What the microphone heard (spec §10.3); its words come with it (dictation) or later (heard.text).
       /** @type {Part} */

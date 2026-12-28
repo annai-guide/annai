@@ -2285,8 +2285,23 @@ test('a Stop during a tidy-up writes down a file that waited behind it: her next
   k.agent.send('Q5 a?');
   await idleAtOnce(k, 1e6);
   assert.deepEqual([naming(k, FERRY), await filesToRead(k.store, k.trip)], [[0], []], 'one question more: she has it');
+  assert.ok(inOrder(k.asked[0].heard, STOP_LINE, FERRY, 'Q5'), `below the line that drops what they asked: ${k.asked[0].heard}`);
   await nextPage(k);
   assert.deepEqual([k.asked.length, await wokeFor(k)], [0, [[FERRY]]], 'and no later page wakes for it');
+});
+
+test('a held file that an older annai held again as a line of theirs, and sent, waits no more', async (t) => {
+  useClock(t);
+  const k = await kit(ONE);
+  const { record } = await import('../../src/core/agent/log.js');
+  const text = `The user added a file: /trip${FERRY}`;
+  await k.ws.write(k.trip, FERRY, new TextEncoder().encode('%PDF'), { author: 'user', type: 'application/pdf' });
+  const put = (/** @type {string} */ type, /** @type {any} */ data) => record(k.store, k.trip, { type, actor: 'user', data: { line: 'l-f', ...data }, texts: [['text', text]], now: Date.now() });
+  await put('msg.held', { page: 'p-old', kind: 'file', files: [FERRY] });
+  assert.deepEqual(await filesToRead(k.store, k.trip), [FERRY]);
+  await put('msg.held', { page: 'p-older', files: [FERRY] });
+  await put('msg.user', {});
+  assert.deepEqual(await filesToRead(k.store, k.trip), []);
 });
 
 test("with Koe · Live a file added while Kokoro works is held, and the next page reads it, once", async (t) => {

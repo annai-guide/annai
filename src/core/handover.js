@@ -114,11 +114,12 @@ export async function readTo(t, scope) {
 export async function filesToRead(store, scope) {
   return store.tx(['events', 'files'], 'readonly', async (t) => {
     const wakes = (await t.listEvents(scope, { types: ['wake'], after: await readTo(t, scope) })).filter((e) => e.data?.half !== 'koe');
-    // A held one waits until it is let go (a record of its line with no files), whatever a turn has read since.
+    // A held one waits until it is let go (a record of its line with no files), whatever a turn has read since. An older annai's tidy-up holds it again as a
+    // line of theirs (no kind), which it then sends: no file waits by that one.
     const held = new Map((await t.listEvents(scope, { types: ['msg.held'], after: await fileEnd(/** @type {any} */ (t), scope) })).map((e) => [e.data?.line, e.data]));
     /** @type {string[]} */
     const out = [];
-    for (const r of [...wakes.flatMap((e) => e.data?.reasons ?? []), ...held.values()]) for (const p of Array.isArray(r?.files) ? r.files : []) if (typeof p === 'string' && !out.includes(p)) out.push(p);
+    for (const r of [...wakes.flatMap((e) => e.data?.reasons ?? []), ...[...held.values()].filter((d) => d?.kind === 'file')]) for (const p of Array.isArray(r?.files) ? r.files : []) if (typeof p === 'string' && !out.includes(p)) out.push(p);
     const there = [];
     for (const p of out) if (await t.getFile(scope, p)) there.push(p);
     return there;
