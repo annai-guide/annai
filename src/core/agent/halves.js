@@ -83,6 +83,11 @@ export const KOE_FIRST_S = 3.5;
  * 2026-12-23). A look-up that never answers comes to it, and sound that never stops.
  */
 export const KOE_TELLS_S = 40;
+/**
+ * The longest Kokoro's next request waits for Koe's word to a line he hasn't read, in seconds from the latest thing they typed, said or sent: as long as her own model's wait for its first
+ * words with none set (spec §9.6). In 134 of 135 test talks her note stood there 1.0 to 5.9 s after the line, measured without her voice.
+ */
+export const KOE_WORD_S = 8;
 /** Kokoro reviews the conversation it hasn't read once this much of it has gone by (plan decision 8). */
 export const REVIEW_MS = 180_000;
 const REVIEW = /* en */ "a review: 3 minutes or more of conversation since you last looked. If something heard was meant for Shiori and Koe missed it, or Koe said something wrong, tell Koe; otherwise sleep.";
@@ -205,7 +210,7 @@ export class Halves {
   #why = '';
   /** When the first line Kokoro hasn't read came; 0: none. */
   #unseen = 0;
-  /** Whether Koe has said or shown anything since Kokoro was last woken: a chat Koe's first words to a typed line (#hold). */
+  /** Whether Koe has said or shown anything since their newest line: a chat Koe's first words to it (#hold). */
   #koeSpoke = false;
   /** Kokoro told Koe something for the user that Koe hasn't passed on since. */
   #unsaid = false;
@@ -347,7 +352,7 @@ export class Halves {
         ended: (t) => this.#kokoroEnded(t),
         hushed: () => this.live.voiced,
         makeWay: (piece) => this.makeWay(piece),
-        hold: (wakes) => this.#hold(wakes),
+        hold: (wakes, going) => this.#hold(wakes, going),
       },
     });
     this.koe = new Agent({
@@ -383,9 +388,9 @@ export class Halves {
         paused: () => !this.#kokoroCut,
         // How Kokoro's last call ended (#down, #up): when it failed, Koe answers a line nothing can hear, with it as not transcribed (loop.js, the turn's standIn).
         kokoroDown: () => Boolean(this.#lost.kokoro),
-        failed: (why, e) => {
+        failed: (why, e, recaps) => {
           const both = this.#down('koe', why, e);
-          return this.#koeFailed(e) && (both ?? true);
+          return this.#koeFailed(e, recaps) && (both ?? true);
         },
         ended: (t) => { if (t.ok) this.#up('koe'); },
         unsaid: (notes) => this.#backstop(notes),
@@ -427,7 +432,7 @@ export class Halves {
       budgets: async () => (await this.kokoro.settings()).budgets,
       timeZone: () => this.kokoro.timeZone(), secondMs: c.secondMs,
       // works: his turn on it runs, or waits for something else than her (#hold; they type, a photo is made, he tidies up), or each would wait for the other.
-      asked: (works = false) => this.#asked && this.kokoro.busy && (!works || this.kokoro.turning || !this.live.owesAnswer), looks: () => this.kokoro.untold, ws: c.ws,
+      asked: (works = false) => this.#asked && this.kokoro.busy && (!works || this.kokoro.turning || !this.live.owesAnswer), stands: () => this.#asked, looks: () => this.kokoro.untold, ws: c.ws,
       unsaid: (notes) => { this.#route(() => this.#backstop(notes), this.#gone); },
       owed: (notes) => this.#handOn(notes),
       spoke: () => this.#retold(),
@@ -1132,6 +1137,7 @@ export class Halves {
     const scope = w.scope ?? this.kokoro.target ?? ME;
     if (scope !== (this.kokoro.target ?? ME)) return this.kokoro.wake(w);
     w = { ...w, scope };
+    if (w.aloud) this.#bothTold = false; // asked for by a tap: a card says why nobody can tell it, as for a line they send
     // Its reminders are held as it first comes (Agent.wake), before the route, which may wait behind a conversation being opened: a page killed
     // meanwhile leaves them to the next open. Whoever takes it settles that copy: the session's reminder.told, an entry, or her turn's wake record.
     /** @type {Promise<void>} */
@@ -1408,9 +1414,11 @@ export class Halves {
 
   /**
    * How long Kokoro's turn waits, looked at again at every change (poke): behind Koe, until she owes them no answer, their input is quiet and they neither type nor speak (GATHER);
-   * with Koe down or off, as one Shiori. @param {Wake[]} wakes @returns {number} ms; Infinity: until something changes
+   * with Koe down or off, as one Shiori. @param {Wake[]} wakes @param {boolean} [going] between two requests of a turn that runs @returns {number} ms; Infinity: until something changes
    */
-  #hold(wakes) {
+  #hold(wakes, going = false) {
+    // Between two requests he waits only for a chat Koe at a line of theirs he hasn't read: until she has said something since it and passed on what she passes on (KOE_WORD_S).
+    if (going) return this.koe.turning && !this.koe.waiting && this.kokoro.transcript.saidSinceRead && (!this.#koeSpoke || this.#asking) ? Math.max(0, this.#input.at + KOE_WORD_S * this.secondMs - Date.now()) : 0;
     const speaking = this.kokoro.speakingNow || this.koe.speakingNow || this.live.view.name === 'hearing';
     const typing = this.kokoro.typingNow || this.kokoro.photoNow;
     if (!this.#works()) return wakes.some(isTheirs) && (typing || speaking) ? Infinity : 0;
@@ -1633,7 +1641,7 @@ export class Halves {
 
   /** Its next call reads every line so far. @param {Wake} w */
   #wakeKokoro(w) {
-    this.#cue = this.#owed = this.#koeSpoke = false;
+    this.#cue = this.#owed = false;
     this.#unseen = 0;
     this.kokoro.enqueue(w);
     this.#emitHalves(); // the sign, while it still gathers the user's messages too
@@ -1677,6 +1685,7 @@ export class Halves {
       this.#bothTold = false;
       this.#ownCued = false;
       this.#stopped.on = this.#stopHeld = false;
+      this.#koeSpoke = false;
     }
     if (e.type.startsWith('out.')) this.#up('koe'); // a live Koe that spoke works
     this.#koeSpoke ||= reaches(e); // not a live line cut as Koe · Chat takes over
@@ -1816,9 +1825,10 @@ export class Halves {
    * Koe's list rests; Kokoro is told to talk directly, and wakes to (its notes may not have reached the user). No card. It rests a minute.
    * A model of hers that the link failed and that was out of reach already (Bench.outOfReach) rests COOLDOWN_MS itself, not with no connection on the device: the trouble is its own, and asked
    * again each minute it would keep lines waiting and the log saying that Koe can speak again, and then that she can't. A Test that passes, its provider
-   * saved or another model in her list has her back after the minute.
+   * saved or another model in her list has her back after the minute. The recap they asked to hear, untold in the turn that failed, is Kokoro's then, as where a live Koe goes down (#live): nothing else
+   * tells him of it. One that waited behind that turn has one of its own, which fails at once, as her list rests. @param {unknown} e @param {Wake[]} recaps
    */
-  #koeFailed(/** @type {unknown} */ e) {
+  #koeFailed(e, recaps) {
     if (!this.#split) return false;
     const tried = this.koe.online() && e instanceof AllFailedError ? e.attempts : [];
     for (const a of tried) if (linkFailed(a.outcome, a.said) && this.llm.bench?.outOfReach(a.model)) this.llm.bench.bench(a.model, COOLDOWN_MS);
@@ -1827,6 +1837,7 @@ export class Halves {
       await this.#refresh();
       // Down, Kokoro talks. Gone on to a live model in its list (voice off, its text model resting), Kokoro's answer, gated,
       // reaches the live session as a note: what it told the failed Koe isn't lost.
+      for (const w of recaps) this.#alongside(this.kokoro.wake(w));
       this.#talkDirectly();
     }, this.#gone);
     return true;

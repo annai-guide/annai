@@ -125,7 +125,9 @@ export class Transcript {
   /** Something handed over is not settled yet. */
   get pending() { return this.#owes; }
   /** They said something no request of his has read, and nothing is handed over: Koe may have it in hand (halves.js, open). */
-  get unread() { return !this.unanswered && this.#saidAt > this.#readAt; }
+  get unread() { return !this.unanswered && this.saidSinceRead; }
+  /** They said something no request of his has read, handed over or not (halves.js, #hold). */
+  get saidSinceRead() { return this.#saidAt > this.#readAt; }
   /** What Koe has passed on and he has told nothing of since: where each note stands, the newest line of theirs it can be about, and her words. @type {{ at: number, line: number, words: string }[]} */
   #asks = [];
   /**

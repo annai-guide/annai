@@ -3134,6 +3134,8 @@ for (const there of ['', 'a word of hers', 'a question answered']) test(`annai's
       }
     },
   });
+  const { roles } = await readConfig(k.ws);
+  await saveRoles(k.ws, { ...roles, 'koe-classic': { ...roles['koe-classic'], firstOutputSeconds: 30 } }); // her call is still out when his next request goes, 8 s after the line (#hold)
   const here = k.trip;
   other = await createTrip(k.ws, { title: 'Elsewhere' });
   k.agent.kokoro.addLoopTools([{ name: 'linger', pluginId: 'core', group: 'Time', description: 'Look something up.', input: { type: 'object' }, run: async () => {
@@ -3146,7 +3148,7 @@ for (const there of ['', 'a word of hers', 'a question answered']) test(`annai's
   await until(() => k.agent.koe.scope === here);
   k.agent.kokoro.enqueue({ kind: 'trigger', text: 'The user is near the pier.', scope: here });
   k.agent.tap();
-  await until(() => Boolean(opening), 8000);
+  await until(() => Boolean(opening), 20_000);
   await opening;
   await idleAtOnce(k, 1e6);
   await until(() => k.agent.koe.scope === other);
