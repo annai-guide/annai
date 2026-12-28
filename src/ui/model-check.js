@@ -32,7 +32,10 @@ export function testPanel(ctx, modelId, verified, title = t`Test`, live = false)
       try {
         if (live) ctx.voice?.session('playback');
         const r = await ctx.llm.test(modelId, {
-          onAudio: (/** @type {Uint8Array} */ d, /** @type {{ rate: number }} */ f) => (voice ??= platform?.player.stream?.({ rate: f.rate }))?.push(new Int16Array(d.slice().buffer)),
+          onAudio: (/** @type {Uint8Array} */ d, /** @type {{ rate: number }} */ f) => {
+            if (!voice) ctx.agent.makeWay(null); // its voice begins: Koe's, if she is talking live, gives way first
+            (voice ??= platform?.player.stream?.({ rate: f.rate }))?.push(new Int16Array(d.slice().buffer));
+          },
         });
         voice?.end();
         show(r.steps.map((/** @type {any} */ s) => ({ ok: s.ok, text: s.detail })));
