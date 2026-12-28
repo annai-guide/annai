@@ -1,5 +1,5 @@
 {
-  "build": "316cd1bbc5d3",
+  "build": "e430eea471c5",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -114,7 +114,7 @@
     "/src/core/key-addresses.js": "b08badd1a799",
     "/src/core/koe/context.js": "cc55efe41f8a",
     "/src/core/koe/instructions.js": "85c079af5a96",
-    "/src/core/koe/live.js": "3e53487820a9",
+    "/src/core/koe/live.js": "6845bcb93496",
     "/src/core/koe/loud.js": "5ef2922e048e",
     "/src/core/koe/tools.js": "00c0343af15b",
     "/src/core/l10n-list.js": "98de5dc21171",
@@ -297,7 +297,7 @@
     "/src/ui/slots.js": "e31a463cce4d",
     "/src/ui/stamps.js": "41133a90026c",
     "/src/ui/shiori.css": "016006cfcb5f",
-    "/src/ui/speech-check.js": "892fb22519e1",
+    "/src/ui/speech-check.js": "ab62b1808069",
     "/src/ui/storage-full.js": "104720278679",
     "/src/ui/talk-panel.js": "088871369d44",
     "/src/ui/tap-keeps-keyboard.js": "6693e1e90f5c",
