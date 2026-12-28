@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, refusing, until, idleAtOnce } from './agent-kit.js';
 import { useClock } from './clock.js';
-import { StorageFullError } from '../../src/core/errors.js';
+import { StorageFullError, StoppedError } from '../../src/core/errors.js';
 import { createTrip, ME } from '../../src/core/scopes.js';
 import { liveKit } from './koe-live-kit.js';
 
@@ -69,6 +69,22 @@ for (const [how, scripts, o] of /** @type {[string, any[], any][]} */ ([
     await idleAtOnce(k);
     assert.deepEqual(await lines(k), ['First thing', 'Second thing']);
     assert.equal(store.back.length, 1);
+  });
+
+  test(`a typed line that waits as another tab takes annai over stays held in the log, which that tab sends it from, and comes back as the closed store's own stop: the dock puts none such in the box (dock.test.js)${how}`, async (t) => {
+    useClock(t);
+    const k = await agentKit(scripts, o);
+    const store = refusing(k);
+    k.agent.send('First thing', { typed: true });
+    await new Promise((r) => setTimeout(r, 10));
+    k.agent.send('Second thing', { typed: true });
+    const held = async () => (await k.events(['msg.held'])).map((/** @type {any} */ e) => e.data.text);
+    for (let i = 0; i < 200 && (await held()).length < 2; i++) await new Promise((r) => setImmediate(r)); // written at once, in the log's turn
+    assert.deepEqual(await held(), ['First thing', 'Second thing']);
+    k.agent.leaving();
+    k.store.close();
+    await until(() => !k.agent.busy);
+    assert.deepEqual(store.back.map((x) => [x.words, x.error instanceof StoppedError]), [['Second thing', true]]);
   });
 }
 

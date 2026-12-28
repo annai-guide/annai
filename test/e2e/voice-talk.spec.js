@@ -112,7 +112,7 @@ test('a tap while "Thinking…" shows listens: the microphone opens, the sign st
     const sign = page.locator('.halves-sign .chip');
     await expect(sign).toHaveText('Thinking…', { timeout: 20_000 });
     await page.getByRole('button', { name: 'Shiori', exact: true }).click();
-    await expect(page.locator('.talk-label')).toHaveText('Listening', { timeout: 20_000 });
+    await expect(page.locator('.talk-label')).toHaveText(/^(Listening|Hearing you)$/, { timeout: 20_000 }); // the clip speaks at once: a look a second later finds her hearing it
     await expect(sign).toHaveText('Thinking…'); // her work goes on beside the microphone
     // What the user says into it joins her turn (the user's pick of 2026-12-16): written down before her first answer comes, so it reaches her next call. Their line
     // shows in the conversation before the held answer is let go, so the answer finds it there (the transcription request alone only says it was sent).

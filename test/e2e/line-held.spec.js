@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startModelServer, anthropicToolReply, modelSetUp, koeSetUp, openApp, startTrip, writeEvent } from './helpers.js';
+import { startModelServer, anthropicToolReply, modelSetUp, koeSetUp, openApp, startTrip, writeEvent, FIRST_DRAW } from './helpers.js';
 
 const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
 const speak = (/** @type {string} */ text) => ({ name: 'speak', input: { text } });
@@ -121,11 +121,14 @@ test('words sent with two photos and one from the camera button, and annai is cl
     await page.locator('#dock-camera').setInputFiles(photo('gate.png'));
     await expect.poll(() => entries(page, trip, 'msg.held'), { timeout: 30_000 }).toBe(2);
     expect([await entries(page, trip, 'msg.user'), llm.bodies('/b/v1/messages').length]).toEqual([0, 0]);
+    await page.waitForTimeout(1500); // whatever the box's words left in local storage is on WebKit's disk (within half a second)
     await context.close();
 
     context = await start();
     page = context.pages()[0] ?? await context.newPage();
     await openApp(page, `#/trip/${encodeURIComponent(trip)}/talk`);
+    // Sent, though its files were not: the words are not back in the box as well, to be sent twice.
+    await expect(page.getByLabel('Message to Shiori')).toHaveValue('');
     const convo = page.locator('.convo');
     await expect(convo.getByText("Your photos didn't reach me. Can you send them again?")).toBeVisible({ timeout: 60_000 });
     await expect(convo.locator('.you')).toHaveText([/^Is this dish vegetarian\?typed · 2 files weren't sent$/, /^\(a photo\)1 file wasn't sent$/]);
@@ -151,6 +154,75 @@ test('words sent with two photos and one from the camera button, and annai is cl
     await expect(page.locator('.convo').getByText("Your photos didn't reach me. Can you send them again?")).toBeVisible({ timeout: 60_000 });
     await page.waitForTimeout(3000); // longer than the open and the plugins' start take here: a take-up would have asked by now
     expect([await entries(page, trip, 'msg.user'), llm.bodies('/b/v1/messages').length]).toEqual([2, 1]);
+  } finally {
+    await context.close();
+    await rm(dir, { recursive: true, force: true });
+    await llm.stop();
+  }
+});
+
+test('a line typed and not sent waits in the closed box when annai restarts, and when annai was closed whole, on whatever screen it opens; a tap on Type has it, as tall as it was; sent, it goes once, and no later box has it', async ({ playwright, browserName }, testInfo) => {
+  test.setTimeout(180_000);
+  const llm = await startModelServer({ '/b/v1/messages': [sse(anthropicToolReply([speak('Nepenthe till ten.'), sleep])), sse(anthropicToolReply([speak('From eight.'), sleep]))] });
+  const dir = await mkdtemp(join(tmpdir(), 'annai-profile-'));
+  const { baseURL, proxy, locale, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = testInfo.project.use;
+  const start = () => playwright[/** @type {'chromium' | 'webkit'} */ (browserName)].launchPersistentContext(dir, { baseURL, proxy, locale, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
+  let context = await start();
+  try {
+    let page = context.pages()[0] ?? await context.newPage();
+    const box = () => page.getByLabel('Message to Shiori');
+    const typeButton = () => page.getByRole('button', { name: 'Type', exact: true });
+    const height = async () => Math.round((await box().boundingBox())?.height ?? 0);
+    await modelSetUp(page, llm.origin);
+    const trip = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
+    const talk = `#/trip/${encodeURIComponent(trip)}/talk`;
+    const words = 'Is Nepenthe open?\nAnd the museum?\nAnd the pier?';
+    await typeButton().click();
+    await box().fill(words);
+    await expect.poll(height).toBe(96); // three lines, as dock-text.spec.js measures them
+
+    // As Restart now and a plugin turned off do.
+    await page.reload();
+    await expect(typeButton()).toBeVisible(FIRST_DRAW);
+    await expect(box()).toBeHidden();
+    await expect(typeButton()).toHaveAttribute('aria-expanded', 'false');
+    await typeButton().click();
+    await expect(box()).toBeFocused();
+    await expect(box()).toHaveValue(words);
+    await expect.poll(height).toBe(96);
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.locator('.convo').getByText('Nepenthe till ten.')).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('.convo .you')).toHaveCount(1);
+    await page.reload();
+    await expect(page.locator('.convo').getByText('Nepenthe till ten.')).toBeVisible(FIRST_DRAW);
+    await typeButton().click();
+    await expect(box()).toHaveValue('');
+
+    await box().fill('And a café?');
+    await page.waitForTimeout(1500); // WebKit writes local storage to the disk within half a second (SQLiteStorageArea's transactionDuration), three times over
+    await context.close();
+    context = await start();
+    page = context.pages()[0] ?? await context.newPage();
+    // Off a trip no bar comes up over them.
+    await openApp(page, '#/settings');
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Shiori' })).toBeHidden();
+    await openApp(page, talk);
+    await expect(page.locator('.convo .you')).toHaveCount(1); // not sent by itself
+    await expect(box()).toBeHidden();
+    expect(JSON.stringify(llm.bodies('/b/v1/messages'))).not.toContain('café');
+    await typeButton().click();
+    await expect(box()).toHaveValue('And a café?');
+    await page.keyboard.type(' Now?'); // the caret stands after them
+    await expect(box()).toHaveValue('And a café? Now?');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.locator('.convo').getByText('From eight.')).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('.convo .you')).toHaveCount(2);
+    await page.reload();
+    await expect(page.locator('.convo').getByText('From eight.')).toBeVisible(FIRST_DRAW);
+    await expect(page.locator('.convo .you')).toHaveCount(2);
+    await typeButton().click();
+    await expect(box()).toHaveValue('');
   } finally {
     await context.close();
     await rm(dir, { recursive: true, force: true });

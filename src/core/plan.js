@@ -456,6 +456,16 @@ export const anotherThing = (it, booking) => {
   const [a, b] = [kindOf(it, booking), kindOf(null, booking)];
   return a !== b && THINGS.has(a) && THINGS.has(b);
 };
+/**
+ * Whether a plan item's place is at an airport: a flight's own, and that of what stands on a flight's booking (a bag drop, a lounge, breakfast there, the flight
+ * back's too). A stay, a car or a ride annai knows by its kind has a place of its own: a hotel, a desk, a stop. Told by the link alone, as no flight with a bag drop
+ * had a position of its own to compare with in the kept runs, and only stays, cars and rides stood on a flight's booking after it left (2026-12-27).
+ * @param {any} it @param {any} booking
+ */
+export const atAirport = (it, booking) => {
+  const kind = kindOf(it, booking);
+  return kind === 'flight' || (kindOf(null, booking) === 'flight' && !CARRIERS.has(kind) && !anotherThing(it, booking));
+};
 
 /** A car kept this long is a rental, its place its desk: the longest taxi or shuttle in kept runs takes 40 min. A longer private transfer reads as a rental, as on main. */
 const RENTAL_MS = 4 * 3_600_000;
