@@ -179,10 +179,8 @@ const nearestOf = (rows, n) => {
   return { rows: sorted.slice(0, n), cut: sorted.length > n };
 };
 /**
- * @typedef {{ rows: any[][], cut: boolean, held?: boolean }} Listed  a list's rows as nearby keeps them; cut: it held more, farther; held: the offline pack's,
- *   not known to be the nearest there are: their nearest are the nearest the pack holds. Its places unless it holds every one there, and its articles always: it
- *   has an edition's nearest 20 round each of its points, so between two points nearer ones may be missing. So too an online answer's list every row of which
- *   came from the pack, for an edition that didn't answer.
+ * @typedef {{ rows: any[][], cut: boolean, held?: boolean }} Listed  a list's rows as nearby keeps them; cut: it held more, farther; held: the offline pack's
+ *   places not known to be the nearest there are: their nearest are the nearest the pack holds
  */
 /** @type {Listed} */
 const NONE_LISTED = { rows: [], cut: false };
@@ -206,15 +204,14 @@ const nearestArticles = (rows) => {
 /**
  * The line naming each list that was cut, as its nearest so many and how far the last of them is; '' for none (docs/lessons.md, 2026-11-17: a
  * capped answer says it was cut). It promises no retry: a smaller circle has the same nearest, but for the articles only the place's own editions have
- * when the traveller's left them no room, which a smaller circle may bring.
+ * when the traveller's left them no room, which a smaller circle may bring. Articles are only ever the nearest found: the pack holds each edition's
+ * nearest 20 round each of its points, and an edition may not answer.
  * @param {Listed} places @param {Articles} articles @param {number} radius
  */
 function reach(places, { theirs, own, beside = Infinity }, radius) {
   const two = own.cut || own.rows.length > 0;
   /* en */
-  const held = (/** @type {Listed} */ l) => (l.held ? ' the offline pack holds' : '');
-  /* en */
-  const lists = /** @type {[Listed, string][]} */ ([[places, `places${held(places)}`], [theirs, `Wikipedia articles${held(theirs)}${two ? " in the user's languages" : ''}`], [own, `articles${held(own)}${own.held ? ' that' : ''} only a language spoken around there has`]]);
+  const lists = /** @type {[Listed, string][]} */ ([[places, places.held ? 'places the offline pack holds' : 'places'], [theirs, `Wikipedia articles found${two ? " in the user's languages" : ''}`], [own, 'articles found that only a language spoken around there has']]);
   /* en */
   const cut = lists.filter(([l]) => l.cut && l.rows.length).map(([l, what]) => `the nearest ${l.rows.length} ${what} (out to ${l.rows[l.rows.length - 1][2]} m)`);
   /* en */
@@ -299,7 +296,6 @@ export function activate(annai) {
         const sure = radius <= wholeTo || (packPlaces.cut && packPlaces.rows[ROWS - 1][2] <= wholeTo);
         if (pack && !sure) packPlaces.held = true;
         const packArticles = pack ? nearestArticles(pack.pages(i, radius, theirs)) : NO_ARTICLES;
-        if (pack) packArticles.theirs.held = packArticles.own.held = true;
         /** Said wherever an article of the answer came from the pack: what a part holds, and whether a row may leave out an edition of the languages read. @param {import('../../core/pack/read.js').Pack} p */
         const holds = (p) => `${HOLDS}${p.lacks(theirs) ? ONE_SIDED : ''}`;
         /**
@@ -331,7 +327,7 @@ export function activate(annai) {
          * @param {Listed} places @param {Articles} articles @param {(articles: Articles) => string} endings
          */
         const whole = (places, articles, endings) => {
-          const less = (/** @type {Listed} */ l) => ({ ...l, rows: l.rows.slice(0, -1), cut: true });
+          const less = (/** @type {Listed} */ l) => ({ rows: l.rows.slice(0, -1), cut: true });
           let kept = { ...articles, beside: articles.theirs.rows.length };
           for (;;) {
             const out = `${table(places, kept)}${endings(kept)}${odd}`;
@@ -450,21 +446,14 @@ export function activate(annai) {
           }
           // A row's titles: each edition's that has it, its list's, else Wikidata's; with the list's summary, which a list filled from the pack has (the
           // online lists are asked without).
-          // A row of an edition that didn't answer is the pack's, as only the pack has any of those: a list of such rows alone is the pack's, so its nearest
-          // are the nearest the pack holds, never the nearest there are (between the pack's points nearer ones may be missing).
-          /** @type {Set<unknown>} */
-          const ofPack = new Set();
           const listed = nearestArticles(kept.map(({ a, m }) => {
             const rowIn = (/** @type {string} */ e) => (e === a.edition ? a : a.also.find((x) => x.edition === e));
             const told = editions.flatMap((e) => {
               const title = rowIn(e)?.title ?? (a.id ? titles.get(a.id)?.get(e) : undefined);
               return title ? [{ edition: e, title, summary: short(rowIn(e)?.summary ?? '') }] : [];
             });
-            const row = articleRow({ lat: round(a.lat), lng: round(a.lng) }, m, told, theirs);
-            if (quiet.includes(a.edition)) ofPack.add(row);
-            return row;
+            return articleRow({ lat: round(a.lat), lng: round(a.lng) }, m, told, theirs);
           }));
-          for (const l of [listed.theirs, listed.own]) l.held = l.rows.every((r) => ofPack.has(r));
           const full = (/** @type {boolean} */ their) => answered.some((g) => g.full && theirs.includes(g.edition) === their);
           listed.theirs.cut = mine.length > ARTICLES || full(true);
           // With none of its own listed, a full list alone doesn't say there are any.

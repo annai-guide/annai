@@ -59,10 +59,10 @@ const McWay = { lat: 36.1580, lng: -121.6720 };
 /** What nearby says where the offline pack's articles are listed: only the articles near each stop and every 15 km of the way, so Wikipedia may have more. No number and no edition: what a part holds depends on what came (lists capped or not, a second stage's summaries beyond them). */
 const HOLDS = "The offline pack holds only the Wikipedia articles near each stop and every 15 km of the way, not all of Wikipedia, so Wikipedia may have more than these.";
 /**
- * The line nearby says when it cut its places, its articles or both, each with the distance of its last row. packs: the articles are the offline pack's, so they are
- * named as the nearest it holds. @param {[number, number] | null} places @param {[number, number] | null} articles @param {number} [radius] @param {boolean} [packs]
+ * The line nearby says when it cut its places, its articles or both, each with the distance of its last row; its articles are only ever the nearest found.
+ * @param {[number, number] | null} places @param {[number, number] | null} articles @param {number} [radius]
  */
-const reachLine = (places, articles, radius = 1000, packs = false) => `These are ${[places && `the nearest ${places[0]} places (out to ${places[1]} m)`, articles && `the nearest ${articles[0]} Wikipedia articles${packs ? ' the offline pack holds' : ''} (out to ${articles[1]} m)`].filter(Boolean).join(' and ')}; farther ones within ${radius} m aren't listed.`;
+const reachLine = (places, articles, radius = 1000) => `These are ${[places && `the nearest ${places[0]} places (out to ${places[1]} m)`, articles && `the nearest ${articles[0]} Wikipedia articles found (out to ${articles[1]} m)`].filter(Boolean).join(' and ')}; farther ones within ${radius} m aren't listed.`;
 const KIYOMIZU = { lat: 34.9949, lng: 135.785 };
 /** Settings → Languages with a list chosen, as its screen saves it. @param {any} ws @param {string[]} spoken */
 const speaks = (ws, spoken) => updateAppSettings(ws, { languages: { spoken, answer: 'follow' } });
@@ -1076,8 +1076,13 @@ test("a pack-fed answer stays whole, with its endings, at any number of editions
     assert.equal(from, circle.radius ? -4 : -3);
     assert.match(lines.at(from) ?? '', /^(From the offline pack \(downloaded 2026-11-19\)(, which holds only part of this circle\. Kokoro can look further)?|OpenStreetMap and Wikipedia didn't answer, so these come from the offline pack \(downloaded 2026-11-19\))\.$/);
     assert.equal(lines.at(-2), HOLDS);
-    assert.equal(lines.at(-1), reachLine(null, [rows.length, Number(rows.at(-1)?.[2])], circle.radius ?? 1000, true));
+    assert.equal(lines.at(-1), reachLine(null, [rows.length, Number(rows.at(-1)?.[2])], circle.radius ?? 1000));
   }
+  // Only an edition the pack hasn't got answers, one article among the pack's farthest: the limit cuts it off, and what is left is still only the nearest found.
+  await speaks(ws, ['de', 'fr', 'es', 'it']);
+  const cut = await run('nearby', { ...McWay, radius: 6000 }, (url) => (url.includes('it.wikipedia.org') ? geo(['Italian alone', McWay.lat - 342 / 111_195, McWay.lng, 'Q1']) : offline()));
+  assert.doesNotMatch(cut, /Italian alone/);
+  assert.equal(cut.split('\n').at(-1), reachLine(null, [rowsOf(cut).length, Number(rowsOf(cut).at(-1)?.[2])], 6000));
   // Fewer editions fit whole: English alone, 50 articles, nothing left out and nothing said.
   await speaks(ws, []);
   const english = await run('nearby', McWay, offline);
@@ -2070,7 +2075,7 @@ test("a town the traveller's languages barely know: its own Wikipedia is read be
   const all = byWhose(rowsOf(wide));
   assert.deepEqual([all.theirs.length, all.own.length], [18, 32]);
   const farthest = Math.max(...all.own.map((r) => Number(r[2])));
-  assert.equal(wide.split('\n').at(-1), `These are the nearest 32 articles only a language spoken around there has (out to ${farthest} m); farther ones within 10000 m aren't listed.`);
+  assert.equal(wide.split('\n').at(-1), `These are the nearest 32 articles found that only a language spoken around there has (out to ${farthest} m); farther ones within 10000 m aren't listed.`);
   assert.ok(Math.max(...all.theirs.map((r) => Number(r[2]))) > farthest, "English's reach farther, so one reach for both would be false");
 });
 
@@ -2093,12 +2098,12 @@ for (const [name, at, own] of /** @type {[string, { lat: number, lng: number }, 
     const out = await run('nearby', at, answer);
     assert.deepEqual(wikiHostsOf(asked), ['en.wikipedia.org', `${own}.wikipedia.org`]);
     assert.deepEqual(rowsOf(out).map((r) => [r[0], r[2], r[6]]), Array.from({ length: 50 }, (_, k) => [`Article ${k}`, String(100 + 5 * k), `https://en.wikipedia.org/wiki/Article_${k}`]), "English's 50, as before");
-    assert.deepEqual(endings(out), ["These are the nearest 50 Wikipedia articles in the user's languages (out to 345 m); farther ones within 1000 m aren't listed.",
+    assert.deepEqual(endings(out), ["These are the nearest 50 Wikipedia articles found in the user's languages (out to 345 m); farther ones within 1000 m aren't listed.",
       'There may also be articles only a language spoken around there has, with no room for them here; a smaller radius may bring them.']);
     // 20 of theirs: all of them, and the nearest 30 of the place's own in the room left, each list with its own reach.
     const roomy = await run('nearby', at, (/** @type {string} */ url) => (url.includes('en.wikipedia.org') ? southOf(at, 'Article', 20, 100, 5) : answer(url)));
     assert.deepEqual([rowsOf(roomy).filter((r) => r[0].startsWith('Article')).length, rowsOf(roomy).filter((r) => r[0].startsWith('Own')).map((r) => r[0])], [20, Array.from({ length: 30 }, (_, k) => `Own ${k}`)]);
-    assert.deepEqual(endings(roomy), ["These are the nearest 30 articles only a language spoken around there has (out to 39 m); farther ones within 1000 m aren't listed."]);
+    assert.deepEqual(endings(roomy), ["These are the nearest 30 articles found that only a language spoken around there has (out to 39 m); farther ones within 1000 m aren't listed."]);
     // The place's own are all farther than theirs' 50th: no smaller circle would bring one, so none is said to be missing for want of room.
     const far = await run('nearby', at, (/** @type {string} */ url) => (url.includes(`${own}.wikipedia.org`) ? southOf(at, 'Own', 10, 400, 5, 5000) : answer(url)));
     assert.deepEqual(endings(far), [reachLine(null, [50, 345])]);
@@ -2117,7 +2122,7 @@ test("the place's own list full, with none of it only its own: nothing is said o
   // The same 50 articles in both lists.
   const out = await run('nearby', KIYOMIZU, (url) => (url.includes('overpass') ? { elements: [] } : url.includes('wikidata.org') ? wikidata(url) : southOf(KIYOMIZU, url.includes('ja.wikipedia.org') ? '記事' : 'Article', url.includes('ja.wikipedia.org') ? 50 : 49, 100, 5, 1000)));
   // Japanese has one farther than English's 49.
-  assert.deepEqual(endings(out), ["These are the nearest 1 articles only a language spoken around there has (out to 345 m); farther ones within 1000 m aren't listed."]);
+  assert.deepEqual(endings(out), ["These are the nearest 1 articles found that only a language spoken around there has (out to 345 m); farther ones within 1000 m aren't listed."]);
   const same = await run('nearby', KIYOMIZU, (url) => (url.includes('overpass') ? { elements: [] } : url.includes('wikidata.org') ? wikidata(url) : url.includes('ja.wikipedia.org') ? southOf(KIYOMIZU, '記事', 50, 100, 5, 1000) : southOf(KIYOMIZU, 'Article', 50, 100, 5, 1000)));
   assert.deepEqual(endings(same), [reachLine(null, [50, 345])]);
 });
@@ -2260,7 +2265,7 @@ test("from the pack, 50 articles in all: every one of the traveller's, and the n
   const out = await run('nearby', KIYOMIZU, () => { throw new Error('asked'); });
   const names = rowsOf(out).map((r) => r[0]);
   assert.deepEqual([names.filter((n) => n.startsWith('Article')).length, names.filter((n) => n.startsWith('記事'))], [45, ['記事 0', '記事 1', '記事 2', '記事 3', '記事 4']]);
-  assert.deepEqual(endings(out), [FROM_PACK, HOLDS, "These are the nearest 5 articles the offline pack holds that only a language spoken around there has (out to 14 m); farther ones within 1000 m aren't listed."]);
+  assert.deepEqual(endings(out), [FROM_PACK, HOLDS, "These are the nearest 5 articles found that only a language spoken around there has (out to 14 m); farther ones within 1000 m aren't listed."]);
 });
 
 test("from the pack too: the place's own farther than theirs' 50th are left out altogether, and no line says they have no room", async () => {
@@ -2432,7 +2437,7 @@ test("at two stops 4 km apart in a city of 3,000 places or more, both services a
   }
 });
 
-test("at a stop of a day in a city with no connection, the articles cut at 50 are called the nearest the offline pack holds, never the nearest there are: between the stops' lists nearer ones are missing", async () => {
+test("at a stop of a day in a city with no connection, the articles cut at 50 are called the nearest found, never plainly the nearest: between the stops' lists nearer ones are missing", async () => {
   const { run, ws, trip } = await setup({ trip: true });
   const id = /** @type {string} */ (trip);
   // Three stops 400 m apart, each list its 20 articles within 100 m: the nearest 50 at the first skip from 100 m to 400 m, where Wikipedia has more.
@@ -2448,7 +2453,7 @@ test("at a stop of a day in a city with no connection, the articles cut at 50 ar
     const out = await run('nearby', stops[0], answer, more);
     const rows = rowsOf(out);
     assert.equal(rows.length, 50);
-    assert.equal(endings(out).at(-1), reachLine(null, [50, Number(rows.at(-1)?.[2])], 1000, true));
+    assert.equal(endings(out).at(-1), reachLine(null, [50, Number(rows.at(-1)?.[2])]));
   }
 });
 
@@ -2481,28 +2486,28 @@ async function oneDown(spoken, online) {
   });
 }
 
-test("with a connection and an edition down, a list every row of which is the pack's is named as the nearest the pack holds, never the nearest there are", async () => {
+test("with a connection and an edition down, no list of articles is called plainly the nearest: the pack, which fills in for it, holds only each stop's nearest 20", async () => {
   // English down, Japanese (the place's own, farther than English's 50th) answering: an English reader's 50 are all the pack's.
   const out = await oneDown(['en'], { en: null, ja: { n: 5, from: 960, step: 5 } });
   const rows = rowsOf(out);
   assert.deepEqual([rows.length, rows.every((r) => r[0].startsWith('Held en'))], [50, true], out);
-  assert.equal(endings(out).at(-1), reachLine(null, [50, Number(rows.at(-1)?.[2])], 8000, true), out);
+  assert.equal(endings(out).at(-1), reachLine(null, [50, Number(rows.at(-1)?.[2])], 8000), out);
   // One of two languages down, French's articles all farther than the pack's English 50th: the 50 are still all the pack's.
   const two = await oneDown(['en', 'fr'], { en: null, fr: { n: 5, from: 960, step: 5 }, ja: { n: 5, from: 960, step: 5 } });
   const these = rowsOf(two);
   assert.deepEqual([these.length, these.every((r) => r[0].startsWith('Held en'))], [50, true], two);
-  assert.equal(endings(two).at(-1), reachLine(null, [50, Number(these.at(-1)?.[2])], 8000, true), two);
-  // French's near ones among the pack's English: not all the pack's, so named as before, under the line that says English's come from the pack.
+  assert.equal(endings(two).at(-1), reachLine(null, [50, Number(these.at(-1)?.[2])], 8000), two);
+  // French's near ones among the pack's English: nearer English ones than the pack's may be missing, so these too are the nearest found, and the pack's line is said.
   const mixed = await oneDown(['en', 'fr'], { en: null, fr: { n: 5, from: 20, step: 5 }, ja: { n: 5, from: 960, step: 5 } });
   const both = rowsOf(mixed);
   assert.deepEqual([both.length, both.some((r) => r[0].startsWith('Live fr')), both.some((r) => r[0].startsWith('Held en'))], [50, true, true], mixed);
-  assert.equal(endings(mixed).at(-1), reachLine(null, [50, Number(both.at(-1)?.[2])], 8000), mixed);
+  assert.deepEqual(endings(mixed).slice(-2), [HOLDS, reachLine(null, [50, Number(both.at(-1)?.[2])], 8000)], mixed);
   // The place's own down, its list the pack's beside English's 45 online.
   const own = await oneDown(['en'], { en: { n: 45, from: 10, step: 5 }, ja: null });
   const listed = rowsOf(own);
   assert.deepEqual([listed.length, listed.filter((r) => r[0].startsWith('Held ja')).length], [50, 5], own);
   const last = listed.filter((r) => r[0].startsWith('Held ja')).at(-1)?.[2];
-  assert.equal(endings(own).at(-1), `These are the nearest 5 articles the offline pack holds that only a language spoken around there has (out to ${last} m); farther ones within 8000 m aren't listed.`, own);
+  assert.equal(endings(own).at(-1), `These are the nearest 5 articles found that only a language spoken around there has (out to ${last} m); farther ones within 8000 m aren't listed.`, own);
 });
 
 test("a stop whose OpenStreetMap part didn't come, beside one whose did: nearby never calls what the other's part holds there the nearest, and says so even with no row", async () => {
