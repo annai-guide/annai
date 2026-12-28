@@ -1205,9 +1205,10 @@ export class LiveKoe {
    * @param {boolean} [replaces] Kokoro's immediate note: it replaces Kokoro's notes, in flight and still waiting (the user's pick, "Urgent replaces it")
    */
   async #now(text, why, owed = null, told = false, replaces = false) {
-    // A session about to close (closeSoon) would close at the cut below, before this goes in: closed first, so this opens its own, as where none is open. Left to that close, a note of
-    // Kokoro's with no words for the user (for_user) would be neither said nor shown. With voice off none opens (no live model), and Halves shows it.
-    if (this.#closing) this.close(this.#closing);
+    // Her sleep, waiting for her goodbye to be said, no longer ends the session, as at a tap: it would close at the cut below, before this goes in. A close for voice off is kept, and made
+    // first: with voice on again this opens its own.
+    if (this.#closing === 'sleep') this.#closing = null;
+    else if (this.#closing) this.close(this.#closing);
     const older = replaces ? new Set([...this.#owed.waiting, ...this.#notes]) : null; // what waits as it is sent: a note sent after it is newer, and stays
     clearTimeout(this.#urgent?.timer);
     const mark = (this.#urgent = { sent: 0, spoke: false, timer: null });
@@ -1753,8 +1754,9 @@ export class LiveKoe {
 
   /** @param {Turn} t */
   #mayPlay(t) {
-    // A voice that won't play waits for nobody: its words are written now, whatever annai's other voice is doing (a clip that never ends, while sound is stuck).
-    if (this.#maySound() && this.#otherVoice()) return false;
+    // A voice that won't play waits for nobody: its words are written now, whatever annai's other voice is doing (a clip that never ends, while sound is stuck). One that will waits for that
+    // voice, and for something urgent on its way in (its microphone may still be opening), which would cut it at once.
+    if (this.#maySound() && (this.#otherVoice() || this.#urgent?.sent === 0)) return false;
     if (this.#speaking && this.#afterCap) return true; // sound that never stops, not someone speaking: she would wait for good
     const now = Date.now();
     // What they say while she looks something up waits for her answer (#looksUp), so its voice waits while they speak, on every route and in a noisy room too, and their first pause since her word came is waited out
@@ -2179,8 +2181,8 @@ export class LiveKoe {
         if (!this.#due) this.#answer('');
         if (this.#due) Object.assign(this.#due, { more: true, theirs: this.#due.theirs || !work.passed }); // one they tapped past holds annai's own, not theirs
       }
-      // The user asked her to sleep, or Kokoro said so: it closes as the Stop does, once what she is saying has ended. Not where a tap cut that turn before its call came
-      // (Gemini has no cancel): they are about to talk in it (tap).
+      // The user asked her to sleep, or Kokoro said so: it closes as the Stop does, once what she is saying has ended. Not where that turn was cut before its call came
+      // (Gemini has no cancel): they are about to talk in it, or something else goes on.
       if (e.name === 'sleep' && !out.isError && !work.passed) this.closeSoon('sleep');
     } finally {
       t.calls--;
