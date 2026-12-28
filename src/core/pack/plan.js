@@ -20,8 +20,8 @@ import { GEOSEARCH_MAX_M } from '../wiki.js';
  * @typedef {OsmPart | WikiPart} Part
  * @typedef {{ name: string, lat: number, lng: number }} Stop
  * @typedef {{ key: string, stops: Stop[], parts: Part[], names: string[] }} PackPlan
- *   key: changes when the parts or the names do; names: what to look for in Wikivoyage, the trip's
- *   places first. Every stop and leg is in it, however long the trip: a long one takes longer to download (Overpass answers a part in
+ *   key: changes when the names do, or the parts but the further stops' lists: a pack from before those lacks some files, and its itinerary hasn't changed;
+ *   names: what to look for in Wikivoyage, the trip's places first. Every stop and leg is in it, however long the trip: a long one takes longer to download (Overpass answers a part in
  *   about 35 to 54 s), and a download that stops goes on from there the next time.
  */
 
@@ -164,7 +164,7 @@ export function packPlan({ trip, items }) {
   const places = (Array.isArray(trip?.places) ? trip.places : []).filter((/** @type {unknown} */ x) => typeof x === 'string' && x.trim());
   const names = [...new Set([...places.map((/** @type {string} */ x) => x.trim().replace(/\s+/g, ' ')), ...stops.map((s) => s.name)])];
   const parts = [...osm, ...wiki];
-  return { key: hashId(JSON.stringify([parts.map((p) => p.id), names])), stops, parts, names };
+  return { key: hashId(JSON.stringify([parts.filter((p) => p.kind === 'osm' || p.lead).map((p) => p.id), names])), stops, parts, names };
 }
 
 /** A trip's pack plan, from its files. @param {Workspace} ws @param {string} scope @returns {Promise<PackPlan>} */

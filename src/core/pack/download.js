@@ -419,13 +419,9 @@ async function fetchPack(o) {
       }
     }
   };
-  // One order for every reader, a request a second: the lead parts' lists in the traveller's editions (plan.js: those a pack with one every few
-  // kilometers has), so the guides read the titles they give; then the guides; then what is quick and sure, the further stops' lists and every list in
-  // the places' own editions; then OpenStreetMap's parts (Overpass answers one in 35 to 54 s: hours for a long trip); then the second stages, which
-  // need every list of their part (below). What a small request brings comes before what takes a minute and may fail, and another edition's summary of
-  // an article that is there comes last. At three editions a part is 3 list requests and about 5 for its stage (8 in all: the editions design's count,
-  // 2026-11-20); at about 1.4 s a request (the 1 s gap and an answer of 0.2 to 0.56 s) 105 parts' lists take about 7 minutes and their stages about 12
-  // more, so the guides come before the stages: with the stages first, the first guide came 20 minutes in.
+  // The order this file's head gives, a request a second. At three editions a part is 3 list requests and about 5 for its stage (8 in all: the editions
+  // design's count, 2026-11-20); at about 1.4 s a request (the 1 s gap and an answer of 0.2 to 0.56 s) 105 parts' lists take about 7 minutes and their
+  // stages about 12 more, so the guides come before the stages: with the stages first, the first guide came 20 minutes in.
   const leads = todo.filter((w) => w.edition !== null && o.editions.includes(w.edition) && w.part.kind === 'wikipedia' && w.part.lead);
   await fetchParts(leads);
 

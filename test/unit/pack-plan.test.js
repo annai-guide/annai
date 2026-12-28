@@ -58,6 +58,7 @@ test('a day in a city: each stop has its own Wikipedia list, one 120 m from anot
   // The hotel's is the lead list, the one a pack with a list every 7 km had: the others are further stops' own.
   assert.deepEqual(wikiOf(plan).map((p) => p.lead), [true, false, false, false]);
   assert.equal(estimate(wanted(plan, ['en']), 0, ['en']), 2 * SIZES.osmStop + 4 * SIZES.wikipedia); // the museum and the market share the hotel's places
+  assert.equal(plan.key, 'l1vpluk0zm', 'as the annai before those lists had it: "The itinerary changed since." would be untrue of a pack from then');
 });
 
 /** The plan of made-up stops in the order given, each `north` and `east` kilometres from one point inland. @param {[string, number, number][]} stops */
