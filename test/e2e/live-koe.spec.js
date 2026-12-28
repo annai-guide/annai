@@ -593,6 +593,8 @@ test('just after a start with a live voice set up, the row under Shiori shows no
       await expect(chip).toHaveCount(1);
       await expect(chip).toBeHidden();
     }
+    // The sign over the bar is no part of that: its Stop shows as she works.
+    expect(await page.evaluate(() => { const s = /** @type {HTMLElement} */ (document.querySelector('.voice-row > .halves-sign')); s.classList.remove('idle'); const v = getComputedStyle(s).visibility; s.classList.add('idle'); return v; })).toBe('visible');
     // At every frame from here on in which Voice shows: where it is, and whether Live and GPS show with it.
     await page.evaluate(() => {
       const w = /** @type {any} */ (window);

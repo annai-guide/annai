@@ -1599,7 +1599,7 @@ export class LiveKoe {
   #on(s, e) {
     if (s !== this.#s) return; // a connection being left
     // The provider's end of the reply a tap cut (one that takes the cut: OpenAI): what that reply was to answer, or to say after a look-up, waits for it no longer, and is no line she let go.
-    // A look-up that reply itself called for still has its answer to come (goesOn), whether its turn is open still or annai has ended it ahead of this end (#endedEarly).
+    // A look-up that reply itself called for still has its answer to come (goesOn), whether its turn is open still or annai has ended it ahead of this end (#endLater).
     if (e.type === 'turn' && e.end === 'interrupted' && this.#stopped) {
       if (this.#due && (this.#t ? !this.#t.before && !this.#t.goesOn : this.#due.more && !(this.#endedEarly && this.#trail?.goesOn))) {
         this.#answer(undefined);

@@ -417,7 +417,7 @@ export function createDock(ctx) {
   // The states line. It is centred, so a chip that comes later moves the others, and just after annai starts it isn't known yet whether Live stands in it: its chips
   // show all at once when Koe's way is known, or its first read has failed; till then the line holds its height (shiori.css).
   const states = h('div', { class: 'voice-row' }, chip?.el, live?.el, halves, pluginChips);
-  if (chip && ctx.agent.live && !ctx.agent.way) {
+  if (chip && ctx.agent.live) {
     states.classList.add('unsettled');
     ctx.agent.ready.then(() => states.classList.remove('unsettled'));
   }

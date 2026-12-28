@@ -443,8 +443,7 @@ test('just after annai starts, the row under Shiori shows no chip until it is kn
   const rowOf = (halves) => createDock({ ...p.ctx, voice, agent: { ...p.agent, ...halves } }).el.querySelector('.voice-row');
   const shows = (/** @type {any} */ row) => !row.classList.contains('unsettled');
   assert.ok(shows(rowOf({})), 'one half has no Live chip');
-  assert.ok(shows(rowOf({ live: {}, way: { mode: 'realtime', live: true }, ready })), 'it is known already');
-  const row = rowOf({ live: {}, way: null, ready });
+  const row = rowOf({ live: {}, ready });
   await settle();
   assert.ok(!shows(row), 'not known yet');
   read();

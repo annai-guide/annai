@@ -538,6 +538,23 @@ test('a line typed as they tap past a look-up that still runs: nothing says that
   }
 });
 
+test('a tap on "Checking your notes." that annai has ended early and the provider has not: a typed line says nothing of a stopped reply', async () => {
+  const { k, w } = await start({ note: false, turns: [{ ...LOOKS, audio: tone(6), endAt: 5000 }, { ...CONT, delayMs: 6000 }, YES, OKAY] });
+  try {
+    await wait(900);
+    assert.equal(k.server.ended(), 0, 'the provider still has it open');
+    assert.equal(k.agent.tap(), 'cut');
+    await wait(100);
+    await k.agent.send('Is the station open?');
+    await soon(async () => textsIn(k).some((x) => /Is the station open/.test(x)), 8000);
+    const sent = textsIn(k).find((x) => /Is the station open/.test(x));
+    assert.ok(!/stopped you there/.test(sent), sent);
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
 for (const [what, cuts] of /** @type {[string, (k: any) => unknown][]} */ ([
   ['a line they type over her voice', () => {}],
   ["a line they type over a piece of annai's that cut her", (k) => k.agent.remind([BRIDGE], k.trip, { aloud: true })],

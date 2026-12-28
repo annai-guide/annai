@@ -1,5 +1,5 @@
 {
-  "build": "90038ddc634f",
+  "build": "215a79bd9d70",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -114,7 +114,7 @@
     "/src/core/key-addresses.js": "b08badd1a799",
     "/src/core/koe/context.js": "cc55efe41f8a",
     "/src/core/koe/instructions.js": "85c079af5a96",
-    "/src/core/koe/live.js": "adb5c870273b",
+    "/src/core/koe/live.js": "f69f9fc0935a",
     "/src/core/koe/loud.js": "5ef2922e048e",
     "/src/core/koe/tools.js": "00c0343af15b",
     "/src/core/l10n-list.js": "98de5dc21171",
@@ -215,7 +215,7 @@
     "/src/ui/cards.js": "63112a14bbb5",
     "/src/ui/composer.js": "e4521b95bee3",
     "/src/ui/credits.js": "18a978a19298",
-    "/src/ui/dock.js": "7098b4cf4e5d",
+    "/src/ui/dock.js": "8deed6f52a62",
     "/src/ui/plus.js": "9872d454f7e3",
     "/src/ui/dom.js": "7c2ec2ded176",
     "/src/ui/add-files.js": "fa01920ecce3",
