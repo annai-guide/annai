@@ -201,7 +201,15 @@ The entries are grouped into builds by the code they share; each build's entries
 
 ## Waiting for the user
 
-No question is with the user: how long a lost backup waits is answered (2026-12-27: "One hour (Recommended)", U841; as released). None is with chief. Q-JM to Q-JS are decided (chief's C1607, C1608, C1613, C1636, C1641, C1658 and C1659). Q-JK and Q-JL are decided (chief's C1593 and C1594; docs/progress-answered.md). Beside it, one try of a trip link on their real GitHub account, any time (docs/progress/your-checks.md).
+No question is with the user: how long a lost backup waits is answered (2026-12-27: "One hour (Recommended)", U841; as released). One question is for chief: Q-JT, below. Q-JM to Q-JS are decided (chief's C1607, C1608, C1613, C1636, C1641, C1658 and C1659). Q-JK and Q-JL are decided (chief's C1593 and C1594; docs/progress-answered.md). Beside it, one try of a trip link on their real GitHub account, any time (docs/progress/your-checks.md).
+
+- **Q-JT, for chief: three approved limitations of the live voice hold for Say it too** (2026-12-27, row 8 of "The next builds after that"). What waits on it: the words in docs/limitations.md; the build doesn't. Nothing here drops something the user asked for; it touches "live voice does not work consistently" (2026-11-21).
+  - **What was found.** Say it (on a piece's silent card, or in an item's details) spoke over a Koe who was talking live: two voices at once. Now she gives way first, as she does for a piece that comes by itself. So what was approved for such a piece is so for Say it as well; it was tried on a stand-in for the live service.
+  - (a) **Say so in the three entries (recommended):**
+    1. The title "With Koe · Live, a piece that cuts her in a moment the session can't be told leaves Gemini making the cut answer to its end" (C351) becomes "With Koe · Live, a piece, by itself or by Say it, that cuts her in a moment the session can't be told leaves Gemini making the cut answer to its end".
+    2. In "When a piece cuts her while a second answer of hers waits to sound, …" (C352, C1399), in place of "The same when an urgent reminder of annai's, or an urgent note of Kokoro's, cuts her.": "The same when Say it, an urgent reminder of annai's, or an urgent note of Kokoro's, cuts her."
+    3. In "With Koe · Live, a live session that is busy when annai says a piece is not told of it" (C350), at the end of what the traveller sees: "Say it tells the session only where it cuts her, and then not in these moments either; tapped while she is silent, it tells the session nothing."
+  - (b) **Leave the entries as they are:** they then don't name Say it, and the next review finds it again.
 
 - **Decided and answered questions** (chief's decisions and the user's answers, each with what was written and its undo words), withdrawn ones, and notes told to the user: `docs/progress-answered.md`, newest first, moved there word for word on 2026-12-19 (the user, 2026-12-19: "cleanup / archive their progress file so they don't explode their context"). Open work any of them left has its own row above.
 
