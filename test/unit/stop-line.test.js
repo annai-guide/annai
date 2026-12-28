@@ -24,7 +24,8 @@ function world(half, tag) {
     typed: (/** @type {string} */ text) => log({ type: 'msg.user', actor: 'user', data: { wake: 'k1', split: true }, texts: [['text', text]] }),
     reply: async (/** @type {any[]} */ parts) => modelTrace(store, SCOPE).turn({ role: half === 'koe' ? 'koe' : 'main', level: 'off', answeredBy: 'A', attempts: [], usage: {}, cost: 0, tag, wake: 'w' }, '', '', parts),
     result: (/** @type {string} */ id, /** @type {string} */ content, cut = true) => log({ type: 'tool.result', actor: 'system', data: { id, name: 'web_search', ok: !cut, half: mine, cut, ms: 0, content } }),
-    error: (/** @type {string} */ kind, /** @type {string} */ owner = mine) => log({ type: 'error', actor: 'system', data: { kind, wake: `w-${kind}`, half: owner, message: kind === 'stopped' ? STOPPED : 'x', quiet: true } }),
+    heard: (/** @type {string} */ text) => log({ type: 'heard', actor: 'user', data: { id: 'h1', half: 'koe', text } }),
+    error: (/** @type {string} */ kind, /** @type {string} */ owner = mine, /** @type {any} */ more = {}) => log({ type: 'error', actor: 'system', data: { kind, wake: `w-${kind}`, half: owner, message: kind === 'stopped' ? STOPPED : 'x', quiet: true, ...more } }),
     end: () => log({ type: 'turn.end', actor: 'system', data: { wake: 'w', half: mine, handover: null } }),
     read: async () => Transcript.load(store, SCOPE, { half, nonce: NONCE }),
   };
@@ -74,6 +75,29 @@ for (const [half, tag] of READERS) {
     await w.end();
     await w.typed(THIRD);
     assert.equal(stops(await w.read()), 0);
+  });
+}
+
+for (const half of /** @type {const} */ (['kokoro', 'one'])) {
+  test(`${half}: a line that waited for its own turn as the Stop came (waits) follows the Stop's line, stays hers with the time it was sent, and is settled by that turn's answer or its failure`, async () => {
+    for (const end of ['answered', 'failed']) {
+      const w = world(half, TALK_TAG);
+      await w.typed(FIRST);
+      await w.reply([call]);
+      await w.heard('And is there parking?'); // Koe's to answer, before the Stop: over with it
+      const waits = await w.typed(THIRD);
+      await w.result('c1', STOPPED);
+      await w.error('stopped', undefined, { waits: waits.seq });
+      const t = await w.read();
+      const l = lines(t);
+      const at = l.indexOf(STOP_LINE);
+      assert.deepEqual([l[at - 3].includes(STOPPED), l[at - 1].includes('parking'), l[at + 1].includes('playlist'), stops(t), at + 2], [true, true, true, 1, l.length], JSON.stringify(l));
+      assert.deepEqual([t.unanswered, t.sentAt], [true, waits.ts]);
+      if (end === 'answered') await w.reply([{ type: 'text', text: 'Coast, fog, gold.' }]);
+      else await w.error('model', undefined, { to: waits.seq + 2 });
+      if (end === 'answered') await w.end();
+      assert.equal((await w.read()).unanswered, false, end);
+    }
   });
 }
 

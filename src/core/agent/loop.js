@@ -146,7 +146,7 @@ import { safeHref } from '../markdown.js';
  * @property {(names: string[]) => void} [replied] a reply's tool calls, before they run
  * @property {() => Promise<boolean>} [restart] whether it takes up what a conversation owes as it opens
  * @property {(t: TurnEnd) => void} [ended] @property {() => boolean} [hushed]  another voice plays (a live session): annai's reminders are shown, not said
- * @property {(piece: Reminder) => void} [makeWay]  a live session's voice stops before annai says a piece at their tap (Say it)
+ * @property {(line: Reminder | { question: string }) => void} [makeWay]  a live session's voice stops before annai says a piece at their tap (Say it), or its own card's question
  * @property {(notes: Wake[]) => Promise<boolean>} [unsaid]  Kokoro's notes for the user that its turn never passed on (Koe's): annai shows what it can of them (true: some)
  * @property {(notes: Wake[], here?: boolean) => void} [left]  those a turn Start fresh stopped still owed: shown above its divider; here: those Koe says it already told, shown in the conversation open
  * @property {(wakes: Wake[], going?: boolean) => number} [hold]  how long a turn about to start waits, in ms (Infinity: until the user's input changes, GATHER.most from its first wake at most), or
@@ -1192,7 +1192,7 @@ export class Agent {
 
   /** @param {Wake} w */
   #push(w) {
-    const scope = this.#target ?? ME;
+    const scope = (w.kind === 'user' && w.seq && w.scope) || (this.#target ?? ME); // a line Koe wrote stays its own conversation's: the open under way keeps it there (#keepElsewhere)
     if (!w.held) this.hold(w.fallbacks ?? [], scope);
     if (w.kind === 'user' && !w.logged && !w.line) w = { ...w, ...this.holdLine(w, scope) };
     // What they said to her is held as it waits, under its own id, which its `heard` record has too: phone dictation's words, or, for a recording, whose words come only
@@ -1408,9 +1408,12 @@ export class Agent {
         p.byHand = true;
         this.#remindWaiting();
       };
-      // Over a live session too, as remind's aloud: a user who isn't looking must hear that a card waits. Half-duplex, as #askAloud (spec §10.4).
+      // Over a live session too, as remind's aloud: a user who isn't looking must hear that a card waits; a live Koe who is talking gives way first. Half-duplex, as #askAloud (spec §10.4).
       const aloud = Boolean(this.voice?.on);
-      if (aloud) this.#closeEar('speaking');
+      if (aloud) {
+        this.#closeEar('speaking');
+        this.#half.makeWay?.({ question });
+      }
       const saying = aloud ? /** @type {any} */ (this.voice).say(question).catch(() => {}) : Promise.resolve();
       // Said aloud or not, once the question has been said the card waits for its buttons (byHand). A tap on Shiori opens her ordinary microphone for
       // its own 8 s, where a no still declines and a line she keeps ends the card unanswered.
@@ -1603,6 +1606,9 @@ export class Agent {
     this.#queue = this.#queue.filter((w) => !which(w));
     return out;
   }
+
+  /** A note of Kokoro's for the user waits for a turn, or the running turn still owes one: a line of hers made without it doesn't tell it. */
+  get holdsNote() { return this.#noteOwed() || this.#queue.some(isForUser); }
 
   /** A note of the other half's waits for a turn, or the running turn has taken one since it last told that half. */
   get untold() { return this.#queue.some((w) => w.kind === 'note') || this.kinds.slice(this.#facts.toldAt).includes('note'); }
@@ -2631,14 +2637,17 @@ export class Agent {
    * An event as this half stores it: its mark; the model of each of Shiori's lines (null: none), never left out; and on an error that ends a turn of hers, whatever
    * ended it, how far that turn had taken the log (`to`), so its reader keeps a line written since owed (transcript.js): its own turn is still to come. `to` never
    * goes past what still waits in the queue for a turn of its own and is in the log already (it has a `seq`): a line Koe wrote while this turn set up or ran (queued
-   * within its write), or a note of the other half's. A Stop's record settles everything before it, whatever it says.
+   * within its write), or a note of the other half's. A Stop's record settles everything before it, whatever `to` says, but the lines of theirs that wait so:
+   * it names the oldest (`waits`). A Stop of a turn still gathering has taken them out of the queue, so it names none.
    * @param {Parameters<typeof record>[2]} ev @param {boolean} [here] it goes into the log that turn read; another conversation numbers its own, and a place of this one's would settle lines there
    */
   #marked(ev, here = true) {
     const by = LINES.has(ev.type) && !('by' in (ev.data ?? {})) ? { by: this.#by } : {};
+    const ends = here && ev.type === 'error' && ev.data?.wake;
     const waiting = this.#queue.flatMap((w) => (w.seq ? [w.seq - 1] : []));
-    const to = here && this.#taken && ev.type === 'error' && ev.data?.wake ? { to: Math.min(this.#taken, ...waiting) } : {};
-    return { ...ev, data: { ...ev.data, ...by, ...to, ...this.#mark(ev.type) } };
+    const to = ends && this.#taken ? { to: Math.min(this.#taken, ...waiting) } : {};
+    const next = ends && ev.data?.kind === 'stopped' ? this.#queue.find((w) => w.kind === 'user' && w.seq)?.seq : 0;
+    return { ...ev, data: { ...ev.data, ...by, ...to, ...(next ? { waits: next } : {}), ...this.#mark(ev.type) } };
   }
 
   /**

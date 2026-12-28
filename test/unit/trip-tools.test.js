@@ -11,12 +11,13 @@ import { readNames } from '../../src/core/names.js';
 import { utf8, concat } from '../../src/core/bytes.js';
 import { storedTexts, record } from '../../src/core/agent/log.js';
 import { importCalendar } from '../../src/core/imports.js';
-import { undoHandover, handOverText } from '../../src/core/handover.js';
+import { undoHandover, undoEverywhere, handOverText } from '../../src/core/handover.js';
 import { dateRange } from '../../src/core/intl.js';
 import { StorageFullError } from '../../src/core/errors.js';
 import { addFiles } from '../../src/ui/add-files.js';
 import { bookingSite, PNG } from './mail-kit.js';
 import { sha256Hex } from '../../src/core/hash.js';
+import { FILE_BOOKING } from '../../src/core/bookings.js';
 
 const say = (/** @type {string} */ text, /** @type {Record<string, any>} */ more = {}) => ({ ...more, toolCalls: [{ name: 'speak', input: { text } }, { name: 'sleep', input: {} }] });
 const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
@@ -886,6 +887,241 @@ test("a hand-over and a line after it, then the move: the hand-over's message wi
   assert.deepEqual((await eventsIn(k, k.trip, ['handover.moved', 'conversation.moved'])).map((/** @type {any} */ e) => [e.type, e.data]), [
     ['handover.moved', { handover: 'h-1', wake: 'w', to: k.kyoto, started: false, count: 1 }], ['conversation.moved', { to: k.kyoto, title: 'Kyoto', wake: 'w' }],
   ]);
+});
+
+// The camera button's photo has no hand-over id: only its message names it (the user, 2026-11-21: "image also often does not work").
+
+/** A photo of theirs, kept here as the camera button keeps one before it sends it. @param {any} k @param {string} name */
+const snap = async (k, name) => {
+  await k.ws.write(k.trip, `/files/${name}`, utf8(`600x400 ${name}`), { author: 'user', type: 'image/webp', meta: { width: 600, height: 400 } });
+  return { path: `/trip/files/${name}` };
+};
+/** @param {any} k @param {string} scope */
+const filesIn = async (k, scope) => (await k.ws.list(scope, '/files/')).map((/** @type {any} */ f) => f.path);
+/** She calls open_trip for Kyoto, and answers once there. @param {any} k */
+const opening = (k) => rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: 'the user', reply: call('open_trip', { trip: k.kyoto }) }] });
+/** The card's Open, tapped, and Kyoto's turn over. @param {any} k */
+const opened = async (k) => {
+  await until(() => k.asks.length === 1);
+  k.agent.answer(k.asks[0].data.tap, 'Open');
+  await until(() => k.agent.target === k.kyoto);
+  await idleAtOnce(k);
+};
+
+for (const [who, o] of /** @type {const} */ ([['one Shiori', {}], ['Koe · Chat', { koe: { talk: [say('Let me see.'), say('Kyoto it is.')] } }]])) {
+  test(`the camera's photos go along to the trip they open (${who}), no files named: Kyoto has the photos, their messages in order and the pictures she is given, also where it has a file of the same name`, async (t) => {
+    useClock(t);
+    const k = await chatKit(o);
+    await k.ws.write(k.kyoto, '/files/IMG_1.webp', utf8('600x400 a temple Kyoto had'), { author: 'user', type: 'image/webp', meta: { width: 600, height: 400 } });
+    // She lists the trips first, so the second photo, sent while she works, is in before her card.
+    await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: 'the user', reply: call('list_trips', {}), then: call('open_trip', { trip: k.kyoto }) }] });
+    const [first, second] = [await snap(k, 'IMG_1.webp'), await snap(k, 'IMG_2.webp')];
+    const hashOf = async (/** @type {string} */ scope, /** @type {string} */ path) => (await k.ws.list(scope, '/files/')).find((/** @type {any} */ f) => f.path === path)?.hash;
+    const hashes = [await hashOf(k.trip, '/files/IMG_1.webp'), await hashOf(k.trip, '/files/IMG_2.webp')];
+    assert.ok(hashes[0] && hashes[1] && hashes[0] !== (await hashOf(k.kyoto, '/files/IMG_1.webp')));
+    // The camera button sends a message a photo.
+    k.agent.send('', { photos: [first] });
+    k.agent.send('', { photos: [second] });
+    await opened(k);
+    // With Koe, Koe's turn on the photos is over before Kokoro's call: they are still the ones just taken.
+    const order = (await eventsIn(k, k.trip, ['turn.end', 'tool.call'])).map((/** @type {any} */ e) => e.data.name ?? e.data.half ?? e.type);
+    if (who === 'Koe · Chat') assert.ok(order.indexOf('koe') >= 0 && order.indexOf('koe') < order.indexOf('open_trip'), String(order));
+    assert.deepEqual(await filesIn(k, k.kyoto), ['/files/IMG_1 (2).webp', '/files/IMG_1.webp', '/files/IMG_2.webp']);
+    assert.deepEqual(await filesIn(k, k.trip), []);
+    const copies = await eventsIn(k, k.kyoto, ['msg.user']);
+    assert.deepEqual(copies.map((/** @type {any} */ e) => [e.data.text, e.data.images?.map((/** @type {any} */ i) => i.path), e.data.from, 'handover' in e.data]),
+      [['(a photo)', ['/trip/files/IMG_1 (2).webp'], k.trip, false], ['(a photo)', ['/trip/files/IMG_2.webp'], k.trip, false]]);
+    // What she reads there: both pictures, theirs and not Kyoto's own, and what to do with a booking on them.
+    const there = k.requests.find((/** @type {any} */ r) => JSON.stringify(r.messages).includes('You moved the user here') && userTexts(r).some((x) => x.includes(FILE_BOOKING)));
+    assert.deepEqual(there?.messages.flatMap((/** @type {any} */ m) => m.parts.filter((/** @type {any} */ p) => p.type === 'image').map((/** @type {any} */ p) => [p.path, p.hash])),
+      [['/trip/files/IMG_1 (2).webp', hashes[0]], ['/trip/files/IMG_2.webp', hashes[1]]]);
+    assert.deepEqual((await eventsIn(k, k.trip, ['handover.moved', 'conversation.moved'])).map((/** @type {any} */ e) => [e.type, e.data.count ?? null, e.data.to]),
+      [['handover.moved', 2, k.kyoto], ['conversation.moved', null, k.kyoto]]);
+  });
+}
+
+test("a photo they didn't just take stays: one of a turn that ended, and a stored one they asked her to look at part of", async (t) => {
+  useClock(t);
+  const k = await chatKit();
+  await rescript(k, { rules: [{ match: 'the user', reply: say('A nice view.') }] });
+  k.agent.send('', { photos: [await snap(k, 'view.webp')] });
+  await idleAtOnce(k);
+  await snap(k, 'menu.webp');
+  await opening(k);
+  k.agent.send('Look at this part of it.', { photos: [{ path: '/trip/files/menu.webp', region: [0, 0, 300, 200] }] }); // as the photo's own screen sends it
+  await opened(k);
+  assert.deepEqual(await filesIn(k, k.kyoto), []);
+  assert.deepEqual(await filesIn(k, k.trip), ['/files/menu.webp', '/files/view.webp']);
+  assert.deepEqual((await eventsIn(k, k.kyoto, ['msg.user'])).map((/** @type {any} */ e) => [e.data.text, e.data.images ?? null]), [['Look at this part of it.', null]]);
+});
+
+test("a photo that stays takes no line of theirs along: start_trip from a dated trip writes none into the new trip", async (t) => {
+  useClock(t);
+  const k = await agentKit([[call('start_trip', { title: 'Kyoto' }), say('Started.')]], { halves: true });
+  k.agent.addLoopTools(tripTools(k.agent));
+  await k.ws.patch(k.trip, '/trip.json', { start: '2026-11-20', end: '2026-11-27' }, { author: 'user' });
+  await k.agent.opening;
+  k.agent.send('', { photos: [await snap(k, 'IMG_1.webp')] });
+  await idleAtOnce(k);
+  const kyoto = /** @type {any} */ (await tripNamed(k, 'Kyoto'));
+  assert.deepEqual(await filesIn(k, k.trip), ['/files/IMG_1.webp']);
+  assert.deepEqual(await eventsIn(k, kyoto.id, ['msg.user']), []);
+  const [wake] = await eventsIn(k, kyoto.id, ['wake']);
+  assert.equal(wake.data.reasons[0].text, "You started this trip from another trip's conversation.");
+});
+
+test("a photo move_file took already is left alone by open_trip after it: Kyoto opens, with the file once", async (t) => {
+  useClock(t);
+  const k = await chatKit();
+  await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: 'the user', reply: { toolCalls: [
+    { name: 'move_file', input: { path: '/trip/files/IMG_1.webp', trip: k.kyoto } }, { name: 'open_trip', input: { trip: k.kyoto } },
+  ] } }] });
+  k.agent.send('', { photos: [await snap(k, 'IMG_1.webp')] });
+  await opened(k);
+  assert.deepEqual(await filesIn(k, k.kyoto), ['/files/IMG_1.webp']);
+  assert.deepEqual(await filesIn(k, k.trip), []);
+  assert.deepEqual(await eventsIn(k, k.kyoto, ['msg.user']), []);
+});
+
+test("a photo Koe answered while she was still finishing an earlier line goes along at the next move: she hadn't read it", async (t) => {
+  useClock(t);
+  let working = false;
+  let release = () => {};
+  const gate = new Promise((r) => { release = () => r(undefined); });
+  const k = await chatKit({ koe: { talk: [say('Hello.'), say('Let me see.'), say('Kyoto it is.')] } });
+  const chat = k.trip;
+  // Her last call for the first line ends in a tool that takes a while.
+  k.agent.addLoopTools([{ name: 'look_up', pluginId: 'core', group: 'Trips', description: 'Looks something up.', input: { type: 'object', properties: {} }, run: async () => { working = true; await gate; return 'Nothing.'; } }]);
+  await rescript(k, { rules: [{ match: 'the user', reply: { toolCalls: [{ name: 'look_up', input: {} }, { name: 'sleep', input: {} }] } }] });
+  k.agent.send('Hello there');
+  await until(() => working);
+  await opening(k);
+  k.agent.send('', { photos: [await snap(k, 'IMG_1.webp')] });
+  const seqOf = async (/** @type {string} */ type, /** @type {(e: any) => boolean} */ is) => (await eventsIn(k, chat, [type])).find(is)?.seq ?? 0;
+  /** Koe's call that read the photo, or 0. */
+  const answer = async () => {
+    const at = await seqOf('msg.user', (e) => Boolean(e.data.images));
+    return at && seqOf('model.turn', (e) => e.data.tag === 'koe' && e.data.context.to >= at);
+  };
+  for (let i = 0; i < 1000 && !(await answer()); i++) await new Promise((r) => setImmediate(r));
+  const koes = await answer();
+  assert.ok(koes, 'Koe answered the photo');
+  release();
+  await opened(k);
+  // The order that makes the case: her turn ended after Koe's call on the photo.
+  assert.ok((await seqOf('turn.end', (e) => e.data.half !== 'koe')) > koes, 'Koe answered before her turn ended');
+  assert.deepEqual(await filesIn(k, k.kyoto), ['/files/IMG_1.webp']);
+  assert.deepEqual(await filesIn(k, chat), []);
+});
+
+test("a chat from before annai kept turn ends: its old camera photos stay, read by her replies there", async (t) => {
+  useClock(t);
+  const k = await chatKit();
+  for (const name of ['march.webp', 'menu.webp']) {
+    const p = await snap(k, name);
+    const m = await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { wake: `w-${name}`, images: [{ path: p.path, told: '[annai] a photo.' }], text: '(a photo)' } });
+    // The reply's record as written before the loop logged a turn's end: no endLogged key.
+    await record(k.store, k.trip, { type: 'model.turn', actor: 'shiori', data: { tag: 'conversation', wake: `w-${name}`, answeredBy: 'E0', context: { from: 1, to: m.seq } } });
+  }
+  await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: 'the user', reply: call('open_trip', { trip: k.kyoto }) }] });
+  k.agent.send("Let's carry on in Kyoto");
+  await opened(k);
+  assert.deepEqual(await filesIn(k, k.kyoto), []);
+  assert.deepEqual(await filesIn(k, k.trip), ['/files/march.webp', '/files/menu.webp']);
+});
+
+test("a photo whose turn failed goes along at the next move: she never finished with it", async (t) => {
+  useClock(t);
+  const k = await chatKit();
+  await rescript(k, { rules: [{ match: 'the user', reply: call('list_trips', {}), then: { error: 'network', message: 'gone' } }] });
+  k.agent.send('', { photos: [await snap(k, 'booking.webp')] });
+  await idleAtOnce(k);
+  assert.equal((await eventsIn(k, k.trip, ['error'])).length, 1);
+  await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: 'the user', reply: call('open_trip', { trip: k.kyoto }) }] });
+  k.agent.send("Let's carry on in Kyoto");
+  await opened(k);
+  assert.deepEqual(await filesIn(k, k.kyoto), ['/files/booking.webp']);
+});
+
+test("a photo in a chat that came in someone else's file stays there: it is not the traveller's to carry on with", async (t) => {
+  useClock(t);
+  const k = await chatKit();
+  const p = await snap(k, 'senders.webp');
+  await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { wake: 'w-file', images: [{ path: p.path, told: '[annai] a photo.' }], text: '(a photo)' } });
+  // What an import of someone else's file writes after its records (archive.js commitImport): its mark, and a fresh start.
+  await record(k.store, k.trip, { type: 'import', actor: 'user', data: { kind: 'trip', mine: false } });
+  await record(k.store, k.trip, { type: 'compaction', actor: 'system', data: { from: 1, to: 1, mode: 'fresh', file: true } });
+  await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: 'the user', reply: call('open_trip', { trip: k.kyoto }) }] });
+  k.agent.send("Let's carry on in Kyoto");
+  await opened(k);
+  assert.deepEqual(await filesIn(k, k.kyoto), []);
+  assert.deepEqual(await filesIn(k, k.trip), ['/files/senders.webp']);
+});
+
+test("a photo a move left behind stays at the next move: the move ended her turn there", async (t) => {
+  useClock(t);
+  const k = await chatKit();
+  const chat = k.trip;
+  const osaka = await createTrip(k.ws, { title: 'Osaka', start: '2027-05-01', end: '2027-05-08' });
+  await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: 'the user', reply: call('open_trip', { trip: k.kyoto, files: ['/trip/files/booking.webp'] }) }] });
+  k.agent.send('', { photos: [await snap(k, 'booking.webp'), await snap(k, 'view.webp')] });
+  await opened(k);
+  assert.deepEqual(await filesIn(k, chat), ['/files/view.webp']);
+  await k.agent.open(chat);
+  await idleAtOnce(k);
+  await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: 'the user', reply: call('open_trip', { trip: osaka }) }] });
+  k.agent.send('Now take me to Osaka');
+  await until(() => k.asks.length === 2);
+  k.agent.answer(k.asks[1].data.tap, 'Open');
+  await until(() => k.agent.target === osaka);
+  await idleAtOnce(k);
+  assert.deepEqual(await filesIn(k, osaka), []);
+  assert.deepEqual(await filesIn(k, chat), ['/files/view.webp']);
+});
+
+test("however many calls came since: a photo she had read before stays, and a hand-over's message still goes with its files", async (t) => {
+  useClock(t);
+  const k = await chatKit();
+  await rescript(k, { rules: [{ match: 'the user', reply: say('A nice view.') }] });
+  k.agent.send('', { photos: [await snap(k, 'view.webp')] });
+  await idleAtOnce(k);
+  const hotel = await handIn(k, 'hotel.pdf');
+  await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { wake: 'w', handed: [hotel], handover: 'h-1', text: 'Our hotel' } });
+  // A long turn's records, hers and Koe's, between that line and her move: more than the messages' own size, and so many that a page of the walk (8) ends between her last end and its call.
+  for (let i = 0; i < 63; i++) await record(k.store, k.trip, { type: 'model.turn', actor: 'system', data: { tag: i % 2 ? 'koe' : 'conversation', wake: 'w', endLogged: true, context: { from: 1, to: 1000 } } });
+  await openBy(k, { trip: k.kyoto }, 'h-1');
+  await idleAtOnce(k);
+  assert.deepEqual(await filesIn(k, k.kyoto), ['/files/hotel.pdf']);
+  assert.deepEqual(await filesIn(k, k.trip), ['/files/view.webp']);
+  assert.deepEqual((await eventsIn(k, k.kyoto, ['msg.user'])).map((/** @type {any} */ e) => e.data.text), ['Our hotel']);
+});
+
+test("a move ends what was handed over: the next move from that chat carries none of it, and its Undo takes back nothing she writes there", async (t) => {
+  useClock(t);
+  const k = await chatKit();
+  const chat = k.trip;
+  const nara = await createTrip(k.ws, { title: 'Nara', start: '2027-06-01' });
+  /** She takes them to a trip, writes a note there and answers. @param {string} to @param {string} words @param {Record<string, any>} [more] */
+  const going = async (to, words, more = {}) => {
+    const note = { name: 'write', input: { path: '/trip/notes/there.md', content: 'Noted.' } };
+    await rescript(k, { rules: [{ match: 'You moved the user here', reply: { toolCalls: [note, ...say(ANSWER).toolCalls] } }, { match: 'the user', reply: call('open_trip', { trip: to }) }] });
+    const n = k.asks.length;
+    k.agent.send(words, more);
+    await until(() => k.asks.length === n + 1);
+    k.agent.answer(k.asks[n].data.tap, 'Open');
+    await until(() => k.agent.target === to);
+    await idleAtOnce(k);
+  };
+  await going(k.kyoto, 'Here is my hotel', { handed: [await handIn(k, 'hotel.pdf')], handover: 'h-1' });
+  await k.agent.open(chat);
+  await idleAtOnce(k);
+  await going(nara, 'And the temples in Nara?');
+  assert.deepEqual((await eventsIn(k, nara, ['msg.user'])).map((/** @type {any} */ e) => e.data.text), ['And the temples in Nara?']);
+  assert.ok(await k.ws.read(k.kyoto, '/notes/there.md'));
+  await undoEverywhere(k.ws, chat, 'h-1', { remove: async () => ({ title: '' }) });
+  assert.deepEqual(await filesIn(k, chat), ['/files/hotel.pdf']);
+  assert.equal(await k.ws.read(k.kyoto, '/notes/there.md'), undefined, 'the Undo took back what she wrote for the hotel');
+  assert.ok(await k.ws.read(nara, '/notes/there.md'), 'what she wrote in Nara stays');
 });
 
 for (const word of ['yes', 'Nope']) {

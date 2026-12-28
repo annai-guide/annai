@@ -528,15 +528,15 @@ d4j0a5	ok	Photo {0}	照片 {0}	src/core/after/replay.js:123	{0} = e.path.split('
 bo3wjk	ok	Shiori stopped: today's budget is spent	Shiori 已停止：今天的花費已達上限	src/core/agent/budgets.js:138	
 1o4yqf3	ok	She took the {0} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.	這次喚醒最多可以做 {0} 步（設定 → Shiori → 她主動行動的頻率），她已經做完了。想讓她繼續，告訴她就好。	src/core/agent/budgets.js:142	{0} = num(over.steps); Note: "Ask her to go on" is the verb (告訴她), not the glossary's Ask, Safari's 詢問 choice; the setting's path as the screens name it.
 67wvld	ok	Shiori stopped: step limit	Shiori 已停止：步數已達上限	src/core/agent/budgets.js:142	
-8ex9ib	ok	Thinking…	思考中…	src/core/agent/halves.js:505	
-1vskjkw	ok	Live is resting; Koe · Chat is answering	即時語音暫停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:751	
-yvabm6	ok	Koe's live voice couldn't start	Koe 的即時語音無法啟動	src/core/agent/halves.js:854	Note: "live voice" is the glossary's Live voice (即時語音), not a voice she speaks with (聲音).
-13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暫時由 Shiori 直接回答。原因請見「記錄」中的「模型」；Koe 幾分鐘後會自動重試。	src/core/agent/halves.js:860	Note: Models is the Trace's Kind filter, as it is named there.
-bzrasi	ok	Shiori answers as one half for now	Shiori 暫時獨自回答	src/core/agent/halves.js:1109	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
-o0lfar	ok	annai couldn't pass your message to Koe: {0}	無法把訊息轉給 Koe：{0}	src/core/agent/halves.js:1109	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-9vjc08	ok	Tap to try again.	請點一下重試。	src/core/agent/halves.js:1293	
-13548dd	ok	That conversation didn't open	無法開啟那段對話	src/core/agent/halves.js:1529	Note: Taiwan wording: 開啟 for open, 對話 as the glossary's Conversation.
-1mjdfzn	ok	Shiori can't reach her model	Shiori 無法連線到模型	src/core/agent/halves.js:1740	
+8ex9ib	ok	Thinking…	思考中…	src/core/agent/halves.js:512	
+1vskjkw	ok	Live is resting; Koe · Chat is answering	即時語音暫停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:758	
+yvabm6	ok	Koe's live voice couldn't start	Koe 的即時語音無法啟動	src/core/agent/halves.js:861	Note: "live voice" is the glossary's Live voice (即時語音), not a voice she speaks with (聲音).
+13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暫時由 Shiori 直接回答。原因請見「記錄」中的「模型」；Koe 幾分鐘後會自動重試。	src/core/agent/halves.js:867	Note: Models is the Trace's Kind filter, as it is named there.
+bzrasi	ok	Shiori answers as one half for now	Shiori 暫時獨自回答	src/core/agent/halves.js:1116	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
+o0lfar	ok	annai couldn't pass your message to Koe: {0}	無法把訊息轉給 Koe：{0}	src/core/agent/halves.js:1116	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+9vjc08	ok	Tap to try again.	請點一下重試。	src/core/agent/halves.js:1300	
+13548dd	ok	That conversation didn't open	無法開啟那段對話	src/core/agent/halves.js:1541	Note: Taiwan wording: 開啟 for open, 對話 as the glossary's Conversation.
+1mjdfzn	ok	Shiori can't reach her model	Shiori 無法連線到模型	src/core/agent/halves.js:1758	
 15junxn	ok	One moment…	請稍候…	src/core/agent/loop.js:176	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	點一下說話	src/core/agent/loop.js:176	
 1ldobgc	ok	Tap to interrupt	點一下打斷	src/core/agent/loop.js:176	
@@ -555,61 +555,61 @@ guullf	ok	Tap the screen so Shiori can speak	點一下螢幕，讓 Shiori 能說
 1mfe42u	ok	No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.	設定 → 模型 → 朗讀中的聲音都無法使用，原因見「記錄」。她說的話在對話裡。	src/core/agent/loop.js:227	
 19tfckg	ok	This browser plays sound only after a tap. Her words are in the conversation.	這個瀏覽器要點一下才能播放聲音。她說的話在對話裡。	src/core/agent/loop.js:228	
 vjxaph	ok	Your turn	輪到你了	src/core/agent/loop.js:923	
-19793n8	ok	Shiori skipped a wake	Shiori 跳過了一次喚醒	src/core/agent/loop.js:1647	
-n7ewdg	ok	Shiori couldn't tidy up the conversation	Shiori 無法整理對話	src/core/agent/loop.js:2060	
-oeaxaa	ok	She will try again later.	她稍後會再試。	src/core/agent/loop.js:2060	
-x10s30	ok	Shiori couldn't summarize the conversation	Shiori 無法總結對話	src/core/agent/loop.js:2299	
-1ds0zov	ok	Reminder	提醒	src/core/agent/loop.js:2533	
-1szzjml	ok	Shiori's answer	Shiori 的回答	src/core/agent/loop.js:2533	
-h9wcnp	ok	Prepared by Shiori	Shiori 預先準備的導覽	src/core/agent/loop.js:2533	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
-11trkwd	ok	Say it	朗讀	src/core/agent/loop.js:2543	
-e7liir	ok	Something for Shiori wasn't saved	給 Shiori 的內容未能儲存	src/core/agent/loop.js:2753	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Taiwan wording: topic first, then 未能儲存 (as the rows for a file that was not kept or saved say it).
-nxpady	ok	The message went without it.	訊息已送出，但不含這張照片。	src/core/agent/loop.js:2780	
-sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2780	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
-ssozn1	ok	A photo wasn't sent to Shiori	有一張照片沒有傳給 Shiori	src/core/agent/loop.js:2780	
-311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 剛才的事還沒做完，你回來後她會接著做。	src/core/agent/loop.js:2881	
-1juejlk	ok	Shiori stopped: she got stuck	Shiori 已停止：她卡住了	src/core/agent/loop.js:3339	
-275uhj	ok	Ask her to go on, or ask again in other words.	可以請她繼續，或換個說法再問。	src/core/agent/loop.js:3339	Note: "Ask" is the verb (請, 問), not the glossary's Ask, Safari's 詢問 choice.
-1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什麼也沒對你說就結束了。	src/core/agent/loop.js:3388	
-2bgbpn	ok	Shiori didn't answer	Shiori 沒有回答	src/core/agent/loop.js:3394	
-12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	這個模型只接受 {0} 格式的照片，但這個瀏覽器無法產生。可以在設定 → 模型中換一個模型。	src/core/agent/loop.js:3550	{0} = names
-plw9ns	ok	a PDF without a name	一份沒有名稱的 PDF	src/core/agent/loop.js:3619	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
-pw7lmw#other	ok	She goes on without them until the conversation is next summarized or started fresh.	在下次總結對話或重新開始之前，Shiori 會略過該 PDF，繼續對話。	src/core/agent/loop.js:3620	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 該 PDF names the PDFs of the sentence before.
-z09dhs	ok	The models refused a request that held {0}.	模型拒絕了包含 {0} 的請求。	src/core/agent/loop.js:3620	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
-ib7y1w	ok	To show her a page, send it as a photo.	如果想讓她看其中某一頁，請把那一頁以照片形式傳送。	src/core/agent/loop.js:3621	
-qz6v7v#other	ok	Shiori's models refused a request with PDFs in it	Shiori 的模型拒絕了含 PDF 的請求	src/core/agent/loop.js:3622	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
-1uhz9dg	ok	Shiori couldn't send the photo	Shiori 無法傳送照片	src/core/agent/loop.js:3629	
-1r1dhd7	ok	Shiori can't hear you yet	Shiori 還聽不到你	src/core/agent/loop.js:4571	
-8wd0xv	ok	Listening stopped	聆聽已停止	src/core/agent/loop.js:4840	
-43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:5107	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-1kuidu6#other	ok	at most # pixels on a side	每邊最多 # 畫素	src/core/agent/loop.js:5108	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
-1u7e776#other	ok	at most # photos at a time	一次最多 # 張照片	src/core/agent/loop.js:5109	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
-5a8qix	ok	only {0}	僅限 {0}	src/core/agent/loop.js:5110	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
-1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片（它的要求：{0}），也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:5111	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
-8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片，也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:5112	
-vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	對話太長，整理之前她的模型處理不了。請在設定 → 模型中檢查模型，或稍後再試。	src/core/agent/loop.js:5122	
-16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:5130	
-1sxm1ou	ok	Something went wrong: {0}	出了點問題：{0}	src/core/agent/loop.js:5130	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	外掛程式 {0} 喚醒她的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5140	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
-1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5141	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
-1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你新增的檔案喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5142	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
-pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被喚醒的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5143	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
+19793n8	ok	Shiori skipped a wake	Shiori 跳過了一次喚醒	src/core/agent/loop.js:1653	
+n7ewdg	ok	Shiori couldn't tidy up the conversation	Shiori 無法整理對話	src/core/agent/loop.js:2066	
+oeaxaa	ok	She will try again later.	她稍後會再試。	src/core/agent/loop.js:2066	
+x10s30	ok	Shiori couldn't summarize the conversation	Shiori 無法總結對話	src/core/agent/loop.js:2305	
+1ds0zov	ok	Reminder	提醒	src/core/agent/loop.js:2539	
+1szzjml	ok	Shiori's answer	Shiori 的回答	src/core/agent/loop.js:2539	
+h9wcnp	ok	Prepared by Shiori	Shiori 預先準備的導覽	src/core/agent/loop.js:2539	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
+11trkwd	ok	Say it	朗讀	src/core/agent/loop.js:2549	
+e7liir	ok	Something for Shiori wasn't saved	給 Shiori 的內容未能儲存	src/core/agent/loop.js:2762	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Taiwan wording: topic first, then 未能儲存 (as the rows for a file that was not kept or saved say it).
+nxpady	ok	The message went without it.	訊息已送出，但不含這張照片。	src/core/agent/loop.js:2789	
+sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2789	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
+ssozn1	ok	A photo wasn't sent to Shiori	有一張照片沒有傳給 Shiori	src/core/agent/loop.js:2789	
+311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 剛才的事還沒做完，你回來後她會接著做。	src/core/agent/loop.js:2890	
+1juejlk	ok	Shiori stopped: she got stuck	Shiori 已停止：她卡住了	src/core/agent/loop.js:3348	
+275uhj	ok	Ask her to go on, or ask again in other words.	可以請她繼續，或換個說法再問。	src/core/agent/loop.js:3348	Note: "Ask" is the verb (請, 問), not the glossary's Ask, Safari's 詢問 choice.
+1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什麼也沒對你說就結束了。	src/core/agent/loop.js:3397	
+2bgbpn	ok	Shiori didn't answer	Shiori 沒有回答	src/core/agent/loop.js:3403	
+12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	這個模型只接受 {0} 格式的照片，但這個瀏覽器無法產生。可以在設定 → 模型中換一個模型。	src/core/agent/loop.js:3559	{0} = names
+plw9ns	ok	a PDF without a name	一份沒有名稱的 PDF	src/core/agent/loop.js:3628	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
+pw7lmw#other	ok	She goes on without them until the conversation is next summarized or started fresh.	在下次總結對話或重新開始之前，Shiori 會略過該 PDF，繼續對話。	src/core/agent/loop.js:3629	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 該 PDF names the PDFs of the sentence before.
+z09dhs	ok	The models refused a request that held {0}.	模型拒絕了包含 {0} 的請求。	src/core/agent/loop.js:3629	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
+ib7y1w	ok	To show her a page, send it as a photo.	如果想讓她看其中某一頁，請把那一頁以照片形式傳送。	src/core/agent/loop.js:3630	
+qz6v7v#other	ok	Shiori's models refused a request with PDFs in it	Shiori 的模型拒絕了含 PDF 的請求	src/core/agent/loop.js:3631	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
+1uhz9dg	ok	Shiori couldn't send the photo	Shiori 無法傳送照片	src/core/agent/loop.js:3638	
+1r1dhd7	ok	Shiori can't hear you yet	Shiori 還聽不到你	src/core/agent/loop.js:4580	
+8wd0xv	ok	Listening stopped	聆聽已停止	src/core/agent/loop.js:4849	
+43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:5116	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+1kuidu6#other	ok	at most # pixels on a side	每邊最多 # 畫素	src/core/agent/loop.js:5117	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
+1u7e776#other	ok	at most # photos at a time	一次最多 # 張照片	src/core/agent/loop.js:5118	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
+5a8qix	ok	only {0}	僅限 {0}	src/core/agent/loop.js:5119	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
+1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片（它的要求：{0}），也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:5120	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
+8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片，也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:5121	
+vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	對話太長，整理之前她的模型處理不了。請在設定 → 模型中檢查模型，或稍後再試。	src/core/agent/loop.js:5131	
+16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:5139	
+1sxm1ou	ok	Something went wrong: {0}	出了點問題：{0}	src/core/agent/loop.js:5139	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	外掛程式 {0} 喚醒她的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5149	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
+1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5150	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
+1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你新增的檔案喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5151	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
+pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被喚醒的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5152	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
 1ptx7ob	ok	The message held a key, so it is not shown.	這則訊息含有金鑰，所以不顯示。	src/core/agent/net.js:175	
 1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	無法檢查這則訊息是否含有金鑰，所以不顯示。	src/core/agent/net.js:176	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
 157dl17	ok	Shiori wants to adjust her personality	Shiori 想調整自己的性格	src/core/agent/personalities.js:137	
 1x8rgbx	ok	The new text:	新的內容：	src/core/agent/personalities.js:137	
 13g1wjf	ok	No thanks	不用了	src/core/agent/personalities.js:138	Note: a card's button that declines her change.
 1izvp43	ok	Agree	同意	src/core/agent/personalities.js:138	
-1llchoj	ok	Read {0}, {1}?	允許 Shiori 讀取「{0}」（{1}）嗎？	src/core/agent/trip-tools.js:388	{0} = title; {1} = dates; Note: annai's card before Shiori reads another of the user's trips, naming which: {0} is its name, {1} its dates as the screens show them ("Apr 1 – 8"). The options: Allow, Always for my trips, Not now. Also said aloud.
-i37hzw	ok	Read {0}?	允許 Shiori 讀取「{0}」嗎？	src/core/agent/trip-tools.js:388	{0} = title; Note: annai asks before Shiori reads another of the user's trips; {0} is that trip's name. The options: Allow, Always for my trips, Not now.
-mowdsi	ok	Read {0}, last talked {1}?	允許 Shiori 讀取「{0}」（上次對話：{1}）嗎？	src/core/agent/trip-tools.js:388	{0} = title; {1} = talked; Note: annai's card before Shiori reads another conversation whose name another one shares: {0} is its name, {1} when the user last talked in it ("Nov 5, 02:30 PM"). Also said aloud.
-1diq3hj	ok	Carry on in {0}?	切換到「{0}」繼續嗎？	src/core/agent/trip-tools.js:393	{0} = title; Note: annai's card when Shiori offers to take the user into another of their conversations to carry on there; {0} is its name. The options: Open, Not now. Also said aloud.
-8xml26	ok	Carry on in {0}, {1}?	切換到「{0}」（{1}）繼續嗎？	src/core/agent/trip-tools.js:393	{0} = title; {1} = dates; Note: annai's card when Shiori offers to take the user into another of their trips to carry on there, naming which: {0} is its name, {1} its dates as the screens show them ("Apr 1 – 8"). The options: Open, Not now. Open opens that trip's conversation. Also said aloud.
-9sjz9j	ok	Carry on in {0}, last talked {1}?	切換到「{0}」（上次對話：{1}）繼續嗎？	src/core/agent/trip-tools.js:393	{0} = title; {1} = talked; Note: annai's card when Shiori offers to take the user into another conversation whose name another one shares: {0} is its name, {1} when the user last talked in it ("Nov 5, 02:30 PM"). The options: Open, Not now. Also said aloud.
-8vx737	ok	Always for my trips	我的旅行一律允許	src/core/agent/trip-tools.js:406	Note: an option on that card: Shiori may read any of the user's own trips from now on, without asking (Settings can turn it off); the Trace's line for that grant shows it too.
-c9wfke	ok	Not now	現在不要	src/core/agent/trip-tools.js:406	Note: 現在不要, as Taiwan's iPhone says Not Now.
-nfb55e	ok	Allow	允許	src/core/agent/trip-tools.js:406	
-n6hn1l	ok	Open	開啟	src/core/agent/trip-tools.js:512	
+1llchoj	ok	Read {0}, {1}?	允許 Shiori 讀取「{0}」（{1}）嗎？	src/core/agent/trip-tools.js:401	{0} = title; {1} = dates; Note: annai's card before Shiori reads another of the user's trips, naming which: {0} is its name, {1} its dates as the screens show them ("Apr 1 – 8"). The options: Allow, Always for my trips, Not now. Also said aloud.
+i37hzw	ok	Read {0}?	允許 Shiori 讀取「{0}」嗎？	src/core/agent/trip-tools.js:401	{0} = title; Note: annai asks before Shiori reads another of the user's trips; {0} is that trip's name. The options: Allow, Always for my trips, Not now.
+mowdsi	ok	Read {0}, last talked {1}?	允許 Shiori 讀取「{0}」（上次對話：{1}）嗎？	src/core/agent/trip-tools.js:401	{0} = title; {1} = talked; Note: annai's card before Shiori reads another conversation whose name another one shares: {0} is its name, {1} when the user last talked in it ("Nov 5, 02:30 PM"). Also said aloud.
+1diq3hj	ok	Carry on in {0}?	切換到「{0}」繼續嗎？	src/core/agent/trip-tools.js:406	{0} = title; Note: annai's card when Shiori offers to take the user into another of their conversations to carry on there; {0} is its name. The options: Open, Not now. Also said aloud.
+8xml26	ok	Carry on in {0}, {1}?	切換到「{0}」（{1}）繼續嗎？	src/core/agent/trip-tools.js:406	{0} = title; {1} = dates; Note: annai's card when Shiori offers to take the user into another of their trips to carry on there, naming which: {0} is its name, {1} its dates as the screens show them ("Apr 1 – 8"). The options: Open, Not now. Open opens that trip's conversation. Also said aloud.
+9sjz9j	ok	Carry on in {0}, last talked {1}?	切換到「{0}」（上次對話：{1}）繼續嗎？	src/core/agent/trip-tools.js:406	{0} = title; {1} = talked; Note: annai's card when Shiori offers to take the user into another conversation whose name another one shares: {0} is its name, {1} when the user last talked in it ("Nov 5, 02:30 PM"). The options: Open, Not now. Also said aloud.
+8vx737	ok	Always for my trips	我的旅行一律允許	src/core/agent/trip-tools.js:419	Note: an option on that card: Shiori may read any of the user's own trips from now on, without asking (Settings can turn it off); the Trace's line for that grant shows it too.
+c9wfke	ok	Not now	現在不要	src/core/agent/trip-tools.js:419	Note: 現在不要, as Taiwan's iPhone says Not Now.
+nfb55e	ok	Allow	允許	src/core/agent/trip-tools.js:419	
+n6hn1l	ok	Open	開啟	src/core/agent/trip-tools.js:525	
 18t4zpf	ok	annai couldn't reach {0}. Is the device offline, or the server down?	無法連線到 {0}。是裝置離線了，還是伺服器出了問題？	src/core/answer.js:21	{0} = where
 1u9lurh	ok	annai couldn't reach {0} ({1}). Is the device offline, or the server down?	無法連線到 {0}（{1}）。是裝置離線了，還是伺服器出了問題？	src/core/answer.js:21	{0} = where; {1} = s.info; Note: {1} is the browser's own words, often English.
 15czcef	ok	{0} answered {1}.	{0} 傳回了 {1}。	src/core/answer.js:22	{0} = where; {1} = s.status; Note: {1} is an HTTP status code.
@@ -676,8 +676,8 @@ gnrtev	ok	Shiori can't reach her model.	Shiori 無法連線到模型。	src/core
 1acz027	ok	just now	剛剛	src/core/intl.js:152	
 18cz4q0	ok	On the phone's speaker, annai can't hear you while she speaks, so what you say over her is lost. A tap cuts her off and listens.	使用手機喇叭時，Shiori 說話期間聽不到你的聲音，插話會被忽略。點一下就能打斷她，開始聽你說。	src/core/koe/live.js:752	
 1ml2kgi	ok	Tap Shiori to talk over her	點一下 Shiori 即可打斷她	src/core/koe/live.js:752	Note: The dock's Shiori button: tap it to talk over her.
-10gw29f	ok	Koe's live voice was interrupted	Koe 的即時語音已中斷	src/core/koe/live.js:2434	Note: a card's title: Koe's live voice ended for good (the link lost it, the provider ended it, or the live model rests) in a session with a line of theirs in it, or with the microphone listening or starting and the live model not resting, or the page went out of view (the phone locked, another app in front) before anything of hers answered a line of theirs (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (no session then, for a line sent with the page already out of view). Its body is "Tap to try again." only where the session dropped (the link, the provider or the model ended it, whatever the cause) with the microphone listening or starting and the live model not resting (a tap then asks for the live voice again); it never comes at the page's close, which always says "If no answer comes, send your message again." (1b8cdfs), for a line they sent, and a tap of their own that stops a session gives no card. No card when the provider says "not found" (Gemini's close of an idle session). When it shows, and what it leaves: docs/limitations.md, the entries "A line sent to Koe's live voice, or what was said into it, isn't sent again when the link, the provider or the model ends the session" and "A line sent to Koe's live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it". 中斷 as in a call or a download cut off; "live voice" is the glossary's Live voice (即時語音), not a voice she speaks with (聲音).
-1b8cdfs	ok	If no answer comes, send your message again.	如果一直沒收到回覆，請重新傳送訊息。	src/core/koe/live.js:2444	Note: a card's body for a line the traveller sent to Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, or a hand-over) that may have no answer: its session ended (the link or the provider lost it, except a "not found" close, or the live model rests), or the page went out of view before anything of hers answered it (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (a line sent with the page already out of view gets it at once, no session then); under "Koe's live voice was interrupted" (where the session dropped with the microphone listening or starting and the live model not resting, that card says "Tap to try again." instead, never at the page's close; 10gw29f), or under "Koe's live voice couldn't start" where no session can come up for it while Koe stays live. It says nothing of whether Koe answered, which annai can't know, so it can show after she did: they send the line again if no answer comes. When it shows: docs/limitations.md, the two entries named at 10gw29f. 訊息 as in annai's own "your message" (o0lfar); 回覆 as the word for an answer that was cut off (9rf9qv), where annai's word for Shiori's own answer is 回答 (13gz10, 1szzjml); 沒收到回覆 is the translator's wording; 重新傳送 as the app's own "sent again" (the Trace's 1t1zawl; 傳送 as the type box's Send).
+10gw29f	ok	Koe's live voice was interrupted	Koe 的即時語音已中斷	src/core/koe/live.js:2446	Note: a card's title: Koe's live voice ended for good (the link lost it, the provider ended it, or the live model rests) in a session with a line of theirs in it, or with the microphone listening or starting and the live model not resting, or the page went out of view (the phone locked, another app in front) before anything of hers answered a line of theirs (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (no session then, for a line sent with the page already out of view). Its body is "Tap to try again." only where the session dropped (the link, the provider or the model ended it, whatever the cause) with the microphone listening or starting and the live model not resting (a tap then asks for the live voice again); it never comes at the page's close, which always says "If no answer comes, send your message again." (1b8cdfs), for a line they sent, and a tap of their own that stops a session gives no card. No card when the provider says "not found" (Gemini's close of an idle session). When it shows, and what it leaves: docs/limitations.md, the entries "A line sent to Koe's live voice, or what was said into it, isn't sent again when the link, the provider or the model ends the session" and "A line sent to Koe's live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it". 中斷 as in a call or a download cut off; "live voice" is the glossary's Live voice (即時語音), not a voice she speaks with (聲音).
+1b8cdfs	ok	If no answer comes, send your message again.	如果一直沒收到回覆，請重新傳送訊息。	src/core/koe/live.js:2456	Note: a card's body for a line the traveller sent to Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, or a hand-over) that may have no answer: its session ended (the link or the provider lost it, except a "not found" close, or the live model rests), or the page went out of view before anything of hers answered it (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (a line sent with the page already out of view gets it at once, no session then); under "Koe's live voice was interrupted" (where the session dropped with the microphone listening or starting and the live model not resting, that card says "Tap to try again." instead, never at the page's close; 10gw29f), or under "Koe's live voice couldn't start" where no session can come up for it while Koe stays live. It says nothing of whether Koe answered, which annai can't know, so it can show after she did: they send the line again if no answer comes. When it shows: docs/limitations.md, the two entries named at 10gw29f. 訊息 as in annai's own "your message" (o0lfar); 回覆 as the word for an answer that was cut off (9rf9qv), where annai's word for Shiori's own answer is 回答 (13gz10, 1szzjml); 沒收到回覆 is the translator's wording; 重新傳送 as the app's own "sent again" (the Trace's 1t1zawl; 傳送 as the type box's Send).
 3fqfy0	ok	Languages	語言	src/core/languages.js:554	
 1an5v4b	ok	The languages you speak, and the language Shiori answers in, are told to every model that hears or speaks, so a short reply is not taken for another language.	你說的語言和 Shiori 的回答語言會告知每個負責聽和說的模型，以免簡短的回覆被誤認成其他語言。	src/core/languages.js:555	
 1giusr1	ok	Languages you speak	你說的語言	src/core/languages.js:556	
@@ -1453,15 +1453,15 @@ dbbxmt	ok	Test	測試	src/ui/model-check.js:15
 6w9tb5	ok	Not tested yet.	尚未測試。	src/ui/model-check.js:19	
 17f0nyo	ok	Testing: a tiny request, then one with a tool and a small picture…	測試中：先送一個很小的請求，再送一個帶工具和小圖片的請求…	src/ui/model-check.js:28	
 rgisri	ok	Opening a live session…	正在開啟即時連線…	src/ui/model-check.js:28	
-1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	瀏覽器暫時不允許播放聲音。請先點一下頁面任何地方，再試一次。	src/ui/model-check.js:41	
-gfu8p2	ok	Something needs attention:	有問題需要處理：	src/ui/model-check.js:41	
-1btb3mc	ok	It works, with one note:	可以使用，有一點需要注意：	src/ui/model-check.js:42	
-1dccge4	ok	Everything works.	一切正常。	src/ui/model-check.js:42	
-q21uv	ok	Trying each reasoning level…	正在逐一嘗試推理等級…	src/ui/model-check.js:55	
-19m8h68	ok	Reasoning levels:	推理等級：	src/ui/model-check.js:58	
-la23qc	ok	This model has no reasoning levels to try.	這個模型沒有可嘗試的推理等級。	src/ui/model-check.js:58	
-18nnh3z	ok	{0}: works	{0}：可用	src/ui/model-check.js:59	{0} = LEVELS[level] ?? level
-edkut8	ok	Test reasoning levels	測試推理等級	src/ui/model-check.js:66	
+1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	瀏覽器暫時不允許播放聲音。請先點一下頁面任何地方，再試一次。	src/ui/model-check.js:44	
+gfu8p2	ok	Something needs attention:	有問題需要處理：	src/ui/model-check.js:44	
+1btb3mc	ok	It works, with one note:	可以使用，有一點需要注意：	src/ui/model-check.js:45	
+1dccge4	ok	Everything works.	一切正常。	src/ui/model-check.js:45	
+q21uv	ok	Trying each reasoning level…	正在逐一嘗試推理等級…	src/ui/model-check.js:58	
+19m8h68	ok	Reasoning levels:	推理等級：	src/ui/model-check.js:61	
+la23qc	ok	This model has no reasoning levels to try.	這個模型沒有可嘗試的推理等級。	src/ui/model-check.js:61	
+18nnh3z	ok	{0}: works	{0}：可用	src/ui/model-check.js:62	{0} = LEVELS[level] ?? level
+edkut8	ok	Test reasoning levels	測試推理等級	src/ui/model-check.js:69	
 1qfy6dp	ok	Hide	隱藏	src/ui/notices.js:160	
 bi2jq4	ok	Show	顯示	src/ui/notices.js:160	
 icn7kg	ok	Dismiss all	全部關閉	src/ui/notices.js:165	
@@ -2867,60 +2867,60 @@ fceyoz	ok	Voice	語音	src/ui/screens/voice.js:48	context: voice mode; Note: voi
 o7g54g	ok	Cut her off by speaking	說話即可打斷她	src/ui/screens/voice.js:62	
 mylzwr	ok	Keep my music playing	保持音樂播放	src/ui/screens/voice.js:64	Note: a switch label: 保持……播放, as a setting reads.
 1maeag1	ok	Speaking…	正在朗讀…	src/ui/screens/voice.js:72	
-m6lqjc	ok	{0} couldn't speak: {1}	{0} 無法朗讀：{1}	src/ui/screens/voice.js:78	{0} = names(f.name); {1} = await speechProblem(ctx.store, f.error, true)
-1v88hol	ok	{0}, then {1}	{0}，然後是 {1}	src/ui/screens/voice.js:80	context: one voice, then the next; {0} = a; {1} = b; Note: voices in the order they spoke: "A, then B, then C".
-1w6xnpw	ok	Spoken by {0}.	朗讀的聲音：{0}。	src/ui/screens/voice.js:80	{0} = r.voices.map(names).reduce((/** @type {string} */ a, /** @type {string} */ b) => tc('one voice, then the next')`${a}, then ${b}`)
-1l6oe5c	ok	Test the voice	測試聲音	src/ui/screens/voice.js:87	
-1bbvn6f	ok	Automatic: one on this phone when there is one	自動：優先使用本機聲音	src/ui/screens/voice.js:94	
-1swzhj6	ok	{0} ({1}, online)	{0}（{1}，線上）	src/ui/screens/voice.js:95	{0} = v.name; {1} = v.lang; Note: a browser voice, its language code, and that it sends her words online.
-1er0uz6	ok	How loud the microphone hears you	麥克風收音音量	src/ui/screens/voice.js:105	
-1v58i1s	ok	Say something…	說點什麼…	src/ui/screens/voice.js:111	
-bjwya4	ok	Hearing you…	正在聽你說…	src/ui/screens/voice.js:115	
-1hsov55	ok	Nothing was heard in 15 seconds. Check that the microphone is on and that no other app is using it, then try again.	15 秒內沒聽到聲音。請確認麥克風已開啟且沒有被別的 App 佔用，然後再試一次。	src/ui/screens/voice.js:117	Note: App, as Taiwan's iPhone says it, as the microphone's other rows say it.
-1plbhzy	ok	Heard {0} of speech.	聽到了 {0}的語音。	src/ui/screens/voice.js:120	{0} = seconds(seg.ms, 'long')
-u495xc	ok	Writing it down…	正在轉成文字…	src/ui/screens/voice.js:123	
-1fnqjaw	ok	{0} heard: "{1}"	{0} 聽到：「{1}」	src/ui/screens/voice.js:127	{0} = name; {1} = text
-1rgfjj8	ok	{0} heard speech but wrote nothing down.	{0} 聽到了語音，但沒有轉出任何文字。	src/ui/screens/voice.js:127	{0} = name
-1rec7os	ok	Add a transcription model in Settings → Models to see the words.	在設定 → 模型中新增語音轉文字模型，就能看到文字。	src/ui/screens/voice.js:129	
-5uf1sa	ok	Test the microphone	測試麥克風	src/ui/screens/voice.js:140	
-1du6nik	ok	Settings → Models	設定 → 模型	src/ui/screens/voice.js:142	
-1tl20ub	ok	How Shiori speaks and hears you. Which voices and which transcription models she uses, and in what order, is in Settings → Models.	Shiori 說話和聽你說話的方式。她使用哪些聲音和語音轉文字模型、依什麼順序使用，可在設定 → 模型中調整。	src/ui/screens/voice.js:146	
-1nt5zac	ok	On or off	開啟或關閉	src/ui/screens/voice.js:147	
-u0woti	ok	On: Shiori speaks aloud and listens for your answer. Off: she writes. A tap on Shiori always turns voice on until that exchange ends; the keyboard button is how to type. With GPS on, voice is on while driving. It goes off by itself when a drive ends or headphones disconnect. The chip on the dock changes it too.	開啟：Shiori 會出聲說話，並聽你回答。關閉：她用文字回答。不論開啟或關閉，點一下 Shiori 都會開啟語音，直到這一輪結束；要打字請用鍵盤按鈕。GPS 開啟時，駕駛期間語音會開啟；駕駛結束或耳機中斷連線時會自動關閉。底部列的語音按鈕也可以切換。	src/ui/screens/voice.js:148	Note: voice is the Voice setting (語音), not her voice (聲音).
-1hwskdv	ok	Listen for 2 to 60 seconds.	請設為 2 到 60 秒。	src/ui/screens/voice.js:151	
-qyfmia	ok	Listen for an answer (seconds)	等待回答（秒）	src/ui/screens/voice.js:151	
-1f9vvmr	ok	Wait for her first words (seconds)	等待她開口（秒）	src/ui/screens/voice.js:152	
-1sz04rq	ok	Wait 5 to 120 seconds.	請設為 5 到 120 秒。	src/ui/screens/voice.js:152	
-nmzc3s	ok	On: your music plays on at its own volume while Shiori speaks. She can't be heard while the phone is in silent mode, and she doesn't listen by herself after speaking: tap her to answer, which stops the music. With Live voice, a session she opens by herself doesn't listen; one you start with a tap listens until it closes, which stops the music too.	開啟：Shiori 說話時，音樂繼續以原本的音量播放。手機處於靜音模式時聽不到她的聲音；她說完話後也不會自動聆聽，要回答時請點一下 Shiori（音樂將停止）。即時語音中，Shiori 自己開啟的即時連線不會收聽；點一下開啟的即時連線會一直收聽，直到連線結束，音樂同樣將停止。	src/ui/screens/voice.js:154	Note: 靜音模式 for the phone's silent mode (not yet checked against the iPhone's own word); 以原本的音量 says "at its own volume" (not lowered); 音樂將停止, never 音樂會停止 (read as 音樂會, a concert); 即時連線 as the style page's table; 收聽 for a live session's listening, as the Live chip (正在即時收聽), 聆聽 for the dock's; 直到連線結束, "until it closes".
-17b2a79	ok	On the screen	螢幕顯示	src/ui/screens/voice.js:155	
-4xxyqf	ok	On: the words of what she says aloud show in the conversation, marked "said aloud", and in a bubble above her while she speaks. Off: a quiet screen. Her spoken lines fold away in the conversation until you tap "Show what she said".	開啟：她出聲說的話會顯示在對話中，並標為「已朗讀」；她說話時，上方的氣泡裡也會顯示。關閉：螢幕保持簡潔，她說過的話在對話中收合，點一下「檢視她說的話」才會顯示。	src/ui/screens/voice.js:157	Note: "said aloud" and "Show what she said" are the conversation's own words: they must match those rows.
-y61lbz	ok	Shiori's voice	Shiori 的聲音	src/ui/screens/voice.js:158	
-1879vb9	ok	Voices, tried in order: none.	依次嘗試的聲音：無。	src/ui/screens/voice.js:159	
-1su08w7	ok	Voices, tried in order: {0}.	依次嘗試的聲音：{0}。	src/ui/screens/voice.js:159	{0} = list(entries.map((/** @type {any} */ e) => names(e.name)), 'plain')
-1oc2cqc	ok	The browser’s own voice. Some of its voices speak on this phone; those marked online send her words to their service.	瀏覽器內建的聲音。部分聲音在本機朗讀；標示「線上」的會把她的話傳送到相應的服務。	src/ui/screens/voice.js:162	
-t9jotl	ok	This browser has no voice of its own.	此瀏覽器沒有內建聲音。	src/ui/screens/voice.js:162	
-154la7x	ok	The speed goes from 0.5 (slow) to 2 (fast); 1 is normal.	速度範圍為 0.5（慢）到 2（快），1 為正常速度。	src/ui/screens/voice.js:165	
-1r7xlh3	ok	Speed (0.5 to 2)	速度（0.5 到 2）	src/ui/screens/voice.js:165	
-1hnhxk8	ok	Listening	語音辨識	src/ui/screens/voice.js:166	context: section; Note: Settings → Voice's section on how annai hears you (the glossary's Speech in), not Shiori's state.
-rwdfwh	ok	annai hears that you finished a sentence when you pause. A longer pause lets you think mid-sentence; a shorter one answers sooner.	你一停頓，annai 就會認為這句話說完了。停頓時間設長一點，說到一半可以停下來想一想；設短一點，回應更快。	src/ui/screens/voice.js:167	
-11q2yij	ok	Pause that ends a sentence (ms)	斷句停頓（毫秒）	src/ui/screens/voice.js:168	
-mfkrny	ok	The pause goes from 300 to 3000 milliseconds; 700 is the usual.	停頓範圍為 300 到 3000 毫秒，一般為 700。	src/ui/screens/voice.js:168	
-1iyf0tu	ok	Off: this phone keeps your words, not the sound. On: each clip is kept with the conversation, and in backups.	關閉：這支手機只保留文字，不保留錄音。開啟：每段語音都隨對話儲存，也會包含在備份中。	src/ui/screens/voice.js:171	
-1xjm3fg	ok	Live on: Shiori hears you and answers in one stream, with a live model. Live off: what you say is written down, then answered. The Live chip on the dock switches it.	即時開啟：Shiori 用即時模型在同一條音訊串流中聽你說話並回答。即時關閉：先把你說的話轉成文字，再回答。底部列的「即時」按鈕可以切換。	src/ui/screens/voice.js:174	
-byedp9	ok	While a live session listens, what you say goes straight to {0} as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	即時連線收聽時，你說的話會以音訊形式直接傳送給 {0}（只在有人說話時傳送），按鈕上會顯示「正在即時收聽」。超過下方設定的時間沒有交流、你讓她睡覺、關閉語音，或 annai 離開螢幕時，連線就會結束。如果一直有聲音（例如音樂），由 Shiori 決定什麼時候睡覺。	src/ui/screens/voice.js:176	{0} = list(live, 'or'); Note: "on voice off" is the glossary's Voice off mode (關閉語音); a live session is 即時連線.
-8znos	ok	While a live session listens, what you say goes straight to its provider as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	即時連線收聽時，你說的話會以音訊形式直接傳送給它的供應商（只在有人說話時傳送），按鈕上會顯示「正在即時收聽」。超過下方設定的時間沒有交流、你讓她睡覺、關閉語音，或 annai 離開螢幕時，連線就會結束。如果一直有聲音（例如音樂），由 Shiori 決定什麼時候睡覺。	src/ui/screens/voice.js:177	Note: "on voice off" is the glossary's Voice off mode (關閉語音); a live session is 即時連線.
-lqovw2	ok	While she listens, set her voice's volume with the iPhone's volume buttons: iPhone may keep it apart from the volume of music and videos.	她在聽的時候，請用 iPhone 的音量鍵調整她的音量。iPhone 可能會把它和音樂、影片的音量分開。	src/ui/screens/voice.js:179	
-18jgtvh	ok	Close after 10 to 300 seconds with no exchange.	請設為 10 到 300 秒。	src/ui/screens/voice.js:180	
-csv386	ok	Close a live session after (seconds with no exchange)	多久無交流後結束即時連線（秒）	src/ui/screens/voice.js:180	Note: a live session is 即時連線.
-w195po	ok	Only with headphones or car audio: on the phone's own speaker the microphone hears her, so there only a tap cuts her off. Off: only a tap, everywhere, for a car whose speakers echo her voice back.	只在使用耳機或車用音響時有效。用手機喇叭時，麥克風會聽到她的聲音，所以只能點一下打斷。關閉：不論在哪裡都只能點一下打斷，適合喇叭會把她的聲音傳回麥克風的車。	src/ui/screens/voice.js:182	
-10ndarn	ok	GPS	GPS	src/ui/screens/voice.js:183	
-rrasck	ok	The chip on the dock turns GPS on and off. Keeping the screen on uses more battery, and a reminder that repeats every few minutes may keep it on while annai is on screen. This only keeps auto-lock away: locking with the side button, or another app on screen, still stops annai following where you are and pauses Shiori's work, as any lock does with this off.	底部列的 GPS 按鈕可以開啟或關閉 GPS。螢幕保持開啟會比較耗電。如果有每隔幾分鐘重複一次的提醒，只要 annai 顯示在螢幕上，手機就可能一直不會自動鎖定。此設定只能防止自動鎖定。按側邊按鈕鎖定或切換到其他 App 時，仍會停止追蹤你的位置，Shiori 的工作也會暫停，就和關閉此設定時鎖定一樣。	src/ui/screens/voice.js:185	Note: the note under that switch; 提醒 as the glossary's reminder; 自動鎖定 as Taiwan's iPhone names auto-lock; 顯示在螢幕上 as the app's "on screen"; "This only keeps auto-lock away" as 此設定只能防止自動鎖定, the setting named (開啟後 could read as GPS on), as do1m5o's 此設定; 仍 for "still"; 側邊按鈕 as Apple Taiwan names the side button; 其他 App as the microphone row says it; the English colons as 。 (zh-style rule 1; the native re-read, 2026-12-06); "as any lock does with this off" put last, as 就和關閉此設定時鎖定一樣 (仍會和關閉時鎖定一樣，停止… read as a calque: the final re-read's native reader, 2026-12-06)
-ph6h35	ok	Where your voice goes	語音的去向	src/ui/screens/voice.js:186	
-rfzxba	ok	What you say goes to the first of these that can hear it; what she says, to the first voice that works. To change the order, go to {0}.	你說的話會交給下面第一個能辨識的；她說的話，由第一個能用的聲音朗讀。要調整順序，請前往{0}。	src/ui/screens/voice.js:187	{0} = models
-283rev	ok	What you say	你說的話	src/ui/screens/voice.js:188	
-qkibzn	ok	While a live session listens, what you say goes to {0} instead, as sound.	即時連線收聽時，你說的話不按上面的清單走，而是以音訊形式傳送給 {0}。	src/ui/screens/voice.js:189	{0} = list(live, 'or')
-127uny	ok	To keep your voice on the phone, type with your keyboard's microphone key: iPhone and most Android keyboards can dictate on the phone itself.	如果不想讓語音離開手機，請用鍵盤上的麥克風鍵輸入。iPhone 和大多數 Android 鍵盤都能在本機完成語音輸入。	src/ui/screens/voice.js:191	Note: "microphone key" is a keyboard key (麥克風鍵), not an API key (金鑰); "your voice" is your own speech.
-bewa4v	ok	What she says	她說的話	src/ui/screens/voice.js:192	
+m6lqjc	ok	{0} couldn't speak: {1}	{0} 無法朗讀：{1}	src/ui/screens/voice.js:80	{0} = names(f.name); {1} = await speechProblem(ctx.store, f.error, true)
+1v88hol	ok	{0}, then {1}	{0}，然後是 {1}	src/ui/screens/voice.js:82	context: one voice, then the next; {0} = a; {1} = b; Note: voices in the order they spoke: "A, then B, then C".
+1w6xnpw	ok	Spoken by {0}.	朗讀的聲音：{0}。	src/ui/screens/voice.js:82	{0} = r.voices.map(names).reduce((/** @type {string} */ a, /** @type {string} */ b) => tc('one voice, then the next')`${a}, then ${b}`)
+1l6oe5c	ok	Test the voice	測試聲音	src/ui/screens/voice.js:89	
+1bbvn6f	ok	Automatic: one on this phone when there is one	自動：優先使用本機聲音	src/ui/screens/voice.js:96	
+1swzhj6	ok	{0} ({1}, online)	{0}（{1}，線上）	src/ui/screens/voice.js:97	{0} = v.name; {1} = v.lang; Note: a browser voice, its language code, and that it sends her words online.
+1er0uz6	ok	How loud the microphone hears you	麥克風收音音量	src/ui/screens/voice.js:107	
+1v58i1s	ok	Say something…	說點什麼…	src/ui/screens/voice.js:113	
+bjwya4	ok	Hearing you…	正在聽你說…	src/ui/screens/voice.js:117	
+1hsov55	ok	Nothing was heard in 15 seconds. Check that the microphone is on and that no other app is using it, then try again.	15 秒內沒聽到聲音。請確認麥克風已開啟且沒有被別的 App 佔用，然後再試一次。	src/ui/screens/voice.js:119	Note: App, as Taiwan's iPhone says it, as the microphone's other rows say it.
+1plbhzy	ok	Heard {0} of speech.	聽到了 {0}的語音。	src/ui/screens/voice.js:122	{0} = seconds(seg.ms, 'long')
+u495xc	ok	Writing it down…	正在轉成文字…	src/ui/screens/voice.js:125	
+1fnqjaw	ok	{0} heard: "{1}"	{0} 聽到：「{1}」	src/ui/screens/voice.js:129	{0} = name; {1} = text
+1rgfjj8	ok	{0} heard speech but wrote nothing down.	{0} 聽到了語音，但沒有轉出任何文字。	src/ui/screens/voice.js:129	{0} = name
+1rec7os	ok	Add a transcription model in Settings → Models to see the words.	在設定 → 模型中新增語音轉文字模型，就能看到文字。	src/ui/screens/voice.js:131	
+5uf1sa	ok	Test the microphone	測試麥克風	src/ui/screens/voice.js:142	
+1du6nik	ok	Settings → Models	設定 → 模型	src/ui/screens/voice.js:144	
+1tl20ub	ok	How Shiori speaks and hears you. Which voices and which transcription models she uses, and in what order, is in Settings → Models.	Shiori 說話和聽你說話的方式。她使用哪些聲音和語音轉文字模型、依什麼順序使用，可在設定 → 模型中調整。	src/ui/screens/voice.js:148	
+1nt5zac	ok	On or off	開啟或關閉	src/ui/screens/voice.js:149	
+u0woti	ok	On: Shiori speaks aloud and listens for your answer. Off: she writes. A tap on Shiori always turns voice on until that exchange ends; the keyboard button is how to type. With GPS on, voice is on while driving. It goes off by itself when a drive ends or headphones disconnect. The chip on the dock changes it too.	開啟：Shiori 會出聲說話，並聽你回答。關閉：她用文字回答。不論開啟或關閉，點一下 Shiori 都會開啟語音，直到這一輪結束；要打字請用鍵盤按鈕。GPS 開啟時，駕駛期間語音會開啟；駕駛結束或耳機中斷連線時會自動關閉。底部列的語音按鈕也可以切換。	src/ui/screens/voice.js:150	Note: voice is the Voice setting (語音), not her voice (聲音).
+1hwskdv	ok	Listen for 2 to 60 seconds.	請設為 2 到 60 秒。	src/ui/screens/voice.js:153	
+qyfmia	ok	Listen for an answer (seconds)	等待回答（秒）	src/ui/screens/voice.js:153	
+1f9vvmr	ok	Wait for her first words (seconds)	等待她開口（秒）	src/ui/screens/voice.js:154	
+1sz04rq	ok	Wait 5 to 120 seconds.	請設為 5 到 120 秒。	src/ui/screens/voice.js:154	
+nmzc3s	ok	On: your music plays on at its own volume while Shiori speaks. She can't be heard while the phone is in silent mode, and she doesn't listen by herself after speaking: tap her to answer, which stops the music. With Live voice, a session she opens by herself doesn't listen; one you start with a tap listens until it closes, which stops the music too.	開啟：Shiori 說話時，音樂繼續以原本的音量播放。手機處於靜音模式時聽不到她的聲音；她說完話後也不會自動聆聽，要回答時請點一下 Shiori（音樂將停止）。即時語音中，Shiori 自己開啟的即時連線不會收聽；點一下開啟的即時連線會一直收聽，直到連線結束，音樂同樣將停止。	src/ui/screens/voice.js:156	Note: 靜音模式 for the phone's silent mode (not yet checked against the iPhone's own word); 以原本的音量 says "at its own volume" (not lowered); 音樂將停止, never 音樂會停止 (read as 音樂會, a concert); 即時連線 as the style page's table; 收聽 for a live session's listening, as the Live chip (正在即時收聽), 聆聽 for the dock's; 直到連線結束, "until it closes".
+17b2a79	ok	On the screen	螢幕顯示	src/ui/screens/voice.js:157	
+4xxyqf	ok	On: the words of what she says aloud show in the conversation, marked "said aloud", and in a bubble above her while she speaks. Off: a quiet screen. Her spoken lines fold away in the conversation until you tap "Show what she said".	開啟：她出聲說的話會顯示在對話中，並標為「已朗讀」；她說話時，上方的氣泡裡也會顯示。關閉：螢幕保持簡潔，她說過的話在對話中收合，點一下「檢視她說的話」才會顯示。	src/ui/screens/voice.js:159	Note: "said aloud" and "Show what she said" are the conversation's own words: they must match those rows.
+y61lbz	ok	Shiori's voice	Shiori 的聲音	src/ui/screens/voice.js:160	
+1879vb9	ok	Voices, tried in order: none.	依次嘗試的聲音：無。	src/ui/screens/voice.js:161	
+1su08w7	ok	Voices, tried in order: {0}.	依次嘗試的聲音：{0}。	src/ui/screens/voice.js:161	{0} = list(entries.map((/** @type {any} */ e) => names(e.name)), 'plain')
+1oc2cqc	ok	The browser’s own voice. Some of its voices speak on this phone; those marked online send her words to their service.	瀏覽器內建的聲音。部分聲音在本機朗讀；標示「線上」的會把她的話傳送到相應的服務。	src/ui/screens/voice.js:164	
+t9jotl	ok	This browser has no voice of its own.	此瀏覽器沒有內建聲音。	src/ui/screens/voice.js:164	
+154la7x	ok	The speed goes from 0.5 (slow) to 2 (fast); 1 is normal.	速度範圍為 0.5（慢）到 2（快），1 為正常速度。	src/ui/screens/voice.js:167	
+1r7xlh3	ok	Speed (0.5 to 2)	速度（0.5 到 2）	src/ui/screens/voice.js:167	
+1hnhxk8	ok	Listening	語音辨識	src/ui/screens/voice.js:168	context: section; Note: Settings → Voice's section on how annai hears you (the glossary's Speech in), not Shiori's state.
+rwdfwh	ok	annai hears that you finished a sentence when you pause. A longer pause lets you think mid-sentence; a shorter one answers sooner.	你一停頓，annai 就會認為這句話說完了。停頓時間設長一點，說到一半可以停下來想一想；設短一點，回應更快。	src/ui/screens/voice.js:169	
+11q2yij	ok	Pause that ends a sentence (ms)	斷句停頓（毫秒）	src/ui/screens/voice.js:170	
+mfkrny	ok	The pause goes from 300 to 3000 milliseconds; 700 is the usual.	停頓範圍為 300 到 3000 毫秒，一般為 700。	src/ui/screens/voice.js:170	
+1iyf0tu	ok	Off: this phone keeps your words, not the sound. On: each clip is kept with the conversation, and in backups.	關閉：這支手機只保留文字，不保留錄音。開啟：每段語音都隨對話儲存，也會包含在備份中。	src/ui/screens/voice.js:173	
+1xjm3fg	ok	Live on: Shiori hears you and answers in one stream, with a live model. Live off: what you say is written down, then answered. The Live chip on the dock switches it.	即時開啟：Shiori 用即時模型在同一條音訊串流中聽你說話並回答。即時關閉：先把你說的話轉成文字，再回答。底部列的「即時」按鈕可以切換。	src/ui/screens/voice.js:176	
+byedp9	ok	While a live session listens, what you say goes straight to {0} as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	即時連線收聽時，你說的話會以音訊形式直接傳送給 {0}（只在有人說話時傳送），按鈕上會顯示「正在即時收聽」。超過下方設定的時間沒有交流、你讓她睡覺、關閉語音，或 annai 離開螢幕時，連線就會結束。如果一直有聲音（例如音樂），由 Shiori 決定什麼時候睡覺。	src/ui/screens/voice.js:178	{0} = list(live, 'or'); Note: "on voice off" is the glossary's Voice off mode (關閉語音); a live session is 即時連線.
+8znos	ok	While a live session listens, what you say goes straight to its provider as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	即時連線收聽時，你說的話會以音訊形式直接傳送給它的供應商（只在有人說話時傳送），按鈕上會顯示「正在即時收聽」。超過下方設定的時間沒有交流、你讓她睡覺、關閉語音，或 annai 離開螢幕時，連線就會結束。如果一直有聲音（例如音樂），由 Shiori 決定什麼時候睡覺。	src/ui/screens/voice.js:179	Note: "on voice off" is the glossary's Voice off mode (關閉語音); a live session is 即時連線.
+lqovw2	ok	While she listens, set her voice's volume with the iPhone's volume buttons: iPhone may keep it apart from the volume of music and videos.	她在聽的時候，請用 iPhone 的音量鍵調整她的音量。iPhone 可能會把它和音樂、影片的音量分開。	src/ui/screens/voice.js:181	
+18jgtvh	ok	Close after 10 to 300 seconds with no exchange.	請設為 10 到 300 秒。	src/ui/screens/voice.js:182	
+csv386	ok	Close a live session after (seconds with no exchange)	多久無交流後結束即時連線（秒）	src/ui/screens/voice.js:182	Note: a live session is 即時連線.
+w195po	ok	Only with headphones or car audio: on the phone's own speaker the microphone hears her, so there only a tap cuts her off. Off: only a tap, everywhere, for a car whose speakers echo her voice back.	只在使用耳機或車用音響時有效。用手機喇叭時，麥克風會聽到她的聲音，所以只能點一下打斷。關閉：不論在哪裡都只能點一下打斷，適合喇叭會把她的聲音傳回麥克風的車。	src/ui/screens/voice.js:184	
+10ndarn	ok	GPS	GPS	src/ui/screens/voice.js:185	
+rrasck	ok	The chip on the dock turns GPS on and off. Keeping the screen on uses more battery, and a reminder that repeats every few minutes may keep it on while annai is on screen. This only keeps auto-lock away: locking with the side button, or another app on screen, still stops annai following where you are and pauses Shiori's work, as any lock does with this off.	底部列的 GPS 按鈕可以開啟或關閉 GPS。螢幕保持開啟會比較耗電。如果有每隔幾分鐘重複一次的提醒，只要 annai 顯示在螢幕上，手機就可能一直不會自動鎖定。此設定只能防止自動鎖定。按側邊按鈕鎖定或切換到其他 App 時，仍會停止追蹤你的位置，Shiori 的工作也會暫停，就和關閉此設定時鎖定一樣。	src/ui/screens/voice.js:187	Note: the note under that switch; 提醒 as the glossary's reminder; 自動鎖定 as Taiwan's iPhone names auto-lock; 顯示在螢幕上 as the app's "on screen"; "This only keeps auto-lock away" as 此設定只能防止自動鎖定, the setting named (開啟後 could read as GPS on), as do1m5o's 此設定; 仍 for "still"; 側邊按鈕 as Apple Taiwan names the side button; 其他 App as the microphone row says it; the English colons as 。 (zh-style rule 1; the native re-read, 2026-12-06); "as any lock does with this off" put last, as 就和關閉此設定時鎖定一樣 (仍會和關閉時鎖定一樣，停止… read as a calque: the final re-read's native reader, 2026-12-06)
+ph6h35	ok	Where your voice goes	語音的去向	src/ui/screens/voice.js:188	
+rfzxba	ok	What you say goes to the first of these that can hear it; what she says, to the first voice that works. To change the order, go to {0}.	你說的話會交給下面第一個能辨識的；她說的話，由第一個能用的聲音朗讀。要調整順序，請前往{0}。	src/ui/screens/voice.js:189	{0} = models
+283rev	ok	What you say	你說的話	src/ui/screens/voice.js:190	
+qkibzn	ok	While a live session listens, what you say goes to {0} instead, as sound.	即時連線收聽時，你說的話不按上面的清單走，而是以音訊形式傳送給 {0}。	src/ui/screens/voice.js:191	{0} = list(live, 'or')
+127uny	ok	To keep your voice on the phone, type with your keyboard's microphone key: iPhone and most Android keyboards can dictate on the phone itself.	如果不想讓語音離開手機，請用鍵盤上的麥克風鍵輸入。iPhone 和大多數 Android 鍵盤都能在本機完成語音輸入。	src/ui/screens/voice.js:193	Note: "microphone key" is a keyboard key (麥克風鍵), not an API key (金鑰); "your voice" is your own speech.
+bewa4v	ok	What she says	她說的話	src/ui/screens/voice.js:194	
 12fg67m	ok	Searching the web	網路搜尋	src/ui/screens/welcome.js:20	
 13sqoog	ok	Shiori, Koe and Kokoro	Shiori、Koe 和 Kokoro	src/ui/screens/welcome.js:20	
 1okgje1	ok	What annai can do	annai 能做什麼	src/ui/screens/welcome.js:20	
@@ -3018,14 +3018,14 @@ jyb58y	ok	The provider doesn't know this model, address or voice. Check the mode
 1a27ynt	ok	Last tested {0}: it worked.	上次測試（{0}）：可以使用。	src/ui/speech-check.js:59	{0} = relTime(verified.at)
 lrzlka	ok	Last tested {0}: it didn't work.	上次測試（{0}）：無法使用。	src/ui/speech-check.js:59	{0} = relTime(verified.at)
 11k50g8	ok	Playing a sample…	正在試聽…	src/ui/speech-check.js:69	
-10nc9qe	ok	The sample stopped early.	試聽提前結束了。	src/ui/speech-check.js:71	
-f41br8	ok	It works: that was this voice.	可以使用，剛才聽到的就是這個聲音。	src/ui/speech-check.js:71	
-en3jzv	ok	Say something, such as "Where should we stop for lunch?"	請說句話，例如「我們要在哪裡停下來吃午餐？」	src/ui/speech-check.js:75	
-sn0s5v	ok	Nothing was heard in 12 seconds. Check that the microphone is on, then try again.	12 秒內沒聽到聲音。請確認麥克風已開啟，然後再試一次。	src/ui/speech-check.js:80	
-16ssm8b	ok	It heard speech but wrote nothing down. Try again, a little closer to the phone.	聽到了說話聲，但沒有辨識出任何文字。請靠近手機一點再試一次。	src/ui/speech-check.js:85	
-a2r8f0	ok	It heard: "{0}"	辨識結果：「{0}」	src/ui/speech-check.js:85	{0} = text
-1alwf78	ok	Say something	說句話試試	src/ui/speech-check.js:98	
-1qerct6	ok	Play a sample	試聽	src/ui/speech-check.js:98	
+10nc9qe	ok	The sample stopped early.	試聽提前結束了。	src/ui/speech-check.js:73	
+f41br8	ok	It works: that was this voice.	可以使用，剛才聽到的就是這個聲音。	src/ui/speech-check.js:73	
+en3jzv	ok	Say something, such as "Where should we stop for lunch?"	請說句話，例如「我們要在哪裡停下來吃午餐？」	src/ui/speech-check.js:77	
+sn0s5v	ok	Nothing was heard in 12 seconds. Check that the microphone is on, then try again.	12 秒內沒聽到聲音。請確認麥克風已開啟，然後再試一次。	src/ui/speech-check.js:82	
+16ssm8b	ok	It heard speech but wrote nothing down. Try again, a little closer to the phone.	聽到了說話聲，但沒有辨識出任何文字。請靠近手機一點再試一次。	src/ui/speech-check.js:87	
+a2r8f0	ok	It heard: "{0}"	辨識結果：「{0}」	src/ui/speech-check.js:87	{0} = text
+1alwf78	ok	Say something	說句話試試	src/ui/speech-check.js:100	
+1qerct6	ok	Play a sample	試聽	src/ui/speech-check.js:100	
 6gd8we	ok	Free up space on this iPhone in Settings → General → iPhone Storage, then try again.	請在設定 → 一般 → iPhone 儲存空間中釋放這支 iPhone 的空間，然後重試。	src/ui/storage-full.js:20	Note: iOS's own row, from Apple's iPhone User Guide "管理 iPhone 儲存空間" (iph47c931112, zh-tw, fetched 2026-11-19): 點一下「一般」，然後點一下「iPhone 儲存空間」. 這支 as the fixed counter for a phone. No sentence about removing a trip follows: a full iPhone refuses deletes.
 12pwtgq	ok	Free up space on this phone in Settings → Storage, then try again.	請在設定 → 儲存空間中釋放這支手機的空間，然後重試。	src/ui/storage-full.js:21	Note: Android's own row, from Google's "釋出 Android 裝置的儲存空間" (support.google.com/android/answer/7431795, hl=zh-Hant, fetched 2026-11-19): 開啟裝置的「設定」應用程式 → 輕觸 [儲存空間].
 4paddw	ok	Removing a trip you no longer need also makes room in annai (back it up first).	移除不再需要的旅行，也能在 annai 中騰出空間（請先備份）。	src/ui/storage-full.js:23	Note: said where a delete works on a full disk (Android, a computer), not on an iPhone or iPad. Removing a trip frees room inside annai, hence 在 annai 中.
