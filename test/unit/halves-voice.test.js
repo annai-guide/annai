@@ -773,6 +773,50 @@ for (const mode of /** @type {const} */ (['off', 'on'])) for (const when of ['on
   });
 }
 
+// A model that gives nothing back to the recap gives no error either: it is asked once more, as for a line of theirs, and then a card says so, whose Try again asks for the recap again.
+for (const [who, mode] of /** @type {const} */ ([['Koe', 'off'], ['Koe', 'on'], ['Kokoro, handed it as Koe can\'t speak,', 'off'], ['one Shiori', 'off']])) for (const nothing of ['an empty reply', 'sleep alone']) {
+  test(`"Hear Shiori tell it" with voice ${mode}, and ${who} answers it with ${nothing}: asked once more, then a card, whose Try again tells it aloud, once`, async (t) => {
+    useClock(t);
+    const { TELL_RECAP } = await import('../../src/core/after/recap.js');
+    const RECAP = 'We drove the coast, and the fog lifted at ten.';
+    const reply = nothing === 'sleep alone' ? sleep : { text: '' };
+    const script = [reply, reply, calls(['speak', { text: RECAP }])];
+    const [one, handed] = [who.startsWith('one'), who.startsWith('Kokoro')];
+    const k = await agentKit([one || handed ? script : [sleep]], {
+      ...(one ? { halves: true } : { koe: { type: handed ? [{ error: 'auth', message: 'bad key' }] : script } }), voice: { mode, speechIn: ['m-hear'] },
+    });
+    const asked = () => k.sent[one || handed ? 'model-0' : 'model-koe'] ?? [];
+    const cards = () => k.notices.filter((/** @type {any} */ n) => n.title === "Shiori didn't answer");
+    await k.agent.wake({ kind: 'recap', aloud: true, text: TELL_RECAP });
+    await idleAtOnce(k);
+    assert.deepEqual([asked().length, cards().length, k.said], [2, 1, []]);
+    cards()[0].actions[0].run();
+    await idleAtOnce(k);
+    assert.deepEqual([asked().length, cards().length, k.said], [3, 1, [RECAP]]);
+    assert.match(asked()[2].tail, /hear the trip.s recap/);
+  });
+}
+
+test('a typed line answered with nothing while the recap waits for its turn: the line still has its card, and the recap is told', async (t) => {
+  useClock(t);
+  const { TELL_RECAP } = await import('../../src/core/after/recap.js');
+  const RECAP = 'We drove the coast, and the fog lifted at ten.';
+  /** @type {any} */
+  let k = null;
+  let out = 0;
+  k = await agentKit([[sleep]], {
+    koe: { type: [{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, sleep, sleep, calls(['speak', { text: RECAP }])] }, voice: { mode: 'off', speechIn: ['m-hear'] },
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId !== 'model-koe' || ++out !== 1) return;
+      await k.agent.wake({ kind: 'recap', aloud: true, text: TELL_RECAP });
+      await new Promise((r) => setTimeout(r, 5)); // the route it takes to her
+    },
+  });
+  k.agent.send('What time is it?');
+  await idleAtOnce(k);
+  assert.deepEqual([k.notices.filter((/** @type {any} */ n) => n.title === "Shiori didn't answer").length, k.said], [1, [RECAP]]);
+});
+
 for (const what of ['has told it', 'is stopped on it']) test(`"Hear Shiori tell it", and Koe ${what} before her model fails: Kokoro isn't handed it`, async (t) => {
   useClock(t);
   const { TELL_RECAP } = await import('../../src/core/after/recap.js');

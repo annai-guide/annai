@@ -2905,7 +2905,7 @@ export class Agent {
     let owed = wakes.flatMap((w) => w.fallbacks ?? []);
     /** The user's own message (or tap) is in this turn, and nothing has reached them since. */
     let theirs = wakes.some(owesAnswer);
-    /** The recap they asked to hear, nothing having reached them since: where her model fails, the other half is handed it (#failed). @type {Wake[]} */
+    /** The recap they asked to hear, nothing having reached them since: where her model fails, the other half is handed it (#failed); where it gives nothing back, the card's Try again asks for it again. @type {Wake[]} */
     let recaps = [];
     /** Kokoro telling the user herself (direct) owes them what Koe passed on (it may have answered the rest), and a line Koe never had. */
     let passed = false;
@@ -2978,7 +2978,8 @@ export class Agent {
       const had = this.#handover;
       this.#handover = handoverOf(more) ?? this.#handover ?? (more.some(owesAnswer) ? this.transcript.owedHandover : null);
       for (const h of [this.#handover, ...more.map((w) => w.handover)]) if (h && !this.#handovers.includes(h)) this.#handovers.push(h);
-      theirs ||= more.some(owesAnswer);
+      // The recap they asked to hear is owed an answer in this turn too. Not through owesAnswer: a recap takes up no hand-over, and one that waits is no line of theirs.
+      theirs ||= more.some((w) => owesAnswer(w) || w.kind === 'recap');
       recaps.push(...more.filter((w) => w.kind === 'recap'));
       // The newest of Koe's (by seq: take() puts the user's first) decides: a line it passed on is owed, one it answered ("never mind") ends that.
       const koes = more.filter((w) => w.from === 'koe').sort((a, b) => Number(a.seq) - Number(b.seq)).at(-1);
@@ -3381,9 +3382,10 @@ export class Agent {
       // Asked once more, she still said nothing: the user isn't left waiting in silence.
       const body = t`Her model finished without saying anything to you.`;
       const scope = this.scope;
+      const again = recaps[0];
       // Two such cards from two conversations must tell apart: each names its own.
       const whose = scope === ME ? scopeTitle({ id: ME, title: '' }) : (await this.store.tx(['scopes'], 'readonly', (tx) => tx.getScope(scope)).catch(() => null))?.title;
-      if (!waits) await this.#notice({ tone: 'warn', title: t`Shiori didn't answer`, body: whose ? t`${whose}: ${body}` : body, key: `silent:${scope}`, actions: [{ label: t`Try again`, primary: true, run: () => { this.tryAgain(scope); } }] });
+      if (!waits) await this.#notice({ tone: 'warn', title: t`Shiori didn't answer`, body: whose ? t`${whose}: ${body}` : body, key: `silent:${scope}`, actions: [{ label: t`Try again`, primary: true, run: () => { if (again) this.wake(again); else this.tryAgain(scope); } }] });
       // The Conversation makes its line from the kind; the log keeps annai's English.
       await this.#log({ type: 'error', actor: 'system', data: { kind: 'silent', wake: wakeId, message: /* en */ 'Her model finished without saying anything to you.', ...(waits ? { quiet: true } : {}) } });
     }
