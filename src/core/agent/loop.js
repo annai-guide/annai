@@ -146,7 +146,7 @@ import { safeHref } from '../markdown.js';
  * @property {(names: string[]) => void} [replied] a reply's tool calls, before they run
  * @property {() => Promise<boolean>} [restart] whether it takes up what a conversation owes as it opens
  * @property {(t: TurnEnd) => void} [ended] @property {() => boolean} [hushed]  another voice plays (a live session): annai's reminders are shown, not said
- * @property {(piece: Reminder) => void} [makeWay]  a live session's voice stops before annai says a piece at their tap (Say it)
+ * @property {(line: Reminder | { question: string }) => void} [makeWay]  a live session's voice stops before annai says a piece at their tap (Say it), or its own card's question
  * @property {(notes: Wake[]) => Promise<boolean>} [unsaid]  Kokoro's notes for the user that its turn never passed on (Koe's): annai shows what it can of them (true: some)
  * @property {(notes: Wake[], here?: boolean) => void} [left]  those a turn Start fresh stopped still owed: shown above its divider; here: those Koe says it already told, shown in the conversation open
  * @property {(wakes: Wake[], going?: boolean) => number} [hold]  how long a turn about to start waits, in ms (Infinity: until the user's input changes, GATHER.most from its first wake at most), or
@@ -1408,9 +1408,12 @@ export class Agent {
         p.byHand = true;
         this.#remindWaiting();
       };
-      // Over a live session too, as remind's aloud: a user who isn't looking must hear that a card waits. Half-duplex, as #askAloud (spec §10.4).
+      // Over a live session too, as remind's aloud: a user who isn't looking must hear that a card waits; a live Koe who is talking gives way first. Half-duplex, as #askAloud (spec §10.4).
       const aloud = Boolean(this.voice?.on);
-      if (aloud) this.#closeEar('speaking');
+      if (aloud) {
+        this.#closeEar('speaking');
+        this.#half.makeWay?.({ question });
+      }
       const saying = aloud ? /** @type {any} */ (this.voice).say(question).catch(() => {}) : Promise.resolve();
       // Said aloud or not, once the question has been said the card waits for its buttons (byHand). A tap on Shiori opens her ordinary microphone for
       // its own 8 s, where a no still declines and a line she keeps ends the card unanswered.
