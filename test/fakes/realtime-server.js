@@ -279,6 +279,10 @@ export async function startRealtimeServer(o) {
     goAway(seconds) {
       for (const x of [...open]) x.send({ goAway: { timeLeft: `${seconds}s` } });
     },
+    /** Every open Gemini session sends these words as heard, at a moment the test picks, as the end of Gemini's input transcript can come after her turn. @param {string} words */
+    hear(words) {
+      for (const x of [...open]) x.send({ serverContent: { inputTranscription: { text: words } } });
+    },
     async stop() {
       for (const x of [...open]) { x.dead = false; x.close(1001, 'Going away.'); }
       server.closeAllConnections?.();

@@ -120,6 +120,7 @@ test('automatic backups go to GitHub, only what changed is sent, and a wiped pho
 });
 
 test('a newer backup from another phone pauses this one, and comes in as a copy (spec §12.4: single writer)', async ({ page, browser, baseURL }) => {
+  test.slow(); // two phones, each the whole app: 48 to 73 s with six workers on a loaded machine, and past the 90 s on a more loaded one (2026-12-28)
   const gh = await startGitHub({ repos: { [REPO]: {} } });
   const other = await browser.newContext({ ...devices[test.info().project.name === 'webkit' ? 'iPhone 15' : 'Pixel 7'], baseURL, acceptDownloads: true });
   try {
@@ -153,6 +154,7 @@ test('a newer backup from another phone pauses this one, and comes in as a copy 
     await page.locator('.notice', { hasText: 'A newer backup is on GitHub' }).getByRole('button', { name: 'More' }).click();
     await expect(page.getByText(/^An? (iPhone|Android phone) backed up to me\/annai-backup .*\. That was after this phone's last backup\./)).toBeVisible();
     expect(gh.commits(REPO).length).toBe(commits);
+    const theirs = gh.commits(REPO)[0].sha; // the other phone's newest backup
     await page.getByRole('button', { name: 'Import it as a copy' }).click();
     await expect(page.getByRole('heading', { name: 'Open an annai file' })).toBeVisible({ timeout: 30_000 });
     await page.getByLabel('Replace mine (yours moves to Archived)').check();
@@ -161,9 +163,9 @@ test('a newer backup from another phone pauses this one, and comes in as a copy 
     await allFiles(page);
     await expect(page.getByRole('link', { name: /fushimi\.md/ })).toBeVisible();
 
-    // From now on it builds on the other phone's backup.
-    await expect.poll(() => gh.commits(REPO).length, { timeout: 30_000 }).toBe(commits + 1);
-    expect(gh.commits(REPO)[0].parents).toEqual([gh.commits(REPO)[1].sha]);
+    // From now on it builds on the other phone's backup: its next one goes on top of that. How many follow is not asserted: opening Kyoto is a change
+    // of this phone's too (the trip it has open), so where the backup of the import is made before that tap, a second one follows it.
+    await expect.poll(() => gh.commits(REPO).find((c) => c.parents[0] === theirs)?.parents, { timeout: 30_000, message: "a backup on top of the other phone's" }).toEqual([theirs]);
   } finally {
     await other.close();
     await gh.stop();
