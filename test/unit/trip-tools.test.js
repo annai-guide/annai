@@ -909,24 +909,32 @@ const opened = async (k) => {
 };
 
 for (const [who, o] of /** @type {const} */ ([['one Shiori', {}], ['Koe · Chat', { koe: { talk: [say('Let me see.'), say('Kyoto it is.')] } }]])) {
-  test(`the camera's photos go along to the trip they open (${who}), no files named: Kyoto has the photos, their message and the pictures she is given`, async (t) => {
+  test(`the camera's photos go along to the trip they open (${who}), no files named: Kyoto has the photos, their messages in order and the pictures she is given, also where it has a file of the same name`, async (t) => {
     useClock(t);
     const k = await chatKit(o);
-    await opening(k);
-    k.agent.send('', { photos: [await snap(k, 'IMG_1.webp'), await snap(k, 'IMG_2.webp')] }); // what the camera button sends
+    await k.ws.write(k.kyoto, '/files/IMG_1.webp', utf8('600x400 a temple Kyoto had'), { author: 'user', type: 'image/webp', meta: { width: 600, height: 400 } });
+    // She lists the trips first, so the second photo, sent while she works, is in before her card.
+    await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: 'the user', reply: call('list_trips', {}), then: call('open_trip', { trip: k.kyoto }) }] });
+    const [first, second] = [await snap(k, 'IMG_1.webp'), await snap(k, 'IMG_2.webp')];
+    const hashOf = async (/** @type {string} */ scope, /** @type {string} */ path) => (await k.ws.list(scope, '/files/')).find((/** @type {any} */ f) => f.path === path)?.hash;
+    const hashes = [await hashOf(k.trip, '/files/IMG_1.webp'), await hashOf(k.trip, '/files/IMG_2.webp')];
+    assert.ok(hashes[0] && hashes[1] && hashes[0] !== (await hashOf(k.kyoto, '/files/IMG_1.webp')));
+    // The camera button sends a message a photo.
+    k.agent.send('', { photos: [first] });
+    k.agent.send('', { photos: [second] });
     await opened(k);
     // With Koe, Koe's turn on the photos is over before Kokoro's call: they are still the ones just taken.
     const order = (await eventsIn(k, k.trip, ['turn.end', 'tool.call'])).map((/** @type {any} */ e) => e.data.name ?? e.data.half ?? e.type);
     if (who === 'Koe · Chat') assert.ok(order.indexOf('koe') >= 0 && order.indexOf('koe') < order.indexOf('open_trip'), String(order));
-    assert.deepEqual(await filesIn(k, k.kyoto), ['/files/IMG_1.webp', '/files/IMG_2.webp']);
+    assert.deepEqual(await filesIn(k, k.kyoto), ['/files/IMG_1 (2).webp', '/files/IMG_1.webp', '/files/IMG_2.webp']);
     assert.deepEqual(await filesIn(k, k.trip), []);
     const copies = await eventsIn(k, k.kyoto, ['msg.user']);
     assert.deepEqual(copies.map((/** @type {any} */ e) => [e.data.text, e.data.images?.map((/** @type {any} */ i) => i.path), e.data.from, 'handover' in e.data]),
-      [['(a photo)', ['/trip/files/IMG_1.webp', '/trip/files/IMG_2.webp'], k.trip, false]]);
-    // What she reads there: both pictures, and what to do with a booking on them.
+      [['(a photo)', ['/trip/files/IMG_1 (2).webp'], k.trip, false], ['(a photo)', ['/trip/files/IMG_2.webp'], k.trip, false]]);
+    // What she reads there: both pictures, theirs and not Kyoto's own, and what to do with a booking on them.
     const there = k.requests.find((/** @type {any} */ r) => JSON.stringify(r.messages).includes('You moved the user here') && userTexts(r).some((x) => x.includes(FILE_BOOKING)));
-    assert.deepEqual(there?.messages.flatMap((/** @type {any} */ m) => m.parts.filter((/** @type {any} */ p) => p.type === 'image').map((/** @type {any} */ p) => p.path)),
-      ['/trip/files/IMG_1.webp', '/trip/files/IMG_2.webp']);
+    assert.deepEqual(there?.messages.flatMap((/** @type {any} */ m) => m.parts.filter((/** @type {any} */ p) => p.type === 'image').map((/** @type {any} */ p) => [p.path, p.hash])),
+      [['/trip/files/IMG_1 (2).webp', hashes[0]], ['/trip/files/IMG_2.webp', hashes[1]]]);
     assert.deepEqual((await eventsIn(k, k.trip, ['handover.moved', 'conversation.moved'])).map((/** @type {any} */ e) => [e.type, e.data.count ?? null, e.data.to]),
       [['handover.moved', 2, k.kyoto], ['conversation.moved', null, k.kyoto]]);
   });
