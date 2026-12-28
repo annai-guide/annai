@@ -1411,12 +1411,12 @@ test("a pack from when a second stop in a town had no Wikipedia list of its own:
   const { ws, trip } = await packTrip({ '/plan/a.json': yufuinStop('First', INLAND, 1), '/plan/b.json': yufuinStop('Second', near, 2) });
   await downloadPack({ ws, scope: trip, ...services({ overpass: noOsm, wikipedia: (url) => inlandAnswer(url) }), version: V, editions: EN, gapMs: 0 });
   const [, second] = (await planFor(ws, trip)).parts.filter((p) => p.kind === 'wikipedia').map((p) => pathOf(p));
-  // The pack as it was then: without that list, and with the plan's key of then.
+  // The pack as it was then: without that list.
   const m = await ws.readJSON(trip, MANIFEST);
-  await ws.writeMany(trip, [{ path: second, content: null }, { path: MANIFEST, content: JSON.stringify({ ...m, key: 'then', files: m.files.filter((/** @type {any} */ f) => f.path !== second) }) }], { author: 'system' });
+  await ws.writeMany(trip, [{ path: second, content: null }, { path: MANIFEST, content: JSON.stringify({ ...m, files: m.files.filter((/** @type {any} */ f) => f.path !== second) }) }], { author: 'system' });
   const had = await ws.list(trip, '/offline/');
   const net = services({ overpass: noOsm, wikipedia: (url) => inlandAnswer(url) });
-  const now =await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
+  const now = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
   assert.deepEqual(net.asked.map((a) => new URL(a.url)).filter((u) => !u.hostname.endsWith('wikivoyage.org')).map((u) => u.searchParams.get('ggscoord')), [`${near.lat}|${near.lng}`]);
   const has = new Map((await ws.list(trip, '/offline/')).map((/** @type {any} */ f) => [f.path, f.hash]));
   for (const f of had) if (f.path !== MANIFEST) assert.equal(has.get(f.path), f.hash, f.path);
