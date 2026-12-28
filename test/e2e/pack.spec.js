@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, startTrip, writeRecords, goToHash, onMobileData, fakeWakeLock, screenHeld } from './helpers.js';
+import { openApp, startTrip, writeRecords, goToHash, onMobileData, fakeWakeLock, screenHeld, FIRST_DRAW } from './helpers.js';
 
 // Playwright stands in for OpenStreetMap, Wikipedia and Wikivoyage. In WebKit it can't for a page a
 // service worker controls, so the service worker is off here, as in the hosted-archive test.
@@ -42,7 +42,7 @@ test('the offline pack: its size before downloading, then OpenStreetMap, Wikiped
   await writeRecords(page, trip, { write: STOPS });
   await page.reload();
   const panel = page.getByRole('region', { name: 'Offline pack' });
-  await expect(panel).toContainText("For when there's no connection");
+  await expect(panel).toContainText("For when there's no connection", FIRST_DRAW); // a load again, and the service worker is off here: a first draw each time
   const download = panel.getByRole('button', { name: /^Download \(about \d+(\.\d)? kB\)$/ });
   await expect(download).toBeVisible();
   expect(asked).toEqual([]); // nothing goes before the tap
@@ -61,7 +61,7 @@ test('the offline pack: its size before downloading, then OpenStreetMap, Wikiped
   for (const a of asked.filter((x) => x.host === 'en.wikivoyage.org')) expect(a.url).not.toMatch(/coord|36\.\d|121\.\d/); // names, never a position (§11.7)
   await expect(page.getByRole('link', { name: /pack\.json|^o[0-9a-z]+\.json$/ })).toHaveCount(0); // the pack's files stay out of the file list
   await page.reload();
-  await expect(panel).toContainText(/Downloaded .+ · /);
+  await expect(panel).toContainText(/Downloaded .+ · /, FIRST_DRAW);
   await goToHash(page, `#/trip/${encodeURIComponent(trip)}/plan`); // the pack's line is on the Itinerary (Now's until timeline stage 8)
   await expect(page.locator('main .pack-line')).toContainText('Offline pack: downloaded');
   await writeRecords(page, trip, { write: { '/plan/mcway.json': { id: 'mcway', title: 'McWay Falls', fixed: false, start: { at: at(21), tz: 'America/Los_Angeles' }, place: { name: 'McWay Falls', lat: 36.158, lng: -121.672 } } } });
@@ -71,8 +71,11 @@ test('the offline pack: its size before downloading, then OpenStreetMap, Wikiped
   // By itself: a change this page didn't make (written here past annai's own files) waits for the hour since the last run, then the update comes.
   const before = asked.length;
   await page.reload();
-  await expect(panel).toContainText('The itinerary changed since.');
+  await expect(panel).toContainText('The itinerary changed since.', FIRST_DRAW);
   await page.clock.fastForward(3_700_000);
+  // A look under way as the clock moved had read the time from before, and sets the next one an hour on. So the page comes back into view once, as a
+  // phone does that was away for the hour: annai looks again (main.js), and the hour is out however the look before went.
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(panel).not.toContainText('The itinerary changed since.', { timeout: 30_000 });
   await expect(panel).toContainText(/Downloaded just now · /);
   expect(asked.length).toBeGreaterThan(before);
