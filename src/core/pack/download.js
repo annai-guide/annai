@@ -596,8 +596,8 @@ async function fetchPack(o) {
       guides.push({ ...g, also: g.also.filter((a) => read(a.edition)) });
     }
   }
-  // The map's places first, for every reader: the places' own lists and the stages add other editions' words about what is around, and a city's list at
-  // each stop makes them many requests, a few minutes that a traveller with the app open briefly would not get a map place in.
+  // The map's places first, for every reader: the places' own lists and the stages add other editions' words about what is around, and with a list at
+  // each stop of a city they are many requests, minutes in which a traveller who opens annai briefly would get no map place.
   for (const list of [todo.filter((w) => w.part.kind === 'osm'), todo.filter((w) => w.edition !== null && !o.editions.includes(w.edition)), todo.filter((w) => w.editions)]) await fetchParts(list);
   /** @type {Manifest} */
   const manifest = {
