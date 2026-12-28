@@ -920,16 +920,16 @@ test("Wikipedia's parts come in the plan's order, each part in every edition in 
   // By host and the point asked about: every part in the plan's order, Japanese then English at each.
   const asks = all.asked.filter((a) => a.url.includes('wikipedia.org')).map((a) => `${new URL(a.url).hostname} ${new URL(a.url).searchParams.get('ggscoord')}`);
   assert.deepEqual(asks, wikis.flatMap((p) => ['ja', 'en'].map((e) => `${e}.wikipedia.org ${p.at.join('|')}`)));
-  // Every Wikipedia part's lists first, then the guides, then the second stages, then OpenStreetMap's (the order test below): a stage waits for
-  // every list of its part, and the guides read every guide edition's lists (the stages' rows are not read), so the stages don't hold the first guide back (a long trip in three
-  // editions has about 8 requests a part, 3 of them the lists). The stand-in Wikidata knows no other edition: one request a stage, nothing more to ask.
+  // Every Wikipedia part's lists first, then the guides, then OpenStreetMap's, then the second stages (the order test below): a stage waits for
+  // every list of its part, and the guides read every guide edition's lists (the stages' rows are not read), so the stages don't hold the first guide or the map's places back
+  // (a long trip in three editions has about 8 requests a part, 3 of them the lists). The stand-in Wikidata knows no other edition: one request a stage, nothing more to ask.
   const kinds = kindsAsked(all.asked, (await planFor(ws, trip)).parts);
   const lists = kinds.filter((k) => k === 'wiki stop' || k === 'wiki way');
   assert.deepEqual(lists, wikis.flatMap((p) => Array(2).fill(p.place.how === 'near' ? 'wiki stop' : 'wiki way')));
   assert.deepEqual(kinds.slice(0, lists.length), lists, 'the lists, every part, before anything else');
   const lastGuide = kinds.lastIndexOf('guides');
   assert.equal(kinds[lists.length], 'guides', 'then the guides');
-  assert.deepEqual(kinds.slice(lastGuide + 1), [...Array(wikis.length).fill('wikidata'), ...Array(5).fill('osm')], 'then each stage, then OpenStreetMap');
+  assert.deepEqual(kinds.slice(lastGuide + 1), [...Array(5).fill('osm'), ...Array(wikis.length).fill('wikidata')], 'then OpenStreetMap, then each stage');
   assert.deepEqual(m.failed, []);
   assert.equal(m.files.filter((f) => f.kind === 'wikipedia').length, 2 * wikis.length);
   assert.equal(m.files.filter((f) => f.kind === 'wikipedia-editions').length, wikis.length);
@@ -2274,9 +2274,10 @@ test("a leg across borders: each part is read in its own place's editions, besid
   assert.ok(wanted(plan, ['ja', 'en']).filter((w) => w.editions).every((w) => w.path === morePath(w.part, /** @type {string[]} */ (w.editions))));
 });
 
-test("the traveller's lists and the guides come no later for the place's own edition: its lists come after them, then the second stages; OpenStreetMap comes before them for a reader of one edition, after them for a reader of more", async () => {
+test("the traveller's lists, the guides and the map's places come no later for the place's own edition or for a reader of more editions: its lists and then the second stages come after the map's places", async () => {
   // Three stops in Japan: for an English reader, then a French and English one.
-  for (const [editions, order] of /** @type {[string[], string[]][]} */ ([[EN, ['theirs', 'guides', 'osm', 'ja', 'stage']], [['fr', 'en'], ['theirs', 'guides', 'ja', 'stage', 'osm']]])) {
+  const order = ['theirs', 'guides', 'osm', 'ja', 'stage'];
+  for (const editions of [EN, ['fr', 'en']]) {
     const { ws, trip } = await packTrip(Object.fromEntries(Array.from({ length: 3 }, (_, k) => [`/plan/s${k}.json`, yufuinStop(`Stop ${k}`, { lat: YUFUIN.lat + k * 0.3, lng: YUFUIN.lng }, k + 1)])));
     const parts = (await planFor(ws, trip)).parts.filter((p) => p.kind === 'wikipedia').length;
     const net = services({ overpass: noOsm, wikipedia: same });
