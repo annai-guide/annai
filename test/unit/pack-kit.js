@@ -3,6 +3,7 @@ import { Workspace } from '../../src/core/workspace.js';
 import { ensureBaseScopes, createTrip } from '../../src/core/scopes.js';
 import { readFile } from 'node:fs/promises';
 import { meters } from '../../src/core/live/geo.js';
+import { toLine } from '../../src/core/pack/read.js';
 
 /** Two Big Sur stops, 21 km apart. */
 export const STOPS = Object.freeze({
@@ -32,7 +33,43 @@ export function overpass(url, init) {
   return { elements: [{ type: 'way', id: 4, center: { lat: 36.2203, lon: -121.7612 }, tags: { name: 'Nepenthe', amenity: 'restaurant', website: 'https://www.nepenthe.com/' } }, { type: 'node', id: 5, lat: 36.2381, lon: -121.8162, tags: { name: 'Pfeiffer Beach', natural: 'beach' } }] };
 }
 
-/** What English Wikipedia has near Bixby and near Nepenthe, in the shape of its real answers (fixtures/places/wiki-pack-*.json). @param {string} url */
+/** A place to eat, a toilet or a park, so many meters north of a point: an outline (a "way") has a center, a node its own point. @param {{ lat: number, lng: number }} at @param {'node' | 'way'} type @param {number} id @param {number} m @param {Record<string, string>} tags */
+export const placeAt = (at, type, id, m, tags) => {
+  const p = { lat: at.lat + m / 111_195, lon: at.lng };
+  return { type, id, ...(type === 'node' ? p : { center: p }), tags };
+};
+/**
+ * A stop's surroundings as OpenStreetMap has them in a city: the first kilometer's places (every tenth an outlined park, the first of each hundred a
+ * toilet, the rest places to eat), evenly from 50 to 950 m, all numbered after the far ones', places to eat evenly from 1,100 to 4,900 m.
+ * @param {{ lat: number, lng: number }} at @param {{ near: number, far: number }} o how many of each
+ */
+export const cityAround = (at, { near: n, far }) => [
+  ...Array.from({ length: far }, (_, k) => placeAt(at, 'node', k + 1, 1100 + (3800 * k) / far, { name: `Far cafe ${k}`, amenity: 'cafe' })),
+  ...Array.from({ length: n }, (_, k) => placeAt(at, k % 10 === 5 ? 'way' : 'node', 100_000 + k, 50 + (900 * k) / n, k % 10 === 5 ? { name: `Park ${k}`, leisure: 'park' } : k % 100 === 0 ? { amenity: 'toilets' } : { name: `Cafe ${k}`, amenity: 'cafe' })),
+];
+/**
+ * Overpass answering the pack's own query from a map, as the real one does (2026-12-28): each `out` stops at its limit, having given every node before
+ * any outline, each by its number, wherever they are; a set counted is an element of its own, its numbers as text.
+ * @param {any[]} map elements @returns {(url: string, init: any) => any}
+ */
+export const overpassOf = (map) => (_url, init) => {
+  const q = decodeURIComponent(String(init?.body ?? ''));
+  const limit = Number(/out center tags (\d+);$/.exec(q)?.[1]);
+  /** @param {string} text a part of the query */
+  const within = (text) => {
+    const [, m, points] = /** @type {RegExpExecArray} */ (/around:(\d+),([-\d.,]+)\)/.exec(text));
+    const xy = points.split(',').map(Number);
+    const line = /** @type {[number, number][]} */ (Array.from({ length: xy.length / 2 }, (_, k) => [xy[2 * k], xy[2 * k + 1]]));
+    return map.filter((e) => toLine({ lat: e.lat ?? e.center.lat, lng: e.lon ?? e.center.lon }, line) <= Number(m));
+  };
+  const out = (/** @type {any[]} */ found) => [...found].sort((a, b) => a.type.localeCompare(b.type) || a.id - b.id).slice(0, limit);
+  const [first, rest] = q.split('->.near;.near out count;.near out center tags ');
+  if (!rest) return { elements: out(within(q)) };
+  const close = within(first);
+  return { elements: [{ type: 'count', id: 0, tags: { nodes: '0', ways: '0', relations: '0', total: String(close.length) } }, ...out(close), ...out(within(rest).filter((e) => !close.includes(e)))] };
+};
+
+/** What English Wikipedia has near Bixby and near Nepenthe,in the shape of its real answers (fixtures/places/wiki-pack-*.json). @param {string} url */
 export function wikipedia(url) {
   const page = (/** @type {string} */ title, /** @type {number} */ lat, /** @type {number} */ lon, /** @type {string} */ extract) => ({ ns: 0, title, coordinates: [{ lat, lon, primary: true, globe: 'earth' }], pageprops: { wikibase_item: `Q${title.length}${Math.round(lat * 100)}` }, extract });
   if (url.includes('ggscoord=36.3715')) {

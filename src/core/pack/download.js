@@ -82,8 +82,13 @@ export const ANSWER_MS = 120_000;
 export const WIKIMEDIA_MS = 25_000;
 /** How long annai waits when Overpass says it has had too many requests (429). */
 export const BUSY_MS = 30_000;
-/** Overpass gives at most this many places for each part. */
+/** A part holds at most this many places. */
 const OSM_LIMIT = 3000;
+/**
+ * A stop's first kilometer, which its part holds whole wherever it can: it held 1,202 places at Tokyo Station, 1,481 in midtown Manhattan and 2,815 in
+ * central Paris (2026-12-28), the densest counted, so OSM_LIMIT has room for it. 10 m more than the kilometer, as the plan rounds a stop's point (by up to 8 m).
+ */
+const NEAR_M = 1010;
 /** The titles one request may name, or the items (MediaWiki's limit for a client without bot rights; Wikidata's `ids` the same). */
 const TITLES_PER_ASK = 50;
 const isNum = (/** @type {unknown} */ x) => typeof x === 'number' && Number.isFinite(x);
@@ -623,11 +628,15 @@ export async function counted(ws, scope, files) {
 
 /**
  * OpenStreetMap places for a part: every kind nearby knows, from the first Overpass server that answers, asked in turn (one that gave up is left out).
+ * Overpass can't sort by distance: past its limit it gives the lowest numbers, every point before any outline (no park, no castle), wherever they are. A big
+ * city holds 11,000 to 28,000 places within 5 km (2026-12-28), so a stop's part asks for its first kilometer first, with how many places that is, then for
+ * the rest: all of a town, and of a city its first kilometer and as many of the rest as there is room for.
  * @param {import('./plan.js').OsmPart} p @param {Ask} ask @param {() => Promise<unknown>} busy waits after a 429 @param {string[]} servers @param {Map<string, number>} hosts
  */
 async function osm(p, ask, busy, servers, hosts) {
-  const around = `around:${p.radius},${p.points.map((q) => q.join(',')).join(',')}`;
-  const query = `[out:json][timeout:60];(${overpassFilters(KIND_NAMES).map((f) => `nwr(${around})${f};`).join('')});out center tags ${OSM_LIMIT};`;
+  const within = (/** @type {number} */ m) => `(${overpassFilters(KIND_NAMES).map((f) => `nwr(around:${m},${p.points.map((q) => q.join(',')).join(',')})${f};`).join('')})`;
+  const out = `out center tags ${OSM_LIMIT};`;
+  const query = `[out:json][timeout:60];${p.km ? `${within(p.radius)};${out}` : `${within(NEAR_M)}->.near;.near out count;.near ${out}(${within(p.radius)}; - .near;);${out}`}`;
   /** @type {unknown} */
   let last = null;
   for (const server of servers) {
@@ -639,20 +648,24 @@ async function osm(p, ask, busy, servers, hosts) {
         if (!Array.isArray(data?.elements)) throw fault(/* en */ `${host} sent an answer annai can't read.`, { code: 'unreadable', where: host });
         const remark = typeof data.remark === 'string' && /error/i.test(data.remark) ? data.remark.trim().replace(/\.$/, '') : '';
         if (remark) throw fault(/* en */ `${host} stopped early: ${remark}.`, { code: 'early', where: host, remark });
+        const isCount = (/** @type {any} */ e) => e?.type === 'count';
+        /** How many places the first kilometer has; NaN where the answer doesn't say. */
+        const near = Number(data.elements.find(isCount)?.tags?.total);
+        const found = data.elements.filter((/** @type {any} */ e) => !isCount(e));
         const seen = new Set();
         /** @type {import('./osm.js').OsmRow[]} */
         const rows = [];
-        for (const e of data.elements) {
+        for (const e of found.slice(0, OSM_LIMIT)) {
           const r = osmRow(e);
           if (r && !seen.has(r[0])) {
             seen.add(r[0]);
             rows.push(r);
           }
         }
-        // At Overpass's limit, the part holds only some of what is there: it can't answer for its whole area (C1).
-        const cut = data.elements.length >= OSM_LIMIT;
+        // At the limit, the part holds only some of what is there: it can't answer for its whole area (C1), only for its first kilometer, where that came whole.
+        const cut = found.length >= OSM_LIMIT;
         hosts.set(host, 0);
-        return { count: rows.length, content: { area: { points: p.points, radius: p.radius }, rows, ...(cut ? { cut: true } : {}) } };
+        return { count: rows.length, content: { area: { points: p.points, radius: p.radius }, rows, ...(cut ? { cut: true, ...(near <= OSM_LIMIT ? { whole: NEAR_M } : {}) } : {}) } };
       } catch (e) {
         if (/** @type {any} */ (e)?.name === 'AbortError') throw e;
         last = e;
