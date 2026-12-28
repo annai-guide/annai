@@ -1,5 +1,5 @@
 {
-  "build": "7bce8954d141",
+  "build": "244b1606fbfa",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -203,7 +203,7 @@
     "/src/plugins/go/index.js": "037b48127801",
     "/src/plugins/mcp/client.js": "9cfa261ee79a",
     "/src/plugins/mcp/index.js": "921a2e54ef0d",
-    "/src/plugins/places/index.js": "a89f110820ed",
+    "/src/plugins/places/index.js": "5f1334e4ecf3",
     "/src/plugins/sensors/index.js": "816a2602dd98",
     "/src/plugins/skills/index.js": "931de71f6bfb",
     "/src/plugins/voice-browser/capture-worklet.js": "1667d451add2",

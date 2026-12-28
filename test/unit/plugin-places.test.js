@@ -2452,6 +2452,59 @@ test("at a stop of a day in a city with no connection, the articles cut at 50 ar
   }
 });
 
+/**
+ * Three stops 400 m apart in Japan with a pack of each edition's 20 articles within 100 m of each (60 an edition within 900 m), for an English reader or,
+ * with French listed too, one of both; and what Wikipedia answers online: an edition given null is down, the others list what they are given.
+ * @param {string[]} spoken @param {Record<string, { n: number, from: number, step: number } | null>} online
+ */
+async function oneDown(spoken, online) {
+  const { run, ws, trip } = await setup({ trip: true });
+  const id = /** @type {string} */ (trip);
+  if (spoken.length > 1) await speaks(ws, spoken);
+  const stops = [0, 400, 800].map((m) => ({ lat: 35 - m / 111_195, lng: 135.768 }));
+  for (const [k, at] of stops.entries()) await ws.write(id, `/plan/s${k}.json`, yufuinStop(`Stop ${k}`, at, k + 1), { author: 'user' });
+  const first = /** @type {Record<string, number>} */ ({ en: 1000, fr: 5000, ja: 9000 });
+  const wikipedia = (/** @type {string} */ url) => {
+    const u = new URL(url);
+    const e = u.hostname.split('.')[0];
+    const k = stops.findIndex((s) => Math.abs(s.lat - Number(String(u.searchParams.get('ggscoord')).split('|')[0])) < 1e-3);
+    return southOf(stops[k], `Held ${e} ${k}`, 20, 5, 5, first[e] + 100 * k);
+  };
+  await downloadPack({ ws, scope: id, ...services({ overpass: () => ({ elements: [] }), wikipedia }), version: '1', editions: spoken, gapMs: 0 });
+  // A circle wider than the pack's 5 km, so that the services are asked.
+  return run('nearby', { ...stops[0], radius: 8000 }, (url) => {
+    if (url.includes('wikidata.org')) return wikidataOf({})(url);
+    if (!url.includes('wikipedia.org')) return { elements: [] };
+    const e = new URL(url).hostname.split('.')[0];
+    const what = online[e];
+    return what ? southOf(stops[0], `Live ${e}`, what.n, what.from, what.step, 20_000 + first[e]) : new Response('', { status: 503 });
+  });
+}
+
+test("with a connection and an edition down, a list every row of which is the pack's is named as the nearest the pack holds, never the nearest there are", async () => {
+  // English down, Japanese (the place's own, farther than English's 50th) answering: an English reader's 50 are all the pack's.
+  const out = await oneDown(['en'], { en: null, ja: { n: 5, from: 960, step: 5 } });
+  const rows = rowsOf(out);
+  assert.deepEqual([rows.length, rows.every((r) => r[0].startsWith('Held en'))], [50, true], out);
+  assert.equal(endings(out).at(-1), reachLine(null, [50, Number(rows.at(-1)?.[2])], 8000, true), out);
+  // One of two languages down, French's articles all farther than the pack's English 50th: the 50 are still all the pack's.
+  const two = await oneDown(['en', 'fr'], { en: null, fr: { n: 5, from: 960, step: 5 }, ja: { n: 5, from: 960, step: 5 } });
+  const these = rowsOf(two);
+  assert.deepEqual([these.length, these.every((r) => r[0].startsWith('Held en'))], [50, true], two);
+  assert.equal(endings(two).at(-1), reachLine(null, [50, Number(these.at(-1)?.[2])], 8000, true), two);
+  // French's near ones among the pack's English: not all the pack's, so named as before, under the line that says English's come from the pack.
+  const mixed = await oneDown(['en', 'fr'], { en: null, fr: { n: 5, from: 20, step: 5 }, ja: { n: 5, from: 960, step: 5 } });
+  const both = rowsOf(mixed);
+  assert.deepEqual([both.length, both.some((r) => r[0].startsWith('Live fr')), both.some((r) => r[0].startsWith('Held en'))], [50, true, true], mixed);
+  assert.equal(endings(mixed).at(-1), reachLine(null, [50, Number(both.at(-1)?.[2])], 8000), mixed);
+  // The place's own down, its list the pack's beside English's 45 online.
+  const own = await oneDown(['en'], { en: { n: 45, from: 10, step: 5 }, ja: null });
+  const listed = rowsOf(own);
+  assert.deepEqual([listed.length, listed.filter((r) => r[0].startsWith('Held ja')).length], [50, 5], own);
+  const last = listed.filter((r) => r[0].startsWith('Held ja')).at(-1)?.[2];
+  assert.equal(endings(own).at(-1), `These are the nearest 5 articles the offline pack holds that only a language spoken around there has (out to ${last} m); farther ones within 8000 m aren't listed.`, own);
+});
+
 test("a stop whose OpenStreetMap part didn't come, beside one whose did: nearby never calls what the other's part holds there the nearest, and says so even with no row", async () => {
   const { run, ws, trip } = await setup({ trip: true });
   const id = /** @type {string} */ (trip);

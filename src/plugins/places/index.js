@@ -181,7 +181,8 @@ const nearestOf = (rows, n) => {
 /**
  * @typedef {{ rows: any[][], cut: boolean, held?: boolean }} Listed  a list's rows as nearby keeps them; cut: it held more, farther; held: the offline pack's,
  *   not known to be the nearest there are: their nearest are the nearest the pack holds. Its places unless it holds every one there, and its articles always: it
- *   has an edition's nearest 20 round each of its points, so between two points nearer ones may be missing.
+ *   has an edition's nearest 20 round each of its points, so between two points nearer ones may be missing. So too an online answer's list every row of which
+ *   came from the pack, for an edition that didn't answer.
  */
 /** @type {Listed} */
 const NONE_LISTED = { rows: [], cut: false };
@@ -449,14 +450,21 @@ export function activate(annai) {
           }
           // A row's titles: each edition's that has it, its list's, else Wikidata's; with the list's summary, which a list filled from the pack has (the
           // online lists are asked without).
+          // A row of an edition that didn't answer is the pack's, as only the pack has any of those: a list of such rows alone is the pack's, so its nearest
+          // are the nearest the pack holds, never the nearest there are (between the pack's points nearer ones may be missing).
+          /** @type {Set<unknown>} */
+          const ofPack = new Set();
           const listed = nearestArticles(kept.map(({ a, m }) => {
             const rowIn = (/** @type {string} */ e) => (e === a.edition ? a : a.also.find((x) => x.edition === e));
             const told = editions.flatMap((e) => {
               const title = rowIn(e)?.title ?? (a.id ? titles.get(a.id)?.get(e) : undefined);
               return title ? [{ edition: e, title, summary: short(rowIn(e)?.summary ?? '') }] : [];
             });
-            return articleRow({ lat: round(a.lat), lng: round(a.lng) }, m, told, theirs);
+            const row = articleRow({ lat: round(a.lat), lng: round(a.lng) }, m, told, theirs);
+            if (quiet.includes(a.edition)) ofPack.add(row);
+            return row;
           }));
+          for (const l of [listed.theirs, listed.own]) l.held = l.rows.every((r) => ofPack.has(r));
           const full = (/** @type {boolean} */ their) => answered.some((g) => g.full && theirs.includes(g.edition) === their);
           listed.theirs.cut = mine.length > ARTICLES || full(true);
           // With none of its own listed, a full list alone doesn't say there are any.
