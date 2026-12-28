@@ -110,7 +110,8 @@ export function checkOf(b) {
  * and a hired car's return. A dinner, a tour or a ride often prints none, and she names it all the same: of 48 names with nothing behind
  * them in 368 test talks with photos, 21 were such ends (a ferry's 15, a tour's 5, a restaurant's 1), none on the paper, where a stay's 18
  * check-outs were on it and unreadable (2026-12-24); on made-up papers with no arrival she named `end` in 14 of 16 runs on a boarding pass
- * and 3 of 4 on a train ticket (2026-12-25). Never the nights, which annai counts. @param {string} k @param {unknown} kind
+ * and 3 of 4 on a train ticket (2026-12-25), and, with the instructions' word of 2026-12-28 on an arrival nobody printed, in 2 of 16 on a
+ * boarding pass. Never the nights, which annai counts. @param {string} k @param {unknown} kind
  */
 const canMiss = (k, kind) => (k === 'end' ? ['lodging', 'car'].includes(String(kind)) : k !== 'nights' && !Object.hasOwn(OWN, k) && partWords(k, kind) !== OTHER);
 

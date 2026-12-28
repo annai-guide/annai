@@ -1,5 +1,5 @@
 {
-  "build": "b111932d7f0a",
+  "build": "2d781f3b5eed",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -54,7 +54,7 @@
     "/src/core/agent/net.js": "212ee80df2db",
     "/src/core/agent/tools.js": "5f4efa535923",
     "/src/core/agent/trip-tools.js": "a73f34756598",
-    "/src/core/agent/transcript.js": "49534e0950f8",
+    "/src/core/agent/transcript.js": "cb6c360c0889",
     "/src/core/agent/via.js": "557657aae006",
     "/src/core/agent/warmth.js": "7f1be5368415",
     "/src/core/address-ends.js": "ec3ddd9e7d00",
@@ -64,7 +64,7 @@
     "/src/core/backup.js": "fedafe2b871b",
     "/src/core/backup-auto.js": "3413efe132cd",
     "/src/core/backup-targets.js": "8e4494d30cd3",
-    "/src/core/bookings.js": "07e4968cc078",
+    "/src/core/bookings.js": "2ad1e4427f58",
     "/src/core/bytes.js": "dc68d0182727",
     "/src/core/catalog-facts.js": "3b27021930f3",
     "/src/core/crc32.js": "0bfef7a8eb00",
