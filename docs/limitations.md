@@ -2782,6 +2782,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### annai's card question and the voice's Test are said over a live Koe who is talking
 - **Kind:** deferred.
-- **What the traveller sees:** with Koe · Live talking, annai's own card question (such as "Carry on in Kyoto?") is said over her, two voices at once. So is "Test the voice" in Settings → Voice, if she is still talking as they tap it.
-- **Why:** both go straight to annai's voice, and neither has her give way first, as a piece and Say it do.
-- **Revisit when:** the next version: she gives way first, by the road Say it takes.
+- **What the traveller sees:** with Koe · Live talking, annai's own card question (such as "Carry on in Kyoto?") is said over her, two voices at once. So is "Test the voice" in Settings → Voice, if she is still talking as they tap it. And where they type "good night" while annai says a piece, her goodbye, which ends the session, starts at once, over the piece (by reading, 2026-12-27).
+- **Why:** the first two go straight to annai's voice, and neither has her give way first, as a piece and Say it do. A session that closes lets what waited be said at once, whoever is speaking (`closeSoon` in src/core/koe/live.js).
+- **Revisit when:** the next version: she gives way first, by the road Say it takes, and her goodbye waits until annai is done.
