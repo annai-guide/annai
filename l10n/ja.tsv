@@ -534,9 +534,9 @@ yvabm6	ok	Koe's live voice couldn't start	Koeのライブ音声を開始でき�
 13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	しばらくはShioriが直接答えます。理由は「記録」の「モデル」で確認できます。Koeは数分後に自動的に再試行します。	src/core/agent/halves.js:860	Note: Models is the Trace's Kind filter, as it is named there.
 bzrasi	ok	Shiori answers as one half for now	しばらくはShioriが一人で答えます	src/core/agent/halves.js:1109	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
 o0lfar	ok	annai couldn't pass your message to Koe: {0}	メッセージをKoeに渡せませんでした：{0}	src/core/agent/halves.js:1109	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-9vjc08	ok	Tap to try again.	タップしてもう一度お試しください。	src/core/agent/halves.js:1292	
-13548dd	ok	That conversation didn't open	その会話を開けませんでした	src/core/agent/halves.js:1528	Note: a card when a conversation fails to open (+, the type box, the camera, Ask Shiori about this, Open on annai's card); 会話 as the glossary's Conversation.
-1mjdfzn	ok	Shiori can't reach her model	Shioriがモデルに接続できません	src/core/agent/halves.js:1739	
+9vjc08	ok	Tap to try again.	タップしてもう一度お試しください。	src/core/agent/halves.js:1293	
+13548dd	ok	That conversation didn't open	その会話を開けませんでした	src/core/agent/halves.js:1529	Note: a card when a conversation fails to open (+, the type box, the camera, Ask Shiori about this, Open on annai's card); 会話 as the glossary's Conversation.
+1mjdfzn	ok	Shiori can't reach her model	Shioriがモデルに接続できません	src/core/agent/halves.js:1740	
 15junxn	ok	One moment…	準備中…	src/core/agent/loop.js:176	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	タップして話す	src/core/agent/loop.js:176	
 1ldobgc	ok	Tap to interrupt	タップして中断	src/core/agent/loop.js:176	
