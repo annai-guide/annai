@@ -290,8 +290,11 @@ export class Transcript {
       if (others.length) {
         // Two halves read it quoted, so it can't pass for a label; one half as it is, on one line (#line).
         for (const w of others) this.#line([{ type: 'text', text: /* en */ `[annai] ${this.half === 'one' ? w.text : quote(w.text)}` }], null, !koe && w.kind === 'file' ? 'wake' : ''); // Koe reads no files
-        this.unanswered = true;
-        this.waiting = 'wake';
+        // Koe reads no files, so it owes nothing for one: a wake of files alone leaves what it owes as it was.
+        if (!koe || others.some((/** @type {any} */ w) => w.kind !== 'file')) {
+          this.unanswered = true;
+          this.waiting = 'wake';
+        }
       }
       if (!d.meanwhile) this.#fleeting = fleeting;
     } else if (e.type === 'msg.user' && this.half === 'kokoro' && d.split) {

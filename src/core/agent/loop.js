@@ -1121,10 +1121,14 @@ export class Agent {
     this.#half.kept?.(scope);
   }
 
-  /** A writer for a conversation that isn't open, whose lines are heard like the open one's. Koe's wake records keep its mark: unmarked, Kokoro reads them as hers. @param {string} scope */
+  /**
+   * A writer for a conversation that isn't open, whose lines are heard like the open one's. Koe's wake records keep its mark: unmarked, Kokoro reads them as hers. A
+   * recap's keeps none: asked aloud, it was given to Koe alone (Halves.wake), so Kokoro can take it from there. @param {string} scope
+   */
   #keptIn(scope) {
     return async (/** @type {any} */ ev) => {
-      const mark = ev.type === 'wake' && this.#half.name === 'koe' ? this.#mark(ev.type) : {};
+      const koes = ev.type === 'wake' && this.#half.name === 'koe' && !ev.data.reasons.some((/** @type {any} */ r) => r.kind === 'recap');
+      const mark = koes ? this.#mark(ev.type) : {};
       const stored = await record(this.store, scope, { now: this.#stamp(scope), ...ev, data: { ...ev.data, ...mark } });
       this.#emit('event', stored);
       return stored;

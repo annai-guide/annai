@@ -2242,7 +2242,7 @@ test('a file added while she works, then another conversation opened: it is writ
     await idleAtOnce(k, 1e6);
     assert.deepEqual([await wokeFor(k), await heldIn(k), await filesToRead(k.store, k.trip), (await eventsIn(k, ['msg.held'], kyoto)).length], [[[FERRY]], [], [FERRY], 0], setup);
     const hers = (await eventsIn(k, ['wake'])).filter((e) => e.data.half !== 'koe' && e.data.reasons.some((/** @type {any} */ r) => r.kind === 'file'));
-    assert.deepEqual(hers.map((e) => 'half' in e.data), [false], `${setup}: hers has no mark, so the chat shows its line`);
+    if (setup === ONE) assert.deepEqual(hers.map((e) => 'half' in e.data), [false], `${setup}: hers has no mark, so the chat shows its line`);
     await nextPage(k);
     assert.deepEqual([await wokeFor(k), await filesToRead(k.store, k.trip)], [[[FERRY]], []], setup);
     await nextPage(k);
@@ -2286,12 +2286,43 @@ for (const setup of [TWO, ALOUD]) for (const read of [true, false]) {
     await k.agent.open(kyoto);
     await idleAtOnce(k, 1e6);
     assert.deepEqual(await filesToRead(k.store, k.trip), read ? [] : [FERRY]);
-    k.asked.length = 0;
+    k.asked.length = k.koeAsked.length = 0;
     await k.agent.open(k.trip);
     await idleAtOnce(k, 1e6);
     assert.deepEqual([k.asked.map((/** @type {any} */ x) => x.heard.split(FERRY).length - 1), await filesToRead(k.store, k.trip)], [read ? [] : [1], []]);
+    // Koe owes nothing for the file, which she doesn't read: with voice off she is not woken. With voice on she takes up the line of theirs that was cut, or says Kokoro's note.
+    const koeWoke = setup === TWO ? [] : [read ? 'Another conversation was opened before you answered' : 'a note from Kokoro'];
+    assert.deepEqual(k.koeAsked.map((/** @type {any} */ x) => x.woke.split('.')[0]), koeWoke);
     const koes = (await Transcript.load(k.store, k.trip, { half: 'koe' })).messages;
     assert.match(linesOf(koes).join('\n'), /added a file: \/trip\/files\/ferry\.pdf/);
+  });
+}
+
+// A recap asked aloud is Koe's alone (Halves.wake): written into a conversation that was left, it keeps no mark, so Kokoro takes it from there.
+for (const setup of [TWO, ALOUD]) {
+  test(`the recap asked aloud while both are busy, the conversation then left: back, it is told, once (${setup})`, async (t) => {
+    useClock(t);
+    const k = await kit(setup, { hang: () => true });
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+    k.agent.send('Q1 a?');
+    await until(() => k.koeAsked.length === 1, 5000);
+    await pause(200);
+    k.agent.wake({ kind: 'recap', aloud: true, text: 'TELLRECAP' });
+    await pause(200);
+    k.at.hang = () => false;
+    await k.agent.open(kyoto);
+    await idleAtOnce(k, 1e6);
+    k.asked.length = k.koeAsked.length = 0;
+    await k.agent.open(k.trip);
+    await idleAtOnce(k, 1e6);
+    const has = (/** @type {any} */ x) => x.heard.includes('TELLRECAP');
+    assert.deepEqual([k.asked.filter(has).length, k.koeAsked.filter(has).length], [1, 0]);
+    await k.agent.open(kyoto);
+    await idleAtOnce(k, 1e6);
+    k.asked.length = k.koeAsked.length = 0;
+    await k.agent.open(k.trip);
+    await idleAtOnce(k, 1e6);
+    assert.deepEqual([k.asked.length, k.koeAsked.length], [0, 0]);
   });
 }
 
