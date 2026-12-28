@@ -1,13 +1,14 @@
 // Never two voices at once: annai's own card question and a voice's Test have a live Koe who is talking give way first, and her goodbye, which ends the session,
-// waits until annai is done (Halves.makeWay, LiveKoe.closeSoon); a tap, or something urgent, while it waits (LiveKoe.tap). The pieces and Say it are in
+// waits until annai is done (Halves.makeWay, LiveKoe.closeSoon); a tap, or something urgent, while it waits (LiveKoe.tap, #now). The pieces and Say it are in
 // halves-pieces.test.js. On the stand-in realtime servers; made-up places.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { standInPage } from './page-kit.js';
 import { until, idleAtOnce } from './agent-kit.js';
 import { liveKit, soon, tone, say, lives, got } from './koe-live-kit.js';
-import { textsIn, wait } from './live-flight-kit.js';
+import { textsIn, wait, shown } from './live-flight-kit.js';
 import { spokenNo } from '../../src/core/agent/spoken-yes.js';
+import { updateAppSettings } from '../../src/core/settings.js';
 
 standInPage('#/voice');
 const { renderVoice } = await import('../../src/ui/screens/voice.js');
@@ -51,10 +52,10 @@ const samples = async (k) => {
 /** What annai says over her: what it is called, how it comes, its clip, and what the session is told. @type {[string, (k: any) => unknown, string, RegExp][]} */
 const LINES = [
   ["annai's card question", asks, `m-say:${QUESTION}`, /annai is asking the user this itself, on its own card with buttons: \\?"Carry on in Otterburn\?/],
-  ["the voice's Test", tests, 'm-say:Hello!', /The user is trying out annai's own voice in Settings/],
-  ["a voice model's Test", samples, 'm-say:Hello! This is how I sound when I talk to you.', /The user is trying out annai's own voice in Settings/],
+  ["the voice's Test", tests, 'm-say:Hello!', /The user is trying out a voice in Settings/],
+  ["a voice model's Test", samples, 'm-say:Hello! This is how I sound when I talk to you.', /The user is trying out a voice in Settings/],
 ];
-const TOLD = /annai is asking the user|trying out annai's own voice/;
+const TOLD = /annai is asking the user|trying out a voice in Settings/;
 
 for (const [what, comes, clip, told] of LINES) {
   for (const type of TYPES) {
@@ -230,6 +231,50 @@ test("her goodbye waits behind a piece of annai's, and they tap Shiori: annai st
   }
 });
 
+test("an answer of hers that is no goodbye waits behind a piece of annai's, and they tap Shiori: annai stops, and the answer is said", async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, { said: 'The museum closes at five.', audio: tone(0.3) }], { voice: { playMs: 1500 } });
+  try {
+    await k.voice.unlock();
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    k.platform.streamSpeed = 1;
+    const said = k.voice.say(PIECE);
+    k.agent.send('When does the museum close?');
+    await wait(400);
+    assert.equal(k.platform.streams.length, 1, 'it waits');
+    k.agent.tap();
+    assert.equal((await said).cut?.index, 0, 'annai stopped');
+    await soon(async () => (await k.events(['out.speak'])).length === 2, 5000);
+    const last = (await k.events(['out.speak'])).at(-1).data;
+    assert.deepEqual([last.text, last.voice, last.cut], ['The museum closes at five.', true, undefined]);
+  } finally {
+    await k.done();
+  }
+});
+
+// Gemini has no cancel: the call of a turn they cut still comes.
+test("her words of goodbye have come, her sleep not yet, and they tap Shiori: the session stays theirs, and ends by the quiet spell", async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, { ...NIGHT, audio: tone(3), gap: { at: 96_000, ms: 800 } }], { pace: 1, voice: { closeAfterSeconds: 300 } });
+  try {
+    await k.voice.unlock();
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    k.platform.streamSpeed = 1;
+    k.agent.send('Good night');
+    await until(() => k.agent.live.view.name === 'speaking', 5000);
+    assert.deepEqual(got(k, 'toolResponse'), [], 'her sleep has not come');
+    assert.equal(k.agent.tap(), 'cut');
+    await until(() => got(k, 'toolResponse').length > 0, 5000);
+    await wait(300);
+    assert.equal(k.agent.live.state, 'open', 'they are about to talk');
+    await soon(async () => (await lives(k, 'closed'))[0]?.data.why === 'quiet', 15_000);
+  } finally {
+    await k.done();
+  }
+});
+
 test("her goodbye waits behind a voice of annai's that never ends: after the longest wait there is, it is written, not said, and the session closes", async () => {
   const { k } = await goodbye({}, (x) => { x.platform.player.play = () => new Promise(() => {}); });
   try {
@@ -243,27 +288,49 @@ test("her goodbye waits behind a voice of annai's that never ends: after the lon
   }
 });
 
-// Kokoro's urgent note, and an urgent watch's trigger: the session closes as they come, so annai says them itself.
+// What can't wait has one door (LiveKoe #now): Kokoro's urgent note, and an urgent watch's trigger.
 const LEAVE = 'Leave now or you miss the last boat.';
 for (const [what, comes] of /** @type {[string, (k: any) => unknown][]} */ ([
   ["Kokoro's urgent note", (k) => k.agent.channel.send('kokoro', 'Tell them to leave now.', 'immediate', 'tool', undefined, undefined, LEAVE)],
+  ["Kokoro's urgent note with no words for the user", (k) => k.agent.channel.send('kokoro', 'Tell them to leave now.', 'immediate', 'tool')],
   ["an urgent watch's trigger", (k) => k.agent.wake({ kind: 'trigger', urgent: true, text: 'Your watch fired: the last boat is leaving.', fallbacks: [{ watch: 'boat', text: LEAVE }] })],
 ])) {
-  test(`her goodbye waits behind a piece of annai's, and ${what} comes: the goodbye is written, and annai says the urgent words aloud right after the piece, with no wait for another session`, async () => {
-    const { k, said } = await goodbye();
+  test(`her goodbye waits behind a piece of annai's, and ${what} comes: the goodbye is written, her sleep closes that session, and she says it aloud in one of its own, after the piece`, async () => {
+    const { k, said } = await goodbye({}, () => {}, [{ said: LEAVE, audio: tone(0.3) }]);
     try {
-      const clips = overHers(k);
       await comes(k);
       assert.equal((await said).cut, null, 'the piece, whole');
-      await soon(async () => clips.length > 0, 10_000);
-      assert.deepEqual(clips[0], [`m-say:${LEAVE}`, false], 'after the piece, hers silent');
-      assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.aloud)]), [[LEAVE, true]]);
-      const last = (await k.events(['out.speak'])).at(-1).data;
-      assert.deepEqual([last.text, last.voice], ['Good night.', undefined]);
-      await soon(async () => (await lives(k, 'closed'))[0]?.data.why === 'sleep', 5000);
-      assert.equal((await lives(k, 'open')).length, 1);
+      await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === LEAVE), 10_000);
+      const lines = (await k.events(['out.speak'])).slice(1).map((/** @type {any} */ e) => [e.data.text, e.data.voice]);
+      assert.deepEqual(lines, [['Good night.', undefined], [LEAVE, true]]);
+      assert.deepEqual(await shown(k), [], 'hers to say, no card of annai\'s in her place');
+      assert.equal((await lives(k, 'open')).length, 2);
+      assert.equal((await lives(k, 'closed'))[0].data.why, 'sleep');
     } finally {
       await k.done();
     }
   });
 }
+
+// The other close that waits for her sentence: a drive's end turning voice off. With voice off Halves hands a live session nothing, so only voice turned on again meets it.
+test("a drive's end lets her sentence end, voice is turned on again meanwhile, and an urgent note comes: she says it in a session of its own", async () => {
+  const k = await liveKit([{ said: LIGHTHOUSE, audio: tone(3) }, { said: LEAVE, audio: tone(0.3) }], { pace: 1 });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.send('Tell me about the lighthouse');
+    await until(() => k.agent.live.view.name === 'speaking', 5000);
+    for (const mode of /** @type {const} */ (['off', 'on'])) {
+      await updateAppSettings(k.ws, { voice: { mode } });
+      await k.voice.refresh();
+      await wait(100);
+    }
+    await k.agent.channel.send('kokoro', 'Tell them to leave now.', 'immediate', 'tool', undefined, undefined, LEAVE);
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === LEAVE && e.data.voice), 10_000);
+    assert.deepEqual(await shown(k), []);
+    assert.equal((await lives(k, 'open')).length, 2);
+    assert.equal((await lives(k, 'closed'))[0].data.why, 'voice off');
+  } finally {
+    await k.done();
+  }
+});

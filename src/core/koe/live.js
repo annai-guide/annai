@@ -1205,6 +1205,9 @@ export class LiveKoe {
    * @param {boolean} [replaces] Kokoro's immediate note: it replaces Kokoro's notes, in flight and still waiting (the user's pick, "Urgent replaces it")
    */
   async #now(text, why, owed = null, told = false, replaces = false) {
+    // A session about to close (closeSoon) would close at the cut below, before this goes in: closed first, so this opens its own, as where none is open. Left to that close, a note of
+    // Kokoro's with no words for the user (for_user) would be neither said nor shown. With voice off none opens (no live model), and Halves shows it.
+    if (this.#closing) this.close(this.#closing);
     const older = replaces ? new Set([...this.#owed.waiting, ...this.#notes]) : null; // what waits as it is sent: a note sent after it is newer, and stays
     clearTimeout(this.#urgent?.timer);
     const mark = (this.#urgent = { sent: 0, spoke: false, timer: null });
@@ -2176,8 +2179,9 @@ export class LiveKoe {
         if (!this.#due) this.#answer('');
         if (this.#due) Object.assign(this.#due, { more: true, theirs: this.#due.theirs || !work.passed }); // one they tapped past holds annai's own, not theirs
       }
-      // The user asked her to sleep, or Kokoro said so: it closes as the Stop does, once what she is saying has ended.
-      if (e.name === 'sleep' && !out.isError) this.closeSoon('sleep');
+      // The user asked her to sleep, or Kokoro said so: it closes as the Stop does, once what she is saying has ended. Not where a tap cut that turn before its call came
+      // (Gemini has no cancel): they are about to talk in it (tap).
+      if (e.name === 'sleep' && !out.isError && !work.passed) this.closeSoon('sleep');
     } finally {
       t.calls--;
       takeOut(this.#calls, work);

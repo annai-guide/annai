@@ -57,7 +57,7 @@ const KOE_SAYING = (list) => /* en */ `Koe is saying these reminders to the user
 /** What it is told of annai's own card, whose question cut her: it is asked, so that she doesn't ask it too, and what answers it. @param {string} question */
 /* en */ const askTold = (question) => `annai is asking the user this itself, on its own card with buttons: ${JSON.stringify(question)}. Only a tap on a button there says yes. It is asked: call already_told and say nothing more; never ask it yourself.`;
 /** What it is told of a voice's Test that cut her: nothing of its words. The text is what ends her cut reply at Gemini (makeWay). */
-/* en */ const TEST_TOLD = 'The user is trying out annai\'s own voice in Settings, so your voice stopped: call already_told and say nothing more.';
+/* en */ const TEST_TOLD = 'The user is trying out a voice in Settings, so your voice stopped: call already_told and say nothing more.';
 /**
  * What a note of Kokoro's that comes with a card of hers ends with (#cards): without it Koe put up the card, or its question, a second time (Gemini 3.8 Live 6 of 8, 2026-12-23). A question
  * of Kokoro's (gated) is still Koe's: a chat Koe's ask is said aloud, a live one's is silent. Whether the card has the question's buttons is annai's to say (onCard): left to Koe ("put it
@@ -1613,7 +1613,7 @@ export class Halves {
 
   /**
    * annai's own voice is about to say something that isn't a piece coming by itself: Say it, on a piece's silent card (Agent.remind) or in an item's details (ui/screens/item.js), voice on or off; the question of annai's
-   * own card (Agent.confirm); the voice's Test (ui/screens/voice.js). Where a live Koe is talking, her turn gives way before annai's voice begins, as for
+   * own card (Agent.confirm); a Test in Settings whose voice is heard (ui/screens/voice.js, ui/speech-check.js, ui/model-check.js). Where a live Koe is talking, her turn gives way before annai's voice begins, as for
    * a piece that comes by itself (#pieces). Where nothing of hers sounds, one that only waits to sound is left, and waits for annai's voice (LiveKoe #mayPlay); one already waiting behind what she is saying is written,
    * not said, as at a piece (giveWay). The session is told of it only where it cut her: that text ends her cut reply at Gemini, which would hold what waits for her until its end.
    * @param {import('./loop.js').Reminder | { question: string } | null} line the piece, the card's question, or null: the Test
