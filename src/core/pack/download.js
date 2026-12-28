@@ -13,12 +13,14 @@ import { AHEAD_DIR } from '../voice/ahead.js';
 /**
  * Downloads a trip's offline pack (spec §11.5), one request at a time with a second between them: the parts its plan needs that the pack
  * lacks or has from more than a month ago (a Wikipedia part once per edition read there, the traveller's and the place's own (wiki.js editionsAt), and,
- * with more than one, its second stage: each edition's summary of the articles the part's lists hold that its own list lacks), the quick ones first:
- * every Wikipedia part's lists in the traveller's editions (the stops' and the way's), then the Wikivoyage guides for the names the trip, the plan and those lists' titles give (English's, found by the names, or
- * by an edition's link to English for a name English lacks; for a name English lacks whose first page in the traveller's editions links no
- * English page, that page; each of the traveller's other editions' part is the page the guide's page links to), then OpenStreetMap's parts
- * (Overpass answers one in 35 to 54 s), then the lists in the places' own editions, which no guide is found by, then the second stages: a place on
- * the map is worth more on the road than another edition's summary. Parts the plan no longer needs go. Each part is a file in the trip, so a download that stops keeps what it got and the next goes on.
+ * with more than one, its second stage: each edition's summary of the articles the part's lists hold that its own list lacks), in one order for every
+ * reader: the lead parts' lists in the traveller's editions (plan.js: the stops' and the way's of a pack with a list every few kilometers), then the
+ * Wikivoyage guides for the names the trip, the plan and those lists' titles give (English's, found by the names, or by an edition's link to English
+ * for a name English lacks; for a name English lacks whose first page in the traveller's editions links no English page, that page; each of the
+ * traveller's other editions' part is the page the guide's page links to), then what is quick and sure, the further stops' lists and every list in the
+ * places' own editions, which no guide is found by, then OpenStreetMap's parts (Overpass answers one in 35 to 54 s), then the second stages: what a
+ * small request brings comes before what takes a minute and may fail, and another edition's summary of an article that is there comes last. Parts the
+ * plan no longer needs go. Each part is a file in the trip, so a download that stops keeps what it got and the next goes on.
  * Positions go only to OpenStreetMap and Wikipedia (§11.7), and to VK's Overpass server while its switch is on; Wikidata is sent Wikidata item
  * ids, and Wikivoyage place names, as the guide tool sends it.
  * @typedef {import('../workspace.js').Workspace} Workspace

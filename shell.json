@@ -1,5 +1,5 @@
 {
-  "build": "244b1606fbfa",
+  "build": "d69bbcc5dc34",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -130,10 +130,10 @@
     "/src/core/package-updates.js": "cdd4718b511a",
     "/src/core/packages.js": "088445f66bbd",
     "/src/core/requires.js": "12b6e9b6a981",
-    "/src/core/pack/download.js": "15086d2bab6d",
+    "/src/core/pack/download.js": "b5cbce10ab7b",
     "/src/core/pack/keeper.js": "fa9629628b28",
     "/src/core/pack/osm.js": "af7937b69f32",
-    "/src/core/pack/plan.js": "b5ef853622e9",
+    "/src/core/pack/plan.js": "aaca72d019b5",
     "/src/core/pack/read.js": "4bcff7a0f62d",
     "/src/core/patch.js": "4979b901cdaa",
     "/src/core/pdf-pages.js": "46916287f616",

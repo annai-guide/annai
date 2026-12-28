@@ -137,8 +137,8 @@ export function packPlan({ trip, items }) {
   const wiki = [];
   const wikiWithin = (/** @type {number} */ m, /** @type {LatLng} */ p, lists = wiki) => lists.some((w) => meters(pt(w.at), pt(p)) < m);
   const isLead = (/** @type {LatLng} */ p) => !wikiWithin(WIKI_APART_KM * 1000, p, wiki.filter((w) => w.lead));
-  // The stops first, then the way between them, in OpenStreetMap's parts and then Wikipedia's. A download takes every Wikipedia part's lists first,
-  // then the guides, the second stages, and OpenStreetMap's parts (download.js), each in this order: one stopped partway has the stops' before the way's.
+  // The stops first, then the way between them, in OpenStreetMap's parts and then Wikipedia's. A download takes the lead lists, then the guides, the other
+  // lists, OpenStreetMap's parts and the second stages (download.js), each group in this order: one stopped partway has a group's stops before its way.
   for (const s of stops) {
     const here = /** @type {LatLng} */ ([r4(s.lat), r4(s.lng)]);
     if (!osm.some((o) => o.km === 0 && meters(pt(o.points[0]), s) < 1000)) osm.push(osmPart([here], STOP_M, 0, { how: 'around', names: [s.name] }));

@@ -920,8 +920,9 @@ test("Wikipedia's parts come in the plan's order, each part in every edition in 
   // By host and the point asked about: every part in the plan's order, Japanese then English at each.
   const asks = all.asked.filter((a) => a.url.includes('wikipedia.org')).map((a) => `${new URL(a.url).hostname} ${new URL(a.url).searchParams.get('ggscoord')}`);
   assert.deepEqual(asks, wikis.flatMap((p) => ['ja', 'en'].map((e) => `${e}.wikipedia.org ${p.at.join('|')}`)));
-  // Every Wikipedia part's lists first, then the guides, then OpenStreetMap's, then the second stages (the order test below): a stage waits for
-  // every list of its part, and the guides read every guide edition's lists (the stages' rows are not read), so the stages don't hold the first guide or the map's places back
+  // Every part's lists here are lead ones (the stops are 33 km apart): they come first, then the guides, then OpenStreetMap's, then the second stages
+  // (the order test below). A stage waits for every list of its part, and the guides read every guide edition's lists (the stages' rows are not read),
+  // so the stages don't hold the first guide or the map's places back
   // (a long trip in three editions has about 8 requests a part, 3 of them the lists). The stand-in Wikidata knows no other edition: one request a stage, nothing more to ask.
   const kinds = kindsAsked(all.asked, (await planFor(ws, trip)).parts);
   const lists = kinds.filter((k) => k === 'wiki stop' || k === 'wiki way');
