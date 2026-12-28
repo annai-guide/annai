@@ -1049,8 +1049,9 @@ export class Agent {
     this.#lastPrompt = transcript.lastCall?.prompt ?? 0;
     this.#clearTimer();
     this.owed = owed;
+    // Why it was left is kept until an open takes something up: Koe, standing down for Kokoro, may take up its own line at a later one.
     const left = this.#leftOwing.get(scope);
-    this.#leftOwing.delete(scope);
+    if (owed) this.#leftOwing.delete(scope);
     if (owed) {
       // When the user's line she takes up was sent, once that is long ago: "in 20 minutes" counts from then.
       const when = this.#whenSent(transcript.sentAt, scope);

@@ -1932,6 +1932,9 @@ for (const when of ['once it is open', 'as it opens']) {
     await k.agent.open(k.trip);
     await idleAtOnce(k, 1e6);
     assert.deepEqual(await counts(k, 2), ONCE);
+    // Koe's running turn wrote it, not its queue: she is told of the switch all the same.
+    assert.match(k.asked[0].heard, /Another conversation was opened before you answered/);
+    assert.doesNotMatch(k.asked[0].heard, /annai restarted/);
   });
 }
 
@@ -2269,6 +2272,29 @@ for (const setup of [TWO, ALOUD]) {
     await idleAtOnce(k, 1e6);
     assert.match(k.asked[0].heard, /Another conversation was opened before you answered/);
     assert.doesNotMatch(k.asked[0].heard, /annai restarted/);
+  });
+}
+
+// Coming back, Koe stands down while Kokoro takes up what she owes: why the conversation was left is kept for Koe's own line, taken up at a later return.
+for (const setup of [TWO, ALOUD]) {
+  test(`a line Koe takes up only at a second return to its conversation is told of the switch, not that annai restarted (${setup})`, async (t) => {
+    useClock(t);
+    const k = await kit(setup, { hang: () => true });
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+    k.agent.send('Q1 a?', { typed: true });
+    await until(() => k.koeAsked.length === 1 && k.asked.length === 1, 5000);
+    await pause(100);
+    k.at.hang = () => false;
+    k.at.reply = (/** @type {string} */ half) => (half === 'kokoro' ? { calls: [S] } : null); // she says nothing of it, so Koe still owes it
+    for (let n = 0; n < 2; n++) {
+      await k.agent.open(kyoto);
+      await idleAtOnce(k, 1e6);
+      k.koeAsked.length = 0;
+      await k.agent.open(k.trip);
+      await idleAtOnce(k, 1e6);
+      assert.equal(k.koeAsked.length, n, 'Koe takes nothing at the first return');
+    }
+    assert.match(k.koeAsked[0].woke, /^Another conversation was opened before you answered/);
   });
 }
 
