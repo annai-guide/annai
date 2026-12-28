@@ -207,7 +207,8 @@ export function tripTools(app) {
       // A typed answer is the card's only in its own words or a bare yes or no by annai's word lists (one half's tap stores no chose: talk.js tells it the same way); a heard one, always.
       const card = (/** @type {any} */ e, /** @type {any} */ d, /** @type {unknown} */ text) => cards.has(d.answer)
         && (e.type !== 'msg.user' || d.chose || cards.get(d.answer)?.includes(text) || spokenYes(String(text)) || spokenNo(String(text)));
-      const asked = events.findLast((e) => e.type === 'out.ask' && e.data?.own)?.seq ?? Infinity;
+      // The newest of annai's cards is the move's: until a page holds it (0), no line is taken, their tap on it among them.
+      const asked = events.findLast((e) => e.type === 'out.ask' && e.data?.own)?.seq ?? 0;
       const moved = events.findLast((e) => e.type === 'conversation.moved')?.seq ?? 0;
       const took = events.findLast((e) => e.type === 'out.ask' && e.data?.own && e.seq < moved)?.seq ?? moved; // the card that move was chosen on
       const last = (await conversationLines(store, events)).findLast(({ e, d, text }) => talks(e) && e.seq < asked && e.seq > (e.type === 'msg.user' ? took : moved) && !card(e, d, text));

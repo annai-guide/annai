@@ -1,5 +1,5 @@
 {
-  "build": "95b9b5eb609e",
+  "build": "eb3bcef42b06",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -53,7 +53,7 @@
     "/src/core/agent/spoken-yes.js": "728ad4b1b0e6",
     "/src/core/agent/net.js": "212ee80df2db",
     "/src/core/agent/tools.js": "5f4efa535923",
-    "/src/core/agent/trip-tools.js": "9a4d5b0a07af",
+    "/src/core/agent/trip-tools.js": "1421f5bafced",
     "/src/core/agent/transcript.js": "432ce833db2f",
     "/src/core/agent/via.js": "557657aae006",
     "/src/core/agent/warmth.js": "7f1be5368415",
