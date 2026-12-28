@@ -449,6 +449,9 @@ for (const half of /** @type {const} */ (['one', 'kokoro', 'koe'])) {
     // An Undo of what went with the move settles no file, and follows it.
     const undone = await left({ waiting: [file('late.pdf')], then: [{ type: 'handover.undo', actor: 'user', data: { handover: 'h-1', undone: 0 } }] });
     assert.deepEqual([undone.t.unanswered, undone.read?.at(-1)], [hers, 'tapped Undo']);
+    // Taken below a second line of a move, it still stands there once.
+    const twice = await left({ waiting: [file('late.pdf')], then: [{ type: 'conversation.moved', actor: 'shiori', data: { to: 'trip-3', title: 'Nara' } }] });
+    if (hers) assert.deepEqual(twice.read, ['They chose', 'carried', 'carried', 'late.pdf']);
     // No file that waits, or one she has read: nobody wakes.
     const none = await left({ had: [file('late.pdf')], waiting: [watch] });
     assert.deepEqual([none.t.unanswered, none.t.sentAt, none.read], [false, undefined, ['They chose', 'The watch', 'carried']]);
