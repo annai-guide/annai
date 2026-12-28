@@ -87,11 +87,19 @@ test("a big city's stop: its part holds the first kilometer whole, outlines too,
   assert.equal(new Set(part.rows.map((/** @type {any} */ r) => r[0])).size, 4201, 'each once');
 });
 
-test("a town's stop: its part holds every place within 5 km, each once, and says nothing of a cut, though with its first kilometer they are more than 3,000", async () => {
-  const map = cityAround(INLAND, { near: 300, far: 2999 });
+test("a town's stop: its part holds every place within 5 km, each once, and says nothing of a cut", async () => {
+  const map = cityAround(INLAND, { near: 300, far: 2699 });
   const { part } = await stopPart(() => map);
   assert.deepEqual(part.rows.map((/** @type {any} */ r) => r[0]).sort(), map.map((e) => `${e.type[0]}${e.id}`).sort());
   assert.deepEqual(Object.keys(part), ['area', 'rows']);
+});
+
+test('a stop with 3,000 places or more, fewer than 3,000 of them past its first kilometer: every one is held, and the part says it was cut all the same, and that it is whole to its edge', async () => {
+  // A little more than 3,000, and the 3,000 at which a part is cut.
+  for (const [near, far] of [[1200, 2500], [1, 2999]]) {
+    const { part } = await stopPart((at) => cityAround(at, { near, far }));
+    assert.deepEqual([part.rows.length, part.cut, part.whole], [near + far, true, 5000]);
+  }
 });
 
 test("a stop's first kilometer is kept whole however many places it has; the part is cut where the rest came to 3,000, and says how far it is whole where the count came", async () => {

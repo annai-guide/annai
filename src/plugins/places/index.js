@@ -180,7 +180,7 @@ const nearestOf = (rows, n) => {
 };
 /**
  * @typedef {{ rows: any[][], cut: boolean, held?: boolean }} Listed  a list's rows as nearby keeps them; cut: it held more, farther; held: the offline pack's
- *   places for a circle no whole part of it holds, whose nearest are the nearest the pack holds, not the nearest there are
+ *   places not known to be the nearest there are: their nearest are the nearest the pack holds
  */
 /** @type {Listed} */
 const NONE_LISTED = { rows: [], cut: false };
@@ -285,17 +285,15 @@ export function activate(annai) {
         // The traveller's, and with the point's own.
         const theirs = editionsOf(orderOf(app));
         const editions = editionsAt(theirs, [i.lat, i.lng]);
-        // The offline pack first (spec §8): where a part that came whole (a town's, a way's) holds the circle, nothing is asked.
+        // The offline pack first (spec §8): where it holds the whole circle, nothing is asked.
         const pack = await loadPack(annai.files, call.trip).catch(() => null);
-        // Its places and articles here, each list cut to its own count. Where its places aren't known to be the nearest there are (a part may not have come,
-        // Overpass may have cut one off, or the circle is wider than the part), the reach line names them as the pack's.
+        // Its places and articles here, each list cut to its own count. Its places are known to be the nearest there are where it holds every place in the
+        // circle, or it has more than the list takes and the list ends within what it holds every place of. Elsewhere (a part may not have come, Overpass may
+        // have cut one off, or the circle is wider than the part) the reach line names them as the pack's.
         const packPlaces = pack ? nearestOf(pack.places(i, radius, kinds), ROWS) : NONE_LISTED;
-        const alone = Boolean(pack?.covers(i, radius));
-        // A part that was cut (a big city's) never answers alone. Where its places are the nearest there are, though (it holds every place in the circle, or the
-        // list is full and ends within what it holds every place of), they stand in for Overpass's, and Wikipedia is still asked.
-        const cutWhole = pack?.wholeTo(i, true) ?? 0;
-        const sure = radius <= cutWhole || (packPlaces.cut && packPlaces.rows[ROWS - 1][2] <= cutWhole);
-        if (pack && !alone && !sure) packPlaces.held = true;
+        const wholeTo = pack?.wholeTo(i) ?? 0;
+        const sure = radius <= wholeTo || (packPlaces.cut && packPlaces.rows[ROWS - 1][2] <= wholeTo);
+        if (pack && !sure) packPlaces.held = true;
         const packArticles = pack ? nearestArticles(pack.pages(i, radius, theirs)) : NO_ARTICLES;
         /** Said wherever an article of the answer came from the pack: what a part holds, and whether a row may leave out an edition of the languages read. @param {import('../../core/pack/read.js').Pack} p */
         const holds = (p) => `${HOLDS}${p.lacks(theirs) ? ONE_SIDED : ''}`;
@@ -305,14 +303,15 @@ export function activate(annai) {
          */
         const gives = (p, places, { theirs, own }) => p.touches(i) || places.rows.length + theirs.rows.length + own.rows.length > 0;
         /**
-         * Said of the places it gives where they aren't known to be the nearest there are: that it has only some of the places there, so a nearer one may be
-         * missing, and how far it has every one, where it does; or, where it has none here (no row, and no area of it holds the point), that, so that articles
-         * alone aren't taken for all there is. In a big city that distance is a stop's first kilometer less how far from the stop they stand: where a kind has
-         * only a few near by (toilets, parks), it says how far those are all there are.
+         * Said of the places it gives, unless they are the nearest there are: that it has only some of the places there, so a nearer one may be missing, and
+         * how far it has every one, where it does; or, where it has none here (no row, and no area of it holds the point), that, so that articles alone aren't
+         * taken for all there is. In a big city that distance is a stop's first kilometer less how far from the stop they stand: where a kind has only a few
+         * near by (toilets, parks), it says how far those are all there are.
          * @param {import('../../core/pack/read.js').Pack} p @param {Listed} places
          */
         const bare = (p, places) => {
-          const every = Math.floor(p.wholeTo(i));
+          if (sure) return '';
+          const every = Math.floor(wholeTo);
           if (every) return `\nThe offline pack holds every OpenStreetMap place of these kinds within ${every} m of this point, and only some of those farther away, so beyond ${every} m a nearer one may be missing.`;
           return places.rows.length || p.touches(i)
             ? '\nThe offline pack holds only some of the OpenStreetMap places in this circle, so a nearer one may be missing.'
@@ -338,9 +337,8 @@ export function activate(annai) {
             else return out;
           }
         };
-        // Koe's quick reads (the Koe and Kokoro design) are the pack alone, so for her its places being the nearest there are is enough, as for a whole part.
-        if (pack && (alone || (sure && call.offline))) return whole(packPlaces, packArticles, (a) => `\nFrom the offline pack${pack.downloaded}.${holds(pack)}${reach(packPlaces, a, radius)}`);
-        // Koe's quick reads: never the network.
+        if (pack?.covers(i, radius)) return whole(packPlaces, packArticles, (a) => `\nFrom the offline pack${pack.downloaded}.${holds(pack)}${reach(packPlaces, a, radius)}`);
+        // Koe's quick reads (the Koe and Kokoro design): the pack only, never the network.
         if (call.offline) {
           if (!pack || !gives(pack, packPlaces, packArticles)) return 'Not in the offline pack: ask Kokoro.';
           return whole(packPlaces, packArticles, (a) => `\nFrom the offline pack${pack.downloaded}, which holds only part of this circle. Kokoro can look further.${bare(pack, packPlaces)}${holds(pack)}${reach(packPlaces, a, radius)}`);
@@ -399,7 +397,7 @@ export function activate(annai) {
           }
           throw new AggregateError(errors, 'no Overpass server answered');
         };
-        const overpass = sure ? null : Promise.any(chains.map(inTurn)).finally(() => won.abort(Object.assign(new Error(/* en */ 'Stopped: the other Overpass server answered first.'), { name: 'AbortError' })));
+        const overpass = Promise.any(chains.map(inTurn)).finally(() => won.abort(Object.assign(new Error(/* en */ 'Stopped: the other Overpass server answered first.'), { name: 'AbortError' })));
         // Each edition within one ASK_MS, at most three at once, the traveller's first (wikimediaTurn; one request a host: the etiquette's "in series" is for bulk
         // clients), each article once, the nearest ARTICLES as nearestArticles keeps them. An edition that doesn't answer, or answers with an error, has the offline pack's articles of it where it holds them.
         // The place's own lists have half of that time: one slow or hung one then leaves Wikidata, which names the traveller's other editions, the other half
@@ -471,7 +469,7 @@ export function activate(annai) {
         // (the 406 overpass-api.de sends an agent it won't serve) is no answer.
         let busy = false;
         const [got, articles] = await Promise.all([
-          overpass?.catch((e) => {
+          overpass.catch((e) => {
             const refusals = e instanceof AggregateError ? e.errors.flatMap((x) => (x instanceof AggregateError ? x.errors : [x])) : [];
             busy = refusals.length > 0 && refusals.every((x) => x?.said?.code === 'status' && (x.said.status === 429 || x.said.status >= 500));
             return null;
@@ -480,8 +478,7 @@ export function activate(annai) {
         ]);
         if (call.signal.aborted) throw /* en */ new DOMException('Stopped', 'AbortError');
         /** @type {Listed | null} */
-        const osm = sure ? packPlaces : got ? nearestOf(got.rows, ROWS) : null;
-        const from = sure ? `\nThe places come from the offline pack${pack?.downloaded}.` : '';
+        const osm = got ? nearestOf(got.rows, ROWS) : null;
         // An answer cut at 400 isn't the nearest 40: its own line below says so and how to ask again, so the reach line leaves the places out.
         if (osm && got?.cut) osm.cut = false;
         const wiki = articles ? articles.listed : null;
@@ -507,11 +504,11 @@ export function activate(annai) {
           const pages = wiki ?? packArticles;
           // Whenever an article of the answer came from the pack: all of them (Wikipedia didn't answer), or an edition's that didn't.
           const held = wiki === null || articles?.packed ? holds(pack) : '';
-          return whole(places, pages, (a) => `${from}\n${why}, so ${what} from the offline pack${pack.downloaded}.${osm ? '' : bare(pack, places)}${quiet}${held}${reach(places, a, radius)}${cut}`);
+          return whole(places, pages, (a) => `\n${why}, so ${what} from the offline pack${pack.downloaded}.${osm ? '' : bare(pack, places)}${quiet}${held}${reach(places, a, radius)}${cut}`);
         }
         if (osm === null && wiki === null) throw new Error(busy ? `${why}. Try again in a moment.` : 'Neither OpenStreetMap nor Wikipedia answered. Try again in a moment.');
         if (!osm) return whole(NONE_LISTED, /** @type {Articles} */ (wiki), (a) => `\n${why}; these are Wikipedia articles only.${quiet}${pack && articles?.packed ? holds(pack) : ''}${reach(NONE_LISTED, a, radius)}`);
-        return whole(osm, wiki ?? NO_ARTICLES, (a) => `${from}${wiki === null ? `\n${why}; these are OpenStreetMap places only.` : `${quiet}${pack && articles?.packed ? holds(pack) : ''}`}${reach(osm, a, radius)}${cut}`);
+        return whole(osm, wiki ?? NO_ARTICLES, (a) => `${wiki === null ? `\n${why}; these are OpenStreetMap places only.` : `${quiet}${pack && articles?.packed ? holds(pack) : ''}`}${reach(osm, a, radius)}${cut}`);
       },
     },
     {

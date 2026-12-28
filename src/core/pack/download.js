@@ -82,7 +82,7 @@ export const ANSWER_MS = 120_000;
 export const WIKIMEDIA_MS = 25_000;
 /** How long annai waits when Overpass says it has had too many requests (429). */
 export const BUSY_MS = 30_000;
-/** A way's part holds at most this many places, and a stop's this many past its first kilometer. */
+/** A way's part holds at most this many places, and a stop's this many past its first kilometer. A part with this many or more says it was cut. */
 const OSM_LIMIT = 3000;
 /**
  * A stop's first kilometer, which its part holds whole however many places it has: 1,200 at Tokyo Station, 1,476 in midtown Manhattan and 2,807 in
@@ -662,11 +662,12 @@ async function osm(p, ask, busy, servers, hosts) {
             rows.push(r);
           }
         }
-        // Where the rest came to the limit, the part holds only some of what is there: it can't answer for its whole area (C1), only for its first
-        // kilometer, where the count came and that many places came with it.
-        const cut = found.length - (near || 0) >= OSM_LIMIT;
+        // At the limit or past it the part is cut, and never answers for its area by itself (C1). Where the count came it says how far it holds every
+        // place all the same: to its edge, or, where the rest came to the limit, its first kilometer.
+        const cut = found.length >= OSM_LIMIT;
+        const whole = found.length - near >= OSM_LIMIT ? NEAR_M : p.radius;
         hosts.set(host, 0);
-        return { count: rows.length, content: { area: { points: p.points, radius: p.radius }, rows, ...(cut ? { cut: true, ...(found.length >= near ? { whole: NEAR_M } : {}) } : {}) } };
+        return { count: rows.length, content: { area: { points: p.points, radius: p.radius }, rows, ...(cut ? { cut: true, ...(near >= 0 ? { whole } : {}) } : {}) } };
       } catch (e) {
         if (/** @type {any} */ (e)?.name === 'AbortError') throw e;
         last = e;
