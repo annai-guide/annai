@@ -123,7 +123,7 @@ const FADED_MARGIN_MS = 20;
 const STALL_S = 3;
 /** A session that gives no answer this many seconds after the user's turn (from when their words come back as she heard them) or a text turn is silent. (One that gives nothing at all back after their turn is a dead link, which openLive finds by its own limit.) */
 export const SILENT_S = 8;
-/** The longest a session waits for annai's own voice, in case that never ends: one that opens (Halves #voiceOut), and one that connects again, for a line of hers behind it (#later). */
+/** The longest a session waits for annai's own voice, in case that never ends: one that opens (Halves #voiceOut), and one that connects again or is about to close, for a line of hers behind it (#later). */
 export const SAID_WAIT_S = 60;
 /** An urgent note's mark ends this long after it went in if no sound of hers has begun, and this long after it however long she talks. */
 const URGENT_S = SILENT_S;
@@ -901,7 +901,7 @@ export class LiveKoe {
     this.#input = null;
     this.listening = false;
     input?.stop();
-    if (this.#pending) this.#release(); // nobody can go on now: what waited is said at once
+    if (this.#pending && this.#mayPlay(this.#pending)) this.#release(); // nobody can go on now: what waited is said at once, but never over annai's other voice (#later asks again)
     this.#changed();
   }
 
@@ -913,7 +913,8 @@ export class LiveKoe {
    */
   tap() {
     this.tapping = null;
-    if (this.#closing === 'sleep') this.#closing = null; // her sleep, waiting for her last sentence to be said, no longer ends the session: the user is about to talk in it
+    const slept = this.#closing === 'sleep'; // her sleep, waiting for her last sentence to be said, no longer ends the session: the user is about to talk in it
+    if (slept) this.#closing = null;
     this.#exchanged();
     this.#poke();
     if (this.#otherVoice()) this.c.release(); // a reminder annai is saying stops, whatever the tap does to the session
@@ -924,6 +925,11 @@ export class LiveKoe {
       this.interrupt();
       this.#ready(this.listen(true));
       return 'cut';
+    }
+    // Her goodbye, all made and only waiting for annai's voice (closeSoon), is none of those, and would be said over the floor they just took: written, not said. What else waits gives them the floor first.
+    if (slept && this.#pending) {
+      this.#holdForUser();
+      this.#cut(true);
     }
     // "Ignoring · tap to talk": the words offer this. The microphone stays open, and the next sound is a turn, however soft.
     if (this.listening && this.#ignoring) {
@@ -1199,6 +1205,9 @@ export class LiveKoe {
    * @param {boolean} [replaces] Kokoro's immediate note: it replaces Kokoro's notes, in flight and still waiting (the user's pick, "Urgent replaces it")
    */
   async #now(text, why, owed = null, told = false, replaces = false) {
+    // A session about to close (closeSoon) would close at the cut below, before this goes in: closed first, so this opens its own, as where none is open. Left to that close, a note of
+    // Kokoro's with no words for the user (for_user) would be neither said nor shown. With voice off none opens (no live model), and Halves shows it.
+    if (this.#closing) this.close(this.#closing);
     const older = replaces ? new Set([...this.#owed.waiting, ...this.#notes]) : null; // what waits as it is sent: a note sent after it is newer, and stays
     clearTimeout(this.#urgent?.timer);
     const mark = (this.#urgent = { sent: 0, spoke: false, timer: null });
@@ -1765,8 +1774,8 @@ export class LiveKoe {
     clearTimeout(this.#holdTimer);
     this.#holdTimer = setTimeout(() => {
       if (!this.#pending) return;
-      // With the connection gone the next one waits for this line (#closed): one that can't begin (annai's own voice never ends, the microphone stopped mid-word) is written, as at a close.
-      if (!this.#s && Date.now() - this.#pending.wordAt >= SAID_WAIT_S * this.#unit()) return void this.#cut(true);
+      // With the connection gone the next one waits for this line (#closed), and so does the close of a session that ends after it (closeSoon): one that can't begin (annai's own voice never ends, the microphone stopped mid-word) is written, as at a close.
+      if ((!this.#s || this.#closing) && Date.now() - this.#pending.wordAt >= SAID_WAIT_S * this.#unit()) return void this.#cut(true);
       if (this.#sounding || !this.#mayPlay(this.#pending)) return this.#later();
       this.#release();
     }, Math.max(50, this.#endedAt + HOLD_MS - Date.now()));
@@ -2170,8 +2179,9 @@ export class LiveKoe {
         if (!this.#due) this.#answer('');
         if (this.#due) Object.assign(this.#due, { more: true, theirs: this.#due.theirs || !work.passed }); // one they tapped past holds annai's own, not theirs
       }
-      // The user asked her to sleep, or Kokoro said so: it closes as the Stop does, once what she is saying has ended.
-      if (e.name === 'sleep' && !out.isError) this.closeSoon('sleep');
+      // The user asked her to sleep, or Kokoro said so: it closes as the Stop does, once what she is saying has ended. Not where a tap cut that turn before its call came
+      // (Gemini has no cancel): they are about to talk in it (tap).
+      if (e.name === 'sleep' && !out.isError && !work.passed) this.closeSoon('sleep');
     } finally {
       t.calls--;
       takeOut(this.#calls, work);

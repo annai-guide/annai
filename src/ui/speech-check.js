@@ -67,7 +67,9 @@ export function speechTestPanel(ctx, model, kind, verified, title = t`Test`) {
       try {
         if (kind === 'out') {
           status.textContent = t`Playing a sample…`;
-          const r = await ctx.voice.sample(model.id, sample(speaksScreens(await readAppSettings(ctx.ws))));
+          const words = sample(speaksScreens(await readAppSettings(ctx.ws)));
+          ctx.agent.makeWay(null); // Koe's live voice, if she is talking, gives way first
+          const r = await ctx.voice.sample(model.id, words);
           status.textContent = r.ended ? t`It works: that was this voice.` : t`The sample stopped early.`;
           await mark(true);
           return;

@@ -454,8 +454,9 @@ export class Transcript {
       // The user chose to carry on there (open_trip's card): a later turn here knows it isn't still to do.
       /* en */
       this.#line([{ type: 'text', text: `[annai] The user carried this conversation on in ${JSON.stringify(String(d.title ?? ''))}: their line and your recap went there, where you answer them. Nothing of it is left to do here.` }]);
-      // So nothing before it is owed here either (a heard yes Koe hadn't answered): opened again, nobody wakes.
+      // So nothing before it is owed here either (a heard yes Koe hadn't answered): opened again, nobody wakes. The move ends what was handed over as well: a later one carries none of it.
       this.unanswered = false;
+      this.#handover = null;
       this.#over();
     } else if (e.type === 'error' && d.wake) {
       // A turn that ended in an error (no model, a budget, housekeeping that failed) is over: the user
@@ -645,6 +646,7 @@ export class Transcript {
    * photos that are no booking: without it Claude Sonnet 5.6 told the traveller of a menu that it was "not a booking". @param {any} d @returns {Part[]}
    */
   #handed(d) {
+    // No word of another trip: she filed another trip's hotel here in 0 of 23 runs without one (Gemini 3.5 Flash-Lite, 2026-12-28).
     const photo = this.half !== 'koe' && d.images?.some((/** @type {any} */ i) => i.told && !i.region) ? /* en */ `${FILE_BOOKING} If none is, don't say so.` : '';
     const came = Array.isArray(d.handed) && d.handed.length ? handOverText(d.handed, { koe: this.half === 'koe' }) : '';
     return [photo, came, d.coming ? comingText(Number(d.coming)) : ''].flatMap((text) => (text ? [{ type: /** @type {const} */ ('text'), text: /* en */ `[annai] ${text}` }] : []));

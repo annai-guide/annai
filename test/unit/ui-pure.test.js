@@ -767,16 +767,15 @@ test("bookingFacts: a part Shiori named and left out is drawn as a detail of its
   assert.equal(checkCount(pass), 1);
   assert.equal(checkCount({ ...pass, unsure: ['start', 'seat', 'title'] }), 3, 'beside doubted ones, each once');
   assert.deepEqual(lines({ ...pass, start: at, unsure: [] }).slice(0, 2), ['Route: SFO → SEA', `Departs: ${starts}`]);
-  // A stay's check-out cut off, a car's return: each says which; a ride's arrival, a dinner's and a tour's end say nothing.
-  for (const [kind, label] of [['lodging', 'Check-out'], ['car', 'Ends']]) {
+  // A stay's check-out cut off, a car's return, a flight's arrival smudged: each says which; a train's or a ride's arrival, a dinner's and a tour's end say nothing.
+  for (const [kind, label] of [['lodging', 'Check-out'], ['car', 'Ends'], ['flight', 'Arrives']]) {
     const b = { kind, unsure: ['end'], start: at };
     assert.deepEqual([lines(b)[1], checkCount(b)], [`${label}: Missing (check)`, 1], kind);
   }
-  for (const kind of ['flight', 'rail', 'ferry', 'bus', 'restaurant', 'event']) assert.deepEqual([lines({ kind, unsure: ['end'], start: at }).length, checkCount({ kind, unsure: ['end'], start: at })], [1, 0], kind);
-  // Both of a stay's times (named the other way round), of a flight's only the departure, a place, a hidden origin, a name (after the rest: the
-  // heading says only Stay).
+  for (const kind of ['rail', 'ferry', 'bus', 'restaurant', 'event']) assert.deepEqual([lines({ kind, unsure: ['end'], start: at }).length, checkCount({ kind, unsure: ['end'], start: at })], [1, 0], kind);
+  // Both of a stay's times (named the other way round), of a flight's, a place, a hidden origin, a name (after the rest: the heading says only Stay).
   assert.deepEqual(lines({ kind: 'lodging', unsure: ['end', 'start'] }), ['Check-in: Missing (check)', 'Check-out: Missing (check)']);
-  assert.deepEqual(lines({ kind: 'flight', unsure: ['end', 'start'], fields: { flight: 'OA 482' } }), ['Departs: Missing (check)', 'Flight: OA 482']);
+  assert.deepEqual(lines({ kind: 'flight', unsure: ['end', 'start'], fields: { flight: 'OA 482' } }), ['Departs: Missing (check)', 'Arrives: Missing (check)', 'Flight: OA 482']);
   assert.deepEqual(lines({ kind: 'lodging', unsure: ['place'], start: at }), ['Place: Missing (check)', `Check-in: ${starts}`]);
   assert.deepEqual(lines({ kind: 'flight', unsure: ['from'], fields: { to: 'SEA' } }), ['Route: Missing → SEA (check)']);
   const inn = { kind: 'lodging', unsure: ['title'], start: at };
