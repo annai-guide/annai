@@ -10,6 +10,10 @@ import { isCJK } from '../languages.js';
  * @typedef {import('./osm.js').OsmRow} OsmRow
  * @typedef {import('./download.js').Manifest} Manifest
  * @typedef {{ points: [number, number][], radius: number }} Area
+ * @typedef {{ area: Area, rows: OsmRow[], cut: boolean, whole: number }} OsmHeld  an OpenStreetMap part; cut: it has 3,000 places or more (a big city's),
+ *   or is a stretch of the way that Overpass stopped there; whole: how far from its point or line it holds every place, in meters: its area's radius, or,
+ *   where 3,000 or more came past a stop's first kilometer, that kilometer (download.js NEAR_M); 0 where a cut part doesn't say (one of the way, or one
+ *   from before parts did)
  * @typedef {[title: string, lat: number, lng: number, summary: string, wikidata?: string | null, edition?: string]} WikiPage  as stored; no id before
  *   editions; edition: a second stage's row's (an edition's list says its edition in the manifest)
  * @typedef {import('../wiki.js').Article} Article
@@ -72,7 +76,7 @@ export function short(s) {
 }
 
 export class Pack {
-  /** @type {{ area: Area, rows: OsmRow[], cut?: boolean }[]} cut: Overpass stopped at its limit there, so the part has only some of the places */
+  /** @type {OsmHeld[]} */
   #osm;
   /** @type {Article[]} */
   #wiki;
@@ -83,7 +87,7 @@ export class Pack {
   /** @type {(path: string) => Promise<any>} */
   #read;
 
-  /** @param {Manifest} manifest @param {{ area: Area, rows: OsmRow[], cut?: boolean }[]} osm @param {Article[]} wiki @param {Map<string, [number, number]>} points @param {(path: string) => Promise<any>} read */
+  /** @param {Manifest} manifest @param {OsmHeld[]} osm @param {Article[]} wiki @param {Map<string, [number, number]>} points @param {(path: string) => Promise<any>} read */
   constructor(manifest, osm, wiki, points, read) {
     this.manifest = manifest;
     this.#osm = osm;
@@ -104,7 +108,15 @@ export class Pack {
     return this.day ? ` (downloaded ${this.day})` : '';
   }
 
-  /** Whether one of its OpenStreetMap areas holds the whole circle, with all its places (not one Overpass cut off). @param {Point} p @param {number} radius */
+  /** How far around the point it holds every place, in meters; 0 for a point that none of its parts holds every place around. @param {Point} p */
+  wholeTo(p) {
+    return Math.max(0, ...this.#osm.map((o) => o.whole - toLine(p, o.area.points)));
+  }
+
+  /**
+   * Whether a part under 3,000 places (a town's, a way's) holds the circle: nearby then answers from the pack alone. A cut one never does, not even one
+   * that holds every place of it, as Wikipedia has far more in a city than the pack holds there. @param {Point} p @param {number} radius
+   */
   covers(p, radius) {
     return this.#osm.some((o) => !o.cut && toLine(p, o.area.points) + radius <= o.area.radius);
   }
@@ -247,7 +259,7 @@ export async function loadPack(ws, scope) {
     loaded.delete(scope);
     return null;
   }
-  /** @type {{ area: Area, rows: OsmRow[], cut?: boolean }[]} */
+  /** @type {OsmHeld[]} */
   const osm = [];
   /** @type {Article[]} */
   const wiki = [];
@@ -256,7 +268,7 @@ export async function loadPack(ws, scope) {
   for (const f of manifest.files) {
     if (f.kind === 'wikivoyage') continue;
     const v = await ws.readJSON(scope, f.path).catch(() => null);
-    if (f.kind === 'osm' && goodArea(v?.area) && Array.isArray(v.rows)) osm.push({ area: v.area, rows: v.rows.filter(goodRow), cut: v.cut === true });
+    if (f.kind === 'osm' && goodArea(v?.area) && Array.isArray(v.rows)) osm.push({ area: v.area, rows: v.rows.filter(goodRow), cut: v.cut === true, whole: v.cut !== true ? v.area.radius : isNum(v.whole) ? v.whole : 0 });
     // A part from before editions is English.
     else if (f.kind === 'wikipedia' && Array.isArray(v?.pages)) {
       if (Array.isArray(v.at) && isNum(v.at[0]) && isNum(v.at[1])) points.set(f.id, [v.at[0], v.at[1]]);
