@@ -4,6 +4,7 @@ import { createTrip, removeTrip, SYS } from '../../src/core/scopes.js';
 import { logEvent } from '../../src/core/events.js';
 import { TIMINGS, dueNow, changedSince, holdKey, startAutoBackup } from '../../src/core/backup-auto.js';
 import { TargetError } from '../../src/core/storage-types.js';
+import { updateAppSettings } from '../../src/core/settings.js';
 import { keepOpen } from '../../src/ui/resume.js';
 import { openTrip } from '../../src/ui/open-trip.js';
 import { memoryPlace, memoryFilePlace, device, placeOn, until } from './backup-kit.js';
@@ -106,6 +107,8 @@ test('opening trips and coming back, only to look, writes nothing and is no chan
   const k = await agentKit([[]], { halves: true });
   const other = await createTrip(k.ws, { title: 'Kyoto' });
   keepOpen({ agent: k.agent, live: { simulating: false, play: null } });
+  const same = () => updateAppSettings(k.ws, { live: { on: false } });
+  await same();
   const seqs = await seqsNow(k.store);
   for (const id of [other, k.trip, other]) {
     openTrip({ agent: k.agent, ws: k.ws, store: k.store, moved: true, tripScope: { id } });
@@ -113,6 +116,7 @@ test('opening trips and coming back, only to look, writes nothing and is no chan
     await idleAtOnce(k);
     assert.deepEqual([k.agent.trip, held.get('annai.open')], [id, id]);
   }
+  await same(); // changes nothing, and waits its turn behind any write of the settings an opening made without waiting for it
   assert.deepEqual(await changedSince(k.store, seqs), { changed: false, lastChangeAt: null });
   assert.deepEqual(await seqsNow(k.store), seqs, 'nothing was written at all');
 });
