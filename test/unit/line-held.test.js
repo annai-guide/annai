@@ -1882,33 +1882,53 @@ test('two halves: a photo line written to Koe as annai\'s own turn sets up, anot
   assert.deepEqual(await counts(k, 2), ONCE);
 });
 
-test('a photo line typed to Koe, another conversation opened while its copy is made: Shiori has no turn there for it, and answers it on coming back', async (t) => {
-  useClock(t);
-  const k = await kit(TWO);
-  const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
-  k.agent.send('Q1 a?');
-  await idleAtOnce(k, 1e6);
-  k.asked.length = 0;
+/** Q2, a photo's line, typed to Koe, whose copy is being made until the function this gives back is called; that one waits for the line. @param {any} k */
+const copying = async (k) => {
   let go = () => {};
   const copied = new Promise((r) => { go = () => r(undefined); });
-  let copying = false;
+  let begun = false;
   const read = k.ws.read.bind(k.ws);
   k.ws.read = async (/** @type {any[]} */ ...a) => {
-    if (!copying && String(a[1]).endsWith('p.webp')) { copying = true; await copied; }
+    if (!begun && String(a[1]).endsWith('p.webp')) { begun = true; await copied; }
     return read(...a);
   };
   k.agent.send('Q2 This one?', { typed: true, photos: [{ path: PHOTO }] });
-  await until(() => copying, 5000);
-  const opened = k.agent.open(kyoto);
-  await pause(100);
-  go();
-  await opened;
-  await idleAtOnce(k, 1e6);
-  assert.equal(k.asked.length, 0, 'no turn in Kyoto');
-  await k.agent.open(k.trip);
-  await idleAtOnce(k, 1e6);
-  assert.deepEqual(await counts(k, 2), ONCE);
-});
+  await until(() => begun, 5000);
+  return async () => {
+    go();
+    while (!(await eventsIn(k, ['msg.user'])).some((e) => /^Q2/.test(e.data.text))) await pause(5);
+    await pause();
+  };
+};
+
+for (const when of ['once it is open', 'as it opens']) {
+  test(`a photo line typed to Koe, another conversation opened while its copy is made, which is done ${when}: Shiori has no turn there for it, and answers it on coming back`, async (t) => {
+    useClock(t);
+    const k = await kit(TWO);
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+    // Owed there since a page before this one: shown as it opens.
+    await k.agent.kokoro.log({ type: 'reminder.held', actor: 'system', data: { page: 'p-before', reminders: [{ watch: 'w-1', text: 'The gate closes at five.' }] } }, { scope: kyoto });
+    k.agent.send('Q1 a?');
+    await idleAtOnce(k, 1e6);
+    k.asked.length = 0;
+    const done = await copying(k);
+    const remind = k.agent.kokoro.remind.bind(k.agent.kokoro);
+    let shown = 0;
+    k.agent.kokoro.remind = async (/** @type {any[]} */ ...a) => {
+      if (!shown++ && when === 'as it opens') await done();
+      return remind(...a);
+    };
+    const opened = k.agent.open(kyoto);
+    await until(() => shown > 0, 5000);
+    if (when !== 'as it opens') { await pause(100); await done(); }
+    await opened;
+    await idleAtOnce(k, 1e6);
+    assert.deepEqual([k.asked.length, k.agent.kokoro.busy], [0, false], 'no turn in Kyoto');
+    await k.agent.open(k.trip);
+    await idleAtOnce(k, 1e6);
+    assert.deepEqual(await counts(k, 2), ONCE);
+  });
+}
 
 test('the same, with a line in the conversation that opens that she is at work on by then: that one is all she answers there, and she is done after it', async (t) => {
   useClock(t);
@@ -1918,25 +1938,14 @@ test('the same, with a line in the conversation that opens that she is at work o
   k.agent.send('Q3 a?');
   await until(() => k.asked.length === 1 && !k.agent.koe.busy, 5000);
   await k.agent.open(k.trip);
-  let go = () => {};
   let answer = () => {};
-  const copied = new Promise((r) => { go = () => r(undefined); });
   const answered = new Promise((r) => { answer = () => r(false); });
-  let copying = false;
-  const read = k.ws.read.bind(k.ws);
-  k.ws.read = async (/** @type {any[]} */ ...a) => {
-    if (!copying && String(a[1]).endsWith('p.webp')) { copying = true; await copied; }
-    return read(...a);
-  };
   k.asked.length = 0;
   k.at.hang = () => answered;
-  k.agent.send('Q2 This one?', { typed: true, photos: [{ path: PHOTO }] });
-  await until(() => copying, 5000);
+  const done = await copying(k);
   const opened = k.agent.open(kyoto);
   await until(() => k.asked.length === 1, 5000);
-  go();
-  while (!(await eventsIn(k, ['msg.user'])).length) await pause(5);
-  await pause();
+  await done();
   answer();
   await opened;
   await idleAtOnce(k, 1e6);

@@ -82,16 +82,16 @@ for (const half of /** @type {const} */ (['kokoro', 'one'])) {
   test(`${half}: a line that waited for its own turn as the Stop came (waits) follows the Stop's line, stays hers with the time it was sent, and is settled by that turn's answer or its failure`, async () => {
     for (const end of ['answered', 'failed']) {
       const w = world(half, TALK_TAG);
-      await w.heard('And is there parking?'); // Koe's to answer, before the Stop: over with it
       await w.typed(FIRST);
       await w.reply([call]);
+      await w.heard('And is there parking?'); // Koe's to answer, before the Stop: over with it
       const waits = await w.typed(THIRD);
       await w.result('c1', STOPPED);
       await w.error('stopped', undefined, { waits: waits.seq });
       const t = await w.read();
       const l = lines(t);
       const at = l.indexOf(STOP_LINE);
-      assert.deepEqual([l[at - 1].includes(STOPPED), l[at + 1].includes('playlist'), stops(t), at + 2], [true, true, 1, l.length], JSON.stringify(l));
+      assert.deepEqual([l[at - 3].includes(STOPPED), l[at - 1].includes('parking'), l[at + 1].includes('playlist'), stops(t), at + 2], [true, true, true, 1, l.length], JSON.stringify(l));
       assert.deepEqual([t.unanswered, t.sentAt], [true, waits.ts]);
       if (end === 'answered') await w.reply([{ type: 'text', text: 'Coast, fog, gold.' }]);
       else await w.error('model', undefined, { to: waits.seq + 2 });
