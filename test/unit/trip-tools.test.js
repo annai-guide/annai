@@ -1282,3 +1282,37 @@ test("open_trip's description says annai asks, so she doesn't ask or announce th
   const tool = k.agent.kokoro.loopTools().find((/** @type {any} */ x) => x.name === 'open_trip');
   assert.match(tool.description, /annai asks them itself with its own card[^.]* so don't ask them first or say you are taking them: call it/);
 });
+
+// The card waits as long as they take to answer, and the phone may close annai before that: the file is held (loop.js holdLine), so it is read all the same.
+for (const [who, o] of /** @type {[string, any][]} */ ([['voice off', {}], ['Koe · Chat', { koe: { talk: [say('Let me see.'), say('Fine.'), say('Fine.')] } }]])) {
+  test(`a file added while the card waits, and annai closed before they tap: Files says it waits, and she reads it once when annai is opened again (${who})`, async (t) => {
+    useClock(t);
+    const k = await chatKit(o);
+    await rescript(k, { rules: [{ match: '.', reply: call('open_trip', { trip: k.kyoto, recap: RECAP }) }] });
+    k.agent.send("Let's carry on in Kyoto");
+    await until(() => k.asks.length === 1);
+    const late = await handIn(k, 'late.pdf');
+    await k.agent.wake({ kind: 'file', scope: k.trip, files: ['/files/late.pdf'], text: `The user added a file: ${late.path}` });
+    assert.deepEqual(await filesToRead(k.store, k.trip), ['/files/late.pdf'], 'as it is added');
+    if (o.koe) { // Koe is told of it too, and reads no files
+      await until(() => k.requests.some((/** @type {any} */ r) => userTexts(r).some((x) => x.includes('late.pdf'))));
+      await k.agent.koe.idle();
+    }
+    assert.deepEqual(await filesToRead(k.store, k.trip), ['/files/late.pdf'], 'and while the card waits');
+    k.agent.leaving(true);
+    k.agent.hush('away');
+    await rescript(k, { rules: [{ match: '.', reply: say('Filed.') }] });
+    /** Her requests that name the file, and all of them, for one start of annai. */
+    const started = async () => {
+      const before = k.requests.length;
+      const agent = new Agent({ store: k.store, ws: k.ws, llm: k.llm, registry: k.registry, timeZone: () => 'UTC', secondMs: 10 });
+      await agent.open(k.trip);
+      await idleAtOnce({ agent });
+      const own = k.requests.slice(before);
+      return [own.filter((/** @type {any} */ r) => userTexts(r).some((x) => x.includes('late.pdf'))).length, own.length];
+    };
+    assert.deepEqual(await started(), [1, 1], 'one request, and it names the file');
+    assert.deepEqual(await filesToRead(k.store, k.trip), []);
+    assert.deepEqual(await started(), [0, 0]);
+  });
+}

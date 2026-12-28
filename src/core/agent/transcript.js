@@ -193,7 +193,7 @@ export class Transcript {
   /** A chat Koe's last reply, as its record has it: a line of hers from it says no answer that came after its request (#owing). @type {any} */
   #koeReply = {};
   /**
-   * What the user sent that no turn has taken, by its id (`line`), oldest first, as its `msg.held` has it; null once its own `msg.user` (a spoken one's `heard`), or a
+   * What the user sent (and files added: wake.kind 'file') that no turn has taken, by its id (`line`), oldest first, as its `msg.held` has it; null once its own `msg.user` (a spoken one's `heard`), or a
    * `msg.held` with no words, has settled it, for good: a line kept for another conversation is written outside the writes' turn, so its held copy can land after it. A later
    * copy of an unsettled line replaces it: held again before a compaction, or its words with the files, once those are kept. page: the page that holds it, whose own open leaves it to it
    * (Agent.open); at: when they sent it, ms: its record's `sent` (one an annai before this wrote has none: the record's own time).

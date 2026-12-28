@@ -59,7 +59,7 @@ import { safeHref } from '../markdown.js';
  *   logged?: boolean, from?: 'koe' | 'kokoro', note?: string, mode?: 'append' | 'immediate', again?: boolean, at?: number, input?: boolean, why?: string,
  *   call?: { name: string, input: any }, seq?: number, forUser?: string, retold?: boolean, bare?: string, buttons?: boolean, files?: string[], titles?: string[],
  *   by?: { name: string, first: string | null, tried: boolean } | null, handed?: import('../handover.js').HandedFile[], handover?: string, recap?: string, claim?: string, chose?: boolean, typed?: boolean, fromScope?: string, turn?: string, urgent?: boolean, shown?: boolean, held?: boolean, fleeting?: boolean, line?: string, sent?: number, coming?: number }} Wake
- *   line: what the user sent: its id, which its `msg.held` (holdLine) and its `msg.user` both have;
+ *   line: what the user sent: its id, which its `msg.held` (holdLine) and its `msg.user` both have; a file wake's, its `msg.held`'s alone;
  *   sent: when they sent it, ms by the log's clock, taken once as they send it (holdLine) and never again: its `msg.user` (`heard`) says so when it is written late
  *   (#sentLate);
  *   coming: on a line a page that died held, how many photos or files sent with it that page was still keeping (Halves.holdLine): none came with it;
@@ -1066,7 +1066,7 @@ export class Agent {
       // A hand-over still owed is the restart turn's, so what she does with it can be undone (the page closed before she was done).
       this.#queue.push({ kind: 'restart', text: text + when, scope, at: Date.now(), ...(showing ? { shown: true } : {}), ...(transcript.handover ? { handover: transcript.handover } : {}) }); // it runs once the open is done
     }
-    // What the user sent to a page that died before a turn took it (holdLine): queued as it was sent, with the time they sent it. Kokoro's half takes it, as it does
+    // What the user sent, or files added, to a page that died before a turn took it (holdLine): queued as it was sent, with the time they sent it. Kokoro's half takes it, as it does
     // the restart.
     if (this.#half.name !== 'koe') for (const x of transcript.heldLines.values()) if (x && x.page !== this.#page && !this.#dropped.has(String(x.wake.line)) && !this.#queue.some((w) => w.line === x.wake.line)) {
       this.#queue.push({ ...x.wake, sent: x.at, scope, at: Date.now() });
@@ -1576,6 +1576,7 @@ export class Agent {
       this.hold(w.fallbacks, scope);
       w = { ...w, held: true };
     }
+    if (w.kind === 'file' && !w.line) w = { ...w, ...this.holdLine(w, scope) }; // and files, as a line of theirs is: a turn that takes the wake writes its record
     if (PAST_BUDGETS.includes(w.kind)) {
       this.enqueue(w);
       return Promise.resolve();
@@ -2570,7 +2571,8 @@ export class Agent {
    * What the user sent, written into its conversation's log the moment it is sent, before any wait: a `msg.held` record, as `hold` writes a reminder. Its
    * `msg.user`, written when a turn takes it, has the same id and settles it; a page that dies first leaves it to the next open. With no words the record says
    * nothing holds the line any more (its words went back to the box, or it was dropped with a card). Straight into the log, in the writes' turn: nothing that runs
-   * reads it, and it moves nothing. Not waited for, and quiet when refused (a full phone): the line goes on as it would without it. Its id and when they sent it
+   * reads it, and it moves nothing. A file wake is held so too (`kind`, `files`; annai's record, not a line of theirs): once its `wake` record is written it is let go
+   * (#logWakes). Not waited for, and quiet when refused (a full phone): the line goes on as it would without it. Its id and when they sent it
    * (now, unless it was held before) go on with the line, so a later copy of it, and its `msg.user`, say the same time.
    * @param {{ text: string } & Partial<Wake>} held @param {string} scope @returns {{ line: string, sent: number }}
    */
@@ -2582,8 +2584,8 @@ export class Agent {
   }
 
   /** holdLine's record, written by who holds the writes' turn; sent: when they sent it, ISO with its zone's offset in the log. @param {{ text: string } & Partial<Wake> & { sent: number }} held @param {string} scope */
-  #holdWrite({ kind: _kind, text, sent, ...rest }, scope) {
-    return record(this.store, scope, { now: this.#stamp(scope), type: 'msg.held', actor: 'user', data: { ...rest, sent: isoInZone(sent, this.timeZone()), page: this.#page }, texts: [['text', text]] });
+  #holdWrite({ kind, text, sent, ...rest }, scope) {
+    return record(this.store, scope, { now: this.#stamp(scope), type: 'msg.held', actor: kind === 'file' ? 'system' : 'user', data: { ...(kind === 'file' ? { kind } : {}), ...rest, sent: isoInZone(sent, this.timeZone()), page: this.#page }, texts: [['text', text]] });
   }
 
   /**
@@ -2712,6 +2714,8 @@ export class Agent {
         const others = first.filter((w) => !theirs(w) && (!w.logged || w.kind === 'cue'));
         if (others.length || reminders.length) await log({ type: 'wake', actor: 'system', data: { id: wakeId, meanwhile: true, reasons: others.map(reasonOf), ...carried } });
       }
+      // A file wake is in the log now: its held copy is let go, by the half that reads files (Koe's record of the same wake settles nothing).
+      if (this.#half.name !== 'koe') for (const w of wakes) if (w.kind === 'file' && w.line) this.holdLine({ line: w.line, text: '' }, w.scope ?? this.scope);
       for (const w of wakes) {
         if (w.logged) continue;
         if (w.kind === 'heard' && w.heard) {
@@ -2736,11 +2740,11 @@ export class Agent {
    * No write kept these lines and they are dropped, with a card: each one's held copy is let go (holdLine), a tap's or a photo's too, or a later start would
    * send again what they were told wasn't kept, and may have sent again by hand. Their typed words go back, never held (unsaved: the words joined by newlines, the
    * error), off the queue, and marked, so a line comes back once. What becomes of the failure is the caller's: most throw it on, #drain says it.
-   * @param {{ typed?: boolean, text?: string, logged?: boolean, line?: string, scope?: string }[]} lines @param {unknown} e
+   * @param {{ kind?: string, typed?: boolean, text?: string, logged?: boolean, line?: string, scope?: string }[]} lines @param {unknown} e
    */
   #unsaved(lines, e) {
     for (const w of lines) {
-      if (w.logged || !w.line) continue;
+      if (w.logged || !w.line || w.kind === 'file') continue; // files stay held: the next page's open queues them again
       this.holdLine({ line: w.line, text: '' }, w.scope ?? this.scope);
       this.#dropped.add(w.line);
     }

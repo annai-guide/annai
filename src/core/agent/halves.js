@@ -1153,6 +1153,7 @@ export class Halves {
       this.#alongside(held = this.kokoro.hold(w.fallbacks, scope));
       w = { ...w, held: true };
     }
+    if (w.kind === 'file') w = { ...w, ...this.kokoro.holdLine(w, scope) }; // and files, before the route (Agent.wake)
     this.#route(async () => {
       await this.#refresh();
       // Her add-on: now or never, in view.

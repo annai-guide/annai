@@ -15,7 +15,8 @@ import { updateAppSettings } from '../../src/core/settings.js';
 import { isoInZone, dueWords } from '../../src/core/time.js';
 import { lineKind } from '../../src/ui/line-kind.js';
 import { handOver } from '../../src/ui/composer.js';
-import { undoable } from '../../src/core/handover.js';
+import { undoable, filesToRead } from '../../src/core/handover.js';
+import { moveFile } from '../../src/core/waiting.js';
 import { useClock } from './clock.js';
 
 const KOE = { koe: { type: [{ text: '' }] } };
@@ -2093,4 +2094,227 @@ test('two halves: a line typed while the conversation is tidied up before her fi
   assert.deepEqual(await counts(k, 2), ONCE);
   const restart = (await eventsIn(k, ['wake'])).flatMap((e) => e.data.reasons).find((/** @type {any} */ r) => r.kind === 'restart');
   assert.doesNotMatch(restart.text, /in the middle of your turn/);
+});
+
+// A file added while she works (Add in its Files, a share, a drop) waits in memory as a line does, so it is held as one is: `msg.held` with `kind: 'file'` and its `files`.
+// Its `wake` record is written where a turn takes it, as before, and lets the held copy go.
+const FERRY = '/files/ferry.pdf';
+const HOTEL = '/files/hotel.pdf';
+/** They add a file to the open conversation, as bring-in.js does. @param {any} k @param {string} [path] */
+const addFile = async (k, path = FERRY) => {
+  await k.ws.write(k.trip, path, new TextEncoder().encode('%PDF'), { author: 'user', type: 'application/pdf' });
+  await k.agent.wake({ kind: 'file', scope: k.trip, files: [path], text: `The user added a file: /trip${path}` });
+};
+/** Her turns' records (not Koe's) that a file woke, each as its files. @param {any} k @returns {Promise<string[][]>} */
+const wokeFor = async (k) => (await eventsIn(k, ['wake'])).filter((e) => e.data.half !== 'koe')
+  .map((e) => e.data.reasons.flatMap((/** @type {any} */ r) => (r.kind === 'file' ? r.files : []))).filter((files) => files.length);
+/** Which of her requests name each file. @param {any} k @param {string[]} paths */
+const naming = (k, ...paths) => k.asked.flatMap((/** @type {any} */ x, /** @type {number} */ i) => (paths.every((p) => x.heard.includes(p)) ? [i] : []));
+
+for (const setup of Object.keys(SETUPS)) {
+  test(`two files added one after the other while she works, and annai closed: Files says they wait, and the next page's one turn reads both, once (${setup})`, async (t) => {
+    useClock(t);
+    // Koe answers and is done with her own wake for them: only the half that reads files lets them go.
+    const k = await kit(setup, { hang: (half) => half === 'kokoro' });
+    k.agent.send('Q1 a?');
+    await until(() => k.asked.length === 1, 5000);
+    await addFile(k);
+    await addFile(k, HOTEL);
+    await pause(200);
+    assert.deepEqual(await filesToRead(k.store, k.trip), [FERRY, HOTEL], 'Files says they wait');
+    assert.deepEqual(await wokeFor(k), [], 'she has not woken for them, and the chat says nothing yet');
+    const theirs = (await eventsIn(k, ['msg.user'])).length;
+    await nextPage(k);
+    assert.deepEqual(naming(k, FERRY, HOTEL)[0], 0, 'her first request names both');
+    assert.deepEqual(await wokeFor(k), [[FERRY, HOTEL]], 'one turn, one line in the chat');
+    assert.equal((await eventsIn(k, ['msg.user'])).length, theirs, 'no line of theirs is made of them');
+    assert.deepEqual([await filesToRead(k.store, k.trip), await heldIn(k)], [[], []]);
+    await nextPage(k);
+    assert.equal(k.asked.length, 0, 'nobody wakes again');
+  });
+
+  test(`a file added while she works, on a page that stays open: the log and her requests are as they were, but for the held copy (${setup})`, async (t) => {
+    useClock(t);
+    let go = () => {};
+    const gate = new Promise((r) => { go = () => r(false); });
+    let first = true;
+    const k = await kit(setup, { hang: (half) => { if (half !== 'kokoro' || !first) return false; first = false; return gate; } });
+    k.agent.send('Q1 a?');
+    await until(() => !first, 5000);
+    await addFile(k);
+    await addFile(k, HOTEL);
+    await pause(200);
+    const before = (await eventsIn(k, ['wake'])).filter((e) => e.data.half !== 'koe').length;
+    assert.deepEqual([before, await filesToRead(k.store, k.trip)], [1, [FERRY, HOTEL]]);
+    go();
+    await idleAtOnce(k, 1e6);
+    assert.deepEqual([naming(k, FERRY, HOTEL), k.asked.length, await wokeFor(k)], [[1], 2, [[FERRY, HOTEL]]], 'one more turn, for both');
+    const wakes = (await eventsIn(k, ['wake'])).filter((e) => e.data.half !== 'koe');
+    assert.deepEqual([wakes.length, wakes[1].data.reasons.map((/** @type {any} */ r) => Object.keys(r).join())], [2, ['kind,text,files', 'kind,text,files']], 'her record as it was, with no key more');
+    const held = (await eventsIn(k, ['msg.held'])).filter((e) => !/^Q/.test(e.data.text ?? ''));
+    assert.deepEqual(held.map((e) => [e.actor, e.data.kind ?? null, e.data.files ?? null]), [['system', 'file', [FERRY]], ['system', 'file', [HOTEL]], ['user', null, null], ['user', null, null]]);
+    assert.deepEqual([await filesToRead(k.store, k.trip), await heldIn(k), k.notices], [[], [], []]);
+    await nextPage(k);
+    assert.equal(k.asked.length, 0);
+  });
+}
+
+test('a file whose held copy the phone refuses goes on as it did, with no card; one whose wake it refuses is told once, and the next page reads it', async (t) => {
+  useClock(t);
+  for (const setup of [ONE, TWO]) {
+    const k = await kit(setup);
+    const store = refusing(k);
+    store.full((/** @type {any} */ ev) => ev.type === 'msg.held');
+    await addFile(k);
+    await idleAtOnce(k, 1e6);
+    assert.deepEqual([await wokeFor(k), k.notices, await filesToRead(k.store, k.trip)], [[[FERRY]], [], []], setup);
+    const w = await kit(setup);
+    const full = refusing(w);
+    full.full((/** @type {any} */ ev) => ev.type === 'wake' && ev.data.half !== 'koe');
+    await addFile(w);
+    await idleAtOnce(w, 1e6);
+    assert.deepEqual([w.notices.length, w.asked.length, await filesToRead(w.store, w.trip)], [1, 0, [FERRY]], `${setup}: Files still says it waits`);
+    full.full(null);
+    await nextPage(w);
+    assert.deepEqual([await wokeFor(w), await filesToRead(w.store, w.trip)], [[[FERRY]], []], setup);
+    await nextPage(w);
+    assert.equal(w.asked.length, 0, setup);
+  }
+});
+
+test('a file added while she works that is gone by the next opening, removed or moved to another trip: Files says nothing waits, and one turn is told of it, once', async (t) => {
+  useClock(t);
+  for (const setup of [ONE, TWO]) for (const how of ['removed', 'moved']) {
+    const k = await working(setup);
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+    await addFile(k);
+    await pause();
+    if (how === 'moved') await moveFile(k.ws, { scope: k.trip, path: FERRY }, kyoto, { author: 'user' });
+    else await k.ws.delete(k.trip, FERRY, { author: 'user' });
+    assert.deepEqual(await filesToRead(k.store, k.trip), [], `${setup}, ${how}`);
+    await nextPage(k);
+    assert.deepEqual(await wokeFor(k), [[FERRY]], `${setup}, ${how}: one turn`);
+    await nextPage(k);
+    assert.equal(k.asked.length, 0, `${setup}, ${how}`);
+  }
+});
+
+test("only what they sent and files are held: a plugin's wake is not, and a line's record says no kind", async (t) => {
+  useClock(t);
+  for (const setup of [ONE, TWO]) {
+    const k = await working(setup);
+    k.agent.wake({ kind: 'plugin', plugin: 'tides', text: 'a tide' });
+    await pause();
+    assert.deepEqual((await eventsIn(k, ['msg.held'])).map((e) => [e.data.text, 'kind' in e.data]), [['Q1 Is Nepenthe open?', false]], setup);
+  }
+});
+
+test('a file added as annai starts, before its plugins are there, is held at once, and the next page reads it', async (t) => {
+  useClock(t);
+  for (const setup of [ONE, TWO]) {
+    const k = await kit(setup, { kit: { ready: new Promise(() => {}) } });
+    await addFile(k);
+    await pause();
+    assert.deepEqual(await filesToRead(k.store, k.trip), [FERRY], setup);
+    await nextPage(k);
+    assert.deepEqual([await wokeFor(k), await filesToRead(k.store, k.trip)], [[[FERRY]], []], setup);
+  }
+});
+
+test('a file added while she works, then another conversation opened: it is written into its own, its held copy let go there, and read once on coming back', async (t) => {
+  useClock(t);
+  for (const setup of [ONE, TWO]) {
+    const k = await kit(setup, { hang: (half) => half === 'kokoro' });
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+    k.agent.send('Q1 a?');
+    await until(() => k.asked.length === 1, 5000);
+    await addFile(k);
+    await pause(200);
+    k.at.hang = () => false;
+    await k.agent.open(kyoto);
+    await idleAtOnce(k, 1e6);
+    assert.deepEqual([await wokeFor(k), await heldIn(k), await filesToRead(k.store, k.trip), (await eventsIn(k, ['msg.held'], kyoto)).length], [[[FERRY]], [], [FERRY], 0], setup);
+    await nextPage(k);
+    assert.deepEqual([await wokeFor(k), await filesToRead(k.store, k.trip)], [[[FERRY]], []], setup);
+    await nextPage(k);
+    assert.equal(k.asked.length, 0, setup);
+  }
+});
+
+test('a file no turn has taken, in what a tidy-up covers, is read on the next page', async (t) => {
+  useClock(t);
+  const k = await kit(ONE);
+  k.agent.send('Q1 a?');
+  await idleAtOnce(k);
+  await k.ws.write(k.trip, FERRY, new TextEncoder().encode('%PDF'), { author: 'user', type: 'application/pdf' });
+  k.agent.kokoro.holdLine({ kind: 'file', files: [FERRY], text: `The user added a file: /trip${FERRY}` }, k.trip);
+  for (const n of [3, 4]) {
+    k.agent.send(`Q${n} a?`);
+    await idleAtOnce(k);
+  }
+  k.at.reply = () => ({ text: 'A summary.' });
+  assert.equal(await k.agent.kokoro.summarizeNow(), 'done');
+  const [mark] = (await eventsIn(k, ['compaction'])).slice(-1);
+  assert.ok((await eventsIn(k, ['msg.held'])).find((e) => e.data.kind === 'file').seq <= mark.data.to, 'it lies in what the summary covers');
+  const theirs = (await eventsIn(k, ['msg.user'])).length;
+  await nextPage(k);
+  assert.deepEqual([await wokeFor(k), (await eventsIn(k, ['msg.user'])).length], [[[FERRY]], theirs]);
+});
+
+test('a Stop during a tidy-up lets go of what waits behind it; a file that waited is read on the next page', async (t) => {
+  useClock(t);
+  const k = await kit(ONE);
+  for (const n of [1, 3, 4]) {
+    k.agent.send(`Q${n} a?`);
+    await idleAtOnce(k);
+  }
+  k.at.hang = () => true;
+  k.asked.length = 0;
+  void k.agent.kokoro.summarizeNow().catch(() => {});
+  await until(() => k.asked.length === 1, 5000);
+  await addFile(k);
+  await pause();
+  k.agent.stop();
+  k.at.hang = () => false;
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual([await wokeFor(k), await filesToRead(k.store, k.trip)], [[], [FERRY]]);
+  await nextPage(k);
+  assert.deepEqual([await wokeFor(k), await filesToRead(k.store, k.trip)], [[[FERRY]], []]);
+});
+
+test("with Koe · Live a file added while Kokoro works is held, and the next page reads it, once", async (t) => {
+  /** @type {any} */
+  const k = await liveKit([{ said: 'Sure.', audio: tone(0.2) }], { hold: () => new Promise(() => {}) });
+  t.after(() => k.done());
+  await k.voice.unlock();
+  k.agent.send('Q1 a?');
+  await soon(async () => k.agent.kokoro.turning && (await eventsIn(k, ['out.speak'])).length === 1, 5000);
+  await addFile(k);
+  await soon(async () => (await filesToRead(k.store, k.trip)).length === 1, 5000);
+  assert.equal(k.agent.koeState, 'live');
+  assert.deepEqual(await wokeFor(k), []);
+  k.agent.leaving(true);
+  k.agent.hush('away');
+  for (const half of [k.agent.kokoro, k.agent.koe]) half.store = GONE;
+  /** @type {any[]} */
+  const asked = [];
+  const llm = { ...k.llm };
+  k.llm.types().get('scripted').run = async function* (/** @type {any} */ { request }) {
+    asked.push(holds(request).heard);
+    yield { type: 'tool_call', id: `n${asked.length}`, ...S };
+    yield { type: 'usage', usage: { input: 1, output: 1 } };
+    yield { type: 'stop', reason: 'tool' };
+  };
+  const opened = async () => {
+    asked.length = 0;
+    const next = new Halves({ store: k.store, ws: k.ws, llm, registry: k.registry, codec: k.codec, timeZone: () => 'UTC', secondMs: 10 });
+    next.addLoopTools(selfTools(next.kokoro));
+    await next.open(k.trip);
+    await idleAtOnce({ agent: next }, 1e6);
+    next.hush('away');
+    return asked.filter((x) => x.includes(FERRY)).length;
+  };
+  assert.ok(await opened() > 0, 'she is told of it');
+  assert.deepEqual([await wokeFor(k), await filesToRead(k.store, k.trip)], [[[FERRY]], []]);
+  assert.deepEqual([await opened(), (await wokeFor(k)).length, asked.length], [0, 1, 0], 'once');
 });
