@@ -452,6 +452,7 @@ export default function (test, assert) {
    * @param {{ target?: string | null }} [o] the conversation open: 'trip-a' unless said
    */
   const unsavedKit = (o = {}) => {
+    localStorage.removeItem('annai.unsent'); // the app has one dock, this page many: none begins with the words the last one kept (dock.js, unsent)
     const { registry } = kit();
     const agent = Object.assign(fakeAgent(), { target: o.target === undefined ? 'trip-a' : o.target });
     /** @type {{ title: string, body: string }[]} */
