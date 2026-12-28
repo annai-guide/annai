@@ -1,5 +1,5 @@
 {
-  "build": "dea940d33de1",
+  "build": "0c4de0dda2b0",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -71,7 +71,7 @@
     "/src/core/errors.js": "7c7eca77cb92",
     "/src/core/events.js": "96ea2d451049",
     "/src/core/forget.js": "a936d5101426",
-    "/src/core/handover.js": "44293f55b198",
+    "/src/core/handover.js": "434844e1245d",
     "/src/core/hash.js": "e3cf309df8cf",
     "/src/core/hooks.js": "1f7c77250bc6",
     "/src/core/html-text.js": "7f429dd2ab9c",
