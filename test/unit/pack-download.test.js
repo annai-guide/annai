@@ -2313,6 +2313,7 @@ test("one order for every reader: the lead lists, the guides, then the further s
     // Today's stops before the trip's last: a download that is cut has the nearest days' articles.
     const at = net.asked.filter((_, i) => kinds[i] === 'further').map((a) => wikis.findIndex((p) => p.at.join('|') === new URL(a.url).searchParams.get('ggscoord')));
     assert.deepEqual(at, [...at].sort((a, b) => a - b), `${editions}: in the plan's order`);
+    assert.equal(await lacksOf(ws, trip, editions), false, `${editions}: every stop has its second stage`);
   }
 });
 

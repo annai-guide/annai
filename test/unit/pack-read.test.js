@@ -75,6 +75,20 @@ test("a second stage's rows are read into the articles of their editions: each a
   assert.equal(pack.name(bixby, ['zh', 'en'])?.name, '比克斯比溪橋');
 });
 
+test("an article in one stop's second stage and another stop's own list is where its own list says, though the stage's file came first (a list added to a pack that had its stages)", async () => {
+  const { ws, trip } = await packTrip();
+  const [here, there] = [{ lat: 35.71, lng: 139.8 }, { lat: 35.714, lng: 139.8 }]; // about 450 m
+  const files = /** @type {[string, any, any][]} */ ([
+    ['/offline/wikipedia/w1.json', { id: 'w1', kind: 'wikipedia', edition: 'en' }, { at: [here.lat, here.lng], pages: [['Old Garden', here.lat, here.lng, 'A garden.', 'Q1']] }],
+    ['/offline/wikipedia/w1.x.en.ja.json', { id: 'w1', kind: 'wikipedia-editions' }, { at: [here.lat, here.lng], pages: [['旧庭園', here.lat, here.lng, '庭園。', 'Q1', 'ja']] }],
+    ['/offline/wikipedia/w2.ja.json', { id: 'w2', kind: 'wikipedia', edition: 'ja' }, { at: [there.lat, there.lng], pages: [['旧庭園', there.lat, there.lng, '庭園。', 'Q1']] }],
+  ]);
+  for (const [path, , v] of files) await ws.write(trip, path, JSON.stringify(v), { author: 'system' });
+  await ws.write(trip, MANIFEST, JSON.stringify({ format: 1, key: 'k', at: '2026-11-20T09:00:00.000Z', failed: [], stopped: false, bytes: 1, guides: [], voyage: ['en'], files: files.map(([path, f]) => ({ ...f, path, bytes: 1, items: 1 })) }), { author: 'system' });
+  const pack = await loadPack(ws, trip);
+  assert.deepEqual(pack?.pages(there, 1000, ['ja', 'en']).map((r) => [r[0], r[2]]), [['旧庭園', 0]]);
+});
+
 test('a broken pack is no pack, and a broken part is left out: never an error', async () => {
   const { ws, trip } = await packTrip();
   assert.equal(await loadPack(ws, trip), null);

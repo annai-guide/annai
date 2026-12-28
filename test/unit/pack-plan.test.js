@@ -29,6 +29,7 @@ test('Big Sur: OpenStreetMap around each stop and along each leg, Wikipedia at e
   assert.deepEqual(plan.names, ['Big Sur', 'Bixby Creek Bridge', 'Nepenthe', 'McWay Falls', 'Hearst Castle', 'Cambria Pines Lodge']);
   assert.ok(!('cut' in plan), 'nothing is left out');
   assert.equal(new Set(plan.parts.map((p) => p.id)).size, plan.parts.length);
+  assert.deepEqual([osm[0].id, wiki[0].id], ['otefmp5s73d', 'w16uoabhms5f'], 'the names of a stored pack\'s files: other ones would download every pack anew');
 });
 
 test('the same plan gives the same parts and key; moving a stop changes the key and only the parts near it', () => {
