@@ -425,11 +425,15 @@ for (const half of /** @type {const} */ (['one', 'kokoro', 'koe'])) {
     for (const ev of then) await log(ev);
     const t = await Transcript.load(store, SCOPE, { half, nonce: 'n' });
     /** What she reads after her call, each line by a word of it. */
-    const read = t.messages.at(-1)?.parts.map((/** @type {any} */ p) => /They chose|carried|late\.pdf|more\.pdf|The watch|tapped Undo/.exec(p.content ?? p.text)?.[0]);
+    const read = t.messages.at(-1)?.parts.map((/** @type {any} */ p) => /They chose|carried|late\.pdf|more\.pdf|The watch|tapped Undo|\[heard\]|Ramen/.exec(p.content ?? p.text)?.[0]);
     return { t, read };
   };
   const file = (/** @type {string} */ name) => ({ type: 'wake', data: { id: 'w-2', ...(hers ? {} : { half: 'koe' }), reasons: [{ kind: 'file', files: [`/files/${name}`], text: `The user added a file: /trip/files/${name}` }] } });
   const watch = { type: 'wake', data: { id: 'w-3', ...(hers ? {} : { half: 'koe' }), reasons: [{ kind: 'trigger', text: 'The watch fired.' }] } };
+  // A said line (Koe's, or one Shiori's own), and its words written down later.
+  const by = half === 'one' ? {} : { half: 'koe' };
+  const said = { type: 'heard', data: { id: 'h', wake: 'w-4', ...by } };
+  const words = { type: 'heard.text', data: { of: 'h', wake: 'w-4', text: 'Ramen first.', ...by } };
 
   test(`${half}: a file added while the card of a move waits ${hers ? 'is still hers to read after it, below its line; the rest that waited is settled and stays above' : 'settles with the rest: Koe reads no files'}`, async () => {
     for (const [what, o, kept, above] of /** @type {[string, any, string[], string[]][]} */ ([
@@ -437,6 +441,9 @@ for (const half of /** @type {const} */ (['one', 'kokoro', 'koe'])) {
       ['two, and a watch between', { waiting: [file('late.pdf'), watch, file('more.pdf')] }, ['late.pdf', 'more.pdf'], ['The watch']],
       ['a file and a watch in one wake', { waiting: [{ type: 'wake', data: { ...watch.data, reasons: [...file('late.pdf').data.reasons, ...watch.data.reasons] } }] }, ['late.pdf'], ['The watch']],
       ['one added while her request was out: she never read it', { early: [file('late.pdf')] }, ['late.pdf'], []],
+      // The words come after the file, while its line still stands where it can be moved: it stays a file's line.
+      ['one added while her request was out, then a said line\'s words', { early: [said, file('late.pdf'), words] }, ['late.pdf'], ['[heard]', 'Ramen']],
+      ['one added while the card waits, then a said line\'s words', { waiting: [said, file('late.pdf'), words] }, ['late.pdf'], ['[heard]', 'Ramen']],
     ])) {
       const { t, read } = await left(o);
       assert.deepEqual([t.unanswered, hers && t.waiting, t.handover, t.sentAt], [hers, hers && 'wake', null, undefined], what);
