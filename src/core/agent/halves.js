@@ -7,7 +7,7 @@ import { systemText, nowBlock, takeSnapshot } from './context.js';
 import { ME, SYS_SETTINGS, newId } from '../scopes.js';
 import { dueWords, isoInZone } from '../time.js';
 import { storedTexts, inputText } from './log.js';
-import { chatCandidates, koeWay, AllFailedError, whyWords, COOLDOWN_MS, linkFailed, firstWordsMs } from '../llm/fallback.js';
+import { chatCandidates, koeWay, AllFailedError, whyWords, COOLDOWN_MS, linkFailed } from '../llm/fallback.js';
 import { LiveKoe, SAID_WAIT_S } from '../koe/live.js';
 import { ProviderError, explainPlain } from '../llm/contract.js';
 import { t } from '../l10n.js';
@@ -83,6 +83,11 @@ export const KOE_FIRST_S = 3.5;
  * 2026-12-23). A look-up that never answers comes to it, and sound that never stops.
  */
 export const KOE_TELLS_S = 40;
+/**
+ * The longest Kokoro's next request waits for Koe's word to a line he hasn't read, in seconds from the latest thing they typed, said or sent: as long as her own model's wait for its first
+ * words with none set (spec §9.6). In 134 of 135 test talks her note stood there 1.0 to 5.9 s after the line, measured without her voice.
+ */
+export const KOE_WORD_S = 8;
 /** Kokoro reviews the conversation it hasn't read once this much of it has gone by (plan decision 8). */
 export const REVIEW_MS = 180_000;
 const REVIEW = /* en */ "a review: 3 minutes or more of conversation since you last looked. If something heard was meant for Shiori and Koe missed it, or Koe said something wrong, tell Koe; otherwise sleep.";
@@ -205,7 +210,7 @@ export class Halves {
   #why = '';
   /** When the first line Kokoro hasn't read came; 0: none. */
   #unseen = 0;
-  /** Whether Koe has said or shown anything since Kokoro was last woken: a chat Koe's first words to a typed line (#hold). */
+  /** Whether Koe has said or shown anything since their newest line: a chat Koe's first words to it (#hold). */
   #koeSpoke = false;
   /** Kokoro told Koe something for the user that Koe hasn't passed on since. */
   #unsaid = false;
@@ -1408,21 +1413,18 @@ export class Halves {
    * with Koe down or off, as one Shiori. @param {Wake[]} wakes @param {boolean} [going] between two requests of a turn that runs @returns {number} ms; Infinity: until something changes
    */
   #hold(wakes, going = false) {
-    const last = wakes.findLast((w) => hers(w) || (w.kind === 'note' && w.from === 'koe'));
-    const word = last && (isTheirs(last) || last.text === REVIEW) && this.koe.turning && !this.#koeSpoke;
-    // Going on, he waits only while a chat Koe is at a line of theirs: for her word to it (one they said: #cue) and, where that reply passes something on, for her note (#asking: her voice says
-    // "One moment." first). With the line alone he answered it as well. At most her own model's wait for its first words with none set (8 s), from the line: her note was there 1.0 to 5.9 s
-    // after it in 134 of 135 test talks, before the second or so her voice takes.
-    if (going) return this.koe.turning && !this.koe.waiting && (word || this.#cue || this.#asking) ? Math.max(0, this.#input.at + firstWordsMs(/** @type {any} */ ({}), KOE_CLASSIC) * this.secondMs / 1000 - Date.now()) : 0;
+    // Between two requests he waits only for a chat Koe at a line of theirs he hasn't read: until she has said something since it and passed on what she passes on (KOE_WORD_S).
+    if (going) return this.koe.turning && !this.koe.waiting && this.kokoro.transcript.saidSinceRead && (!this.#koeSpoke || this.#asking) ? Math.max(0, this.#input.at + KOE_WORD_S * this.secondMs - Date.now()) : 0;
     const speaking = this.kokoro.speakingNow || this.koe.speakingNow || this.live.view.name === 'hearing';
     const typing = this.kokoro.typingNow || this.kokoro.photoNow;
     if (!this.#works()) return wakes.some(isTheirs) && (typing || speaking) ? Infinity : 0;
     // Only what comes from the user's input gathers: their messages, and Koe's answers and questions about them.
+    const last = wakes.findLast((w) => hers(w) || (w.kind === 'note' && w.from === 'koe'));
     if (!last && !wakes.some((w) => w.input)) return 0;
     // While Koe owes them an answer he waits, and his first request reads it, so nothing is told twice. Asked of her here, never kept: a live Koe owes all of it (owesAnswer); a chat Koe, to a line
     // they typed or one a review begins at, her first words (#koeSpoke), until her turn ends. What she passed on last is his at once. Her live session is asked whatever koeState says: voice going off lets her end her sentence.
     const live = this.live.owesAnswer;
-    const owes = word || (live && last && last.kind !== 'note');
+    const owes = last && last.kind !== 'note' && (live || ((isTheirs(last) || last.text === REVIEW) && this.koe.turning && !this.#koeSpoke));
     const until = live ? Math.min(...wakes.map((w) => Number(w.at))) + KOE_TELLS_S * this.secondMs : this.#input.at + KOE_FIRST_S * this.secondMs; // live, from the first: asking on and on doesn't move it
     const answer = owes ? until - Date.now() : 0;
     if (answer <= 0 && (typing || speaking)) return Infinity;
@@ -1635,7 +1637,7 @@ export class Halves {
 
   /** Its next call reads every line so far. @param {Wake} w */
   #wakeKokoro(w) {
-    this.#cue = this.#owed = this.#koeSpoke = false;
+    this.#cue = this.#owed = false;
     this.#unseen = 0;
     this.kokoro.enqueue(w);
     this.#emitHalves(); // the sign, while it still gathers the user's messages too
@@ -1679,6 +1681,7 @@ export class Halves {
       this.#bothTold = false;
       this.#ownCued = false;
       this.#stopped.on = this.#stopHeld = false;
+      this.#koeSpoke = false;
     }
     if (e.type.startsWith('out.')) this.#up('koe'); // a live Koe that spoke works
     this.#koeSpoke ||= reaches(e); // not a live line cut as Koe · Chat takes over

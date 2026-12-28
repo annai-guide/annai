@@ -150,6 +150,82 @@ test("nothing of theirs is unread: his next request goes out at once, though Koe
   assert.ok(out.some((x) => x.who === 'koe' && x.at >= his[1] && x.at <= his[2]), 'Koe was at his note meanwhile');
 });
 
+/** Whether a request holds her word after their line. @param {any} request @param {string} line */
+const answeredIn = (request, line) => {
+  const texts = userTexts(request);
+  const at = texts.findLastIndex((x) => x.includes(line) && !x.startsWith('[Koe'));
+  return at >= 0 && texts.slice(at).some((x) => /^\[Koe said/.test(x));
+};
+
+for (const how of WAYS) test(`"never mind" ${how}, which Koe passes on with no word of hers and answers in her next reply: his next request waits for that word`, async (t) => {
+  const { k } = await talk(t, how, NEVER, { second: [goesOn(['tell_kokoro', { text: NEVER }]), calls(['speak', { text: 'Okay, never mind.' }])] });
+  assert.equal(answeredIn(k.sent['model-0'][1], NEVER), true);
+});
+
+test('a spoken line she only waited on, which he has read, and then a note of his: none of his requests waits for her word to the note', async (t) => {
+  const how = 'said, voice on';
+  const { after } = await talk(t, how, 'ok', {
+    second: [goesOn(['wait', { seconds: 30 }]), calls(['speak', { text: "It's open till ten." }])],
+    he: (request, n) => (n === 2 ? goesOn(tells(how, 'Open till ten.')) : n < 5 ? LOOK : sleep),
+  });
+  assert.ok(after.length > 3, `${after.length} requests`);
+  for (const x of after.slice(0, 4)) about(x, 2000, 'all four at her wait:'); // a later turn of his, woken by her answer, has its own start
+});
+
+/**
+ * A talk with no line held back: when each of his requests went out. his: his replies' times, ms, in order (the last for the rest); hers: the same for Koe.
+ * @param {any[]} he @param {any[]} koe @param {{ his: number[], hers: number[], playMs?: number, hears?: string[] }} o
+ */
+async function timed(he, koe, { his, hers, playMs = 1200, hears }) {
+  /** @type {number[]} */
+  const out = [];
+  let n = 0;
+  const k = await agentKit([he], {
+    koe: { type: koe }, voice: { speechIn: ['m-hear'], playMs, ...(hears ? { hears } : {}) }, agent: { secondMs: 1000 },
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId !== 'model-0') return pause(hers[Math.min(n++, hers.length - 1)]);
+      out.push(Date.now());
+      await pause(his[Math.min(out.length, his.length) - 1]);
+    },
+  });
+  return { k, out, apart: () => out.slice(1).map((x, i) => x - out[i]) };
+}
+
+test('the first question, which Koe passes on behind a sentence of 3 s: his first request has read it, so his next one waits for nothing', async (t) => {
+  useClock(t);
+  const { k, apart } = await timed([LOOK, LOOK, sleep], [passes(FIRST), sleep], { his: [300], hers: [500], playMs: 3000 });
+  k.agent.send(FIRST);
+  await idleAtOnce(k, 1e6);
+  about(apart()[0], 300);
+});
+
+test('a line said aloud after she has told what he found, he still at work: his next request waits for her word to it', async (t) => {
+  useClock(t);
+  const { k } = await timed([goesOn(tells('on', 'Open till ten.'), ['list', { path: '/trip/' }]), LOOK, LOOK, sleep],
+    [passes(FIRST), calls(['speak', { text: "It's open till ten." }]), calls(['speak', { text: 'Okay, never mind.' }]), sleep], { his: [500, 4500, 500], hers: [1000, 1000, 3000, 1000], hears: [NEVER] });
+  k.agent.send(FIRST);
+  await until(async () => (await said(k)).some(([, x]) => x === "It's open till ten."), 60_000);
+  await pause(2000);
+  if (k.agent.state.name !== 'listening') k.agent.tap();
+  await until(() => k.agent.state.name === 'listening', 60_000);
+  await hear(k, 'where-eat');
+  await idleAtOnce(k, 1e6);
+  const first = k.sent['model-0'].find((/** @type {any} */ r) => userTexts(r).some((x) => x.includes(NEVER)));
+  assert.equal(answeredIn(first, NEVER), true);
+});
+
+test('a reminder that comes after her word to their line: his next request does not wait for another', async (t) => {
+  useClock(t);
+  const { k, apart } = await timed([LOOK, sleep], [passes(FIRST), goesOn(['speak', { text: 'Okay.' }]), sleep], { his: [10_000, 500], hers: [1000] });
+  k.agent.send(FIRST);
+  await pause(8000);
+  k.agent.send('ok');
+  await pause(2000);
+  k.agent.wake({ kind: 'trigger', text: 'a watch: rain' });
+  await idleAtOnce(k, 1e6);
+  about(apart()[0], 10_000);
+});
+
 // What ends his turn ends that wait with it, and what they said meanwhile is not the stopped turn's.
 for (const what of ['the Stop', "Undo's Stop of him alone", 'Start fresh', 'another conversation']) test(`${what} while he waits for her word: his turn is over at once`, async (t) => {
   let ms = Infinity;
