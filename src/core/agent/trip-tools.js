@@ -1,7 +1,7 @@
 import { createTrip, listTrips, kindOf, tripMirror, scopeTitle, talks, cameFromFile, fileEnd } from '../scopes.js';
 import { resolvePath, rootOf, RESULT_MAX, READ_ON } from './tools.js';
 import { cut as cutAt } from '../web-search.js';
-import { storedTexts, record } from './log.js';
+import { storedTexts, record, endsHerTurn } from './log.js';
 import { moveFile } from '../waiting.js';
 import { fileText } from '../mail.js';
 import { validate } from '../schema.js';
@@ -126,15 +126,17 @@ export function tripTools(app) {
   /** Whether the call's conversation is a dated trip, by its trip.json (a chat becomes a trip by its own dates). @param {ToolCall} call */
   const dated = async (call) => Boolean(call.trip && (await ws.readJSON(call.trip, '/trip.json').catch(() => null))?.start);
   /**
-   * The files a call is for: those it names, or, with none named, the fresh files of the hand-over it was made for (the conversation's own, in a
-   * chat). A dated trip's stay unless named: start_trip there doesn't open what it starts.
+   * The files a call is for: those it names, or, with none named, the fresh files of the hand-over it was made for and the photos just taken with
+   * the camera button (the conversation's own, in a chat). A dated trip's stay unless named: start_trip there doesn't open what it starts.
    * @param {any} i @param {ToolCall} call
    */
   const filesOf = async (i, call) => {
     if (Array.isArray(i.files) && i.files.length) return findAll(i.files, call);
     if (await dated(call)) return [];
-    const handed = (await handOvers(call)).flatMap((e) => (Array.isArray(e.data?.handed) ? e.data.handed : []));
-    const fresh = handed.filter((/** @type {any} */ f) => f?.new && String(f.path).startsWith('/trip/files/')).map((/** @type {any} */ f) => String(f.path));
+    const fresh = (await handOvers(call)).flatMap((e) => [
+      ...(Array.isArray(e.data?.handed) ? e.data.handed : []).filter((/** @type {any} */ f) => f?.new).map((/** @type {any} */ f) => String(f.path)),
+      ...taken(e),
+    ]).filter((p) => p.startsWith('/trip/files/'));
     const there = [];
     for (const p of fresh) if (await store.tx(['files'], 'readonly', (t) => t.getFile(/** @type {string} */ (call.trip), p.slice('/trip'.length)))) there.push(p);
     return findAll(there, call);
@@ -171,12 +173,18 @@ export function tripTools(app) {
     }
     return { moved, planned };
   };
-  /** The user's messages with the turn's hand-overs, in this conversation, oldest first. @param {ToolCall} call */
+  /** The paths of the photos just taken with a message: the camera button's (a part she is shown of a stored one has its region; transcript.js #handed). @param {any} e @returns {string[]} */
+  const taken = (e) => (Array.isArray(e.data?.images) ? e.data.images : []).filter((/** @type {any} */ i) => i.told && !i.region).map((/** @type {any} */ i) => String(i.path));
+  /**
+   * The user's messages the turn works on, in this conversation, oldest first: those of its hand-overs, and those with a photo just taken since her
+   * last turn ended. A camera's photo has no hand-over id, and Koe writes its message under a wake of its own, or none (Koe · Live).
+   * @param {ToolCall} call
+   */
   const handOvers = async (call) => {
     const ids = call.handovers?.length ? call.handovers : call.handover ? [call.handover] : [];
-    if (!ids.length) return [];
-    const users = await store.tx(['events'], 'readonly', (t) => t.listEvents(call.scope, { types: ['msg.user'], reverse: true, limit: 50 }));
-    return users.filter((e) => ids.includes(e.data?.handover)).reverse();
+    const log = await store.tx(['events'], 'readonly', (t) => t.listEvents(call.scope, { types: ['msg.user', 'turn.end'], reverse: true, limit: 50 }));
+    const end = log.findIndex(endsHerTurn); // newest first; -1: she ended none since these
+    return log.filter((e, i) => e.type === 'msg.user' && (ids.includes(e.data?.handover) || ((end < 0 || i < end) && taken(e).length))).reverse();
   };
   /**
    * The newest line the user said in a conversation (talks: typed, or heard and not set aside), with its words once written down, or null;
@@ -206,8 +214,9 @@ export function tripTools(app) {
     }
   };
   /**
-   * What goes into the trip's conversation, before anything of hers there, as wakes in order: the user's messages of the hand-over (their files
-   * where they are now); on a move (open_trip), their last line too, unless one of those is it; then what she did, and her recap.
+   * What goes into the trip's conversation, before anything of hers there, as wakes in order: the user's messages of the hand-over or with a photo
+   * just taken (their files and photos where they are now); on a move (open_trip), their last line too, unless one of those is it; then what she did,
+   * and her recap.
    * @param {Awaited<ReturnType<typeof moveAll>>} went @param {ToolCall} call @param {{ started: boolean, recap?: string }} o @returns {Promise<import('./loop.js').Wake[]>}
    */
   const cargo = async ({ moved, planned }, call, { started, recap }) => {
@@ -216,7 +225,8 @@ export function tripTools(app) {
     const msgs = await handOvers(call);
     let copies = 0;
     for (const msg of msgs) {
-      // Its words, kept in the message or beside it (a long one), and its files where they are now; with neither, no copy.
+      // Its words, kept in the message or beside it (a long one), and its files and photos where they are now. A hand-over's message goes with its words
+      // even where its files stayed; one known only by its photo goes only with a photo of it.
       const text = String((await storedTexts(store, msg)).text ?? msg.data.text ?? '') || FILES_ONLY;
       const handed = (Array.isArray(msg.data.handed) ? msg.data.handed : []).flatMap((/** @type {any} */ f) => {
         const path = moved.get(f.path);
@@ -224,12 +234,14 @@ export function tripTools(app) {
         const { planned: _, ...rest } = f;
         return [{ ...rest, path, ...(planned.get(path) ? { planned: planned.get(path) } : {}) }];
       });
-      if (handed.length || text !== FILES_ONLY) {
-        wakes.push({ kind: 'user', text, handed, handover: String(msg.data.handover), fromScope: call.scope });
+      const photos = taken(msg).flatMap((p) => { const path = moved.get(p); return path ? [{ path }] : []; });
+      const { handover } = msg.data;
+      if (handed.length || photos.length || (handover && text !== FILES_ONLY)) {
+        wakes.push({ kind: 'user', text, handed, ...(photos.length ? { photos } : {}), ...(handover ? { handover: String(handover) } : {}), fromScope: call.scope });
         copies++;
       }
     }
-    const handedCopies = copies; // what the hand-overs left there: her cue says "their message" and "what they handed you" only of these
+    const handedCopies = copies; // what the hand-overs and photos left there: her cue says "their message" and "what they handed you" only of these
     // Copied as the user's, so it is their talking there too; a line with no words (yet: a heard one is written down after her turn) has none to copy.
     const last = started ? null : await lastLine(call.scope);
     if (last && !msgs.some((m) => m.seq === last.seq) && !NO_WORDS.includes(last.text.trim())) {
