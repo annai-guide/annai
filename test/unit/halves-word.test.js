@@ -204,7 +204,7 @@ test('a line said aloud after she has told what he found, he still at work: his 
   const { k } = await timed([goesOn(tells('on', 'Open till ten.'), ['list', { path: '/trip/' }]), LOOK, LOOK, sleep],
     [passes(FIRST), calls(['speak', { text: "It's open till ten." }]), calls(['speak', { text: 'Okay, never mind.' }]), sleep], { his: [500, 4500, 500], hers: [1000, 1000, 3000, 1000], hears: [NEVER] });
   k.agent.send(FIRST);
-  await until(async () => (await said(k)).some(([, x]) => x === "It's open till ten."), 60_000);
+  await soon(async () => (await said(k)).some(([, x]) => x === "It's open till ten."));
   await pause(2000);
   if (k.agent.state.name !== 'listening') k.agent.tap();
   await until(() => k.agent.state.name === 'listening', 60_000);
