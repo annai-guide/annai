@@ -131,6 +131,25 @@ test('how far round a point the pack holds every place: a whole part to its edge
   }
 });
 
+test("without a connection, at each stop of a day in a city, the pack has that stop's own nearest 20 articles, not the first stop's alone", async () => {
+  // An article every 60 m, so 20 reach about 150 m; the stops are 120 m, 780 m and 2.8 km from the first.
+  const at = { lat: 39.1, lng: -94.58 };
+  const city = Array.from({ length: 60 * 9 }, (_, k) => ({ title: `Article ${k}`, lat: at.lat + (60 * (Math.floor(k / 9) - 6) + 7) / 111_195, lon: at.lng + (60 * ((k % 9) - 4) + 11) / (111_195 * Math.cos((at.lat * Math.PI) / 180)) }));
+  const nearest = (/** @type {{ lat: number, lng: number }} */ p) => [...city].sort((a, b) => meters(p, { lat: a.lat, lng: a.lon }) - meters(p, { lat: b.lat, lng: b.lon })).slice(0, 20);
+  const wikipedia = (/** @type {string} */ url) => {
+    const [lat, lng] = String(new URL(url).searchParams.get('ggscoord')).split('|').map(Number);
+    return { query: { pages: nearest({ lat, lng }).map(({ title, lat, lon }) => ({ title, coordinates: [{ lat, lon }], extract: `${title}: what it is.` })) } };
+  };
+  const stops = [39.1, 39.1011, 39.107, 39.1252].map((lat) => ({ lat, lng: at.lng }));
+  const { ws, trip } = await packTrip(Object.fromEntries(stops.map((p, k) => [`/plan/s${k}.json`, { id: `s${k}`, title: `Stop ${k}`, fixed: false, start: { at: `2026-11-27T1${k}:00:00Z`, tz: 'America/Chicago' }, place: { name: `Stop ${k}`, ...p } }])));
+  await downloadPack({ ws, scope: trip, ...services({ overpass: () => ({ elements: [] }), wikipedia }), version: '1.0.0', editions: ['en'], gapMs: 0 });
+  const pack = await loadPack(ws, trip);
+  for (const [k, p] of stops.entries()) {
+    const held = new Set(pack?.pages(p, 1000, ['en']).map((r) => r[0]));
+    assert.deepEqual(nearest(p).filter((a) => !held.has(a.title)).map((a) => a.title), [], `at stop ${k}`);
+  }
+});
+
 test('meters to a line across the date line: the short way, as the plan joins the stops', () => {
   const line = /** @type {[number, number][]} */ ([[-17, 179.8], [-17, -179.8]]); // Fiji's 180th meridian, 0.4° wide
   assert.ok(toLine({ lat: -17, lng: 179.99 }, line) < 50);

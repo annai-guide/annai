@@ -1406,6 +1406,24 @@ test("the quick parts come first: every Wikipedia part, the stops' and the way's
   assert.equal(m.files.filter((f) => f.kind === 'osm').length, 5);
 });
 
+test("a pack from when a second stop in a town had no Wikipedia list of its own: its next download asks for that list alone, and what it had stays as it was", async () => {
+  const near = { lat: INLAND.lat + 0.004, lng: INLAND.lng }; // about 450 m on
+  const { ws, trip } = await packTrip({ '/plan/a.json': yufuinStop('First', INLAND, 1), '/plan/b.json': yufuinStop('Second', near, 2) });
+  await downloadPack({ ws, scope: trip, ...services({ overpass: noOsm, wikipedia: (url) => inlandAnswer(url) }), version: V, editions: EN, gapMs: 0 });
+  const [, second] = (await planFor(ws, trip)).parts.filter((p) => p.kind === 'wikipedia').map((p) => pathOf(p));
+  // The pack as it was then: without that list, and with the plan's key of then.
+  const m = await ws.readJSON(trip, MANIFEST);
+  await ws.writeMany(trip, [{ path: second, content: null }, { path: MANIFEST, content: JSON.stringify({ ...m, key: 'then', files: m.files.filter((/** @type {any} */ f) => f.path !== second) }) }], { author: 'system' });
+  const had = await ws.list(trip, '/offline/');
+  const net = services({ overpass: noOsm, wikipedia: (url) => inlandAnswer(url) });
+  const now =await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
+  assert.deepEqual(net.asked.map((a) => new URL(a.url)).filter((u) => !u.hostname.endsWith('wikivoyage.org')).map((u) => u.searchParams.get('ggscoord')), [`${near.lat}|${near.lng}`]);
+  const has = new Map((await ws.list(trip, '/offline/')).map((/** @type {any} */ f) => [f.path, f.hash]));
+  for (const f of had) if (f.path !== MANIFEST) assert.equal(has.get(f.path), f.hash, f.path);
+  assert.ok(has.has(second));
+  assert.deepEqual([now.failed, now.stopped], [[], false]);
+});
+
 test("a stop in the first parts asks nothing more, looks for no guides, and keeps every part the pack had, however old", async () => {
   const { ws, trip } = await packTrip(farStops(3));
   await downloadPack({ ws, scope: trip, ...services({ overpass: noOsm, wikipedia: same }), version: V, editions: EN, gapMs: 0 });

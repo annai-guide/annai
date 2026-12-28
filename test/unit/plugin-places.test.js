@@ -2390,7 +2390,7 @@ test('at a stop in a big city with no connection, and for Koe: the nearest there
   assert.ok(endings(far).includes(PARTIAL), far);
 });
 
-test("at two stops 4 km apart in a city of 3,000 places or more, both services are asked with a connection, so no live article is lost; without one, the pack's nearest places and no warning of places", async () => {
+test("at two stops 4 km apart in a city of 3,000 places or more, both services are asked with a connection, so no live article is lost; without one, the pack's nearest places and each stop's own articles, and no warning of places", async () => {
   // Each stop's 5 km holds 1,200 places within its first kilometer, and beyond it 2,500 (its part is whole to its edge) or 3,000 (to its first kilometer).
   for (const beyond of [2500, 3000]) {
     const { run, ws, trip, asked } = await setup({ trip: true });
@@ -2403,12 +2403,11 @@ test("at two stops 4 km apart in a city of 3,000 places or more, both services a
     // The other stop's first kilometer is among the places beyond a stop's own; the rest lie north of the point between them, within 5 km of both.
     const between = Array.from({ length: beyond - 1200 }, (_, k) => placeAt(east(2000), 'node', k + 1, 1100 + (2000 * k) / (beyond - 1200), { name: `Far cafe ${k}`, amenity: 'cafe' }));
     const map = [...between, ...[A, B].flatMap((at, j) => cityAround(at, { near: 1200, far: 0 }).map((e) => ({ ...e, id: e.id + j * 1_000_000 })))];
-    // Wikipedia's list is at A alone, as B is within the 7 km one list reaches.
-    await downloadPack({ ws, scope: id, ...services({ overpass: overpassOf(map), wikipedia: (url) => (url.includes(`ggscoord=${A.lat}%7C${A.lng}`) ? southOf(A, 'Held', 20, 10, 10) : NONE) }), version: '1', editions: ['en'], gapMs: 0 });
+    await downloadPack({ ws, scope: id, ...services({ overpass: overpassOf(map), wikipedia: (url) => (url.includes(`ggscoord=${A.lat}%7C${A.lng}`) ? southOf(A, 'Held at A', 20, 10, 10) : southOf(B, 'Held at B', 20, 10, 10, 3000)) }), version: '1', editions: ['en'], gapMs: 0 });
     /** Both services as they answer there with a connection. @param {{ lat: number, lng: number }} at */
     const live = (at) => (/** @type {string} */ url) => (url.includes('wikipedia.org') ? southOf(at, 'Live', 50, 10, 5) : { elements: [placeAt(at, 'node', 1, 20, { name: 'Live cafe', amenity: 'cafe' })] });
     const of = (/** @type {string} */ out, /** @type {string} */ source) => rowsOf(out).filter((r) => r[5] === source);
-    for (const [at, held] of /** @type {[{ lat: number, lng: number }, number][]} */ ([[A, 20], [B, 0]])) {
+    for (const [at, held] of /** @type {[{ lat: number, lng: number }, string][]} */ ([[A, 'Held at A'], [B, 'Held at B']])) {
       const before = asked.length;
       const online = await run('nearby', at, live(at));
       assert.ok(asked.slice(before).some((a) => a.url.includes('overpass')), 'Overpass is asked');
@@ -2423,7 +2422,7 @@ test("at two stops 4 km apart in a city of 3,000 places or more, both services a
       assert.deepEqual([of(noMap, 'wikipedia').length, of(noMap, 'wikipedia').every((r) => r[0].startsWith('Live '))], [50, true], noMap);
       for (const [answer, more] of /** @type {[any, any][]} */ ([[noNetwork, {}], [nothing, { offline: true }]])) {
         const out = await run('nearby', at, answer, more);
-        assert.deepEqual([of(out, 'wikipedia').length, of(out, 'osm').length], [held, 40], out);
+        assert.deepEqual([of(out, 'wikipedia').filter((r) => r[0].startsWith(held)).length, of(out, 'wikipedia').length, of(out, 'osm').length], [20, 20, 40], out);
         assert.ok(!endings(out).some((l) => l.includes('may be missing')), out);
       }
     }

@@ -45,6 +45,29 @@ test('the same plan gives the same parts and key; moving a stop changes the key 
   assert.notEqual(packPlan({ trip: { places: ['Monterey'] }, items: bigSur }).key, a.key); // the names count too
 });
 
+/** A made-up day in a city with no language of its own to add: the way back to the hotel is said 20 m from where it was in the morning. */
+const cityDay = /** @type {[string, number, number][]} */ ([['Hotel', 39.1, -94.58], ['Museum', 39.1011, -94.58], ['Market', 39.108, -94.58], ['Park', 39.125, -94.57], ['Back at the hotel', 39.1002, -94.58]])
+  .map(([name, lat, lng], k) => ({ path: `/plan/${k}.json`, item: { title: name, start: { at: new Date(Date.UTC(2026, 10, 25, 14 + k)).toISOString() }, place: { name, lat, lng } } }));
+const wikiOf = (/** @type {import('../../src/core/pack/plan.js').PackPlan} */ plan) => plan.parts.filter((p) => p.kind === 'wikipedia');
+
+test('a day in a city: each stop has its own Wikipedia list, one 120 m from another too, in the order of the day, and the estimate counts them all; the hotel in the morning and in the evening has one', () => {
+  const plan = packPlan({ trip: null, items: cityDay });
+  assert.deepEqual(wikiOf(plan).map((p) => p.label), ['near Hotel', 'near Museum', 'near Market', 'near Park']);
+  assert.deepEqual(wikiOf(plan).map((p) => p.at), cityDay.slice(0, 4).map(({ item }) => [item.place.lat, item.place.lng]));
+  assert.equal(estimate(wanted(plan, ['en']), 0, ['en']), 2 * SIZES.osmStop + 4 * SIZES.wikipedia); // the museum and the market share the hotel's places
+});
+
+test("a stop taken out of a day in a city, or moved, takes only its own Wikipedia list with it: the other stops' stay in the pack", () => {
+  const ids = (/** @type {typeof cityDay} */ items) => wikiOf(packPlan({ trip: null, items })).map((p) => p.id);
+  const [hotel, museum, market, park] = ids(cityDay);
+  assert.deepEqual(ids(cityDay.slice(1, 4)), [museum, market, park]);
+  const moved = structuredClone(cityDay);
+  moved[2].item.place.lat += 0.003;
+  const now = ids(moved);
+  assert.deepEqual([now[0], now[1], now[3]], [hotel, museum, park]);
+  assert.notEqual(now[2], market);
+});
+
 test('a flight is no leg, the same place twice in a row is one stop, and items without a place or a time', () => {
   const items = [
     { path: '/plan/sfo.json', item: { title: 'Fly out', start: { at: '2026-11-25T08:00:00Z' }, place: { name: 'SFO', lat: 37.6213, lng: -122.379 } } },

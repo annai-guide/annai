@@ -6,8 +6,8 @@ import { GEOSEARCH_MAX_M } from '../wiki.js';
  * What a trip's offline pack holds (spec §11.5), worked out from its plan. The stops are the plan's
  * items with a place, in the order of their times. Around each stop, OpenStreetMap places within
  * 5 km; between one stop and the next, within 3 km of the straight line (legs are straight lines:
- * there is no routing); Wikipedia summaries at each stop and every 15 km on the way (the nearest 20 of each edition read there, the traveller's and
- * the place's own, and with more than one, each edition's summary of the articles the others' lists hold). Wikivoyage guides are found when downloading, from the names here
+ * there is no routing); Wikipedia summaries at each stop, however near another, and every 15 km on the way (the nearest 20 of each edition read
+ * there, the traveller's and the place's own, and with more than one, each edition's summary of the articles the others' lists hold). Wikivoyage guides are found when downloading, from the names here
  * and Wikipedia's.
  * @typedef {import('../workspace.js').Workspace} Workspace
  * @typedef {[lat: number, lng: number]} LatLng
@@ -27,7 +27,13 @@ export const STOP_M = 5000;
 export const CORRIDOR_M = 3000;
 export const STRETCH_KM = 40;
 export const WIKI_EVERY_KM = 15;
+/** A point of the way this near one that has its list gets none: in the country 20 English articles reach 6 to 10 km (San Gimignano, Montepulciano, 2026-12-28). */
 export const WIKI_APART_KM = 7;
+/**
+ * Stops nearer than this are one place, with one list. Farther apart each has its own, as 20 articles reach 124 to 1,284 m round most stops of made-up
+ * days in Tokyo, Paris and Tuscany's towns in English, and 67 m at the least in the place's own language (measured 2026-12-28).
+ */
+const SAME_M = 50;
 export const WIKI_RADIUS_M = GEOSEARCH_MAX_M; // the largest Wikipedia searches
 
 /**
@@ -115,7 +121,7 @@ export function planStops(items) {
   for (const { item } of placed) {
     const s = { name: String(item.place.name ?? item.title ?? '').trim() || 'a plan stop', lat: item.place.lat, lng: item.place.lng };
     const last = out[out.length - 1];
-    if (!last || meters(last, s) >= 50) out.push(s);
+    if (!last || meters(last, s) >= SAME_M) out.push(s);
   }
   return out;
 }
@@ -127,13 +133,13 @@ export function packPlan({ trip, items }) {
   const osm = [];
   /** @type {WikiPart[]} */
   const wiki = [];
-  const wikiNear = (/** @type {LatLng} */ p) => wiki.some((w) => meters(pt(w.at), pt(p)) < WIKI_APART_KM * 1000);
+  const wikiWithin = (/** @type {number} */ m, /** @type {LatLng} */ p) => wiki.some((w) => meters(pt(w.at), pt(p)) < m);
   // The stops first, then the way between them, in OpenStreetMap's parts and then Wikipedia's. A download takes every Wikipedia part's lists first,
   // then the guides, the second stages, and OpenStreetMap's parts (download.js), each in this order: one stopped partway has the stops' before the way's.
   for (const s of stops) {
     const here = /** @type {LatLng} */ ([r4(s.lat), r4(s.lng)]);
     if (!osm.some((o) => o.km === 0 && meters(pt(o.points[0]), s) < 1000)) osm.push(osmPart([here], STOP_M, 0, { how: 'around', names: [s.name] }));
-    if (!wikiNear(here)) wiki.push(wikiPart(here, { how: 'near', names: [s.name] }));
+    if (!wikiWithin(SAME_M, here)) wiki.push(wikiPart(here, { how: 'near', names: [s.name] }));
   }
   for (let i = 0; i + 1 < stops.length; i++) {
     const [a, b] = [stops[i], stops[i + 1]];
@@ -148,7 +154,7 @@ export function packPlan({ trip, items }) {
     }
     for (let d = WIKI_EVERY_KM; d < km - WIKI_APART_KM / 2; d += WIKI_EVERY_KM) {
       const p = between(a, b, d / km);
-      if (!wikiNear(p)) wiki.push(wikiPart(p, place));
+      if (!wikiWithin(WIKI_APART_KM * 1000, p)) wiki.push(wikiPart(p, place));
     }
   }
   const places = (Array.isArray(trip?.places) ? trip.places : []).filter((/** @type {unknown} */ x) => typeof x === 'string' && x.trim());
