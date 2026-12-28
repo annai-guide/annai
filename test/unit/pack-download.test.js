@@ -1424,6 +1424,28 @@ test("a pack from when a second stop in a town had no Wikipedia list of its own:
   assert.deepEqual([now.failed, now.stopped], [[], false]);
 });
 
+test("in a city the guides are looked up as with one list: by the titles of lists 7 km apart, the first in the day's order, not the first that came; a list that didn't come leaves its neighbour's", async () => {
+  // Two stops 450 m apart and one 20 km on, then one more first thing in the morning, 450 m before them: each list's one title says whose it is.
+  const north = (/** @type {number} */ m) => ({ lat: INLAND.lat + m / 111_195, lng: INLAND.lng });
+  const { ws, trip } = await packTrip({ '/plan/a.json': yufuinStop('A', north(0), 2), '/plan/b.json': yufuinStop('B', north(450), 3), '/plan/c.json': yufuinStop('C', north(20_000), 4) });
+  const wikipedia = (/** @type {string} */ url) => {
+    const [lat, lng] = String(new URL(url).searchParams.get('ggscoord')).split('|').map(Number);
+    const by = lat < INLAND.lat - 0.002 ? 'Z' : lat < INLAND.lat + 0.002 ? 'A' : lat < INLAND.lat + 0.1 ? 'B' : 'C';
+    return { query: { pages: [{ ns: 0, title: `By ${by}`, coordinates: [{ lat, lon: lng }], pageprops: { wikibase_item: `Q${by.charCodeAt(0)}` }, extract: 'A place.' }] } };
+  };
+  const run = async (/** @type {(url: string) => any} */ answer) => {
+    const net = services({ overpass: noOsm, wikipedia: answer });
+    await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
+    return namesAsked(net.asked, 'en.wikivoyage.org');
+  };
+  // A's list doesn't come: B's, 450 m on, gives the titles there.
+  assert.deepEqual(await run((url) => (url.includes(`ggscoord=${INLAND.lat}%7C`) ? new Response('', { status: 503 }) : wikipedia(url))), ['A', 'B', 'C', 'By B', 'By C']);
+  assert.deepEqual(await run(wikipedia), ['A', 'B', 'C', 'By A', 'By C']);
+  await ws.write(trip, '/plan/z.json', yufuinStop('Z', north(-450), 1), { author: 'user' });
+  // Z's list comes after those the pack has, and is read first, as Z is first in the day.
+  assert.deepEqual(await run(wikipedia), ['Z', 'A', 'B', 'C', 'By Z', 'By C']);
+});
+
 test("a stop in the first parts asks nothing more, looks for no guides, and keeps every part the pack had, however old", async () => {
   const { ws, trip } = await packTrip(farStops(3));
   await downloadPack({ ws, scope: trip, ...services({ overpass: noOsm, wikipedia: same }), version: V, editions: EN, gapMs: 0 });

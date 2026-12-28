@@ -1,5 +1,5 @@
 import { overpassServers, overpassFilters, osmRow, KIND_NAMES } from './osm.js';
-import { planFor, guideTitles, hashId, labelOf, WIKI_RADIUS_M } from './plan.js';
+import { planFor, guideTitles, hashId, labelOf, WIKI_RADIUS_M, WIKI_APART_KM } from './plan.js';
 import { answerJSON, answerWords } from '../answer.js';
 import { readAppSettings } from '../settings.js';
 import { t } from '../l10n.js';
@@ -418,7 +418,7 @@ async function fetchPack(o) {
     }
   };
   // The quick ones first, a request a second: every Wikipedia part's lists, the stops' and the way's, so the guides read the titles they give; then the
-  // guides (they read every guide edition's lists); then the lists in the places' own editions, one more a part; then the second stages, which need every list of their part; then what takes long, OpenStreetMap's parts
+  // guides (they read every guide edition's lists WIKI_APART_KM apart); then the lists in the places' own editions, one more a part; then the second stages, which need every list of their part; then what takes long, OpenStreetMap's parts
   // (Overpass answers one in 35 to 54 s: hours for a long trip; with one listed edition they go before the places' own lists and the stages, below). At three editions a part is 3 list requests and about 5 for its stage (8 in all: the
   // editions design's count, 2026-11-20); at about 1.4 s a request (the 1 s gap and an answer of 0.2 to 0.56 s) a 105-part trip's lists take about
   // 7 minutes and its stages about 12 more, so the guides come in between: with the stages first, the first guide came 20 minutes in.
@@ -771,7 +771,10 @@ async function more(p, editions, read, ask, headers, up) {
  * Wikipedia lists, nearest first (the second stages' rows, which come after the guides, are not read). `all` is English's, asked first; `theirs` what
  * the other editions may be asked (of those English has no page for): the plan's names and the other editions' lists' titles, never English
  * Wikipedia's (Japanese Wikivoyage would find almost none); `own`, the editions whose list holds each of those titles (in two lists, the own of both).
- * No bound on them: a part holds 20 at most an edition, so 240 stops are 96 requests an edition to English, about two minutes against hours of
+ * The lists read are WIKI_APART_KM apart at the least, taken in the plan's order (the stops', then the way's; the same at every run): a stop has a
+ * list of its own however near another, and all of them would ask about hundreds of titles in a city, at every download, where one refused or lost
+ * request leaves it without guides (made-up days in Tokyo, 2026-12-28: up to 345 English names against 40, and 1,868 against 170 for three languages).
+ * No bound on the titles besides: a part holds 20 at most an edition, so 240 lists are 96 requests an edition to English, about two minutes against hours of
  * Overpass (an edition's titles go to English, then to the editions in the reading order up to the last whose list holds the title: a 105-part trip
  * with two editions besides English and about 1,600 titles each asks about 160 requests more than main does today (192 in all), 3.7 minutes more
  * at 1.4 s a request, at every download; the worst case, 210 more (252 in all), needs no two parts sharing a title and no title in two lists:
@@ -786,15 +789,23 @@ async function namesFor(ws, scope, plan, files, editions) {
   const titles = [];
   /** @type {Map<string, Set<string>>} each title of another edition's list, with the editions whose list holds it (a title in two lists is the own of both) */
   const own = new Map();
-  for (const f of files.values()) {
-    const edition = f.edition ?? 'en';
-    if (f.kind !== 'wikipedia' || !editions.includes(edition)) continue;
-    const v = await ws.readJSON(scope, f.path).catch(() => null);
-    const at = Array.isArray(v?.at) && isNum(v.at[0]) && isNum(v.at[1]) ? { lat: v.at[0], lng: v.at[1] } : null;
-    for (const g of Array.isArray(v?.pages) ? v.pages : []) {
-      if (at && Array.isArray(g) && typeof g[0] === 'string' && isNum(g[1]) && isNum(g[2])) {
-        titles.push([g[0], meters(at, { lat: g[1], lng: g[2] }), edition === 'en']);
-        if (edition !== 'en') own.set(g[0], (own.get(g[0]) ?? new Set()).add(edition));
+  /** @type {{ lat: number, lng: number }[]} the points whose lists are read */
+  const read = [];
+  for (const part of plan.parts) {
+    if (part.kind !== 'wikipedia') continue;
+    const point = { lat: part.at[0], lng: part.at[1] };
+    if (read.some((p) => meters(p, point) < WIKI_APART_KM * 1000)) continue;
+    for (const edition of editions) {
+      const f = files.get(pathOf(part, edition));
+      if (!f) continue;
+      const v = await ws.readJSON(scope, f.path).catch(() => null);
+      const at = Array.isArray(v?.at) && isNum(v.at[0]) && isNum(v.at[1]) ? { lat: v.at[0], lng: v.at[1] } : null;
+      if (at) read.push(at);
+      for (const g of Array.isArray(v?.pages) ? v.pages : []) {
+        if (at && Array.isArray(g) && typeof g[0] === 'string' && isNum(g[1]) && isNum(g[2])) {
+          titles.push([g[0], meters(at, { lat: g[1], lng: g[2] }), edition === 'en']);
+          if (edition !== 'en') own.set(g[0], (own.get(g[0]) ?? new Set()).add(edition));
+        }
       }
     }
   }
