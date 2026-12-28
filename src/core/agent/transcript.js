@@ -464,6 +464,7 @@ export class Transcript {
       if (this.#mine(d) && d.kind === 'stopped') {
         this.unanswered = false; // her Stop settles all before it, a line Koe heard too
         this.#owes = Boolean(d.waits); // but not a line they sent meanwhile, which waits for its own turn
+        if (d.waits) this.waiting = 'user'; // not for the turn they stopped, though a request of it held that line already: a restart mustn't tell her to go on with it
         this.#toldAt = Math.max(this.#toldAt, Number(d.to) || 0); // and what Koe passes on after of what her turn had: nobody goes back to it unless they ask again (what they said as they stopped her is past it)
       }
       // Another error read nothing: it settles only what she owed, and of what was handed over only what its `to` reaches (what her turn had taken; on an older annai's

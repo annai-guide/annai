@@ -1971,7 +1971,7 @@ const stoppedWith = async (setup, lines = ['Q2 And the museum?'], more = {}) => 
   k.agent.stop();
   return k;
 };
-/** The Stop's words, as she reads them. */
+/** Whether these words stand in this order in what she read. */
 const inOrder = (/** @type {string} */ heard, /** @type {string[]} */ ...words) => words.map((x) => heard.indexOf(x)).every((at, i, all) => at >= 0 && (!i || at > all[i - 1]));
 
 for (const [setup, how] of [ONE, TWO, ALOUD].flatMap((s) => ['closed', 'left'].map((h) => [s, h]))) {
@@ -2061,4 +2061,36 @@ test("two halves, voice on: Kokoro's answer that waits for Koe is no line of the
   await pause(200);
   const koes = (await eventsIn(k, ['error'])).filter((e) => e.data.kind === 'stopped' && e.data.half === 'koe');
   assert.deepEqual(koes.map((e) => 'waits' in e.data), [false]);
+});
+
+test('two halves: a line typed while the conversation is tidied up before her first answer, so her request holds it, then a look-up, her Stop, and annai closed: it is answered on coming back, and she isn\'t told to go on with the stopped turn', async (t) => {
+  useClock(t);
+  const k = await kit(TWO, { kit: { models: [{ contextWindow: 1_000_000 }], utility: [{ text: 'They said hello.' }] } });
+  await updateAppSettings(k.ws, { shiori: { compaction: { threshold: 0.001 } } });
+  let hung = () => {};
+  const running = new Promise((r) => { hung = () => r(undefined); });
+  k.registry.add('test', 'tool', { name: 'hang', description: 'Never ends.', input: { type: 'object' }, run: () => { hung(); return new Promise(() => {}); } });
+  for (const n of [5, 6, 7, 8]) { k.agent.send(`Q${n} a?`, { typed: true }); await idleAtOnce(k, 1e6); }
+  await pause(3 * 3_600_000); // the cache is cold: housekeeping runs before her first request
+  k.asked.length = 0;
+  let tidying = false;
+  let go = () => {};
+  const gate = new Promise((r) => { go = () => r(undefined); });
+  k.at.hang = async (/** @type {string} */ half) => { if (half === 'kokoro' && !tidying) { tidying = true; await gate; } return false; };
+  k.at.reply = (/** @type {string} */ half, /** @type {any} */ has) => (half !== 'kokoro' ? null : k.asked.length === 1 ? { text: 'A summary.' } : !has.calls.includes('hang') ? { calls: [{ name: 'hang', input: {} }] } : null);
+  k.agent.send('Q1 a?', { typed: true });
+  await until(() => tidying, 60000);
+  k.agent.send('Q2 And the museum?', { typed: true });
+  while (!(await eventsIn(k, ['msg.user'])).some((e) => /^Q2/.test(e.data.text))) await pause(5);
+  await pause(200);
+  go();
+  await running;
+  assert.ok(k.asked[1].lines.includes('Q2'), 'her request holds it, though it still waits for a turn');
+  k.at.hang = (/** @type {string} */ half) => half === 'kokoro';
+  k.agent.stop();
+  await until(() => k.asked.length === 3, 60000);
+  await nextPage(k);
+  assert.deepEqual(await counts(k, 2), ONCE);
+  const restart = (await eventsIn(k, ['wake'])).flatMap((e) => e.data.reasons).find((/** @type {any} */ r) => r.kind === 'restart');
+  assert.doesNotMatch(restart.text, /in the middle of your turn/);
 });
