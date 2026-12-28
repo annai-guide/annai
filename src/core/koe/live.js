@@ -41,11 +41,11 @@ import { thrownWords } from '../errors.js';
  * @typedef {{ koe: import('../agent/loop.js').Agent, llm: any, voice: import('../voice/voice.js').Voice | null, store: import('../types.js').Store,
  *   nonce: string, model: () => string | null, setup: (goes?: () => Set<string | number>) => Promise<{ instructions: string, context: string, languages?: import('../llm/contract.js').Languages, known?: import('../languages.js').LanguageSettings }>, visible: () => boolean,
  *   release: () => void, notice: (n: import('../agent/loop.js').Notice) => void, told: (state: 'live-open' | 'live-closed') => void,
- *   dropped: (cut: boolean) => void, changed: () => void, back?: () => void, budgets: () => Promise<any>, timeZone: () => string, asked: (works?: boolean) => boolean, looks: () => boolean, secondMs?: number,
+ *   dropped: (cut: boolean) => void, changed: () => void, back?: () => void, budgets: () => Promise<any>, timeZone: () => string, asked: (works?: boolean) => boolean, stands: () => boolean, looks: () => boolean, secondMs?: number,
  *   unsaid: (notes: Wake[]) => void, owed: (notes: Wake[]) => void, left?: (notes: Wake[], here?: boolean) => void, spoke?: () => void, ws?: import('../workspace.js').Workspace,
  *   held?: () => Promise<void> | null, voiceOut?: () => Promise<void> | null, saying?: (words: string) => void, noisy?: (heard: string) => void,
  *   heard?: (line: { id: string, text: string, at: number, her: boolean }) => void, speech?: (on: boolean, line?: { id: string, at: number, her: boolean }) => void }} LiveHost
- *   Halves's: setup: goes: asked for the ids of their lines that go in once the session is up, so not among the conversation's last ones too; release: the speech pipeline lets go of the voice; asked: Koe's question to Kokoro stands, and he is busy (works: with something else than waiting for her); back: no session took a typed line; looks: he has one of hers he hasn't told her of (LOOKS); unsaid: Kokoro's notes for the user Koe never
+ *   Halves's: setup: goes: asked for the ids of their lines that go in once the session is up, so not among the conversation's last ones too; release: the speech pipeline lets go of the voice; asked: Koe's question to Kokoro stands, and he is busy (works: with something else than waiting for her); stands: the first alone, whatever he does; back: no session took a typed line; looks: he has one of hers he hasn't told her of (LOOKS); unsaid: Kokoro's notes for the user Koe never
  *   passed on, asked once more; owed: those a session closed on before Koe passed them on, to hand on; left: those a switch to another
  *   conversation leaves, shown there, and those a tap or a sound cut her off in (here), shown silently, as the conversation still open's; spoke: the user's spoken turn ended; ws: where this device keeps that the talk-over card was shown;
  *   held: Start fresh runs, until it settles: a session opens only after it, from the fresh start; voiceOut: annai's other voice is saying something, until it settles
@@ -1615,11 +1615,11 @@ export class LiveKoe {
     if (e.type === 'turn' && e.end === 'interrupted' && !this.#t) return; // nothing of hers is open: it cuts nothing and answers nothing
     // Her sound, words or tool calls are an exchange; what was heard, and turn edges, are not.
     if (e.type === 'audio' || e.type === 'tool' || (e.type === 'said' && realWord(e.text))) this.#poke();
-    // While Kokoro works on her question or its note waits to go in, a turn of hers that opens as a note of Kokoro's (in one piece or split), with no note's
+    // While Kokoro owes her an answer (idle too, until she has been asked again: #rescued) or its note waits to go in, a turn of hers that opens as a note of Kokoro's (in one piece or split), with no note's
     // (cue: the ask for one) or call's (more) answer due, is made up, whatever its id (spec §10.8). None of it is heard or kept, and it answers nothing (#silent). before: not a turn begun before the input.
     const due = this.#due;
     const t = this.#t;
-    if (e.type === 'said' && t && !t.before && (t.said + e.text).trimStart().startsWith(NOTE) && (this.c.asked() || this.#tools || this.#owed.waiting.some((w) => w.kind === 'note')) && due && !due.more && !due.cue && !due.text?.includes(NOTE)) {
+    if (e.type === 'said' && t && !t.before && (t.said + e.text).trimStart().startsWith(NOTE) && (this.c.asked() || (this.c.stands() && !this.#rescued) || this.#tools || this.#owed.waiting.some((w) => w.kind === 'note')) && due && !due.more && !due.cue && !due.text?.includes(NOTE)) {
       t.before = t.tools = due.tools = true;
       t.said = '<!--'; // cleanSaid drops all after it
       /* en */ this.#write({ type: 'error', actor: 'system', data: { kind: 'live-made-up', message: 'The live session made up a note of Kokoro\'s: her turn is not said or kept.', quiet: true } }, true);

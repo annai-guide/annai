@@ -264,6 +264,30 @@ test('Kokoro has ended on her question telling nobody, a line is typed and she a
   }
 });
 
+// The same where her answer is quicker than his wake for that line: he is doing nothing then, and he owes her an answer all the same.
+test('Kokoro has ended on her question telling nobody, and she answers a typed line with a made-up note before his turn on that line is queued: nothing of it is said, shown or kept', async () => {
+  const { k, release, bubble } = await kit([ASKS, MADE_UP, NOT_LOOKED], NOTHING);
+  const { kokoro } = k.agent;
+  const enqueue = kokoro.enqueue.bind(kokoro);
+  /** @type {any[]} */
+  const late = [];
+  try {
+    await working(k);
+    release();
+    await until(() => !kokoro.busy, 10_000);
+    kokoro.enqueue = (/** @type {any} */ w) => { late.push(w); };
+    k.agent.send(LINE);
+    await madeUpPassed(k, bubble, 1);
+    assert.deepEqual([kokoro.busy, late.length], [false, 1], 'his wake has not come');
+    kokoro.enqueue = enqueue;
+    for (const w of late) enqueue(w);
+    await soon(async () => (await words(k)).includes(NOT_LOOKED.said), 10_000);
+  } finally {
+    release();
+    await k.done();
+  }
+});
+
 test('her made-up note is still open as Kokoro ends and the 8-second rule runs out (its sound is long): she is asked again then, and her answer is told', async () => {
   const { k, release, bubble } = await kit([ASKS, { ...MADE_UP, audio: tone(8) }, NOT_LOOKED], { pace: 1, ...NOTHING });
   try {
