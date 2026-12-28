@@ -2415,6 +2415,12 @@ test("at two stops 4 km apart in a city of 3,000 places or more, both services a
       assert.deepEqual([of(online, 'wikipedia').length, of(online, 'osm').map((r) => r[0])], [50, ['Live cafe']], online);
       assert.ok(of(online, 'wikipedia').every((r) => r[0].startsWith('Live ')), online);
       assert.doesNotMatch(online, /offline pack/);
+      // One of the two down: the other's live answer stands, never the pack's in its place.
+      const off = () => new Response('', { status: 503 });
+      const noWiki = await run('nearby', at, (/** @type {string} */ url) => (url.includes('wikipedia.org') ? off() : live(at)(url)));
+      assert.deepEqual(of(noWiki, 'osm').map((r) => r[0]), ['Live cafe'], noWiki);
+      const noMap = await run('nearby', at, (/** @type {string} */ url) => (url.includes('wikipedia.org') ? live(at)(url) : off()));
+      assert.deepEqual([of(noMap, 'wikipedia').length, of(noMap, 'wikipedia').every((r) => r[0].startsWith('Live '))], [50, true], noMap);
       for (const [answer, more] of /** @type {[any, any][]} */ ([[noNetwork, {}], [nothing, { offline: true }]])) {
         const out = await run('nearby', at, answer, more);
         assert.deepEqual([of(out, 'wikipedia').length, of(out, 'osm').length], [held, 40], out);

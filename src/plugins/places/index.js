@@ -285,7 +285,7 @@ export function activate(annai) {
         // The traveller's, and with the point's own.
         const theirs = editionsOf(orderOf(app));
         const editions = editionsAt(theirs, [i.lat, i.lng]);
-        // The offline pack first (spec §8): where it holds the whole circle, nothing is asked.
+        // The offline pack first (spec §8): where a part under 3,000 places holds the circle, nothing is asked.
         const pack = await loadPack(annai.files, call.trip).catch(() => null);
         // Its places and articles here, each list cut to its own count. Its places are known to be the nearest there are where it holds every place in the
         // circle, or it has more than the list takes and the list ends within what it holds every place of. Elsewhere (a part may not have come, Overpass may
