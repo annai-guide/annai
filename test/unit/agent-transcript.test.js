@@ -479,6 +479,7 @@ for (const half of /** @type {const} */ (['one', 'kokoro', 'koe'])) {
     ])) {
       const { t, read } = await left(o);
       assert.deepEqual([t.unanswered, hers && t.waiting, t.handover, t.sentAt], hers ? [true, 'user', 'h-1', Date.parse(sent)] : [false, false, null, undefined], what);
+      assert.equal(t.owedHandover, hers ? 'h-1' : null, `${what}: a turn for it that fails leaves it to Try again`);
       if (hers) assert.deepEqual(read?.filter(Boolean), ['They chose', 'carried', ...kept], what);
       else assert.equal(read?.at(-1), 'carried', what);
     }
