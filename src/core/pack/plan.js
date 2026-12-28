@@ -34,10 +34,12 @@ export const WIKI_RADIUS_M = GEOSEARCH_MAX_M; // the largest Wikipedia searches
  * Rough sizes for the estimate shown before downloading, as stored (the editions design's measurements, 2026-11-20, real answers at made-up
  * stops at real places):
  * - osmStop: the mean of the 82 stop parts of three made-up trips (Taipei and Jiufen; Tokyo to Hiroshima; a US road trip), partly inferred:
- *   sized from one measured town's part (Takayama, the pack's own query: 514 places, 36.6 KB) and a city's at Overpass's 3000 places (about
- *   240 KB at Takayama's 71 bytes a place, not downloaded: every kind within 1 km is already 1,150 places at Tokyo Station).
- * - osmPerKm: a stretch's bytes a kilometre, not measured (both built-up stretches asked timed out): kept from the first estimate, made
- *   from a real Big Sur pack (October 2026, 143 KB for 19 parts and 4 guides), open coast, not town.
+ *   about 36% of them were taken for big cities (their first mean, 110 KB, came of a town's 36.6 KB and a guess of 240 KB for a city). With the parts
+ *   measured on 2026-12-28, as stored: a town's 37 KB (Takayama, 515 places), a big city's 3,000 places 268, 280 and 333 KB (Tokyo Station, central
+ *   Paris, midtown Manhattan; 294 on average), so 130. A middle-sized city's, whole, is 212 KB (Kanazawa, 2,832 places).
+ * - osmPerKm: a stretch's bytes a kilometre, kept from the first estimate, made from a real Big Sur pack (October 2026, 143 KB for 19 parts and 4
+ *   guides), open coast, not town. Two stretches measured on 2026-12-28 hold more: 1.3 KB a kilometre over the mountains from Takayama to
+ *   Shirakawa-go, 9.3 KB from Tokyo to Yokohama, cut at 3,000 places.
  * - wikipedia: an English part's 20 summaries, the mean of 6 measured parts (7.0 to 8.8 KB), rounded.
  * - wikiEdition: another edition's part, Japanese and Chinese parts measured at 10.0 to 12.3 KB (3 bytes a character), rounded.
  * - guide: an English guide, the mean of 7 measured (11 to 130 KB), rounded.
@@ -49,7 +51,7 @@ export const WIKI_RADIUS_M = GEOSEARCH_MAX_M; // the largest Wikipedia searches
  *   summaries in the others (the editions design's by-title answers at Tokyo, 2.7, 6.2 and 4.6 KB in zh, ja and en, before rows and ids). Four
  *   and five editions are not measured: taken as linear, 12 KiB for each past the first.
  */
-export const SIZES = Object.freeze({ osmPerKm: 512, osmStop: 110 * 1024, wikipedia: 8 * 1024, wikiEdition: 11 * 1024, wikiMore: 12 * 1024, guide: 65 * 1024, guideEdition: 8 * 1024 });
+export const SIZES = Object.freeze({ osmPerKm: 512, osmStop: 130 * 1024, wikipedia: 8 * 1024, wikiEdition: 11 * 1024, wikiMore: 12 * 1024, guide: 65 * 1024, guideEdition: 8 * 1024 });
 
 const r4 = (/** @type {number} */ x) => Math.round(x * 1e4) / 1e4;
 const pt = (/** @type {LatLng} */ p) => ({ lat: p[0], lng: p[1] });
