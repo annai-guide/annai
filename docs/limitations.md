@@ -2674,12 +2674,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** it happens on a real trip.
 - **Approved:** 2026-12-24, chief's decision C1220 (not the user's words), Q-IE option (a); undo: "build a rule that notices when they have left".
 
-### A booking for another trip, photographed with annai's camera button, is filed in the trip that is open
-- **Kind:** deferred.
-- **What the traveller sees:** with one trip open (or a new conversation), they photograph the confirmation of a hotel of another trip: the booking lands where they are, and the other trip's Plan lacks it (by reading; no run had a second trip). The same photo added with + goes to its trip: there she is told to look first.
-- **Why:** the camera's photo gets the booking's own instructions (`FILE_BOOKING`), not a hand-over's "First look in list_trips", which would cost a request on every photo of a view.
-- **Revisit when:** the next version: one clause for a booking of another of their trips, measured with a second trip; and with it whether the camera's words can be much shorter, as her instructions hold most of them.
-
 ### A misread date or code in a photo can be saved as fact
 - **Kind:** known limitation.
 - **What the traveller sees:** they photograph a confirmation that is hard to read (blurred, a fold across the date, a far-away screen), and Shiori files a wrong date, time or code with nothing to check, and says so as fact. On pictures made hard on purpose (2026-12-24): Gemini 3.5 Flash-Lite in about a quarter to a third of the hard parts, Claude Sonnet 5.6 in one of ten. The original opens from the booking, to compare.
@@ -2693,12 +2687,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** such papers often print no arrival or end, and she names it as unsure all the same (in 15 of 20 stored bookings of a made-up ferry ticket that prints none; on made-up papers with no arrival, in 14 of 16 runs on a boarding pass and 3 of 4 on a train ticket, 2026-12-25), so a mark would ask for something that isn't there.
 - **Revisit when:** a real booking shows it (0 of 48 parts left out in the test talks with photos, 2026-12-24).
 - **Approved:** 2026-12-24, chief's decision C1264 (not the user's words), Q-IH 1 option (a), by which flights join for the arrival once a run shows that she names it on most passes that print none (it did, 2026-12-25; trains are left out with them by the same run); undo: "mark a missing end for every kind of booking". Trains too: 2026-12-25, chief's decision C1399 (not the user's words).
-
-### On a pass that prints no arrival, Shiori can make one up
-- **Kind:** deferred.
-- **What the traveller sees:** they photograph a boarding pass that prints no arrival time, and more often than not the booking has one all the same, which she made up and which its screen and the Plan show as the arrival. On made-up passes (Gemini 3.5 Flash-Lite, 2026-12-25) she wrote one in 10 of 16 runs, 9 of them marked to check.
-- **Why:** her instructions say "A flight's or ride's item ends when it arrives", which may push her to fill one in; not tested.
-- **Revisit when:** the next version: with the next change to her words on bookings, measured on passes that print no arrival.
 
 ### With Koe · Live, a letter of a confirmation code can now and then be said wrong
 - **Kind:** known limitation.

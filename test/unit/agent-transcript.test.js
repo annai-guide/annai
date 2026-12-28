@@ -337,12 +337,13 @@ test("what a restart carries is read from the records of what it takes up: a cut
       await log('msg.user', { wake: 'w-1' }, [['text', 'Please file it']]);
       await log('wake', { id: 'w-2', reasons: [{ kind: 'trigger', text: 'The watch fired.' }] });
     }, false, [true, 'h-1', 'h-1']],
-    // conversation.moved: the hand-over's turn was let go to another trip and killed before its "left" record; a watch kept while closed carries none.
+    // conversation.moved: the hand-over's turn was let go to another trip and killed before its "left" record; a watch kept while closed carries none,
+    // and the move ended the hand-over: none is owed to a later line.
     ["a hand-over's turn let go to another trip (conversation.moved), then a watch written while it was closed: none", async (log) => {
       await log('wake', { id: 'w-1', reasons: [{ kind: 'user', text: 'typed', handover: 'h-1' }], handover: 'h-1' });
       await log('conversation.moved', { to: 'trip-2', title: 'Kyoto' });
       await log('wake', { id: 'w-2', reasons: [{ kind: 'trigger', text: 'The watch fired.' }] });
-    }, true, [true, null, 'h-1']],
+    }, true, [true, null, null]],
     // A move's line with no files is annai's own, of its own kind (move): no one's, so it takes up nothing. The version before wrote it as a cue (a Try again's kind),
     // and a log it wrote reads as before: the owed one.
     ["a move's line with no files, written while it was closed: none", async (log) => {
