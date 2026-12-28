@@ -522,6 +522,8 @@ export async function fakeMicrophone(page, clips, { loopback = false } = {}) {
         return r;
       });
     }
+    /** The tracks given out, held here: WebKit lets go of a track's object that nothing holds and makes a new one at the next getTracks(), without the stop that counts (5 of 24 runs, 2026-12-27). @type {MediaStreamTrack[]} */
+    const given = [];
     /** @type {AudioContext | undefined} */
     let shared;
     const audio = () => (shared ??= new AudioContext());
@@ -557,6 +559,7 @@ export async function fakeMicrophone(page, clips, { loopback = false } = {}) {
       for (const t of out.stream.getTracks()) {
         const stop = t.stop.bind(t);
         t.stop = () => { w.__micStops++; stop(); rustle.stop(); source.stop(); };
+        given.push(t);
       }
       return out.stream;
     };
