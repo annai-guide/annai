@@ -1180,10 +1180,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Koe and Kokoro can now and then say the same thing
 - **Kind:** known limitation.
-- **What the traveller sees:** with two halves, at an arrival or a reminder, when they type a line or ask her something while Kokoro still works on what they asked before (with voice off, only where Koe answers that line itself), or after Koe has looked something up herself, as for "What reminders do I have?" (other such questions were answered twice in 0 of 29 talks with Claude Sonnet 5.6 as Kokoro and 2 of 15 with Gemini 3.5 Flash-Lite, 2026-12-24; the reminder list itself was not run again), both halves can say the same thing: the second a moment after the first, in its own words.
-- **Why:** both start at once there, so that neither waits for the other. Kokoro reads what Koe said before she speaks, which ended most of it; what is left is rare. Silencing her there would lose what she often adds: a moved time, a new forecast, directions. Making her wait for Koe's words at a reminder was built and taken out: it held up the queue and left reminders unanswered.
+- **What the traveller sees:** with two halves, both can say the same thing, the second a moment after the first, in its own words: at an arrival or a reminder; when they type or say something while Kokoro still works on what they asked before, and Koe · Chat is slow to answer it or Koe is live (with voice off, only where Koe answers that line itself); or after Koe has looked something up herself, as for "What reminders do I have?" (other such questions were answered twice in 0 of 29 talks with Claude Sonnet 5.6 as Kokoro and 2 of 15 with Gemini 3.5 Flash-Lite, 2026-12-24; the reminder list itself was not run again).
+- **Why:** at an arrival or a reminder both start at once, so that neither waits for the other. For a line of theirs Kokoro waits for Koe · Chat's word, until 3.5 seconds after what they last typed or said as a turn starts and until 8 between two steps, so that a slow Koe doesn't hold up the work; between two steps Kokoro never waits for a live Koe. Kokoro reads what Koe said before speaking, which ended most of it; what is left is rare. Silencing Kokoro there would lose what Kokoro often adds: a moved time, a new forecast, directions. Making Kokoro wait for Koe's words at a reminder was built and taken out: it held up the queue and left reminders unanswered.
 - **Revisit when:** the user finds the repeats bothersome.
-- **Approved:** 2026-12-22, chief's decision C1033 (not the user's words), Q-FX option (a); undo: "Koe and Kokoro must never say the same thing twice". What they ask while Kokoro works: chief's decision C1192, 2026-12-23, Q-HY; undo: "begin a request at once, even while Koe looks something up". The reminder list said twice: 2026-11-13, the user picked "Known limitation (Recommended)". Wider words 2026-12-25: chief's decision C1399 (not the user's words).
+- **Approved:** 2026-12-22, chief's decision C1033 (not the user's words), Q-FX option (a); undo: "Koe and Kokoro must never say the same thing twice". What they ask while Kokoro works: chief's decision C1192, 2026-12-23, Q-HY; undo: "begin a request at once, even while Koe looks something up". The reminder list said twice: 2026-11-13, the user picked "Known limitation (Recommended)". Wider words 2026-12-25: chief's decision C1399 (not the user's words). What is so since Kokoro waits for Koe's word: 2026-12-28, chief's decision C1707 (not the user's words), Q-JV option (a); undo: "leave the entry as it was".
 
 ### With voice off, what Shiori adds to a reminder waits while a question of hers is on the screen
 - **Kind:** known limitation.
@@ -1851,11 +1851,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller is told there is nothing on Wikipedia at a stop whose lists failed, or the manifest gains a record of the parts a download asked for.
 - **Approved:** chief's decision C164 (2026-11-20, not the user's words), accepted as written, with the condition that the answer never claims Wikipedia has nothing there.
 
-### A city stop's OpenStreetMap part may not finish within the pack's 60 s
+### On a busy day of the map servers, a stop's places may not come into the offline pack
 - **Kind:** deferred.
-- **What the traveller sees:** in a big city, the offline pack may hold no places for the stop itself: its part (every kind of place within 5 km) can take Overpass longer than the query's own 60 s, so it fails. The stop then has what the pack holds of Wikipedia near it, which `nearby` lists without a connection (a stop within 7 km of an earlier one has no list of its own, so in a city it may have none); online, `nearby` there asks Overpass for the places, which takes about 35 s. A download that is cut (annai closed, the phone locked) begins again with the parts that are missing, such a part first: where the big city is the trip's first stop and annai is open only briefly each time, what comes after it can wait long.
-- **Why:** not measured: the editions design's counts at Tokyo Station took 82.5 s for 1 km, and its 5 km batches timed out at 65 and 72 s (2026-11-20); a town (Takayama, 5 km) answered in 53.5 s. The query is as it was before the pack's caps went. Still not measured on 2026-12-24: the public servers answered 502 "at capacity" or refused, from 03:37 to 05:16 PST.
-- **Revisit when:** the next build on the pack: run the pack's own query at a city centre and a built-up corridor, then a smaller radius or a split by kind, from the measurement.
+- **What the traveller sees:** a stop's part can take Overpass longer than the query's 60 s. The stop then has no places offline, only the Wikipedia articles the pack holds near it, in a city maybe none; online, `nearby` asks for them (about 35 s). The part comes with Try again, or with the next month's download. Where the servers refuse, annai tries again by itself, hourly.
+- **Why:** the public servers' load. A part came in 1 to 2 s on a quiet night (2026-12-28), towns and big cities alike; on 2026-11-20 a town's took 53.5 s and parts of Tokyo's ran out of time.
+- **Revisit when:** a stop stays without places after a second download.
 
 ### The pack treats Wikimedia's "too many requests" as the site being down
 - **Kind:** known limitation.
@@ -2750,10 +2750,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Approved:** 2026-12-27, chief's decision C1607 (not the user's words), Q-JM option (a); undo: "read the server's answer whole, as before".
 
 ### "Hear Shiori tell it" can wait behind a question, be told after they took it back, or end after a word
-- **Kind:** deferred.
+- **Kind:** known limitation.
 - **What the traveller sees:** while a question Koe asked (or Shiori, as one) waits on the screen, nothing is told until they answer it. Tapped while a line is being answered, it is told even if they then type "never mind the recap". A Stop drops it in both. Where the chat model that tells it ends or fails after a whole line ("One moment.", or the recap's first part), where it gives nothing back while a line of theirs waits, or where a live Koe answers with nothing, no more is told and nothing says so; a second tap asks for it again.
 - **Why:** a question holds the turn it was asked in; and annai can't tell that a later line takes the tap back, nor whether what she said was the recap. Each would need a rule of its own, for a rare order of taps.
-- **Revisit when:** no mend is planned yet: whether it stays as it is has not been decided.
+- **Revisit when:** a traveller meets one of them.
+- **Approved:** 2026-12-28, chief's decision C1706 (not the user's words), Q-JU option (a); undo: "the recap must always be told".
 
 ### A reminder can ring as annai is put away, and be said too
 - **Kind:** known limitation.
