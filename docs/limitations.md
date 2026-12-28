@@ -2761,10 +2761,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a server can leave the files out of its answer.
 - **Approved:** 2026-12-27, chief's decision C1607 (not the user's words), Q-JM option (a); undo: "read the server's answer whole, as before".
 
-### "Hear Shiori tell it" can wait behind her question, be told after they took it back, or end after a word
+### "Hear Shiori tell it" can wait behind a question, be told after they took it back, or end after a word
 - **Kind:** deferred.
-- **What the traveller sees:** while a question of hers waits on the screen, nothing is told until they answer it. Tapped while a line is being answered and followed by a typed "never mind the recap", it is told all the same. A Stop drops it in both. In Koe · Chat, where Koe's model fails after a whole line of hers ("One moment.", or the recap's first part), or ends there, no more is told and nothing says so; a second tap asks for it again.
-- **Why:** a question of hers holds every turn; and annai can't tell that a later line takes the tap back, nor whether what she has said was the recap.
+- **What the traveller sees:** while a question Koe asked (or Shiori, as one) waits on the screen, nothing is told until they answer it. Tapped while a line is being answered, it is told even if they then type "never mind the recap". A Stop drops it in both. Where Koe · Chat's model ends or fails after a whole line of hers ("One moment.", or the recap's first part), or a live Koe answers with nothing, no more is told and nothing says so; a second tap asks for it again.
+- **Why:** a question holds the turn it was asked in; and annai can't tell that a later line takes the tap back, nor whether what she said was the recap. Each would need a rule of its own, for a rare order of taps.
 - **Revisit when:** no mend is planned yet: whether it stays as it is has not been decided.
 
 ### A reminder can ring as annai is put away, and be said too

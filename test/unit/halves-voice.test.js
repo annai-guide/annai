@@ -822,6 +822,19 @@ test('a typed line answered with nothing while the recap waits for its turn: the
   assert.deepEqual([k.notices.filter((/** @type {any} */ n) => n.title === "Shiori didn't answer").length, k.said], [1, [RECAP]]);
 });
 
+test('"Hear Shiori tell it", and Koe only passes it on to Kokoro: she isn\'t asked once more, and no card says she didn\'t answer', async (t) => {
+  useClock(t);
+  const { TELL_RECAP } = await import('../../src/core/after/recap.js');
+  const RECAP = 'We drove the coast, and the fog lifted at ten.';
+  const k = await agentKit([[calls(['tell_koe', { text: RECAP }])]], {
+    koe: { type: { rules: [{ match: 'a note from Kokoro', reply: calls(['speak', { text: RECAP }]) }, { match: 'trip.s recap', reply: calls(['tell_kokoro', { text: 'Tell the recap.' }]) }] } },
+    voice: { mode: 'on', speechIn: ['m-hear'] },
+  });
+  await k.agent.wake({ kind: 'recap', aloud: true, text: TELL_RECAP });
+  await idleAtOnce(k);
+  assert.deepEqual([k.said, k.sent['model-koe'].length, k.notices.filter((/** @type {any} */ n) => n.title === "Shiori didn't answer").length], [[RECAP], 2, 0]);
+});
+
 test('a typed line and the recap answered with nothing in one turn: the card is the line\'s, whose Try again asks about the line, and the Conversation notes it', async (t) => {
   useClock(t);
   const { TELL_RECAP } = await import('../../src/core/after/recap.js');
