@@ -10,7 +10,6 @@ import { versionText } from './file.js';
 import { exportPanel } from '../export-panel.js';
 import { linkOf } from '../../core/share-link.js';
 import { bringIn, addedWords } from '../bring-in.js';
-import { updateAppSettings } from '../../core/settings.js';
 import { packPanel } from '../offline-pack.js';
 import { tripStamps, stampMarks, factsWords } from '../stamps.js';
 import { stampCount } from '../../core/after/stamps.js';
@@ -199,10 +198,7 @@ async function removeFlow(ctx, id, scope, button) {
  */
 export async function removeTripNow(ctx, id) {
   // Shiori leaves it first; a verdict still out writes trace rows, swept at next start (spec §4.9).
-  if (ctx.agent && (ctx.agent.trip === id || ctx.agent.target === id)) {
-    await updateAppSettings(ctx.ws, { activeTrip: null });
-    await ctx.agent.open(null, { quiet: true });
-  }
+  if (ctx.agent && (ctx.agent.trip === id || ctx.agent.target === id)) await ctx.agent.open(null, { quiet: true });
   // Its offline pack's download, and the run keeping her voice for its pieces, have ended, their last file written, before the trip goes.
   if (ctx.pack?.running?.scope === id) await ctx.pack.stop();
   if (ctx.ahead?.running === id) await ctx.ahead.stop();

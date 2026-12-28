@@ -3,7 +3,7 @@ import { num } from '../core/intl.js';
 import { keepFiles } from './bring-in.js';
 import { newId } from '../core/scopes.js';
 import { FILES_ONLY } from '../core/handover.js';
-import { updateAppSettings, readAppSettings } from '../core/settings.js';
+import { readAppSettings } from '../core/settings.js';
 import { speaksScreens } from './format.js';
 import { openOrTell, toTalk } from './open-trip.js';
 import { explainStorageFull } from './storage-full.js';
@@ -217,10 +217,7 @@ export const canAsk = (ctx) => typeof ctx.dock?.attach === 'function';
 export async function askAbout(ctx, refs, o = {}) {
   const list = Array.isArray(refs) ? refs : [refs];
   const want = list[0].scope;
-  if (ctx.agent.target !== want) {
-    await updateAppSettings(ctx.ws, { activeTrip: want });
-    if (!await openOrTell(ctx, want)) return;
-  }
+  if (ctx.agent.target !== want && !await openOrTell(ctx, want)) return;
   ctx.dock.attach(list, o);
   ctx.dock.openTyping();
   toTalk(ctx);

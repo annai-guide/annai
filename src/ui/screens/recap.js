@@ -2,7 +2,7 @@ import { h, crumb, t } from '../dom.js';
 import { renderMarkdown } from '../markdown.js';
 import { writeRecap, recapModels, recapError, RECAP_FILE, TELL_RECAP, RECAP_SENDS } from '../../core/after/recap.js';
 import { packNamer } from '../../core/pack/read.js';
-import { readAppSettings, updateAppSettings } from '../../core/settings.js';
+import { readAppSettings } from '../../core/settings.js';
 import { shownWithoutSecrets } from '../../core/agent/net.js';
 import { text } from '../../core/bytes.js';
 import { codec } from '../photo-codec.js';
@@ -60,10 +60,7 @@ export async function renderRecap(ctx, route) {
     class: 'btn pri', type: 'button',
     onclick: async () => {
       // Shiori talks about the trip that is open: this one, as opening its page makes it.
-      if (ctx.agent.target !== id) {
-        await updateAppSettings(ctx.ws, { activeTrip: id });
-        await ctx.agent.open(id);
-      }
+      if (ctx.agent.target !== id) await ctx.agent.open(id);
       ctx.agent.wake({ kind: 'recap', aloud: true, text: TELL_RECAP });
       ctx.notices.toast(t`Shiori is getting ready to tell it.`);
     },

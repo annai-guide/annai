@@ -450,7 +450,7 @@ test('a draft that cannot be made: whenReady rejects, and the next call tries ag
   assert.equal(await chats.whenReady(), id);
 });
 
-test('exports and changedSince leave a draft out; a backup restored with activeTrip on it opens nothing', async () => {
+test('exports and changedSince leave a draft out; a backup from before 2026-12, with activeTrip on it, opens nothing', async () => {
   const a = await kit();
   const trip = await createTrip(a.ws, { title: 'Testville', start: '2027-01-01' });
   const draft = await ensureDraft(a.ws);

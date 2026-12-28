@@ -1,5 +1,5 @@
 import { h, whenGone, t, tc, plural, linkIn, messageOf } from '../dom.js';
-import { readAppSettings, updateAppSettings } from '../../core/settings.js';
+import { readAppSettings } from '../../core/settings.js';
 import { shownSettings } from '../../core/shown.js';
 import { shownCard, cardWho, cardKind } from '../cards.js';
 import { inlineMarkdown, linkedAddresses, webLink } from '../markdown.js';
@@ -969,7 +969,6 @@ function undoLine(ctx, scope, list) {
       ctx.notices.toast(undoneWords(outcome));
       const on = () => { const at = parseHash(location.hash); return at.parts[0] === 'trip' && gone.has(at.parts[1] ?? '') ? at.parts[1] : null; };
       if (!waiting && back.length) {
-        await updateAppSettings(ctx.ws, { activeTrip: back[0].id });
         await openOrTell(ctx, back[0].id);
         if (location.hash !== here && !on() && location.hash !== talkOf(ctx)) return;
         if (location.hash === talkOf(ctx)) await ctx.render();

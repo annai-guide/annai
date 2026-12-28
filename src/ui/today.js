@@ -6,7 +6,6 @@ import { liveText, knownFix } from './live-chip.js';
 import { distance } from './format.js';
 import { component, mount, slotEntries } from './slots.js';
 import { parseHash } from './router.js';
-import { updateAppSettings } from '../core/settings.js';
 import { tripPlan } from '../core/trip-files.js';
 import { realClock } from '../core/live/clock.js';
 
@@ -135,10 +134,7 @@ export function followPlay(live, trip, moved) {
  */
 export async function askIn(ctx, text, { of } = {}) {
   const id = of ?? drivingTrip(ctx);
-  if (id !== ctx.agent.target && (of || !ctx.agent.sessionOpen)) {
-    await updateAppSettings(ctx.ws, { activeTrip: id });
-    await ctx.agent.open(id);
-  }
+  if (id !== ctx.agent.target && (of || !ctx.agent.sessionOpen)) await ctx.agent.open(id);
   ctx.agent.send(text, { chose: true });
 }
 

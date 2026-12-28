@@ -14,7 +14,6 @@ function kit(o = {}) {
     chats: { ready: 'ready' in o ? o.ready : 'trip-d', whenReady: o.whenReady ?? (() => Promise.resolve('trip-d')) },
     agent: { target: /** @type {string | null} */ (null), open(/** @type {string} */ id) { log.push(`open ${id}`); this.target = id; return Promise.resolve(); }, tap: () => { log.push('tap'); return o.tap ?? 'listening'; }, send: (/** @type {string} */ text) => { log.push(`send ${text}`); } },
     voice: { on: o.voice ?? true },
-    ws: { update: () => Promise.resolve(), readJSON: () => Promise.resolve({}), write: () => Promise.resolve() },
     notices: { card: (/** @type {any} */ c) => log.push(`card ${c.title}`) },
     dock: 'dock' in o ? o.dock : { openTyping: () => log.push('typing') },
   };

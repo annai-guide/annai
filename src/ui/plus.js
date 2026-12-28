@@ -1,4 +1,3 @@
-import { updateAppSettings } from '../core/settings.js';
 import { talkHref } from './format.js';
 import { openOrTell, tellNotOpen } from './open-trip.js';
 import { requestPersist } from './platform.js';
@@ -8,11 +7,10 @@ import { requestPersist } from './platform.js';
  * open. annai opens the draft whenever nothing else is (the user's pick of 2026-11-14, "Open the new conversation"), so nothing is open only where that failed:
  * a start with no draft to be made, or a removal whose draft didn't open (trip.js only logs that), and the dock tries again at the user's next word.
  * Rejects when no draft can be made or it doesn't open: the caller says so (`tellNotOpen`).
- * @param {any} ctx the shell's: chats, agent, ws @returns {Promise<string>} the draft
+ * @param {any} ctx the shell's: chats, agent @returns {Promise<string>} the draft
  */
 export async function openDraft(ctx) {
   const id = await ctx.chats.whenReady();
-  updateAppSettings(ctx.ws, { activeTrip: id }).catch(() => {});
   if (ctx.agent.target !== id) await ctx.agent.open(id);
   return id;
 }
@@ -20,12 +18,11 @@ export async function openDraft(ctx) {
 /**
  * Opens the ready draft as the open conversation at once, awaiting nothing, so what the tap does next (the microphone's unlock, an iPhone rule) stays inside
  * the gesture. False when no draft is ready yet: the caller waits for one (`openDraft`), late for the microphone, as + is in the first moments.
- * @param {any} ctx the shell's: chats, agent, ws @returns {boolean}
+ * @param {any} ctx the shell's: chats, agent @returns {boolean}
  */
 export function openReadyDraft(ctx) {
   const id = ctx.chats?.ready;
   if (!id) return false;
-  updateAppSettings(ctx.ws, { activeTrip: id }).catch(() => {});
   if (ctx.agent.target !== id) openOrTell(ctx, id);
   return true;
 }
@@ -51,7 +48,7 @@ export const sendToShiori = (ctx, text) => { void inDraft(ctx, () => ctx.agent.s
  * again (a model of hers resting: Halves' tap). With voice off the box opens: a tap would hold voice on for the exchange, and
  * voice from home is then + and Shiori. In the first moments no draft is ready yet, and it goes once one is open; if none can be made, the card says so
  * and the tap is over: it never fires later, wherever the user has gone since.
- * @param {any} ctx the shell's: chats, agent, voice, ws, dock (a plugin's dock may have no openTyping)
+ * @param {any} ctx the shell's: chats, agent, voice, dock (a plugin's dock may have no openTyping)
  */
 export function newConversation(ctx) {
   requestPersist(); // inside the tap, so browsers that ask the user can: a traveller who starts trips with + would never be asked otherwise

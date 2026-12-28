@@ -119,16 +119,8 @@ test('the "Shiori, no trip" row shows only once `me` has a line of the user\'s, 
   await page.reload();
   await expect(meRow(page)).toBeVisible(FIRST_DRAW);
   expect(await page.locator('.past .trip-card .name').allTextContents()).toEqual(['Earlier chat', 'Shiori, no trip', 'Later chat']);
-  const activeTrip = () => page.evaluate(async () => {
-    const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
-    const { Workspace } = await import(/** @type {string} */ ('/src/core/workspace.js'));
-    const { readAppSettings } = await import(/** @type {string} */ ('/src/core/settings.js'));
-    const store = await createIdbStore();
-    const a = (await readAppSettings(new Workspace(store))).activeTrip;
-    store.close();
-    return a;
-  });
-  const open = await activeTrip();
+  const lastOpen = () => page.evaluate(() => localStorage.getItem('annai.open'));
+  const open = await lastOpen();
   await meRow(page).click();
   await expect(page).toHaveURL(/#\/talk\/me$/);
   await expect(page.locator('ol.convo')).toContainText('Anything near Testville?');
@@ -138,7 +130,7 @@ test('the "Shiori, no trip" row shows only once `me` has a line of the user\'s, 
   await meRow(page).click();
   await page.getByRole('link', { name: 'Back to Trips' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
-  expect(await activeTrip()).toBe(open);
+  expect(await lastOpen()).toBe(open);
   expect(open).not.toBe('me');
   expect(Object.values(ids)).not.toContain(open);
 });
@@ -277,16 +269,8 @@ test('Undo of a hand-over whose files have nowhere to go back to: the toast says
     expect(held.files).toEqual(['/files/flight.pdf']);
     expect(held.waiting).toEqual([]);
     expect(held.wakes.join(' ')).toContain('Until they answer, file nothing');
-    const activeTrip = () => page.evaluate(async () => {
-      const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
-      const { Workspace } = await import(/** @type {string} */ ('/src/core/workspace.js'));
-      const { readAppSettings } = await import(/** @type {string} */ ('/src/core/settings.js'));
-      const store = await createIdbStore();
-      const a = (await readAppSettings(new Workspace(store))).activeTrip;
-      store.close();
-      return a;
-    });
-    await expect.poll(async () => (await recordOf(page, String(await activeTrip())))?.draft).toBe(true);
+    const lastOpen = () => page.evaluate(() => localStorage.getItem('annai.open'));
+    await expect.poll(async () => (await recordOf(page, String(await lastOpen())))?.draft).toBe(true);
     // Now she has a model: opening the chat starts her turn, with the wake's words, and she says what is there and asks.
     await waitForServiceWorker(page);
     await page.goto('/#/models');

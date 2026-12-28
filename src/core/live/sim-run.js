@@ -1,7 +1,6 @@
 import { trackFrom, trackFromLog, Simulation } from './simulate.js';
 import { ManualClock, PlayClock, realClock } from './clock.js';
 import { createTrip, removeTrip, listTrips } from '../scopes.js';
-import { readAppSettings, updateAppSettings } from '../settings.js';
 import { validZone, deviceZone, dayIn } from '../time.js';
 import { pointsOf } from '../after/route.js';
 import { tripClock } from '../after/stamps.js';
@@ -23,20 +22,6 @@ import { num } from '../intl.js';
 
 /** The speeds a simulation can play at, besides as fast as it can go. */
 export const SPEEDS = Object.freeze([10, 60, 600]);
-
-/**
- * At a start: a simulation that was running when the page went away (a reload, or iOS letting it go in
- * the background) is over. The trip open before it opens again, if it is still here, so live mode
- * goes on into the user's own trip. Returns that trip, or null when nothing was running.
- * @param {{ store: import('../types.js').Store, ws: import('../workspace.js').Workspace }} c @returns {Promise<string | null>}
- */
-export async function recoverSimulation({ store, ws }) {
-  const s = (await readAppSettings(ws)).simulation;
-  if (!s || typeof s !== 'object') return null;
-  const before = typeof s.before === 'string' && (await store.tx(['scopes'], 'readonly', (t) => t.getScope(s.before))) ? s.before : null;
-  await updateAppSettings(ws, { activeTrip: before, simulation: null });
-  return before;
-}
 
 /** A file name from an itinerary's key. @param {string} name */
 const fileName = (name) => String(name).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'item';
@@ -89,12 +74,10 @@ export class SimRun {
    */
   async start(source, { speed = 10 } = {}) {
     if (this.running) throw Object.assign(new Error(/* en */ 'A simulation is already running. Stop it first.'), { shown: t`A simulation is already running. Stop it first.` });
-    const { agent, live, registry, ws, store } = this.c;
+    const { agent, live, registry, store } = this.c;
     const p = source.kind === 'trip' ? await this.#fromTrip(source.trip) : this.#fromItinerary(source.itinerary);
     const trip = await p.make();
     const before = agent.target;
-    // Remembered until it ends, so a reload in the middle (iOS lets a page go in the background) opens the trip before again.
-    await updateAppSettings(ws, { activeTrip: trip, simulation: { trip, before } });
     const clock = speed === 'fast' ? new ManualClock(p.track[0].at) : new PlayClock(p.track[0].at, { speed, base: this.c.base ?? realClock() });
     this.#clock = clock;
     // Live mode is on the simulation's clock before its trip opens, so the trip is never looked at on the real clock.
@@ -151,10 +134,7 @@ export class SimRun {
         // The trip open before opens again, so the phone's own GPS goes on into it, unless the user opened another.
         if (agent.target === trip) {
           const back = before && before !== trip && (await store.tx(['scopes'], 'readonly', (t) => t.getScope(before))) ? before : null;
-          await updateAppSettings(ws, { activeTrip: back, simulation: null }).catch(() => {});
           await agent.open(back).catch(() => {});
-        } else {
-          await updateAppSettings(ws, { simulation: null }).catch(() => {});
         }
         this.#clock = null;
         this.#held = null;

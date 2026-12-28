@@ -6,7 +6,7 @@ import { tripTools } from '../../src/core/agent/trip-tools.js';
 import { Agent } from '../../src/core/agent/loop.js';
 import { Transcript, SAID } from '../../src/core/agent/transcript.js';
 import { createTrip, listTrips, removeTrip, setTripStatus } from '../../src/core/scopes.js';
-import { readAppSettings, updateAppSettings } from '../../src/core/settings.js';
+import { updateAppSettings } from '../../src/core/settings.js';
 import { readNames } from '../../src/core/names.js';
 import { utf8, concat } from '../../src/core/bytes.js';
 import { storedTexts, record } from '../../src/core/agent/log.js';
@@ -553,7 +553,6 @@ test("Open, tapped: Kyoto opens at the tap, with the user's line, her recap belo
   assert.deepEqual(went, [{ trip: k.kyoto }], 'a trip opened on the user\'s own choice: from home the screen follows');
   await idleAtOnce(k);
   assert.equal(k.agent.trip, k.kyoto);
-  assert.equal((await readAppSettings(k.ws)).activeTrip, k.kyoto);
   // Kyoto: exactly the user's last line, copied as theirs (from the chat), then her recap below it, both in one turn; then her one answer.
   const there = await eventsIn(k, k.kyoto, ['msg.user', 'heard', 'wake', 'out.speak']);
   assert.deepEqual(there.map((/** @type {any} */ e) => [e.type, e.data.text ?? e.data.reasons.map((/** @type {any} */ r) => r.recap ?? r.kind).join()]), [
@@ -922,7 +921,6 @@ for (const how of /** @type {const} */ (['Not now', 'a typed line', 'a Stop', 'S
     assert.equal(k.agent.kokoro.pendingId, null, 'the card ended');
     assert.equal(k.agent.trip, how === 'another conversation' ? other : k.trip);
     assert.equal(went, 0);
-    assert.notEqual((await readAppSettings(k.ws)).activeTrip, k.kyoto);
     assert.deepEqual(await eventsIn(k, k.kyoto, ['msg.user', 'heard', 'wake']), [], 'nothing written there');
     assert.deepEqual(await k.ws.list(k.kyoto, '/files/'), [], 'nothing moved');
     assert.deepEqual((await k.ws.list(k.trip, '/files/')).map((/** @type {any} */ f) => f.path), ['/files/hotel.pdf']);
@@ -973,7 +971,6 @@ for (const how of ['removed', 'archived']) {
     await idleAtOnce(k);
     assert.equal(k.agent.trip, k.trip, 'the chat is still the one open');
     assert.equal(went, 0);
-    assert.notEqual((await readAppSettings(k.ws)).activeTrip, k.kyoto);
     assert.match((await openResults(k, k.trip))[0], how === 'removed' ? /There is no trip/ : /"Kyoto" is archived/);
     assert.deepEqual(await eventsIn(k, k.trip, ['conversation.moved']), []);
     assert.deepEqual(await eventsIn(k, k.kyoto, ['msg.user', 'wake']), []);
