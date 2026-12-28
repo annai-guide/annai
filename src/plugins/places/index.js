@@ -179,8 +179,9 @@ const nearestOf = (rows, n) => {
   return { rows: sorted.slice(0, n), cut: sorted.length > n };
 };
 /**
- * @typedef {{ rows: any[][], cut: boolean, held?: boolean }} Listed  a list's rows as nearby keeps them; cut: it held more, farther; held: the offline pack's
- *   places not known to be the nearest there are: their nearest are the nearest the pack holds
+ * @typedef {{ rows: any[][], cut: boolean, held?: boolean }} Listed  a list's rows as nearby keeps them; cut: it held more, farther; held: the offline pack's,
+ *   not known to be the nearest there are: their nearest are the nearest the pack holds. Its places unless it holds every one there, and its articles always: it
+ *   has an edition's nearest 20 round each of its points, so between two points nearer ones may be missing.
  */
 /** @type {Listed} */
 const NONE_LISTED = { rows: [], cut: false };
@@ -210,7 +211,9 @@ const nearestArticles = (rows) => {
 function reach(places, { theirs, own, beside = Infinity }, radius) {
   const two = own.cut || own.rows.length > 0;
   /* en */
-  const lists = /** @type {[Listed, string][]} */ ([[places, places.held ? 'places the offline pack holds' : 'places'], [theirs, `Wikipedia articles${two ? " in the user's languages" : ''}`], [own, 'articles only a language spoken around there has']]);
+  const held = (/** @type {Listed} */ l) => (l.held ? ' the offline pack holds' : '');
+  /* en */
+  const lists = /** @type {[Listed, string][]} */ ([[places, `places${held(places)}`], [theirs, `Wikipedia articles${held(theirs)}${two ? " in the user's languages" : ''}`], [own, `articles${held(own)}${own.held ? ' that' : ''} only a language spoken around there has`]]);
   /* en */
   const cut = lists.filter(([l]) => l.cut && l.rows.length).map(([l, what]) => `the nearest ${l.rows.length} ${what} (out to ${l.rows[l.rows.length - 1][2]} m)`);
   /* en */
@@ -295,6 +298,7 @@ export function activate(annai) {
         const sure = radius <= wholeTo || (packPlaces.cut && packPlaces.rows[ROWS - 1][2] <= wholeTo);
         if (pack && !sure) packPlaces.held = true;
         const packArticles = pack ? nearestArticles(pack.pages(i, radius, theirs)) : NO_ARTICLES;
+        if (pack) packArticles.theirs.held = packArticles.own.held = true;
         /** Said wherever an article of the answer came from the pack: what a part holds, and whether a row may leave out an edition of the languages read. @param {import('../../core/pack/read.js').Pack} p */
         const holds = (p) => `${HOLDS}${p.lacks(theirs) ? ONE_SIDED : ''}`;
         /**
@@ -326,7 +330,7 @@ export function activate(annai) {
          * @param {Listed} places @param {Articles} articles @param {(articles: Articles) => string} endings
          */
         const whole = (places, articles, endings) => {
-          const less = (/** @type {Listed} */ l) => ({ rows: l.rows.slice(0, -1), cut: true });
+          const less = (/** @type {Listed} */ l) => ({ ...l, rows: l.rows.slice(0, -1), cut: true });
           let kept = { ...articles, beside: articles.theirs.rows.length };
           for (;;) {
             const out = `${table(places, kept)}${endings(kept)}${odd}`;

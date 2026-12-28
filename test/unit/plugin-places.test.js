@@ -58,8 +58,11 @@ async function setup({ trip = false } = {}) {
 const McWay = { lat: 36.1580, lng: -121.6720 };
 /** What nearby says where the offline pack's articles are listed: only the articles near each stop and every 15 km of the way, so Wikipedia may have more. No number and no edition: what a part holds depends on what came (lists capped or not, a second stage's summaries beyond them). */
 const HOLDS = "The offline pack holds only the Wikipedia articles near each stop and every 15 km of the way, not all of Wikipedia, so Wikipedia may have more than these.";
-/** The line nearby says when it cut its places, its articles or both, each with the distance of its last row. @param {[number, number] | null} places @param {[number, number] | null} articles @param {number} [radius] */
-const reachLine = (places, articles, radius = 1000) => `These are ${[places && `the nearest ${places[0]} places (out to ${places[1]} m)`, articles && `the nearest ${articles[0]} Wikipedia articles (out to ${articles[1]} m)`].filter(Boolean).join(' and ')}; farther ones within ${radius} m aren't listed.`;
+/**
+ * The line nearby says when it cut its places, its articles or both, each with the distance of its last row. packs: the articles are the offline pack's, so they are
+ * named as the nearest it holds. @param {[number, number] | null} places @param {[number, number] | null} articles @param {number} [radius] @param {boolean} [packs]
+ */
+const reachLine = (places, articles, radius = 1000, packs = false) => `These are ${[places && `the nearest ${places[0]} places (out to ${places[1]} m)`, articles && `the nearest ${articles[0]} Wikipedia articles${packs ? ' the offline pack holds' : ''} (out to ${articles[1]} m)`].filter(Boolean).join(' and ')}; farther ones within ${radius} m aren't listed.`;
 const KIYOMIZU = { lat: 34.9949, lng: 135.785 };
 /** Settings → Languages with a list chosen, as its screen saves it. @param {any} ws @param {string[]} spoken */
 const speaks = (ws, spoken) => updateAppSettings(ws, { languages: { spoken, answer: 'follow' } });
@@ -1073,7 +1076,7 @@ test("a pack-fed answer stays whole, with its endings, at any number of editions
     assert.equal(from, circle.radius ? -4 : -3);
     assert.match(lines.at(from) ?? '', /^(From the offline pack \(downloaded 2026-11-19\)(, which holds only part of this circle\. Kokoro can look further)?|OpenStreetMap and Wikipedia didn't answer, so these come from the offline pack \(downloaded 2026-11-19\))\.$/);
     assert.equal(lines.at(-2), HOLDS);
-    assert.equal(lines.at(-1), reachLine(null, [rows.length, Number(rows.at(-1)?.[2])], circle.radius ?? 1000));
+    assert.equal(lines.at(-1), reachLine(null, [rows.length, Number(rows.at(-1)?.[2])], circle.radius ?? 1000, true));
   }
   // Fewer editions fit whole: English alone, 50 articles, nothing left out and nothing said.
   await speaks(ws, []);
@@ -2257,7 +2260,7 @@ test("from the pack, 50 articles in all: every one of the traveller's, and the n
   const out = await run('nearby', KIYOMIZU, () => { throw new Error('asked'); });
   const names = rowsOf(out).map((r) => r[0]);
   assert.deepEqual([names.filter((n) => n.startsWith('Article')).length, names.filter((n) => n.startsWith('記事'))], [45, ['記事 0', '記事 1', '記事 2', '記事 3', '記事 4']]);
-  assert.deepEqual(endings(out), [FROM_PACK, HOLDS, "These are the nearest 5 articles only a language spoken around there has (out to 14 m); farther ones within 1000 m aren't listed."]);
+  assert.deepEqual(endings(out), [FROM_PACK, HOLDS, "These are the nearest 5 articles the offline pack holds that only a language spoken around there has (out to 14 m); farther ones within 1000 m aren't listed."]);
 });
 
 test("from the pack too: the place's own farther than theirs' 50th are left out altogether, and no line says they have no room", async () => {
@@ -2426,6 +2429,26 @@ test("at two stops 4 km apart in a city of 3,000 places or more, both services a
         assert.ok(!endings(out).some((l) => l.includes('may be missing')), out);
       }
     }
+  }
+});
+
+test("at a stop of a day in a city with no connection, the articles cut at 50 are called the nearest the offline pack holds, never the nearest there are: between the stops' lists nearer ones are missing", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  const id = /** @type {string} */ (trip);
+  // Three stops 400 m apart, each list its 20 articles within 100 m: the nearest 50 at the first skip from 100 m to 400 m, where Wikipedia has more.
+  const stops = [0, 400, 800].map((m) => ({ lat: 39.1 - m / 111_195, lng: -94.58 }));
+  for (const [k, at] of stops.entries()) await ws.write(id, `/plan/s${k}.json`, yufuinStop(`Stop ${k}`, at, k + 1), { author: 'user' });
+  const wikipedia = (/** @type {string} */ url) => {
+    const lat = Number(String(new URL(url).searchParams.get('ggscoord')).split('|')[0]);
+    const k = stops.findIndex((s) => Math.abs(s.lat - lat) < 1e-3);
+    return southOf(stops[k], `By ${k}`, 20, 5, 5, 1000 * (k + 1));
+  };
+  await downloadPack({ ws, scope: id, ...services({ overpass: () => ({ elements: [] }), wikipedia }), version: '1', editions: ['en'], gapMs: 0 });
+  for (const [answer, more] of /** @type {[any, any][]} */ ([[nothing, {}], [nothing, { offline: true }]])) {
+    const out = await run('nearby', stops[0], answer, more);
+    const rows = rowsOf(out);
+    assert.equal(rows.length, 50);
+    assert.equal(endings(out).at(-1), reachLine(null, [50, Number(rows.at(-1)?.[2])], 1000, true));
   }
 });
 
