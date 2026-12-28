@@ -2476,6 +2476,35 @@ for (const setup of [ONE, TWO]) {
     });
   }
 
+  test(`annai closed while the first of the files is kept: nothing is held, and nobody wakes (${setup})`, async (t) => {
+    useClock(t);
+    const k = await kit(setup);
+    void bringIn(adding(k), k.trip, [picked('ferry.pdf', { stuck: true })]);
+    await pause(200);
+    assert.deepEqual([(await eventsIn(k, ['msg.held'])).length, await filesToRead(k.store, k.trip)], [0, []]);
+    await nextPage(k);
+    assert.equal(k.asked.length, 0);
+  });
+
+  test(`a saved mail with a photo, annai closed as the photo is kept: Files says the mail and its document wait, and the next page's one turn reads both, once (${setup})`, async (t) => {
+    useClock(t);
+    const k = await kit(setup);
+    const attached = (/** @type {string} */ name, /** @type {string} */ type, /** @type {string} */ bytes) => [
+      '--xx', `Content-Type: ${type}; name="${name}"`, `Content-Disposition: attachment; filename="${name}"`, 'Content-Transfer-Encoding: base64', '', btoa(bytes)];
+    const mail = ['From: Hotel <desk@example.com>', 'Subject: Booking', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary="xx"', '', '--xx', 'Content-Type: text/plain', '', 'Your booking',
+      ...attached('voucher.pdf', 'application/pdf', '%PDF'), ...attached('map.jpg', 'image/jpeg', '\xff\xd8\xff\xe0'), '--xx--', ''].join('\r\n');
+    // The page is closed as the photo is kept: its write never ends.
+    const ws = new Proxy(k.ws, { get: (/** @type {any} */ w, p) => (p === 'write' ? (/** @type {any[]} */ ...a) => (String(a[3]?.type).startsWith('image/') ? new Promise(() => {}) : w.write(...a)) : typeof w[p] === 'function' ? w[p].bind(w) : w[p]) });
+    void bringIn({ ...adding(k), ws }, k.trip, [new File([mail], 'booking.eml', { type: 'message/rfc822' })]);
+    await pause(200);
+    const both = ['/files/booking.eml', '/files/voucher.pdf'];
+    assert.deepEqual([await filesToRead(k.store, k.trip), k.asked.length], [both, 0]);
+    await nextPage(k);
+    assert.deepEqual([naming(k, ...both)[0], await wokeFor(k), await filesToRead(k.store, k.trip)], [0, [both], []]);
+    await nextPage(k);
+    assert.equal(k.asked.length, 0);
+  });
+
   test(`several files added on a page that stays open: she is woken once for all, and no held copy is left to the next page (${setup})`, async (t) => {
     useClock(t);
     const k = await kit(setup);

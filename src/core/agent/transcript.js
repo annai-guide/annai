@@ -195,7 +195,7 @@ export class Transcript {
   /**
    * What the user sent (and files added: wake.kind 'file') that no turn has taken, by its id (`line`), oldest first, as its `msg.held` has it; null once its own `msg.user` (a spoken one's `heard`), or a
    * `msg.held` with no words, has settled it, for good: a line kept for another conversation is written outside the writes' turn, so its held copy can land after it. A later
-   * copy of an unsettled line replaces it: held again before a compaction, or its words with the files, once those are kept. page: the page that holds it, whose own open leaves it to it
+   * copy of an unsettled line replaces it: held again before a compaction, its words with the files once those are kept, or the files of an add kept so far. page: the page that holds it, whose own open leaves it to it
    * (Agent.open); at: when they sent it, ms: its record's `sent` (one an annai before this wrote has none: the record's own time).
    * @type {Map<string, { page: string, at: number, wake: import('./loop.js').Wake } | null>}
    */
@@ -589,8 +589,9 @@ export class Transcript {
     /** @type {Map<Part, Part>} */
     const swapped = new Map();
     const once = (/** @type {Part} */ p) => {
-      if (!swapped.has(p)) swapped.set(p, swap(p));
-      return /** @type {Part} */ (swapped.get(p));
+      const to = swapped.get(p) ?? swap(p);
+      if (to !== p) swapped.set(p, to); // only what changed: every part passes here as a spoken line gets its words
+      return to;
     };
     this.messages = this.messages.map((m) => ({ role: m.role, parts: m.parts.map(once) }));
     this.#since = this.#since.map((x) => ({ ...x, parts: x.parts.map(once) }));

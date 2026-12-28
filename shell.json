@@ -1,5 +1,5 @@
 {
-  "build": "f7de9a278b90",
+  "build": "f0d58c42fb13",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -54,7 +54,7 @@
     "/src/core/agent/net.js": "212ee80df2db",
     "/src/core/agent/tools.js": "5f4efa535923",
     "/src/core/agent/trip-tools.js": "1421f5bafced",
-    "/src/core/agent/transcript.js": "2878909ea502",
+    "/src/core/agent/transcript.js": "4191ce5b63e3",
     "/src/core/agent/via.js": "557657aae006",
     "/src/core/agent/warmth.js": "7f1be5368415",
     "/src/core/address-ends.js": "ec3ddd9e7d00",
@@ -218,7 +218,7 @@
     "/src/ui/dock.js": "8deed6f52a62",
     "/src/ui/plus.js": "92dbb01bc1de",
     "/src/ui/dom.js": "7c2ec2ded176",
-    "/src/ui/add-files.js": "074832836399",
+    "/src/ui/add-files.js": "3beecc84d68c",
     "/src/ui/auto-backup.js": "a24fe0c91df6",
     "/src/ui/ask.js": "1e2b52f84164",
     "/src/ui/avatar.js": "f19d1f607908",

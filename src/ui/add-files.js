@@ -60,7 +60,10 @@ export async function addFiles(ctx, scope, files, progress = () => {}) {
           paths.push(f.path);
           types[f.path] = f.type;
         }
-        for (const a of attached) if (isPhotoType(a.type)) await photo(new File([/** @type {BlobPart} */ (a.bytes)], a.name, { type: a.type }), mail);
+        for (const a of attached) if (isPhotoType(a.type)) {
+          progress(i, files.length, paths, types); // the mail and its documents are kept by now: closed while a photo is, they are to be read (bringIn)
+          await photo(new File([/** @type {BlobPart} */ (a.bytes)], a.name, { type: a.type }), mail);
+        }
       }
     } catch (e) {
       return { paths, kept: i, types, notes, failed: e };
