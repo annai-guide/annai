@@ -14,6 +14,8 @@ if (!/^[a-z0-9-]+$/.test(suite)) {
     const { test, run } = createRunner();
     const mod = await import(`./suites/${suite}.js`);
     await mod.default(test, assert);
+    // A page may start sound only once it has had a tap, and the spec's first ask counts as one (browser-suites.spec.js): a loaded machine is ready before it.
+    while (!navigator.userActivation.hasBeenActive) await new Promise((r) => { setTimeout(r, 20); });
     report(await run());
   } catch (e) {
     // A suite that can't even load reports at once instead of timing out.

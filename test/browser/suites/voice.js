@@ -6,10 +6,7 @@ import { record } from '../../../src/core/voice/recorder.js';
 const tone = (seconds, hz = 440) => encodeWav(Float32Array.from({ length: Math.round(seconds * 16000) }, (_, i) => 0.3 * Math.sin((2 * Math.PI * hz * i) / 16000)), 16000);
 
 /** @param {any} test @param {any} assert */
-export default async function (test, assert) {
-  // A page may start sound only once it has had a tap, and the spec's first ask counts as one (browser-suites.spec.js): a loaded machine runs the rows before it.
-  while (!navigator.userActivation.hasBeenActive) await new Promise((r) => { setTimeout(r, 20); });
-
+export default function (test, assert) {
   test('the player plays a clip to its end, and its loudness reaches the glow', async () => {
     /** @type {number[]} */
     const levels = [];

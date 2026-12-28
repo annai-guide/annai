@@ -332,7 +332,7 @@ test('in Koe · Live the bubble over Shiori holds her words while she speaks, be
   }
 });
 
-// Fix pass 3, item 5: Gemini's input transcript often finishes after her turn: the heard line takes its last words, and they are announced.
+// Fix pass 3, item 5: Gemini's input transcript can finish after her turn: the heard line takes its last words, and they are announced.
 test('in Koe · Live the last words heard, coming after her turn, reach the heard line and the announcer', async ({ page }) => {
   // The announcer waits 0.6 s for more of a heard line's words, and a loaded machine takes longer than that to write them down: the page's clock is stood
   // still before she answers, so that wait passes only as the test moves it. Her turn is the test's to begin, and the words that come after it, to send.
@@ -352,9 +352,10 @@ test('in Koe · Live the last words heard, coming after her turn, reach the hear
     });
     const announced = async () => (await page.evaluate(() => /** @type {any} */ (window).announced)).filter((/** @type {string} */ t) => t.startsWith('Heard'));
     await page.getByRole('button', { name: 'Shiori', exact: true }).click();
-    await expect.poll(() => s.received().some((/** @type {any} */ m) => m.realtimeInput?.activityEnd), { timeout: 20_000 }).toBe(true);
-    // Stood still 5 s on: room for the call to reach the page, and short of the 8 s after which a session with no answer acts (SILENT_S).
-    await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 5000);
+    await expect.poll(() => s.received().some((/** @type {any} */ m) => m.realtimeInput?.activityEnd), { timeout: 20_000, intervals: [100] }).toBe(true);
+    // Stood still 3 s on: room for the call to reach the page, and short of when a session with no answer acts, both from the end of their turn: about 5 s
+    // after it the link is taken for dead (open.js BACK_S, past their sound's own time), after 8 s the turn is let go (SILENT_S).
+    await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 3000);
     s.goOn({ heard: 'Where should we', said: 'Somewhere nice by the water.', audio: voice(0.4), usage });
     const heard = page.locator('.convo .you.heard p');
     await expect(heard).toHaveText(['Where should we'], { timeout: 20_000 });
