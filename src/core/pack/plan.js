@@ -6,20 +6,22 @@ import { GEOSEARCH_MAX_M } from '../wiki.js';
  * What a trip's offline pack holds (spec §11.5), worked out from its plan. The stops are the plan's
  * items with a place, in the order of their times. Around each stop, OpenStreetMap places within
  * 5 km; between one stop and the next, within 3 km of the straight line (legs are straight lines:
- * there is no routing); Wikipedia summaries at each stop and every 15 km on the way (the nearest 20 of each edition read there, the traveller's and
- * the place's own, and with more than one, each edition's summary of the articles the others' lists hold). Wikivoyage guides are found when downloading, from the names here
- * and Wikipedia's.
+ * there is no routing); Wikipedia summaries at each stop (two under 50 m apart share one list) and every 15 km on the way (the nearest 20 of each
+ * edition read there, the traveller's and the place's own, and with more than one, each edition's summary of the articles the others' lists hold).
+ * Wikivoyage guides are found when downloading, from the names here and Wikipedia's.
  * @typedef {import('../workspace.js').Workspace} Workspace
  * @typedef {[lat: number, lng: number]} LatLng
  * @typedef {{ how: 'around' | 'near' | 'between', names: string[] }} Place  where a part is, as data: around or near a stop, or between two
  * @typedef {{ id: string, kind: 'osm', label: string, place: Place, points: LatLng[], radius: number, km: number }} OsmPart
  *   label: where it is, in annai's English (the log's); points: one (around a stop) or two (a stretch of a leg); km: the stretch's length, 0 around a stop
- * @typedef {{ id: string, kind: 'wikipedia', label: string, place: Place, at: LatLng }} WikiPart
+ * @typedef {{ id: string, kind: 'wikipedia', label: string, place: Place, at: LatLng, lead: boolean }} WikiPart
+ *   lead: no lead list lies within WIKI_APART_KM of it, so it is one of those a pack with a list only every so many kilometers has, the way's all of them; the
+ *   others are a further stop's own. A download takes the lead ones first, and finds the guides by their titles.
  * @typedef {OsmPart | WikiPart} Part
  * @typedef {{ name: string, lat: number, lng: number }} Stop
  * @typedef {{ key: string, stops: Stop[], parts: Part[], names: string[] }} PackPlan
- *   key: changes when the parts or the names do; names: what to look for in Wikivoyage, the trip's
- *   places first. Every stop and leg is in it, however long the trip: a long one takes longer to download (Overpass answers a part in
+ *   key: changes when the names do, or the parts but the further stops' lists: a pack from before those lacks some files, and its itinerary hasn't changed;
+ *   names: what to look for in Wikivoyage, the trip's places first. Every stop and leg is in it, however long the trip: a long one takes longer to download (Overpass answers a part in
  *   about 35 to 54 s), and a download that stops goes on from there the next time.
  */
 
@@ -27,7 +29,13 @@ export const STOP_M = 5000;
 export const CORRIDOR_M = 3000;
 export const STRETCH_KM = 40;
 export const WIKI_EVERY_KM = 15;
+/** A point of the way this near a lead list gets none (one near a further stop's does): in the country 20 English articles reach 6 to 10 km (San Gimignano, Montepulciano, 2026-12-28). */
 export const WIKI_APART_KM = 7;
+/**
+ * Stops nearer than this are one place, with one list. Farther apart each has its own, as 20 articles reach 124 to 1,284 m round most stops of made-up
+ * days in Tokyo, Paris and Tuscany's towns in English, and 67 m at the least in the place's own language (measured 2026-12-28).
+ */
+const SAME_M = 50;
 export const WIKI_RADIUS_M = GEOSEARCH_MAX_M; // the largest Wikipedia searches
 
 /**
@@ -91,9 +99,9 @@ function osmPart(points, radius, km, place) {
   return { id: `o${hashId(`osm ${radius} ${points.map((p) => p.join(',')).join(' ')}`)}`, kind: 'osm', label: labelOf(place), place, points, radius, km };
 }
 
-/** @param {LatLng} at @param {Place} place @returns {WikiPart} */
-function wikiPart(at, place) {
-  return { id: `w${hashId(`wikipedia ${at.join(',')}`)}`, kind: 'wikipedia', label: labelOf(place), place, at };
+/** @param {LatLng} at @param {Place} place @param {boolean} lead @returns {WikiPart} */
+function wikiPart(at, place, lead) {
+  return { id: `w${hashId(`wikipedia ${at.join(',')}`)}`, kind: 'wikipedia', label: labelOf(place), place, at, lead };
 }
 
 /**
@@ -115,7 +123,7 @@ export function planStops(items) {
   for (const { item } of placed) {
     const s = { name: String(item.place.name ?? item.title ?? '').trim() || 'a plan stop', lat: item.place.lat, lng: item.place.lng };
     const last = out[out.length - 1];
-    if (!last || meters(last, s) >= 50) out.push(s);
+    if (!last || meters(last, s) >= SAME_M) out.push(s);
   }
   return out;
 }
@@ -127,13 +135,15 @@ export function packPlan({ trip, items }) {
   const osm = [];
   /** @type {WikiPart[]} */
   const wiki = [];
-  const wikiNear = (/** @type {LatLng} */ p) => wiki.some((w) => meters(pt(w.at), pt(p)) < WIKI_APART_KM * 1000);
-  // The stops first, then the way between them, in OpenStreetMap's parts and then Wikipedia's. A download takes every Wikipedia part's lists first,
-  // then the guides, the second stages, and OpenStreetMap's parts (download.js), each in this order: one stopped partway has the stops' before the way's.
+  const wikiWithin = (/** @type {number} */ m, /** @type {LatLng} */ p, lists = wiki) => lists.some((w) => meters(pt(w.at), pt(p)) < m);
+  const isLead = (/** @type {LatLng} */ p) => !wikiWithin(WIKI_APART_KM * 1000, p, wiki.filter((w) => w.lead));
+  // The stops first, then the way between them, in OpenStreetMap's parts and then Wikipedia's. A download takes the lead lists, then the guides, the other
+  // lists, OpenStreetMap's parts and the second stages (download.js), each group in this order: one stopped partway has a group's stops before its way.
   for (const s of stops) {
     const here = /** @type {LatLng} */ ([r4(s.lat), r4(s.lng)]);
     if (!osm.some((o) => o.km === 0 && meters(pt(o.points[0]), s) < 1000)) osm.push(osmPart([here], STOP_M, 0, { how: 'around', names: [s.name] }));
-    if (!wikiNear(here)) wiki.push(wikiPart(here, { how: 'near', names: [s.name] }));
+    const lead = isLead(here);
+    if (lead || !wikiWithin(SAME_M, here)) wiki.push(wikiPart(here, { how: 'near', names: [s.name] }, lead));
   }
   for (let i = 0; i + 1 < stops.length; i++) {
     const [a, b] = [stops[i], stops[i + 1]];
@@ -148,13 +158,13 @@ export function packPlan({ trip, items }) {
     }
     for (let d = WIKI_EVERY_KM; d < km - WIKI_APART_KM / 2; d += WIKI_EVERY_KM) {
       const p = between(a, b, d / km);
-      if (!wikiNear(p)) wiki.push(wikiPart(p, place));
+      if (isLead(p)) wiki.push(wikiPart(p, place, true));
     }
   }
   const places = (Array.isArray(trip?.places) ? trip.places : []).filter((/** @type {unknown} */ x) => typeof x === 'string' && x.trim());
   const names = [...new Set([...places.map((/** @type {string} */ x) => x.trim().replace(/\s+/g, ' ')), ...stops.map((s) => s.name)])];
   const parts = [...osm, ...wiki];
-  return { key: hashId(JSON.stringify([parts.map((p) => p.id), names])), stops, parts, names };
+  return { key: hashId(JSON.stringify([parts.filter((p) => p.kind === 'osm' || p.lead).map((p) => p.id), names])), stops, parts, names };
 }
 
 /** A trip's pack plan, from its files. @param {Workspace} ws @param {string} scope @returns {Promise<PackPlan>} */

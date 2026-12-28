@@ -75,6 +75,20 @@ test("a second stage's rows are read into the articles of their editions: each a
   assert.equal(pack.name(bixby, ['zh', 'en'])?.name, '比克斯比溪橋');
 });
 
+test("an article in one stop's second stage and another stop's own list is where its own list says, though the stage's file came first (a list added to a pack that had its stages)", async () => {
+  const { ws, trip } = await packTrip();
+  const [here, there] = [{ lat: 35.71, lng: 139.8 }, { lat: 35.714, lng: 139.8 }]; // about 450 m
+  const files = /** @type {[string, any, any][]} */ ([
+    ['/offline/wikipedia/w1.json', { id: 'w1', kind: 'wikipedia', edition: 'en' }, { at: [here.lat, here.lng], pages: [['Old Garden', here.lat, here.lng, 'A garden.', 'Q1']] }],
+    ['/offline/wikipedia/w1.x.en.ja.json', { id: 'w1', kind: 'wikipedia-editions' }, { at: [here.lat, here.lng], pages: [['旧庭園', here.lat, here.lng, '庭園。', 'Q1', 'ja']] }],
+    ['/offline/wikipedia/w2.ja.json', { id: 'w2', kind: 'wikipedia', edition: 'ja' }, { at: [there.lat, there.lng], pages: [['旧庭園', there.lat, there.lng, '庭園。', 'Q1']] }],
+  ]);
+  for (const [path, , v] of files) await ws.write(trip, path, JSON.stringify(v), { author: 'system' });
+  await ws.write(trip, MANIFEST, JSON.stringify({ format: 1, key: 'k', at: '2026-11-20T09:00:00.000Z', failed: [], stopped: false, bytes: 1, guides: [], voyage: ['en'], files: files.map(([path, f]) => ({ ...f, path, bytes: 1, items: 1 })) }), { author: 'system' });
+  const pack = await loadPack(ws, trip);
+  assert.deepEqual(pack?.pages(there, 1000, ['ja', 'en']).map((r) => [r[0], r[2]]), [['旧庭園', 0]]);
+});
+
 test('a broken pack is no pack, and a broken part is left out: never an error', async () => {
   const { ws, trip } = await packTrip();
   assert.equal(await loadPack(ws, trip), null);
@@ -128,6 +142,25 @@ test('how far round a point the pack holds every place: a whole part to its edge
   for (const said of [{ cut: true }, { cut: true, whole: '1010' }, { cut: true, whole: null }]) {
     const old = await packWith(said);
     assert.deepEqual([old.wholeTo(north(0)), old.covers(north(0), 50), old.touches(north(0))], [0, false, true], JSON.stringify(said));
+  }
+});
+
+test("without a connection, at each stop of a day in a city, the pack has that stop's own nearest 20 articles, not the first stop's alone", async () => {
+  // An article every 60 m, so 20 reach about 150 m; the stops are 120 m, 780 m and 2.8 km from the first.
+  const at = { lat: 39.1, lng: -94.58 };
+  const city = Array.from({ length: 60 * 9 }, (_, k) => ({ title: `Article ${k}`, lat: at.lat + (60 * (Math.floor(k / 9) - 6) + 7) / 111_195, lon: at.lng + (60 * ((k % 9) - 4) + 11) / (111_195 * Math.cos((at.lat * Math.PI) / 180)) }));
+  const nearest = (/** @type {{ lat: number, lng: number }} */ p) => [...city].sort((a, b) => meters(p, { lat: a.lat, lng: a.lon }) - meters(p, { lat: b.lat, lng: b.lon })).slice(0, 20);
+  const wikipedia = (/** @type {string} */ url) => {
+    const [lat, lng] = String(new URL(url).searchParams.get('ggscoord')).split('|').map(Number);
+    return { query: { pages: nearest({ lat, lng }).map(({ title, lat, lon }) => ({ title, coordinates: [{ lat, lon }], extract: `${title}: what it is.` })) } };
+  };
+  const stops = [39.1, 39.1011, 39.107, 39.1252].map((lat) => ({ lat, lng: at.lng }));
+  const { ws, trip } = await packTrip(Object.fromEntries(stops.map((p, k) => [`/plan/s${k}.json`, { id: `s${k}`, title: `Stop ${k}`, fixed: false, start: { at: `2026-11-27T1${k}:00:00Z`, tz: 'America/Chicago' }, place: { name: `Stop ${k}`, ...p } }])));
+  await downloadPack({ ws, scope: trip, ...services({ overpass: () => ({ elements: [] }), wikipedia }), version: '1.0.0', editions: ['en'], gapMs: 0 });
+  const pack = await loadPack(ws, trip);
+  for (const [k, p] of stops.entries()) {
+    const held = new Set(pack?.pages(p, 1000, ['en']).map((r) => r[0]));
+    assert.deepEqual(nearest(p).filter((a) => !held.has(a.title)).map((a) => a.title), [], `at stop ${k}`);
   }
 });
 

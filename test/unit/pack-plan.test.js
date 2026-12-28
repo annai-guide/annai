@@ -29,6 +29,7 @@ test('Big Sur: OpenStreetMap around each stop and along each leg, Wikipedia at e
   assert.deepEqual(plan.names, ['Big Sur', 'Bixby Creek Bridge', 'Nepenthe', 'McWay Falls', 'Hearst Castle', 'Cambria Pines Lodge']);
   assert.ok(!('cut' in plan), 'nothing is left out');
   assert.equal(new Set(plan.parts.map((p) => p.id)).size, plan.parts.length);
+  assert.deepEqual([osm[0].id, wiki[0].id], ['otefmp5s73d', 'w16uoabhms5f'], 'the names of a stored pack\'s files: other ones would download every pack anew');
 });
 
 test('the same plan gives the same parts and key; moving a stop changes the key and only the parts near it', () => {
@@ -43,6 +44,47 @@ test('the same plan gives the same parts and key; moving a stop changes the key 
   const ids = new Set(c.parts.map((p) => p.id));
   assert.ok(a.parts.filter((p) => p.label.includes('Bixby')).every((p) => ids.has(p.id)));
   assert.notEqual(packPlan({ trip: { places: ['Monterey'] }, items: bigSur }).key, a.key); // the names count too
+});
+
+/** A made-up day in a city with no language of its own to add: the way back to the hotel is said 20 m from where it was in the morning. */
+const cityDay = /** @type {[string, number, number][]} */ ([['Hotel', 39.1, -94.58], ['Museum', 39.1011, -94.58], ['Market', 39.108, -94.58], ['Park', 39.125, -94.57], ['Back at the hotel', 39.1002, -94.58]])
+  .map(([name, lat, lng], k) => ({ path: `/plan/${k}.json`, item: { title: name, start: { at: new Date(Date.UTC(2026, 10, 25, 14 + k)).toISOString() }, place: { name, lat, lng } } }));
+const wikiOf = (/** @type {import('../../src/core/pack/plan.js').PackPlan} */ plan) => plan.parts.filter((p) => p.kind === 'wikipedia');
+
+test('a day in a city: each stop has its own Wikipedia list, one 120 m from another too, in the order of the day, and the estimate counts them all; the hotel in the morning and in the evening has one', () => {
+  const plan = packPlan({ trip: null, items: cityDay });
+  assert.deepEqual(wikiOf(plan).map((p) => p.label), ['near Hotel', 'near Museum', 'near Market', 'near Park']);
+  assert.deepEqual(wikiOf(plan).map((p) => p.at), cityDay.slice(0, 4).map(({ item }) => [item.place.lat, item.place.lng]));
+  // The hotel's is the lead list, the one a pack with a list every 7 km had: the others are further stops' own.
+  assert.deepEqual(wikiOf(plan).map((p) => p.lead), [true, false, false, false]);
+  assert.equal(estimate(wanted(plan, ['en']), 0, ['en']), 2 * SIZES.osmStop + 4 * SIZES.wikipedia); // the museum and the market share the hotel's places
+  assert.equal(plan.key, 'l1vpluk0zm', 'as the annai before those lists had it: "The itinerary changed since." would be untrue of a pack from then');
+});
+
+/** The plan of made-up stops in the order given, each `north` and `east` kilometres from one point inland. @param {[string, number, number][]} stops */
+const planOf = (stops) => packPlan({ trip: null, items: stops.map(([name, north, east], k) => ({ path: `/plan/${k}.json`, item: { title: name, start: { at: new Date(Date.UTC(2026, 10, 25, k)).toISOString() }, place: { name, lat: 39 + north / 111.195, lng: -95 + east / (111.195 * Math.cos((39 * Math.PI) / 180)) } } })) });
+
+test('the lead lists are those of a list every 7 km, the way\'s among them: a stop near one has its own as well, and a list of the way goes for a lead one alone', () => {
+  // A castle 21 km south of the hotel, then a station 6 km east of the hotel: the way from the castle to the station passes 6.8 km from the station,
+  // whose list is a further one (6 km from the hotel's), and 7.8 km from the hotel.
+  const lists = wikiOf(planOf([['Hotel', 0, 0], ['Castle', -21, 0], ['Station', 0, 6]]));
+  assert.deepEqual(lists.map((p) => [p.label, p.lead]), [['near Hotel', true], ['near Castle', true], ['near Station', false], ['between Castle and Station', true]]);
+});
+
+test("a stop 7 km from every lead list has one, though a further stop's list is 30 m from it", () => {
+  const lists = wikiOf(planOf([['Hotel', 0, 0], ['Gate', 6.98, 0], ['Back at the hotel', 0.02, 0], ['Shrine', 7.01, 0]]));
+  assert.deepEqual(lists.map((p) => [p.label, p.lead]), [['near Hotel', true], ['near Gate', false], ['near Shrine', true]]);
+});
+
+test("a stop taken out of a day in a city, or moved, takes only its own Wikipedia list with it: the other stops' stay in the pack", () => {
+  const ids = (/** @type {typeof cityDay} */ items) => wikiOf(packPlan({ trip: null, items })).map((p) => p.id);
+  const [hotel, museum, market, park] = ids(cityDay);
+  assert.deepEqual(ids(cityDay.slice(1, 4)), [museum, market, park]);
+  const moved = structuredClone(cityDay);
+  moved[2].item.place.lat += 0.003;
+  const now = ids(moved);
+  assert.deepEqual([now[0], now[1], now[3]], [hotel, museum, park]);
+  assert.notEqual(now[2], market);
 });
 
 test('a flight is no leg, the same place twice in a row is one stop, and items without a place or a time', () => {
