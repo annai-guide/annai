@@ -851,19 +851,19 @@ xzxdhp	ok	The plugin didn't provide a model provider.	該外掛程式沒有提�
 2spuok	ok	Its plugin isn't annai's own. Install it again from where it came from.	該外掛程式不是 annai 官方的。請從原來的來源重新安裝。	src/core/llm/service.js:434	
 1k9wkd0	ok	The plugin it names doesn't provide models, so it wasn't installed.	指定的外掛程式不提供模型，所以沒有安裝。	src/core/llm/service.js:453	Note: said after the provider's name ("OpenRouter: …"); the plugin its record names, with no 它.
 ubg3u	ok	It isn't in annai's catalog.	不在 annai 的目錄中。	src/core/llm/service.js:472	
-3ds0qg	ok	Wikivoyage: {0}	Wikivoyage：{0}	src/core/pack/download.js:97	{0} = p.title
-1rb0o7n	ok	OpenStreetMap around {0}	{0} 周邊的 OpenStreetMap	src/core/pack/download.js:99	{0} = a; Note: a part of the offline pack: places from OpenStreetMap around a stop.
-hdsgog	ok	OpenStreetMap between {0} and {1}	{0} 與 {1} 之間的 OpenStreetMap	src/core/pack/download.js:99	{0} = a; {1} = b
-1e7u0sz	ok	Wikipedia's other editions between {0} and {1}	{0} 與 {1} 之間的 Wikipedia（其他語言版本）	src/core/pack/download.js:100	{0} = a; {1} = b
-1vz4hht	ok	Wikipedia's other editions near {0}	{0} 附近的 Wikipedia（其他語言版本）	src/core/pack/download.js:100	{0} = a; Note: a part of the offline pack: each language's Wikipedia summaries near a stop that its own list lacked, found through Wikidata.
-1ff3ec8	ok	Wikipedia near {0}	{0} 附近的 Wikipedia	src/core/pack/download.js:101	{0} = a
-i9ok5g	ok	Wikipedia between {0} and {1}	{0} 與 {1} 之間的 Wikipedia	src/core/pack/download.js:101	{0} = a; {1} = b
-1qn6l15	ok	{0} didn't answer in time.	{0} 回應逾時。	src/core/pack/download.js:107	{0} = s.where
-16rip5y	ok	{0} stopped early: {1}.	{0} 中途停止了：{1}。	src/core/pack/download.js:108	{0} = s.where; {1} = s.remark; Note: {1} is the server's own words, in English.
-1ga0uyz	draft	all its servers had already failed in this download	本次下載已停止請求所有伺服器	src/core/pack/download.js:110	
-cvcpkl	ok	OpenStreetMap didn't answer ({0}).	OpenStreetMap 沒有回應（{0}）。	src/core/pack/download.js:111	{0} = why.replace(/[.。]$/u, '')
-rhruvr	ok	{0} said: {1}.	{0} 回覆：{1}。	src/core/pack/download.js:113	{0} = s.where; {1} = s.info; Note: {1} is the service's own words, in English.
-nejb7z	ok	{0} sent no text for {1}.	{0} 沒有傳回 {1} 的內文。	src/core/pack/download.js:116	{0} = where; {1} = s.title
+3ds0qg	ok	Wikivoyage: {0}	Wikivoyage：{0}	src/core/pack/download.js:102	{0} = p.title
+1rb0o7n	ok	OpenStreetMap around {0}	{0} 周邊的 OpenStreetMap	src/core/pack/download.js:104	{0} = a; Note: a part of the offline pack: places from OpenStreetMap around a stop.
+hdsgog	ok	OpenStreetMap between {0} and {1}	{0} 與 {1} 之間的 OpenStreetMap	src/core/pack/download.js:104	{0} = a; {1} = b
+1e7u0sz	ok	Wikipedia's other editions between {0} and {1}	{0} 與 {1} 之間的 Wikipedia（其他語言版本）	src/core/pack/download.js:105	{0} = a; {1} = b
+1vz4hht	ok	Wikipedia's other editions near {0}	{0} 附近的 Wikipedia（其他語言版本）	src/core/pack/download.js:105	{0} = a; Note: a part of the offline pack: each language's Wikipedia summaries near a stop that its own list lacked, found through Wikidata.
+1ff3ec8	ok	Wikipedia near {0}	{0} 附近的 Wikipedia	src/core/pack/download.js:106	{0} = a
+i9ok5g	ok	Wikipedia between {0} and {1}	{0} 與 {1} 之間的 Wikipedia	src/core/pack/download.js:106	{0} = a; {1} = b
+1qn6l15	ok	{0} didn't answer in time.	{0} 回應逾時。	src/core/pack/download.js:112	{0} = s.where
+16rip5y	ok	{0} stopped early: {1}.	{0} 中途停止了：{1}。	src/core/pack/download.js:113	{0} = s.where; {1} = s.remark; Note: {1} is the server's own words, in English.
+1ga0uyz	draft	all its servers had already failed in this download	本次下載已停止請求所有伺服器	src/core/pack/download.js:115	
+cvcpkl	ok	OpenStreetMap didn't answer ({0}).	OpenStreetMap 沒有回應（{0}）。	src/core/pack/download.js:116	{0} = why.replace(/[.。]$/u, '')
+rhruvr	ok	{0} said: {1}.	{0} 回覆：{1}。	src/core/pack/download.js:118	{0} = s.where; {1} = s.info; Note: {1} is the service's own words, in English.
+nejb7z	ok	{0} sent no text for {1}.	{0} 沒有傳回 {1} 的內文。	src/core/pack/download.js:121	{0} = where; {1} = s.title
 aaicx8	ok	{0} couldn't be checked: {1}	無法檢查 {0}：{1}	src/core/package-updates.js:41	{0} = s.name ?? id; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
 trd90h	ok	It wasn't installed from an address, so annai has nowhere to look for an update.	不是從網址安裝的，所以無法檢查更新。	src/core/package-updates.js:68	
 2olq9a	ok	The address now holds another package ({0}), so it wasn't updated. Remove this one and install that one if you want it.	這個網址現在提供的是另一個套件（{0}），因此沒有更新。如果想用那個套件，請移除這個，再安裝那個。	src/core/package-updates.js:72	{0} = pkg.id; Note: Remove → 移除, as annai's Remove buttons say.
