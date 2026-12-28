@@ -1,4 +1,4 @@
-// Never two voices at once: annai's own card question and the voice's Test have a live Koe who is talking give way first, and her goodbye, which ends the session,
+// Never two voices at once: annai's own card question and a voice's Test have a live Koe who is talking give way first, and her goodbye, which ends the session,
 // waits until annai is done (Halves.makeWay, LiveKoe.closeSoon); a tap, or something urgent, while it waits (LiveKoe.tap, #now). The pieces and Say it are in
 // halves-pieces.test.js. On the stand-in realtime servers; made-up places.
 import { test } from 'node:test';
@@ -12,6 +12,7 @@ import { updateAppSettings } from '../../src/core/settings.js';
 
 standInPage('#/voice');
 const { renderVoice } = await import('../../src/ui/screens/voice.js');
+const { speechTestPanel } = await import('../../src/ui/speech-check.js');
 
 const LIGHTHOUSE = 'The lighthouse on the point was built in eighteen seventy, and its keeper lived there with his family for forty years.';
 const FOR_USER = 'The diner closes at three today.';
@@ -43,10 +44,16 @@ const tests = async (k) => {
   const button = screen.querySelectorAll('button').find((/** @type {any} */ b) => b.textContent === 'Test the voice');
   return button.tap();
 };
+/** A tap on "Play a sample", a voice model's Test in Settings → Models and on its provider's screen (one panel). @param {any} k */
+const samples = async (k) => {
+  const panel = /** @type {any} */ (speechTestPanel({ ws: k.ws, store: k.store, voice: k.voice, agent: k.agent }, /** @type {any} */ ({ id: 'm-say' }), 'out', undefined));
+  return panel.querySelectorAll('button').find((/** @type {any} */ b) => b.textContent === 'Play a sample').tap();
+};
 /** What annai says over her: what it is called, how it comes, its clip, and what the session is told. @type {[string, (k: any) => unknown, string, RegExp][]} */
 const LINES = [
   ["annai's card question", asks, `m-say:${QUESTION}`, /annai is asking the user this itself, on its own card with buttons: \\?"Carry on in Otterburn\?/],
   ["the voice's Test", tests, 'm-say:Hello!', /The user is trying out annai's own voice in Settings/],
+  ["a voice model's Test", samples, 'm-say:Hello! This is how I sound when I talk to you.', /The user is trying out annai's own voice in Settings/],
 ];
 const TOLD = /annai is asking the user|trying out annai's own voice/;
 
