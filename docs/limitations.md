@@ -1851,11 +1851,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller is told there is nothing on Wikipedia at a stop whose lists failed, or the manifest gains a record of the parts a download asked for.
 - **Approved:** chief's decision C164 (2026-11-20, not the user's words), accepted as written, with the condition that the answer never claims Wikipedia has nothing there.
 
-### A city stop's OpenStreetMap part may not finish within the pack's 60 s
+### On a busy day of the map servers, a stop's places may not come into the offline pack
 - **Kind:** deferred.
-- **What the traveller sees:** on a busy night of the public map servers, the offline pack may hold no places for a stop: its part (every kind of place within 5 km) can take Overpass longer than the query's own 60 s, so it fails. The stop then has what the pack holds of Wikipedia near it, which `nearby` lists without a connection (a stop within 7 km of an earlier one has no list of its own, so in a city it may have none); online, `nearby` there asks Overpass for the places, which takes about 35 s. The part comes with Try again, or by itself with the next month's download. A download that is cut (annai closed, the phone locked) begins again with the parts that are missing, such a part first: where that stop is the trip's first and annai is open only briefly each time, what comes after it can wait long.
-- **Why:** how long it takes is the servers' load, not the city's size: on a quiet night (2026-12-28, about 01:40 PST) the part came in 1.0 s at Takayama, 1.6 s at Kanazawa and 1.7 s each at Tokyo Station, in central Paris and in midtown Manhattan. On other days a town's took 53.5 s and a count within 1 km of Tokyo Station 82.5 s (2026-11-20), and the servers answered 502 "at capacity" or refused from 03:37 to 05:16 PST (2026-12-24).
-- **Revisit when:** a traveller's city stop stays without places after a second download.
+- **What the traveller sees:** a stop's part can take Overpass longer than the query's 60 s. The stop then has no places offline, only the Wikipedia articles the pack holds near it, in a city maybe none; online, `nearby` asks for them (about 35 s). The part comes with Try again, or with the next month's download. Where the servers refuse, annai tries again by itself, hourly.
+- **Why:** the public servers' load. A part came in 1 to 1.7 s on a quiet night (2026-12-28), towns and big cities alike; on 2026-11-20 a town's took 53.5 s and parts of Tokyo's ran out of time.
+- **Revisit when:** a stop stays without places after a second download.
 
 ### The pack treats Wikimedia's "too many requests" as the site being down
 - **Kind:** known limitation.

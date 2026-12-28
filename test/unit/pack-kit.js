@@ -69,7 +69,7 @@ export const overpassOf = (map) => (_url, init) => {
   return { elements: [{ type: 'count', id: 0, tags: { nodes: '0', ways: '0', relations: '0', total: String(close.length) } }, ...out(close, Number(cap ?? Infinity)), ...out(within(rest).filter((e) => !rest.includes(' - .near;') || !close.includes(e)))] };
 };
 
-/** What English Wikipedia has near Bixby and near Nepenthe,in the shape of its real answers (fixtures/places/wiki-pack-*.json). @param {string} url */
+/** What English Wikipedia has near Bixby and near Nepenthe, in the shape of its real answers (fixtures/places/wiki-pack-*.json). @param {string} url */
 export function wikipedia(url) {
   const page = (/** @type {string} */ title, /** @type {number} */ lat, /** @type {number} */ lon, /** @type {string} */ extract) => ({ ns: 0, title, coordinates: [{ lat, lon, primary: true, globe: 'earth' }], pageprops: { wikibase_item: `Q${title.length}${Math.round(lat * 100)}` }, extract });
   if (url.includes('ggscoord=36.3715')) {

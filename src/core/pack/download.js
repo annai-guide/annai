@@ -85,7 +85,7 @@ export const BUSY_MS = 30_000;
 /** A way's part holds at most this many places, and a stop's this many past its first kilometer. */
 const OSM_LIMIT = 3000;
 /**
- * A stop's first kilometer, which its part holds whole however many places it has: 1,202 at Tokyo Station, 1,481 in midtown Manhattan and 2,815 in
+ * A stop's first kilometer, which its part holds whole however many places it has: 1,200 at Tokyo Station, 1,476 in midtown Manhattan and 2,807 in
  * central Paris (2026-12-28), the densest counted. 10 m more than the kilometer, as the plan rounds a stop's point (by up to 8 m).
  */
 const NEAR_M = 1010;
