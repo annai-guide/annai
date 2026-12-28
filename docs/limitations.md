@@ -1180,10 +1180,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Koe and Kokoro can now and then say the same thing
 - **Kind:** known limitation.
-- **What the traveller sees:** with two halves, at an arrival or a reminder, when they type a line or ask her something while Kokoro still works on what they asked before (with voice off, only where Koe answers that line itself), or after Koe has looked something up herself, as for "What reminders do I have?" (other such questions were answered twice in 0 of 29 talks with Claude Sonnet 5.6 as Kokoro and 2 of 15 with Gemini 3.5 Flash-Lite, 2026-12-24; the reminder list itself was not run again), both halves can say the same thing: the second a moment after the first, in its own words.
-- **Why:** both start at once there, so that neither waits for the other. Kokoro reads what Koe said before she speaks, which ended most of it; what is left is rare. Silencing her there would lose what she often adds: a moved time, a new forecast, directions. Making her wait for Koe's words at a reminder was built and taken out: it held up the queue and left reminders unanswered.
+- **What the traveller sees:** with two halves, both can say the same thing, the second a moment after the first, in its own words: at an arrival or a reminder; when they type or say something while Kokoro still works on what they asked before, and Koe · Chat is slow to answer it or Koe is live (with voice off, only where Koe answers that line itself); or after Koe has looked something up herself, as for "What reminders do I have?" (other such questions were answered twice in 0 of 29 talks with Claude Sonnet 5.6 as Kokoro and 2 of 15 with Gemini 3.5 Flash-Lite, 2026-12-24; the reminder list itself was not run again).
+- **Why:** at an arrival or a reminder both start at once, so that neither waits for the other. For a line of theirs Kokoro waits for Koe · Chat's word, until 3.5 seconds after what they last typed or said as a turn starts and until 8 between two steps, so that a slow Koe doesn't hold up the work; between two steps Kokoro never waits for a live Koe. Kokoro reads what Koe said before speaking, which ended most of it; what is left is rare. Silencing Kokoro there would lose what Kokoro often adds: a moved time, a new forecast, directions. Making Kokoro wait for Koe's words at a reminder was built and taken out: it held up the queue and left reminders unanswered.
 - **Revisit when:** the user finds the repeats bothersome.
-- **Approved:** 2026-12-22, chief's decision C1033 (not the user's words), Q-FX option (a); undo: "Koe and Kokoro must never say the same thing twice". What they ask while Kokoro works: chief's decision C1192, 2026-12-23, Q-HY; undo: "begin a request at once, even while Koe looks something up". The reminder list said twice: 2026-11-13, the user picked "Known limitation (Recommended)". Wider words 2026-12-25: chief's decision C1399 (not the user's words).
+- **Approved:** 2026-12-22, chief's decision C1033 (not the user's words), Q-FX option (a); undo: "Koe and Kokoro must never say the same thing twice". What they ask while Kokoro works: chief's decision C1192, 2026-12-23, Q-HY; undo: "begin a request at once, even while Koe looks something up". The reminder list said twice: 2026-11-13, the user picked "Known limitation (Recommended)". Wider words 2026-12-25: chief's decision C1399 (not the user's words). What is so since Kokoro waits for Koe's word: 2026-12-28, chief's decision C1707 (not the user's words), Q-JV option (a); undo: "leave the entry as it was".
 
 ### With voice off, what Shiori adds to a reminder waits while a question of hers is on the screen
 - **Kind:** known limitation.
@@ -2762,10 +2762,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Approved:** 2026-12-27, chief's decision C1607 (not the user's words), Q-JM option (a); undo: "read the server's answer whole, as before".
 
 ### "Hear Shiori tell it" can wait behind a question, be told after they took it back, or end after a word
-- **Kind:** deferred.
+- **Kind:** known limitation.
 - **What the traveller sees:** while a question Koe asked (or Shiori, as one) waits on the screen, nothing is told until they answer it. Tapped while a line is being answered, it is told even if they then type "never mind the recap". A Stop drops it in both. Where the chat model that tells it ends or fails after a whole line ("One moment.", or the recap's first part), where it gives nothing back while a line of theirs waits, or where a live Koe answers with nothing, no more is told and nothing says so; a second tap asks for it again.
 - **Why:** a question holds the turn it was asked in; and annai can't tell that a later line takes the tap back, nor whether what she said was the recap. Each would need a rule of its own, for a rare order of taps.
-- **Revisit when:** no mend is planned yet: whether it stays as it is has not been decided.
+- **Revisit when:** a traveller meets one of them.
+- **Approved:** 2026-12-28, chief's decision C1706 (not the user's words), Q-JU option (a); undo: "the recap must always be told".
 
 ### A reminder can ring as annai is put away, and be said too
 - **Kind:** known limitation.
