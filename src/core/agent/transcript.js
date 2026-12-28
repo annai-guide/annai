@@ -419,15 +419,12 @@ export class Transcript {
       // is still swapped in, so the next one finds it. One an import didn't carry is kept as data.was (spec §12.3).
       const copy = r.images[0];
       const [old, next] = [d.old ?? d.was?.old, d.new ?? d.was?.new];
-      this.messages = this.messages.map((m) => ({
-        role: m.role,
-        parts: m.parts.map((p) => {
-          if (p.type !== 'image' || p.hash !== old) return p;
-          const { missing, ...rest } = p;
-          const data = copy?.type === 'image' ? copy.data : '';
-          return { ...rest, hash: next, mediaType: d.mediaType, data, ...(data ? {} : { missing: true }) };
-        }),
-      }));
+      this.#swap((p) => {
+        if (p.type !== 'image' || p.hash !== old) return p;
+        const { missing, ...rest } = p;
+        const data = copy?.type === 'image' ? copy.data : '';
+        return { ...rest, hash: next, mediaType: d.mediaType, data, ...(data ? {} : { missing: true }) };
+      });
       return;
     } else if (e.type === 'handover.undo') {
       // The user undid a hand-over (handover.js): she knows what was taken back, and owes it nothing more.
@@ -516,18 +513,7 @@ export class Transcript {
       const text = d.strayLanguage ? `${words}${strayNote(d.strayLanguage)}` : words;
       const had = this.#heard.get(d.of);
       if (had?.type === 'speech') this.#heard.set(d.of, { ...had, text });
-      /** @type {Map<Part, Part>} */
-      const swapped = new Map();
-      /** @param {Part} p */
-      const worded = (p) => {
-        if (p.type !== 'speech' || p.id !== d.of) return p;
-        if (!swapped.has(p)) swapped.set(p, { ...p, text });
-        return /** @type {Part} */ (swapped.get(p));
-      };
-      this.messages = this.messages.map((m) => ({ role: m.role, parts: m.parts.map(worded) }));
-      // Lines held, or taken since the last reply, are the same parts: a reply made without them can still move them.
-      this.#since = this.#since.map((x) => ({ ...x, parts: x.parts.map(worded) }));
-      this.#held = this.#held.map((x) => ({ ...x, parts: x.parts.map(worded) }));
+      this.#swap((p) => (p.type === 'speech' && p.id === d.of ? { ...p, text } : p));
       return;
     } else if (e.type === 'reminder') {
       // A reminder annai showed (and said) by itself, the model out of reach or her turn silent (spec §11.3): she knows, so she doesn't repeat it.
@@ -590,6 +576,22 @@ export class Transcript {
     if (e.type === 'reminder' || told) return;
     for (const r of list) if (koe) this.#koe.add(r);
     this.owedReminders.push(...list);
+  }
+
+  /**
+   * Swaps parts wherever they are sent from: the messages, and the lines held or taken since the last reply, which hold the same parts: a reply made without them
+   * can still move them, so each is swapped once. @param {(p: Part) => Part} swap gives a part back as it is where it stays
+   */
+  #swap(swap) {
+    /** @type {Map<Part, Part>} */
+    const swapped = new Map();
+    const once = (/** @type {Part} */ p) => {
+      if (!swapped.has(p)) swapped.set(p, swap(p));
+      return /** @type {Part} */ (swapped.get(p));
+    };
+    this.messages = this.messages.map((m) => ({ role: m.role, parts: m.parts.map(once) }));
+    this.#since = this.#since.map((x) => ({ ...x, parts: x.parts.map(once) }));
+    this.#held = this.#held.map((x) => ({ ...x, parts: x.parts.map(once) }));
   }
 
   /**
