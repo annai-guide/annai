@@ -192,7 +192,7 @@ test('with Japanese listed, a guide only Japanese Wikivoyage has comes into the 
   for (const a of asked.filter((x) => x.host.endsWith('wikivoyage.org'))) expect(a.url).not.toMatch(/coord|33\.\d|131\.\d/); // names, never a position (§11.7)
 });
 
-test("with English alone, a stop in Italy brings Italian Wikipedia's articles too, after English's and after OpenStreetMap, and no Italian guide; the panel said before the tap what is sent", async ({ page }) => {
+test("with English alone, a stop in Italy brings Italian Wikipedia's articles too, after English's and before OpenStreetMap, and no Italian guide; the panel said before the tap what is sent", async ({ page }) => {
   /** @type {{ host: string, url: string, agent: string }[]} */
   const asked = [];
   const json = (/** @type {any} */ v) => ({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify(v) });
@@ -217,7 +217,7 @@ test("with English alone, a stop in Italy brings Italian Wikipedia's articles to
   await panel.getByRole('button', { name: /^Download \(about / }).click();
   await expect(panel).toContainText(/Downloaded just now · .+2 Wikipedia summaries/, { timeout: 30_000 });
   const hosts = asked.map((a) => a.host).filter((h, i, all) => h !== all[i - 1]);
-  expect(hosts).toEqual(['en.wikipedia.org', 'en.wikivoyage.org', 'overpass-api.de', 'it.wikipedia.org', 'www.wikidata.org']);
+  expect(hosts).toEqual(['en.wikipedia.org', 'en.wikivoyage.org', 'it.wikipedia.org', 'overpass-api.de', 'www.wikidata.org']);
   for (const a of asked.filter((x) => x.host !== 'overpass-api.de' && !x.host.endsWith('wikivoyage.org'))) expect(a.agent).toMatch(/^annai\//);
   for (const a of asked.filter((x) => x.host === 'www.wikidata.org')) expect(a.url).not.toMatch(/coord|42\.\d|11\.\d/); // item ids, never a position (§11.7)
 });

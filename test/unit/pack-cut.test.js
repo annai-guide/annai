@@ -193,24 +193,23 @@ test("a second stage that a cut run fetched again, its lists a month old, is not
   t.ws.now = () => Date.now() - STALE_MS - 86_400_000;
   await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions, gapMs: 0 });
   t.ws.now = () => Date.now();
-  // The lists and the maps are a month old, the second stages not: the next run brings the lists again, the stages with them, and the maps last.
+  // The lists and the maps are a month old, the second stages not: the next run brings the lists again, then the maps, and the stages with them last.
   const m = /** @type {any} */ (await t.ws.readJSON(t.trip, MANIFEST));
   await t.ws.patch(t.trip, MANIFEST, { files: m.files.map((/** @type {any} */ f) => (f.kind === 'wikipedia-editions' || f.kind === 'wikivoyage' ? f : { ...f, at: f.at - STALE_MS - 86_400_000 })) }, { author: 'system' });
-  // The page goes as the first map part is asked for.
+  // The page goes as the second of the two stages is asked for: the first has come again.
   let gone = false;
-  let cut = false;
+  let stages = 0;
   const net = services();
   const ws = new Workspace({ ...t.store, tx: (/** @type {any[]} */ ...a) => (gone ? new Promise(() => {}) : t.store.tx(.../** @type {[any, any, any]} */ (a))) });
   downloadPack({ ws, scope: t.trip, fetch: async (url, init) => {
-    if (isOsm({ url })) cut = gone = true;
+    if (url.includes('wikidata') && ++stages === 2) gone = true;
     return net.fetch(url, init);
   }, version: '1', editions, gapMs: 0 }).catch(() => {});
-  await until(() => cut);
+  await until(() => gone);
   await new Promise((r) => setTimeout(r, 20));
-  assert.ok(net.asked.some((a) => a.url.includes('wikidata')), 'the stages were fetched again');
   const again = services();
   await downloadPack({ ws: t.ws, scope: t.trip, ...again, version: '1', editions, gapMs: 0 });
-  assert.deepEqual([again.asked.filter((a) => a.url.includes('wikidata')).length, again.asked.filter(isWiki).length, again.asked.filter(isText).length], [0, 0, 0]);
+  assert.deepEqual([again.asked.filter((a) => a.url.includes('wikidata')).length, again.asked.filter(isWiki).length, again.asked.filter(isText).length], [1, 0, 0], 'the stage that lacked, alone');
 });
 
 test("a month-old whole pack whose refresh is cut off: the panel says the download was stopped before the end, every part and its day stay, and annai goes on with it by itself", async () => {

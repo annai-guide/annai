@@ -930,10 +930,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### In a city centre `nearby`'s Wikipedia articles reach a few hundred metres
 - **Kind:** known limitation.
-- **What the user sees:** `nearby` gives the nearest 50 Wikipedia articles (and the nearest 40 places, each list cut to its own count); around a dense city centre the 50 reach 156 to 520 m (Tokyo Station 325 m in the real check of 2026-11-20), and the answer says how far each list reaches and that farther ones within the radius aren't listed. The 50 are those one of the traveller's languages has first; articles only the place's own language has get the room left, which in such a centre can be none, and where one of them is nearer than the 50th the answer then says there may be some.
+- **What the user sees:** `nearby` gives the nearest 50 Wikipedia articles (and the nearest 40 places, each list cut to its own count); around a dense city centre the 50 reach 156 to 520 m (Tokyo Station 325 m in the real check of 2026-11-20), and the answer says how far each list reaches and that farther ones within the radius aren't listed. The 50 are those one of the traveller's languages has first; articles only the place's own language has get the room left, which in such a centre can be none, and where one of them is nearer than the 50th the answer then says there may be some. Without a connection too, where several stops lie within the circle: their articles in the traveller's languages can fill the 50 (made-up stops in Japan 350 m apart, an English reader, 1 km: 50 English ones out to 770 m and none that only Japanese has, where a single stop's list left room for 20); a radius of 300 m brings them.
 - **Why:** a kilometre around a city centre holds 200 to 560 articles (Tokyo Station 407, Times Square 559, the editions design's measurements of 2026-11-20), more than one tool result carries (40,000 characters); 50 is what one Wikidata request names, and it lists the whole kilometre at 20 of 34 measured stops (30 did at 17). The number follows the user's "Measure, then set (Rec.)" (2026-11-19) on the 30 articles.
 - **Revisit when:** a traveller misses a known place nearby, or Wikipedia's relevance sort is tried.
-- **Approved:** chief's decision C161 (2026-11-20, not the user's words), accepted as written. Wider words 2026-12-25: chief's decision C1399 (not the user's words).
+- **Approved:** chief's decision C161 (2026-11-20, not the user's words), accepted as written. Wider words 2026-12-25: chief's decision C1399 (not the user's words). Reworded 2026-12-28: chief's decision C1744 (not the user's words), Q-JZ option (a); undo: "the map first, for every reader".
 
 ### Inside the offline pack's circles `nearby` reads the pack even online, so a language added since the download is missing there
 - **Kind:** known limitation.
@@ -1605,6 +1605,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller loses something that way, or reports, after the storage card, a file kept twice or Shiori not knowing of files added or of a watch that fired.
 - **Approved:** chief's decisions, not the user's words: the open conversation, C131, 2026-11-19; a file kept before its message, C167, 2026-11-20, option a; a conversation that isn't open, C170, 2026-11-20, option (c), rewriting C168 (option a, kept waiting). Wider words 2026-12-25: chief's decision C1399 (not the user's words). What was tapped: chief's decision C1571, 2026-12-26 (not the user's words, Q-JH 2).
 
+### A file added just before annai asks "Carry on in …?" may stay unread in the conversation they leave
+- **Kind:** known limitation.
+- **What the traveller sees:** they add a file in the seconds before the card comes, then tap Open: Shiori knew of it but had not opened it, and doesn't come back to it by herself. Asking her there about it is enough.
+- **Why:** annai can't tell a file she has only been told of from one she has already filed in that turn, and keeping both would have her read files twice.
+- **Revisit when:** a booking stays unread this way.
+- **Approved:** 2026-12-28, chief's decision C1745 (not the user's words), Q-KB option (a); undo: "keep every file of that turn for later".
+
 ### On a nearly full phone, something they sent can be sent twice
 - **Kind:** known limitation.
 - **What the traveller sees:** the phone has almost no room left. They send a line, a tap or a photo, annai says that it couldn't be kept and gives the words back in the box; they send them again, and at the next start annai sends the first copy too, so Shiori answers the same thing twice. A tap or a photo they gave up on can arrive that way later. The storage card is up by then. After a restart the words also wait in the box while annai sends the first copy; sent from there, they go twice.
@@ -1846,10 +1853,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Offline, the pack holds each edition's nearest 20 Wikipedia articles at each stop and every 15 km of the way
 - **Kind:** known limitation.
-- **What the user sees:** offline, and online inside the pack's circles, `nearby`'s articles are the pack's: each edition's nearest 20 at each stop and every 15 km of the way (the place's own edition's too), with every listed edition's summary of each of them (and the place's own), fewer than online (Takayama: 59 within 1 km online, about 37 within 10 km in the pack). The answer says the pack holds only the articles near its stops and Wikipedia may have more.
+- **What the user sees:** without a connection, and with one where a town-sized map part covers the circle, `nearby` lists only what the pack holds: each edition's nearest 20 at each stop and every 15 km of the way (the place's own edition's too), with every listed edition's summary of each (Takayama, from one stop: 59 within 1 km online, about 37 within 10 km in the pack). In a city those 20 reach 125 m to 1.5 km round a stop (made-up days in Tokyo and Paris), so between two stops articles are missing. The answer says that the pack holds only the articles near its stops and that Wikipedia may have more.
 - **Why:** a part is one request of 20 summaries (the extracts API's own limit), and a whole trip is many parts; the second stage then brings every listed edition's summary of each held article (24 of 38 at Tokyo Station in Japanese and English, against 2 without it).
 - **Revisit when:** a traveller misses an article offline.
-- **Approved:** chief's decision C162 (2026-11-20, not the user's words), accepted as written. Wider words 2026-12-25: chief's decision C1399 (not the user's words).
+- **Approved:** chief's decision C162 (2026-11-20, not the user's words), accepted as written. Wider words 2026-12-25: chief's decision C1399 (not the user's words). Reworded 2026-12-28: chief's decision C1744 (not the user's words), Q-JZ option (a); undo: "the map first, for every reader".
 
 ### From the offline pack, `nearby` doesn't say that Wikipedia's part of a download failed
 - **Kind:** known limitation.
@@ -1860,9 +1867,9 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### On a busy day of the map servers, a stop's places may not come into the offline pack
 - **Kind:** deferred.
-- **What the traveller sees:** a stop's part can take Overpass longer than the query's 60 s. The stop then has no places offline, only the Wikipedia articles the pack holds near it, in a city maybe none; online, `nearby` asks for them (about 35 s). The part comes with Try again, or with the next month's download. Where the servers refuse, annai tries again by itself, hourly.
-- **Why:** the public servers' load. A part came in 1 to 2 s on a quiet night (2026-12-28), towns and big cities alike; on 2026-11-20 a town's took 53.5 s and parts of Tokyo's ran out of time.
-- **Revisit when:** a stop stays without places after a second download.
+- **What the traveller sees:** a stop's part can take Overpass longer than the query's 60 s. The stop then has no places offline, only the Wikipedia articles the pack holds near it; online, `nearby` asks for them (about 35 s). The part comes with Try again, or with the next month's download. Where the servers refuse, annai tries again by itself, hourly.
+- **Why:** the public servers' load. A part came in 1 to 2 s on a quiet night (2026-12-28), towns and big cities alike; on 2026-11-20 a town's took 53.5 s and parts of Tokyo's ran out of time. A part whose query runs out of time on all three servers takes about 3 minutes, and the next run asks for it first again: with annai open for less than that at a time, the parts behind it don't come either (tried with made-up trips, 2026-12-28).
+- **Revisit when:** a stop stays without places after a second download. A run could ask first for the parts that haven't failed yet.
 
 ### In a big city the offline pack holds every place only near a stop
 - **Kind:** known limitation.
@@ -1999,12 +2006,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller misses them.
 - **Approved:** 2026-12-26, chief's decision C1487 (not the user's words); undo: "a button to fetch a pack's opening hours now".
 
-### Near borders the offline pack asks Wikipedia far more
+### Near borders, and in a big city, the offline pack asks Wikipedia far more
 - **Kind:** known limitation.
-- **What the traveller sees:** where several languages are spoken around the stops, a download takes many more requests. For an English reader: a six-stop Tuscany trip 88 instead of 22, Salzburg to Trieste 332 instead of 51, Georgia and Armenia 178 instead of 20, with Wikipedia's files growing from 157 to 397 KB, 0.36 to 1.6 MB and 0.14 to 0.9 MB (made-up articles). With any language but English listed the map places come later by those requests, about 5 minutes on the second trip. Where 4 to 7 local editions are read (Tbilisi), an offline `nearby` answer can reach the tool result's limit. Never tried on the real services.
+- **What the traveller sees:** where several languages are spoken around the stops, a download takes many more requests. For an English reader: a six-stop Tuscany trip 88 instead of 22, Salzburg to Trieste 332 instead of 51, Georgia and Armenia 178 instead of 20, with Wikipedia's files growing from 157 to 397 KB, 0.36 to 1.6 MB and 0.14 to 0.9 MB (made-up articles). Those lists, and in a city each further stop's own, come before the map's places, so the map comes later by one request for each (sooner by the summaries' requests for a reader of two or more languages): on made-up days about a minute for 19 stops in Tokyo in English and 1.6 minutes in three languages (11 and 27 seconds before), and some openings later where annai is open for less than a minute at a time. The other editions' summaries come after the whole map: for a reader of two or more languages they came before it, and while a map part keeps timing out and annai is open only briefly, they don't come. Where Wikipedia gives no answer at all, the map waits up to 75 seconds for each language at every try, so in openings under about 3 minutes it may not come. Where 4 to 7 local editions are read (Tbilisi), an offline `nearby` answer can reach the tool result's limit. Never tried on the real services.
 - **Why:** each language spoken there is read as one more listed language, and a bound would leave one side out.
 - **Revisit when:** a download is cut short or takes too long, or the long answers cost too much.
-- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "bound the editions read near a border".
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "bound the editions read near a border". Reworded 2026-12-28: chief's decision C1744 (not the user's words), Q-JZ option (a); undo: "the map first, for every reader".
 
 ### A place's own Wikipedias are a pick made by hand
 - **Kind:** known limitation.
@@ -2015,10 +2022,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A pack guide is found only by its English title or a name the download looked up
 - **Kind:** known limitation.
-- **What the traveller sees:** Koe, Shiori's voice half, reads guides from the trip's pack only, online or not; Kokoro reads the pack first, then online. When a guide is asked for by a name the pack's download never looked up, Koe's answer is "Not in the offline pack: ask Kokoro.", and Kokoro, online, reads that name as before; offline, nothing answers it. The download looks up the trip's places and the Wikipedia titles at its stops and along its route, English first; a name English has no guide for goes on to the traveller's other guide languages, where their own lists hold it. Those names answer from the pack.
+- **What the traveller sees:** Koe, Shiori's voice half, reads guides from the trip's pack only, online or not; Kokoro reads the pack first, then online. When a guide is asked for by a name the pack's download never looked up, Koe's answer is "Not in the offline pack: ask Kokoro.", and Kokoro, online, reads that name as before; offline, nothing answers it. The download looks up the trip's places and the titles of the Wikipedia articles at its stops (of stops within 7 km of each other, the first one's) and along its route, English first; a name English has no guide for goes on to the traveller's other guide languages, where their own lists hold it. Those names answer from the pack.
 - **Why:** the pack used to find a guide by its title in another edition too, and that answered the wrong place: with Spanish read and a trip naming Grenada, "Granada" gave Grenada, where English Wikivoyage's Granada is the city in Spain. The pack now answers only the names the download looked up, so it gives the place the tool gave when the pack was made (the next entry is one case where that has changed since).
 - **Revisit when:** a traveller misses a guide from the pack that it holds under another name.
-- **Approved:** 2026-12-15, chief's decision C812 (not the user's words), option (a) of Q-EV 1; to undo: "find a pack guide by its title in another edition".
+- **Approved:** 2026-12-15, chief's decision C812 (not the user's words), option (a) of Q-EV 1; to undo: "find a pack guide by its title in another edition". Reworded 2026-12-28: chief's decision C1744 (not the user's words), Q-JZ option (a); undo: "the map first, for every reader".
 
 ### After a guide language is added or moved, a shared name keeps its old place until the pack's update
 - **Kind:** known limitation.
