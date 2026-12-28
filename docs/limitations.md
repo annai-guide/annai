@@ -1164,12 +1164,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a trace shows a traveller leaving during a lookup, or lookups that run for seconds.
 - **Approved:** 2026-12-22, chief's decision C1042 (not the user's words), Q-GA option (a); undo: "Koe must keep a lookup's answer while annai is away".
 
-### After a tap, a line of theirs or an urgent note goes in with nothing saying the stopped reply is over
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Live on Gemini, they tap to stop her, and while she is still making the stopped reply something goes into the session that is not a note or a reminder that was waiting: a line of theirs (typed after the tap, or typed before it and held while she looked something up), an urgent note of Kokoro's, or a piece annai says itself. She may take up the stopped reply before she answers. Not measured for these; ahead of a note that was waiting, she did in 5 of 12 runs without annai's line.
-- **Why:** annai's line that the reply is over is added where what waits goes in (`#idle`); a line of theirs, an urgent note and annai's own piece go in by their own calls.
-- **Revisit when:** the next version; the mend then: add the line where every text goes in (`#text`), one place for all.
-
 ### The quick gate takes passengers' talk for Shiori's when it is unsure
 - **Kind:** known limitation.
 - **What the user sees:** with passengers talking to each other without naming Shiori, annai's quick gate (which decides whether a heard line is meant for her) judged their talk meant for her 10 of 32 times (passengers who name each other 4 of 66, talk radio 2 of 81, lines meant for her 13 of 13), and she once answered a passenger's remark. A wrong verdict is also quoted to the next gate call as the user's line, which leans the next verdict the same way.
@@ -2197,8 +2191,8 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### With OpenAI Realtime, a tap can cancel the answer to a line typed while she talked
 - **Kind:** deferred.
-- **What the traveller sees:** with Koe · Live on OpenAI's Realtime (not the user's), they type a line while a reply of hers still plays and tap before the line's answer begins. The tap stops her voice and also cancels that answer, so the line isn't answered, and a waiting note of Kokoro's comes about 8 s later instead of 2 (7.7 s on the stand-in). annai did so before the tap's cut reached replies with no sound, too.
-- **Why:** the cut cancels whatever reply is being made, and by then that is the line's answer, the one playing being all made (the review of realtime-small-next, 2026-12-25, on the stand-in).
+- **What the traveller sees:** with Koe · Live on OpenAI's Realtime, they type a line while a reply of hers still plays and tap before the line's answer begins. The tap stops her voice and also cancels that answer, so the line isn't answered, and a waiting note of Kokoro's comes about 8 s later instead of 2 (7.7 s on the stand-in). annai did so before the tap's cut reached replies with no sound, too. An answer already all made and not sounding yet at the tap is marked cut though it is whole, and OpenAI is told that none of it was heard. A piece annai says over her, by itself or by Say it, cancels that answer too.
+- **Why:** the cut cancels whatever reply is being made, and by then that is the line's answer, the one playing being all made (the review of realtime-small-next, 2026-12-25, on the stand-in). A mend that keeps that answer has to hold three things that the review of a first try (2026-12-27) found missing or unpinned: its sound, never played, must not make the next reply end late; OpenAI must not be told later to truncate it as if it had been cut; and their speech or an urgent note must still cancel it.
 - **Revisit when:** the next change to the tap or to the OpenAI plugin, or the OpenAI Realtime run (its row in docs/progress.md).
 
 ### The token rule counts a PDF's pages while it is in the window
@@ -2727,12 +2721,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a real Kokoro writes it, or the traveller sees it.
 - **Approved:** 2026-12-23, chief's decision C1151 (not the user's words), Q-HE option (a); undo: "keep the choices so the buttons never come twice".
 
-### Say it while Shiori is talking in Koe · Live says two voices at once
-- **Kind:** deferred.
-- **What the traveller sees:** they tap **Say it** (on a piece's silent card, or in an item's details) while Shiori is talking in Koe · Live: annai says the piece over her, and both voices sound until one ends. And when Say it is the first tap after annai starts and a Koe · Live session is already open (a reminder opened it), a reminder that wakes her or a line they type while the piece is said stops it mid-sentence, its card already gone.
-- **Why:** both buttons call annai's voice directly; only a line annai says by itself has the live session give way first (`Halves.#pieces`). And a session opened before that tap has no sound yet: the next thing it does gets sound, and `Live.unmute()` then stops what annai is saying.
-- **Revisit when:** the next version: both Say its have the live session give way first, as a piece that comes by itself does. For the first tap, a reviewer's probes had the piece said whole with `if (this.state !== 'open' || (!this.voiced && this.#otherVoice())) return;` at the head of `unmute()` (src/core/koe/live.js); its side effects and the live test files are not checked with it.
-
 ### Photos and files added to the box and not sent go when annai restarts
 - **Kind:** known limitation.
 - **What the traveller sees:** they add photos, files, a saved mail or a long paste to the box, or tap "Ask Shiori about this", and don't send; annai restarts (Restart now, a third party's plugin turned off or removed, the phone closing annai). The words they typed are in the box at Type; the chips above it are gone, and they pick or paste them again.
@@ -2792,8 +2780,8 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller finds it bothersome; then going out of view ends the reminder in her turn, as a Stop does.
 - **Approved:** 2026-12-27, chief's decision C1613 (not the user's words), Q-JO option (a); undo: "going out of view ends the reminder in her turn, as a Stop does". The fuller words here and in the three entries that name C1641: 2026-12-27, chief's decision C1641 (not the user's words), Q-JQ option (a); undo: "C1613's words as they are".
 
-### Just after annai starts, the Live chip pushes Voice and GPS aside
+### annai's card question and the voice's Test are said over a live Koe who is talking
 - **Kind:** deferred.
-- **What the traveller sees:** with a live voice set up, the row under Shiori first shows "Voice off" and "GPS off", and part of a second later "Live" comes between them and moves both. A tap on either in that moment does nothing, or lands on Live. Seen in 1 to 3 of 50 test runs that tap at once (2026-12-27); it was so before.
-- **Why:** the chip shows once annai has read which voices are set up, and nothing keeps its place until then.
-- **Revisit when:** the next version: the row shows once it is known what stands in it.
+- **What the traveller sees:** with Koe · Live talking, annai's own card question (such as "Carry on in Kyoto?") is said over her, two voices at once. So is "Test the voice" in Settings → Voice, if she is still talking as they tap it. And where they type "good night" while annai says a piece, her goodbye, which ends the session, starts at once, over the piece (by reading, 2026-12-27).
+- **Why:** the first two go straight to annai's voice, and neither has her give way first, as a piece and Say it do. A session that closes lets what waited be said at once, whoever is speaking (`closeSoon` in src/core/koe/live.js).
+- **Revisit when:** the next version: she gives way first, by the road Say it takes, and her goodbye waits until annai is done.

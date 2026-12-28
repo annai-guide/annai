@@ -346,6 +346,7 @@ export class Halves {
         },
         ended: (t) => this.#kokoroEnded(t),
         hushed: () => this.live.voiced,
+        makeWay: (piece) => this.makeWay(piece),
         hold: (wakes) => this.#hold(wakes),
       },
     });
@@ -560,6 +561,9 @@ export class Halves {
   /** Koe's way, for the Live chip: the mode chosen, the list Koe runs on, and whether a live model exists. */
   get way() { return this.#way; }
 
+  /** Settles once the first read of the settings is over, however it ends: Koe's way is known by then, unless that read failed. */
+  get ready() { return this.#ready; }
+
   /** The Live chip's switch: Koe's live list or its chat list, kept with the lists; it applies at once. @param {import('../llm/config.js').KoeMode} mode */
   async chooseKoe(mode) {
     const saved = saveKoeMode(this.ws, mode);
@@ -752,7 +756,8 @@ export class Halves {
       if (voiceOff && !this.voice?.stopNow) this.live.closeSoon(/* en */ 'voice off');
       else this.live.close(voiceOn ? 'pathway' : /* en */ 'voice off');
     }
-    else if (voiceOn) this.live.unmute();
+    // A session opened before any tap has no voice yet: given one while annai says a piece, it would stop it mid-sentence (release). She takes it as she next speaks (live.js #play), once annai is done.
+    else if (voiceOn && (this.live.voiced || !this.voice?.speaker.speaking)) this.live.unmute();
     this.#voiceWas = voiceOn;
     if (this.state.name !== was) this.#emitState();
     // annai's own record, as #block's: refused, the next refresh writes it again (#tell), and it never fails the route
@@ -1592,6 +1597,17 @@ export class Halves {
     if (this.koeState === 'live' && this.live.voiced && this.voice?.on) this.live.giveWay();
     const said = await this.kokoro.remind(list, scope, o);
     this.live.told(list.map((r) => lineTold(r, said)));
+  }
+
+  /**
+   * The traveller tapped Say it, on a piece's silent card (Agent.remind) or in an item's details (ui/screens/item.js), voice on or off: where a live Koe is talking, her turn gives way before annai's voice begins, as for
+   * a piece that comes by itself (#pieces). Where nothing of hers sounds, one that only waits to sound is left, and waits for annai's voice (LiveKoe #mayPlay); one already waiting behind what she is saying is written,
+   * not said, as at a piece (giveWay). The session is told of the piece only where it cut her: that text ends her cut reply at Gemini, which would hold what waits for her until its end. @param {import('./loop.js').Reminder} piece
+   */
+  makeWay(piece) {
+    if (this.live.view.name !== 'speaking') return;
+    this.live.giveWay();
+    this.live.told([lineTold(piece, true)]);
   }
 
   /** The now block, the trip's view, and the nonce (never in Koe's cached prefix). @param {Parameters<NonNullable<import('./loop.js').Half['tail']>>[0]} now */

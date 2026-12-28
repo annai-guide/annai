@@ -146,6 +146,7 @@ import { safeHref } from '../markdown.js';
  * @property {(names: string[]) => void} [replied] a reply's tool calls, before they run
  * @property {() => Promise<boolean>} [restart] whether it takes up what a conversation owes as it opens
  * @property {(t: TurnEnd) => void} [ended] @property {() => boolean} [hushed]  another voice plays (a live session): annai's reminders are shown, not said
+ * @property {(piece: Reminder) => void} [makeWay]  a live session's voice stops before annai says a piece at their tap (Say it)
  * @property {(notes: Wake[]) => Promise<boolean>} [unsaid]  Kokoro's notes for the user that its turn never passed on (Koe's): annai shows what it can of them (true: some)
  * @property {(notes: Wake[], here?: boolean) => void} [left]  those a turn Start fresh stopped still owed: shown above its divider; here: those Koe says it already told, shown in the conversation open
  * @property {(wakes: Wake[]) => number} [hold]  how long a turn about to start waits, in ms (Infinity: until the user's input changes, GATHER.most from its first wake at most); 0: go
@@ -2528,7 +2529,10 @@ export class Agent {
       // A piece shown silent only because no tap has let sound play yet has Say it on its card, and no other card has (the user, 2026-12-24: "Yes, only on that card"). The
       // tap lets sound play too (ui/unlock.js). As with the item's own Say it, nothing is written, and a voice that can't say it is told. That card folds with the
       // other pieces' all the same (folds; the user, 2026-10-21: "stack them"), its Say it behind Show.
-      const onTap = () => say().then((s) => s?.failed && this.#notice(notAloud(s.failed, this.voice?.stuck))).catch(() => {});
+      const onTap = () => {
+        this.#half.makeWay?.(kept);
+        return say().then((s) => s?.failed && this.#notice(notAloud(s.failed, this.voice?.stuck))).catch(() => {});
+      };
       this.#emit('notice', aloud && !loud && kept.prepared ? { ...card, actions: [{ label: t`Say it`, run: onTap }], folds: true } : card);
       if (loud) say().catch(() => {});
       await this.#logIn(scope, ev).catch((e) => this.#notSaved(e));

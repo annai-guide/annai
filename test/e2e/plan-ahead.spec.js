@@ -580,7 +580,6 @@ test("with Live open and her turn sounding, a spot's piece cuts her (✂), annai
     const soon = new Date(Date.now() + 10 * 60_000).toISOString().replace(/\.\d+Z$/, 'Z');
     await writeRecords(page, trip, { write: { '/plan/kestrel.json': { ...PLAN['/plan/kestrel.json'], start: { at: soon, tz: 'UTC' } } } });
     await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
-    await expect(page.locator('.koe-live-chip')).toBeVisible(); // it moves the chips beside it as it comes (docs/limitations.md)
     await page.locator('.voice-chip').click();
     await expect(page.locator('.voice-chip')).toHaveText('Voice on');
     // GPS on wakes Shiori: Koe's live session opens for it, and her answer plays; then the car comes within Kestrel Bridge's circle.

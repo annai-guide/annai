@@ -409,6 +409,171 @@ test('a tap in the quiet after "Checking your notes.", her unspoken continuation
   }
 });
 
+// Whatever goes in first over a reply their tap stopped says so, not only a note that waited (live.js #text): a line of theirs, an urgent note or watch, a piece annai says itself.
+const STORY = { said: 'It is a long story, told slowly, about the coast.', audio: tone(9) };
+/** The texts that went in after the tap, each as whether annai's line opens it and where its own words are. @param {any} k @param {RegExp} own */
+const openings = (k, own) => textsIn(k).filter((x) => own.test(x)).map((x) => [(x.match(/The user stopped you there/g) ?? []).length, OVER.test(x)]);
+const BRIDGE = { watch: 'plan:kestrel:near', text: 'Coming up is Kestrel Bridge.', prepared: { path: '/trip/plan/kestrel.json', title: 'Kestrel Bridge' } };
+/** @param {any} k */
+const urgentWatch = (k) => k.agent.wake({ kind: 'trigger', text: 'Leave now', fallbacks: [{ watch: 'ferry', text: 'Leave now for the ferry.' }], urgent: true });
+/** @param {any} k */
+const urgentNote = (k) => k.agent.channel.send('kokoro', 'Tell the user the pass closes at nine.', 'immediate', 'tool', undefined, undefined, PASS);
+// A reply that also showed a card, told Kokoro or put buttons up: annai ends that turn itself once all of it is made (live.js #endNow), while the provider has it open and its voice plays.
+const CALLS = { show: { card: { title: 'The coast', text: 'Cliffs and a pier.' } }, tell_kokoro: { text: 'Which places are near?' }, ask: { question: 'Shall I go on?', options: ['Yes', 'No'] } };
+/** @param {keyof typeof CALLS} name */
+const calling = (name) => ({ ...STORY, tool: { name, args: CALLS[name] } });
+/** @typedef {[string, { does: (k: any) => unknown, in: RegExp, route?: string, after?: number, reply?: object }]} Goes */
+for (const [what, o] of /** @type {Goes[]} */ ([
+  ['a line they type', { does: (k) => k.agent.send('Is the station open?'), in: /Is the station open/ }],
+  ...Object.keys(CALLS).map((name) => /** @type {Goes} */ ([`a line they type, the reply having called ${name},`, { does: (/** @type {any} */ k) => k.agent.send('Is the station open?'), in: /Is the station open/, reply: calling(/** @type {keyof typeof CALLS} */ (name)) }])),
+  ["Kokoro's note that waited, the reply having called show,", { does: tell2, in: /pass closes/, reply: calling('show') }],
+  ["a line they type, on the phone's speaker", { does: (k) => k.agent.send('Is the station open?'), in: /Is the station open/, route: 'speaker' }],
+  ["Kokoro's immediate note", { does: urgentNote, in: /pass closes/ }],
+  ["annai's urgent reminder", { does: urgentWatch, in: /Leave now/ }],
+  ['a piece annai says itself, once their 2 s are over', { does: (k) => k.agent.remind([BRIDGE], k.trip, { aloud: true }), in: /Kestrel Bridge/, after: 2300 }],
+])) {
+  test(`${what} goes in over a long reply a tap stopped: annai's line that the reply is over goes first, once, and not with what goes in next`, async () => {
+    const { k, w } = await start({ note: false, turns: [o.reply ?? STORY, YES, OKAY], ...(o.route ? { route: o.route } : {}) });
+    try {
+      await wait(800);
+      assert.equal(k.agent.tap(), 'cut');
+      await wait(o.after ?? 300);
+      assert.equal(k.server.ended(), 0, 'the provider still has the reply open');
+      await o.does(k);
+      await soon(async () => openings(k, o.in).length === 1, 5000);
+      assert.deepEqual(openings(k, o.in), [[1, true]], textsIn(k).join('\n'));
+      assert.ok((await k.agent.live.sees()).told.some((/** @type {any} */ x) => OVER.test(x.text)), 'What each half sees shows it');
+      await soon(async () => (await words(k)).includes(YES.said), 8000);
+      await idleAtOnce(k, HIS);
+      await k.agent.send('And the shop?');
+      await soon(async () => (await words(k)).includes(OKAY.said), 8000);
+      assert.deepEqual(openings(k, /And the shop/), [[0, false]], 'her answer to it was no reply they stopped');
+      assert.equal(k.server.connections().length, 1, 'the same session');
+    } finally {
+      w.stop();
+      await k.done();
+    }
+  });
+}
+
+test('a tap on a reply that showed a card, still sounding after the provider ended it: a line they type says nothing of a stopped reply', async () => {
+  const { k, w } = await start({ note: false, turns: [{ ...calling('show'), endAt: 900 }, YES, OKAY] });
+  try {
+    await wait(1500);
+    assert.equal(k.server.ended(), 1, 'the provider ended it');
+    assert.equal(k.agent.tap(), 'cut');
+    await wait(300);
+    await k.agent.send('Is the station open?');
+    await soon(async () => openings(k, /Is the station open/).length === 1, 5000);
+    assert.deepEqual(openings(k, /Is the station open/), [[0, false]], textsIn(k).join('\n'));
+    await soon(async () => (await words(k)).includes(YES.said), 8000);
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+test('a photo they send over a reply a tap stopped: the photo, then annai\'s line that the reply is over and their line, as one text', async () => {
+  const { k, w } = await start({ note: false, turns: [STORY, YES, OKAY] });
+  try {
+    await k.ws.write(k.trip, '/files/p.webp', new Uint8Array([1, 2, 3]), { author: 'user', type: 'image/webp' });
+    await wait(800);
+    assert.equal(k.agent.tap(), 'cut');
+    await k.agent.send('What is this?', { photos: [{ path: '/trip/files/p.webp' }] });
+    await soon(async () => openings(k, /What is this/).length === 1, 5000);
+    assert.deepEqual(openings(k, /What is this/), [[1, true]]);
+    const parts = k.server.received().flatMap((/** @type {any} */ m) => (m.clientContent?.turns ?? []).flatMap((/** @type {any} */ t) => t.parts.map((/** @type {any} */ p) => (p.text ? 'text' : 'photo'))));
+    assert.deepEqual(parts, ['photo', 'text']);
+    await soon(async () => (await words(k)).includes(YES.said), 8000);
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+test('a line typed while she looks something up, then a tap in what she found: it goes in once their 2 s are over, after annai\'s line that the reply is over', async () => {
+  const LONG = 'Nothing there, but the station is open until ten, and the shop beside it until nine.';
+  const { k, w } = await start({ note: false, turns: [LOOKS, { said: LONG, audio: tone(12), delayMs: 1500 }, YES, OKAY] });
+  try {
+    await wait(1200);
+    await k.agent.send('Is the station open?');
+    await wait(200);
+    assert.deepEqual(textsIn(k), [], 'it waits for what she looks up');
+    assert.equal(k.agent.tap(), 'cut');
+    await soon(async () => openings(k, /Is the station open/).length === 1, 8000);
+    assert.ok((await words(k)).includes(LONG), 'what she found is written, whole');
+    assert.deepEqual(openings(k, /Is the station open/), [[1, true]], textsIn(k).join('\n'));
+    await soon(async () => (await words(k)).includes(YES.said), 8000);
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+// "Let me check." is no answer she could go back to, and what she looks up is still theirs to hear (they asked it): told that the reply is over, she could leave it out.
+test('a line typed as they tap past a look-up that still runs: nothing says that the reply is over, as what she looks up may still be told', async () => {
+  const { k, w } = await quietSession([LOOKS, YES, OKAY]);
+  /** @type {() => void} */
+  let release = () => {};
+  try {
+    const koe = k.agent.koe;
+    const call = koe.liveCall.bind(koe);
+    let running = false;
+    koe.liveCall = async (/** @type {any[]} */ ...a) => {
+      running = true;
+      await new Promise((r) => { release = () => r(undefined); });
+      return call(.../** @type {[any, string]} */ (a));
+    };
+    await k.agent.send('What reminders do I have?');
+    await until(() => running, 5000);
+    await wait(300);
+    assert.equal(k.agent.tap(), 'cut');
+    await k.agent.send('Is the station open?');
+    await soon(async () => openings(k, /Is the station open/).length === 1, 5000);
+    assert.deepEqual(openings(k, /Is the station open/), [[0, false]], textsIn(k).join('\n'));
+  } finally {
+    release();
+    w.stop();
+    await k.done();
+  }
+});
+
+test('a tap on "Checking your notes." that annai has ended early and the provider has not: a typed line says nothing of a stopped reply', async () => {
+  const { k, w } = await start({ note: false, turns: [{ ...LOOKS, audio: tone(6), endAt: 5000 }, { ...CONT, delayMs: 6000 }, YES, OKAY] });
+  try {
+    await wait(900);
+    assert.equal(k.server.ended(), 0, 'the provider still has it open');
+    assert.equal(k.agent.tap(), 'cut');
+    await wait(100);
+    await k.agent.send('Is the station open?');
+    await soon(async () => textsIn(k).some((x) => /Is the station open/.test(x)), 8000);
+    const sent = textsIn(k).find((x) => /Is the station open/.test(x));
+    assert.ok(!/stopped you there/.test(sent), sent);
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+for (const [what, cuts] of /** @type {[string, (k: any) => unknown][]} */ ([
+  ['a line they type over her voice', () => {}],
+  ["a line they type over a piece of annai's that cut her", (k) => k.agent.remind([BRIDGE], k.trip, { aloud: true })],
+])) {
+  test(`${what}: no tap stopped her, so nothing says one did`, async () => {
+    const { k, w } = await start({ note: false, turns: [STORY, YES, OKAY] });
+    try {
+      await wait(800);
+      await cuts(k);
+      await k.agent.send('Is the station open?');
+      await soon(async () => textsIn(k).some((x) => /Is the station open/.test(x)), 8000);
+      assert.ok(!textsIn(k).some((x) => /stopped you there/.test(x)), textsIn(k).join('\n'));
+    } finally {
+      w.stop();
+      await k.done();
+    }
+  });
+}
+
 // OpenAI Realtime stops a reply when it is told to (response.cancel); Gemini Live has nothing to tell it by, so there her reply is made to its end, written and not heard
 // (above). So a tap tells the provider with nothing of hers sounded yet too: before, her reply ran on there, paid for, and what the user typed next waited behind it.
 // The stand-in is made from OpenAI's own documentation (developers.openai.com, the Realtime client and server events, read 2026-12-24): no key was at hand, so none of

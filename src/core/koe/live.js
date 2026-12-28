@@ -328,8 +328,8 @@ export class LiveKoe {
   #liftBy = 0;
   /** A tap's first answered turn says what the user's voice is now (the level resets once); the tap's later ones add to it. */
   #fresh = false;
-  /** A turn was ended without its turnComplete (#endNow, #endLater): the end that comes after all (its turnComplete, or the interrupted Gemini sends when a note meets it), with no new turn of hers, is that one's. */
-  #endedEarly = false;
+  /** A turn annai ended without its turnComplete (#endNow, #endLater), which the provider still has open: the end that comes after all (its turnComplete, or the interrupted Gemini sends when a note meets it), with no new turn of hers, is that one's. @type {Turn | null} */
+  #endedEarly = null;
   /** The session's provider says when each of her turns is all made (its type's `made`): only then is all played not yet heard whole (#whole). */
   #makes = false;
   /** Koe's sound's sample rate, and the microphone's as the session takes it. */
@@ -596,7 +596,7 @@ export class LiveKoe {
     this.#setUp = { instructions, context, tools: tools.map((x) => x.name), after: last?.seq ?? 0, goesIn };
     this.#wake = newId('w');
     this.#scope = this.c.koe.scope;
-    this.#endedEarly = false;
+    this.#endedEarly = null;
     // The phone's sound, for the Trace's ready line: its rate and the output's own latency.
     const output = this.c.voice?.platform?.player.output?.() ?? undefined;
     if (gen !== this.#gen) return null; // a close while the setup was read: no connection is made
@@ -1432,11 +1432,15 @@ export class LiveKoe {
    * @param {string} text @param {{ playedMs?: number }} [cut] @param {boolean} [strict] @param {string[]} [told]
    */
   #text(text, cut, strict = false, told = []) {
+    // What goes in over a reply their tap stopped ends it, and says so first (CUT_OFF), once. Not once the provider has ended that reply (open: annai may have ended it before the provider, #endedEarly), nor over a turn that called a look-up: "Let me check." is no answer to go back to, and what she looks up may still be told.
+    const open = this.#t ?? this.#endedEarly;
+    const over = this.#stopped && open && !open.goesOn ? [CUT_OFF] : [];
+    text = [...over, text].join('\n');
     this.#stopped = false; // the next input: she says what she makes for it
     if (this.#hear) delete this.#hear.peak; // a note going in as a lyric ends: her reply to it answers the note, not the lyric
     this.#poke();
     const ts = Date.now();
-    for (const line of told) this.#told.push({ ts, text: line });
+    for (const line of [...over, ...told]) this.#told.push({ ts, text: line });
     this.#s?.text(text, { interrupt: Boolean(cut), ...cut });
     this.#answer(text, strict);
   }
@@ -1595,7 +1599,7 @@ export class LiveKoe {
   #on(s, e) {
     if (s !== this.#s) return; // a connection being left
     // The provider's end of the reply a tap cut (one that takes the cut: OpenAI): what that reply was to answer, or to say after a look-up, waits for it no longer, and is no line she let go.
-    // A look-up that reply itself called for still has its answer to come (goesOn), whether its turn is open still or annai has ended it ahead of this end (#endedEarly).
+    // A look-up that reply itself called for still has its answer to come (goesOn), whether its turn is open still or annai's timer has ended it ahead of this end (#endLater); one ended by #endNow has its calls answered, and this end is the next reply's: nothing more comes.
     if (e.type === 'turn' && e.end === 'interrupted' && this.#stopped) {
       if (this.#due && (this.#t ? !this.#t.before && !this.#t.goesOn : this.#due.more && !(this.#endedEarly && this.#trail?.goesOn))) {
         this.#answer(undefined);
@@ -1605,7 +1609,7 @@ export class LiveKoe {
       queueMicrotask(() => this.#idle()); // past this event, which lets the turn go: nothing else is left to send in what waited behind the reply
     }
     if (e.type === 'turn' && this.#endedEarly) {
-      this.#endedEarly = false;
+      this.#endedEarly = null;
       if (!this.#t) return; // the turn it ends is over, an interrupted too (Gemini ends the turn a note meets so): never an answer to what came since
     }
     if (e.type === 'turn' && e.end === 'interrupted' && !this.#t) return; // nothing of hers is open: it cuts nothing and answers nothing
@@ -2187,7 +2191,7 @@ export class LiveKoe {
    */
   #endNow(t) {
     clearTimeout(t.endBy);
-    this.#endedEarly = true;
+    this.#endedEarly = t;
     this.#complete();
     this.#trail = null; // all made: words that come now are her next turn's
   }
@@ -2202,7 +2206,7 @@ export class LiveKoe {
     const began = t.soundAt || Date.now();
     t.endBy = setTimeout(() => {
       if (t.calls || this.#t !== t) return; // it ended, or the last call's answer sets this again
-      this.#endedEarly = true;
+      this.#endedEarly = t;
       this.#complete();
       this.#changed();
     }, Math.max(0, t.bytes / (this.#rate / 500) - (Date.now() - began)) + TURN_END_S * this.#unit());
@@ -2228,7 +2232,6 @@ export class LiveKoe {
   #idle() {
     this.#sleepy();
     if (this.#rest()) this.#settled();
-    // What goes in over a reply the tap cut (#hers) ends it (CUT_OFF).
     // An urgent answer first, and what she says after a call (its 8 s run in #silent): what waits goes in after it.
     // A look-up they tapped past holds nothing of theirs here (interrupt); what annai says by itself waits below, for it and for what she says of it.
     if (this.#hers(true, null, this.#calls.some((c) => !c.passed)) || this.#input?.active || this.#urgent || !this.#s || this.#closing || this.#due?.theirs) return;
@@ -2258,8 +2261,7 @@ export class LiveKoe {
     o.cue = false;
     if (kept.length) this.#went(o.waiting.splice(0, 1));
     for (const n of notes) n.s = this.#s;
-    const over = this.#t ? [CUT_OFF] : []; // only a reply the tap cut can still be made here
-    this.#text([...over, ...text].join('\n'), undefined, false, [...over, ...told]);
+    this.#text(text.join('\n'), undefined, false, told);
     if (cue.length && this.#due) this.#due.cue = true; // its silence has annai say them (#silent)
     // Nobody is in a session a note or a trigger opened: sound at the microphone until she has said it is music, which would cut her.
     if (this.#brief) {

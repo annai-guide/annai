@@ -83,10 +83,14 @@ function timeText(time, tz, dayOnly) {
 
 
 /**
- * Say it (part 5, §4): the words Agent.remind says, keys blanked as there, in the trip, so the kept clip's key is the one looked up and its clip plays.
- * @param {any} ctx @param {string} trip @param {string} words a piece's plain words (pieceSaid)
+ * Say it (part 5, §4): the words Agent.remind says, keys blanked as there, in the trip, so the kept clip's key is the one looked up and its clip plays; Koe's
+ * live voice, if she is talking, gives way first (Halves.makeWay). @param {any} ctx @param {string} trip @param {string} words a piece's plain words (pieceSaid) @param {{ path: string, title: string }} prepared its item
  */
-export const sayPiece = async (ctx, trip, words) => ctx.voice.say(await shownWithoutSecrets(ctx.store, words, { own: true }), { trip });
+export const sayPiece = async (ctx, trip, words, prepared) => {
+  const text = await shownWithoutSecrets(ctx.store, words, { own: true });
+  ctx.agent.makeWay({ watch: '', text, prepared });
+  return ctx.voice.say(text, { trip });
+};
 
 /** Whether a piece's time for being said by itself is past: past its window, or at its start, LATE_MS late (live.js #firedOf). @param {any} when its watch's @param {number} now */
 export const pieceGone = (when, now) => (when.event === 'start' ? now - when.at >= LATE_MS : now > windowCloses(when));
@@ -119,7 +123,7 @@ async function pieceSection(ctx, id, path, item, booked, tz, mine) {
       status.textContent = '';
       try {
         // Not the voice's Test (test): the speaking bar follows it, and a tap stops it. A failure is told as the Test's is.
-        const r = await sayPiece(ctx, id, piece);
+        const r = await sayPiece(ctx, id, piece, { path, title: String(item.title ?? '') });
         if (r.failed === 'blocked') status.textContent = t`This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.`;
         else if (r.failed) status.textContent = t`No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.`;
       } catch (e) {

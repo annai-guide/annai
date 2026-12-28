@@ -3209,3 +3209,21 @@ test('with Koe down, "Hear Shiori tell it" after he has told something, and a li
   await idleAtOnce(k, 1e6);
   assert.deepEqual([(await k.events(['recap.asked'])).length, lastLines(k)], [1, ['', '', '']]);
 });
+
+// The row under Shiori shows no chip until then (dock.js), so it has to come however the read of the settings goes.
+test('ready settles once the first read of the settings is over, also where that read fails: Koe\'s way is then not known', async () => {
+  const { Halves } = await import('../../src/core/agent/halves.js');
+  const k = await agentKit([[sleep]], { koe: { type: KOE } });
+  for (const fails of [false, true]) {
+    let start = () => {};
+    const llm = { ...k.llm, ready: new Promise((r) => { start = () => r(undefined); }), ...(fails ? { config: async () => { throw new Error('the settings could not be read'); } } : {}) };
+    const fresh = new Halves({ store: k.store, ws: k.ws, llm, registry: k.registry, codec: k.codec, timeZone: () => 'UTC', secondMs: 10 });
+    let over = false;
+    const ready = fresh.ready.then(() => { over = true; });
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(over, false, 'not before the read');
+    start();
+    await ready;
+    assert.equal(fresh.way === null, fails);
+  }
+});
