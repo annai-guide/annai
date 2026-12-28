@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { standInPage, PageElement } from './page-kit.js';
+import { deviceStorage } from './device-storage.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { ensureBaseScopes, createTrip } from '../../src/core/scopes.js';
@@ -85,17 +86,6 @@ async function phone() {
 }
 const file = (/** @type {string} */ name) => new File(['x'], name, { type: 'text/plain' });
 
-/** This device's local storage for one test, by key; refuses: every call throws, as where the browser blocks it. @param {any} t @param {{ refuses?: boolean }} [o] */
-function device(t, { refuses = false } = {}) {
-  /** @type {Map<string, string>} */
-  const held = new Map();
-  const was = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-  const no = () => { throw new DOMException('The operation is insecure.', 'SecurityError'); };
-  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: refuses ? { getItem: no, setItem: no, removeItem: no }
-    : { getItem: (/** @type {string} */ k) => held.get(k) ?? null, setItem: (/** @type {string} */ k, /** @type {unknown} */ v) => void held.set(k, String(v)), removeItem: (/** @type {string} */ k) => void held.delete(k) } });
-  t.after(() => { if (was) Object.defineProperty(globalThis, 'localStorage', was); else delete /** @type {any} */ (globalThis).localStorage; });
-  return held;
-}
 /** The traveller types in the box. @param {Awaited<ReturnType<typeof phone>>} p @param {string} words */
 const type = async (p, words) => {
   if (p.form.hidden) await p.button('Type').tap();
@@ -106,7 +96,7 @@ const type = async (p, words) => {
 const nextStart = async () => (await phone()).box.value;
 
 test('a line typed and not sent waits in the closed box when annai starts again, as typed: nobody counts as typing, and a tap on Type has it; the box closed over it, or the words changed or emptied, the next start has that', async (t) => {
-  const held = device(t);
+  const held = deviceStorage(t);
   const p = await phone();
   assert.equal(p.box.value, '', 'nothing typed');
   await type(p, 'Is the museum\nopen on ');
@@ -128,7 +118,7 @@ test('a line typed and not sent waits in the closed box when annai starts again,
 });
 
 test('a file asked about while words wait in the closed box offers nothing over them, as with words just typed', async (t) => {
-  device(t);
+  deviceStorage(t);
   await type(await phone(), 'Is it open?');
   const p = await phone();
   p.dock.attach([{ file: file('menu.txt') }], { suggestions: ['Read it again'] });
@@ -136,7 +126,7 @@ test('a file asked about while words wait in the closed box offers nothing over 
 });
 
 test("Send with no conversation open, where none can be made, takes nothing: the next start still has the words", async (t) => {
-  device(t);
+  deviceStorage(t);
   const p = await phone();
   await type(p, 'Is it open?');
   p.agent.target = null;
@@ -147,7 +137,7 @@ test("Send with no conversation open, where none can be made, takes nothing: the
 });
 
 test('a line that was sent is in no later box, whether it went at once or its files are still being kept: the log has it, and sends it once', async (t) => {
-  device(t);
+  deviceStorage(t);
   const p = await phone();
   await type(p, 'Is it open?');
   await p.form.requestSubmit();
@@ -165,7 +155,7 @@ test('a line that was sent is in no later box, whether it went at once or its fi
 });
 
 test('words that came back to the box are there at the next start too; not where annai had stopped, as the tab that has it now sends them from the log', async (t) => {
-  device(t);
+  deviceStorage(t);
   const p = await phone();
   await type(p, 'and the pier?');
   p.tell('unsaved', { words: 'Is the museum open?', error: new Error('full') });
@@ -175,7 +165,7 @@ test('words that came back to the box are there at the next start too; not where
 });
 
 test('on a phone that stays full the same line comes back at every start: the box has it once, before what was typed since', async (t) => {
-  device(t);
+  deviceStorage(t);
   const back = async () => { const p = await phone(); p.tell('unsaved', { words: 'Is it open?', error: new Error('full') }); return p; };
   await back();
   const p = await back();
@@ -187,7 +177,7 @@ test('on a phone that stays full the same line comes back at every start: the bo
 });
 
 test("where the browser blocks its storage the box works as ever, and the next start's is empty", async (t) => {
-  device(t, { refuses: true });
+  deviceStorage(t, { refuses: true });
   const p = await phone();
   await type(p, 'Is it open?');
   assert.equal(await nextStart(), '');

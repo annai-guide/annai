@@ -32,7 +32,7 @@ import { moveWaitingToChat } from '../core/waiting.js';
 import { tripTools } from '../core/agent/trip-tools.js';
 import { loadLinks } from '../core/links.js';
 import { PRESETS, syncPersonalities, keepMine } from '../core/agent/personalities.js';
-import { readAppSettings, updateAppSettings } from '../core/settings.js';
+import { readAppSettings } from '../core/settings.js';
 import { screensAtStart, nextScreens } from '../ui/languages.js';
 import { setDistances } from '../core/intl.js';
 import { Voice } from '../core/voice/voice.js';
@@ -40,7 +40,7 @@ import { mediaKeys } from '../ui/media-keys.js';
 import { armUnlock } from '../ui/unlock.js';
 import { Live } from '../core/live/live.js';
 import { watchTools } from '../core/live/watch-tools.js';
-import { SimRun, recoverSimulation } from '../core/live/sim-run.js';
+import { SimRun } from '../core/live/sim-run.js';
 import { tellGps } from '../ui/live-help.js';
 import { keepAwake } from '../ui/wake-lock.js';
 import { PackKeeper } from '../core/pack/keeper.js';
@@ -51,7 +51,7 @@ import { startBackups } from '../ui/auto-backup.js';
 import { PushMirror } from '../core/push/mirror.js';
 import { browserSource, takeNews, onPushMessage, onReminderOpened, closeNotifications } from '../ui/push.js';
 import { shouldWelcome } from '../ui/welcome.js';
-import { screenToResume } from '../ui/resume.js';
+import { keepOpen, lastOpen, screenToResume } from '../ui/resume.js';
 import { controllerReady as taken, pluginsMayLoad } from './claim.js';
 
 const root = /** @type {HTMLElement} */ (document.getElementById('app'));
@@ -218,17 +218,15 @@ async function boot() {
   document.addEventListener('visibilitychange', looks);
   const presets = await loadPresets();
   // The conversation starts opening before the first screen, which waits for it (agent.opening).
-  // A simulation the page went away in the middle of is over: the trip open before it comes back (spec §13).
-  await recoverSimulation({ store, ws }).catch(() => {});
   const settings = await readAppSettings(ws);
   // The Distances choice, before anything is drawn.
   setDistances(settings.languages?.distances);
-  const active = settings.activeTrip;
+  const active = lastOpen(settings);
   const exists = active ? await store.tx(['scopes'], 'readonly', (tx) => tx.getScope(active)) : null;
   // With none open, or the one open gone, the standing draft is open, as after a tap on + (the user, 2026-11-14, "Open the new conversation"); with no
   // draft possible, nothing is, and no turn runs (the loop's guard).
   const opened = exists ? active : await chats.whenReady().catch((e) => { console.warn(/* en */ "the new conversation couldn't be made ready", e); return null; });
-  if (opened !== active) updateAppSettings(ws, { activeTrip: opened }).catch(() => {});
+  keepOpen({ agent, live });
   // What the agent says from its open on waits for the shell, in order, as the push mirror's cards do (`early`): the open can finish before the shell is up, and a card
   // nothing listens for yet is lost, with its entry written (the card for a reminder the log owed, which the open shows at once), so the reminder never reaches the traveller.
   /** @type {(() => void)[]} */
@@ -265,7 +263,7 @@ async function boot() {
   if (await shouldWelcome(ws, location)) history.replaceState(history.state, '', '#/welcome');
   else {
     // Otherwise a plain start opens the conversation that was open, if it was talked in under 12 hours ago or is happening; else home.
-    const back = await screenToResume({ ws, store }, location).catch(() => null);
+    const back = await screenToResume(store, opened, location).catch(() => null);
     if (back) history.replaceState(history.state, '', back);
   }
   if (stolen) return; // taken over since the last read that fails boot: no shell while the page goes

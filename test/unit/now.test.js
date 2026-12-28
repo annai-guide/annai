@@ -9,7 +9,6 @@ import { todayOf, nowOf, takeover, driveBack, drivingTrip, askIn } from '../../s
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { ensureBaseScopes, createTrip } from '../../src/core/scopes.js';
-import { readAppSettings } from '../../src/core/settings.js';
 import { dayIn, deviceZone } from '../../src/core/time.js';
 import { at, iso, off, LA, BIXBY, NEPENTHE, RIVER_INN, MCWAY } from './live-kit.js';
 
@@ -316,45 +315,43 @@ test('Driving shows the trip in play (live mode falls back to the open one), els
 });
 
 /** Driving's ctx, with an agent that records. @param {string | null} target @param {{ koeState?: string, sessionOpen?: boolean }} [o] */
-async function asking(target, { koeState = 'off', sessionOpen = false } = {}) {
-  const ws = new Workspace(createMemoryStore());
-  await ensureBaseScopes(ws);
+function asking(target, { koeState = 'off', sessionOpen = false } = {}) {
   /** @type {any[]} */
   const did = [];
   const agent = {
     target, koeState, sessionOpen,
-    async open(/** @type {string} */ id) { did.push(['open', id, (await readAppSettings(ws)).activeTrip]); agent.target = id; },
+    async open(/** @type {string} */ id) { did.push(['open', id]); agent.target = id; },
     send(/** @type {string} */ text, /** @type {any} */ o) { did.push(['send', text, o, agent.target]); },
   };
-  return { ctx: { ws, agent, live: { play: 'trip-a' } }, did };
+  return { ctx: { agent, live: { play: 'trip-a' } }, did };
 }
 
-test("a quick ask from a quick chat opens the trip first, saved as the open one, then asks there", async () => {
-  const { ctx, did } = await asking('trip-chat');
+test('a quick ask from a quick chat opens the trip first, then asks there', async () => {
+  const { ctx, did } = asking('trip-chat');
   await askIn(ctx, 'Fuel?');
-  assert.deepEqual(did, [['open', 'trip-a', 'trip-a'], ['send', 'Fuel?', { chose: true }, 'trip-a']]);
+  assert.deepEqual(did, [['open', 'trip-a'], ['send', 'Fuel?', { chose: true }, 'trip-a']]);
 });
 
 test('a quick ask in the trip already open just asks', async () => {
-  const { ctx, did } = await asking('trip-a');
+  const { ctx, did } = asking('trip-a');
   await askIn(ctx, 'Fuel?');
   assert.deepEqual(did, [['send', 'Fuel?', { chose: true }, 'trip-a']]);
 });
 
 test('a quick ask over an open live session goes to the open conversation: opening would close the session', async () => {
-  const { ctx, did } = await asking('trip-chat', { koeState: 'live', sessionOpen: true });
+  const { ctx, did } = asking('trip-chat', { koeState: 'live', sessionOpen: true });
   await askIn(ctx, 'Fuel?');
   assert.deepEqual(did, [['send', 'Fuel?', { chose: true }, 'trip-chat']]);
 });
 
 test("Koe being live isn't a session: with none open, the quick ask opens the trip first", async () => {
-  const { ctx, did } = await asking('trip-chat', { koeState: 'live', sessionOpen: false });
+  const { ctx, did } = asking('trip-chat', { koeState: 'live', sessionOpen: false });
   await askIn(ctx, 'Fuel?');
-  assert.deepEqual(did, [['open', 'trip-a', 'trip-a'], ['send', 'Fuel?', { chose: true }, 'trip-a']]);
+  assert.deepEqual(did, [['open', 'trip-a'], ['send', 'Fuel?', { chose: true }, 'trip-a']]);
 });
 
 test("a trip that doesn't open leaves nothing asked: the failure reaches the caller, which says so", async () => {
-  const { ctx, did } = await asking('trip-chat');
+  const { ctx, did } = asking('trip-chat');
   ctx.agent.open = async () => { throw new Error('no'); };
   await assert.rejects(askIn(ctx, 'Fuel?'), /no/);
   assert.deepEqual(did, []);

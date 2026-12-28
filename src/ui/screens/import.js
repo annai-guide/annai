@@ -5,7 +5,6 @@ import { takePendingImport, setPendingImport, isArchiveName, leaveSignal, toldIf
 import { openFileButton } from '../open-file.js';
 import { linkedFile, linkForm, homeScreenLine, download, pastedLink } from '../open-link.js';
 import { relTime, size, num, list, sentences, asSentence, placeHref, gettingFiles, talkHref } from '../format.js';
-import { updateAppSettings } from '../../core/settings.js';
 import { listTrips } from '../../core/scopes.js';
 import { typeForPath } from '../../core/paths.js';
 import { bringIn, addedWords, isPhoto } from '../bring-in.js';
@@ -538,7 +537,6 @@ function fileInbox(ctx, items, trips, archives) {
       });
       if (!failed) {
         for (const url of urls) URL.revokeObjectURL(url);
-        if (chat && location.hash === here) updateAppSettings(ctx.ws, { activeTrip: id }).catch(() => {});
         if (location.hash === here) ctx.go(chat ? talkHref(id) : `#/trip/${encodeURIComponent(id)}`);
       }
       // What was kept is said, whatever stopped the rest; the rest is what this screen shows now, and the error says why.

@@ -119,6 +119,50 @@ test('automatic backups go to GitHub, only what changed is sent, and a wiped pho
   }
 });
 
+/**
+ * Whether annai has something to back up to its one place, by the rule its own looks go by (changedSince).
+ * @param {import('@playwright/test').Page} page @returns {Promise<boolean>}
+ */
+const toBackUp = (page) => page.evaluate(async () => {
+  const load = (/** @type {string} */ url) => import(url);
+  const { createIdbStore } = await load('/src/core/store-idb.js');
+  const { Workspace } = await load('/src/core/workspace.js');
+  const { listTargets } = await load('/src/core/backup-targets.js');
+  const { changedSince } = await load('/src/core/backup-auto.js');
+  const store = await createIdbStore();
+  try {
+    const [place] = await listTargets(new Workspace(store));
+    return (await changedSince(store, place.last?.seqs ?? null)).changed;
+  } finally {
+    store.close();
+  }
+});
+
+test('opening another trip and coming back, only to look, makes no backup', async ({ page }) => {
+  const gh = await startGitHub({ repos: { [REPO]: {} } });
+  try {
+    await fastBackups(page);
+    await openApp(page);
+    const kyoto = await startTrip(page, 'Kyoto');
+    const nara = await startTrip(page, 'Nara');
+    await addGitHub(page, gh);
+    await expect(page.getByText(/^Last backup/)).toBeVisible({ timeout: 30_000 });
+    await expect.poll(() => toBackUp(page), { timeout: 30_000, message: 'all of it is backed up' }).toBe(false);
+    const [last] = gh.commits(REPO);
+
+    for (const [id, title] of [[kyoto, 'Kyoto'], [nara, 'Nara']]) {
+      await goToHash(page, `#/trip/${id}`);
+      await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
+      await expect.poll(() => page.evaluate(() => localStorage.getItem('annai.open')), { message: `${title} is the open one` }).toBe(id);
+    }
+    // Nothing waits for annai's next look, and none has sent anything: a change would show in one or the other, whenever its look comes.
+    expect(await toBackUp(page)).toBe(false);
+    expect(gh.commits(REPO)[0].sha).toBe(last.sha);
+  } finally {
+    await gh.stop();
+  }
+});
+
 test('a newer backup from another phone pauses this one, and comes in as a copy (spec §12.4: single writer)', async ({ page, browser, baseURL }) => {
   test.slow(); // two phones, each the whole app: 48 to 73 s with six workers on a loaded machine, and past the 90 s on a more loaded one (2026-12-28)
   const gh = await startGitHub({ repos: { [REPO]: {} } });
@@ -163,8 +207,8 @@ test('a newer backup from another phone pauses this one, and comes in as a copy 
     await allFiles(page);
     await expect(page.getByRole('link', { name: /fushimi\.md/ })).toBeVisible();
 
-    // From now on it builds on the other phone's backup: its next one goes on top of that. How many follow is not asserted: opening Kyoto is a change
-    // of this phone's too (the trip it has open), so where the backup of the import is made before that tap, a second one follows it.
+    // From now on it builds on the other phone's backup: its next one goes on top of that. How many follow is not asserted: what the import changed can
+    // come in two on a slow machine.
     await expect.poll(() => gh.commits(REPO).find((c) => c.parents[0] === theirs)?.parents, { timeout: 30_000, message: "a backup on top of the other phone's" }).toEqual([theirs]);
   } finally {
     await other.close();

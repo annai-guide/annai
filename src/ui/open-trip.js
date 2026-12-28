@@ -1,7 +1,6 @@
 import { t, messageOf } from './dom.js';
 import { parseHash } from './router.js';
 import { talkHref } from './format.js';
-import { updateAppSettings } from '../core/settings.js';
 import { explainStorageFull } from './storage-full.js';
 
 /** The card for a conversation that didn't open: the storage card for a full phone, else why. @param {any} ctx @param {unknown} e */
@@ -23,10 +22,7 @@ export const openOrTell = (ctx, id) => ctx.agent.open(id).then(() => true, (/** 
  */
 export function openTrip(ctx) {
   const { id } = ctx.tripScope;
-  if (ctx.agent && ctx.moved && ctx.agent.target !== id) {
-    updateAppSettings(ctx.ws, { activeTrip: id }).catch(() => {});
-    openOrTell(ctx, id);
-  }
+  if (ctx.agent && ctx.moved && ctx.agent.target !== id) openOrTell(ctx, id);
   return ctx.tripScope;
 }
 

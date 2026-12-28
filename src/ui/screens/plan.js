@@ -6,7 +6,7 @@ import { planRows, planDays, legKm, shioriUndos, PLAN_FILE, BOOKING_FILE, stopNu
 import { isOver } from '../../core/now.js';
 import { planToIcs } from '../../core/ics.js';
 import { loadLinks, expandLink } from '../../core/links.js';
-import { readAppSettings, updateAppSettings } from '../../core/settings.js';
+import { readAppSettings } from '../../core/settings.js';
 import { tripZoneOf } from '../../core/trip-files.js';
 import { tripMirror, fileEnd } from '../../core/scopes.js';
 import { platform } from '../platform.js';
@@ -33,7 +33,7 @@ export const startTab = (tabs, today, keep) => tabs.find((x) => x.key === keep) 
  */
 export async function renderPlan(ctx, route) {
   const own = route.parts[0] === 'trip';
-  const id = own ? route.parts[1] : (ctx.agent?.target ?? (await readAppSettings(ctx.ws)).activeTrip ?? null);
+  const id = own ? route.parts[1] : (ctx.agent?.target ?? null);
   // At a trip's own address, its conversation opens, as on its other screens.
   const scope = own ? openTrip(ctx) : id ? await ctx.store.tx(['scopes'], 'readonly', (/** @type {any} */ t) => t.getScope(id)) : null;
   if (!id || !scope || scope.kind !== 'trip') {
@@ -198,10 +198,7 @@ async function prepareDay(ctx, id, { label, rows }, gapOf) {
   const speaks = speaksScreens(await readAppSettings(ctx.ws));
   // The names in it are the plan's (a calendar's, a file's), not the traveller's words: each is quoted, whole, as the button's line has it.
   const line = sentences(asUser(speaks)`Please prepare ${label} for us.`, stillMissing(ctx, id, rows, speaks, gapOf, (r) => quote(rowName(r))));
-  if (ctx.agent.target !== id) {
-    await updateAppSettings(ctx.ws, { activeTrip: id });
-    if (!(await openOrTell(ctx, id))) return;
-  }
+  if (ctx.agent.target !== id && !(await openOrTell(ctx, id))) return;
   ctx.agent.send(line, { chose: true, scope: id });
   if (ctx.agent.target === id) toTalk(ctx); // else the traveller opened another meanwhile: they stay where that took them
 }

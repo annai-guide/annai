@@ -97,7 +97,6 @@ test('Simulate a trip: the Big Sur sample, as fast as it can go, in a new trip o
   assert.ok(wakes.every((e) => dayIn(e.ts, LA) === '2026-11-27'), 'stamped in simulated time');
   // As it was: the trip open before, live mode off and unsaved, the real clock.
   assert.equal(k.agent.target, k.trip);
-  assert.equal((await readAppSettings(k.ws)).activeTrip, k.trip);
   assert.deepEqual([live.simulating, live.on, (await readAppSettings(k.ws)).live?.on], [false, false, undefined]);
   assert.ok(Math.abs(k.agent.now() - Date.now()) < 5000);
 });
