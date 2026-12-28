@@ -2159,7 +2159,7 @@ for (const setup of Object.keys(SETUPS)) {
   });
 }
 
-test('a file whose held copy the phone refuses goes on as it did, with no card; one whose wake it refuses is told once, and the next page reads it', async (t) => {
+test('a file whose held copy the phone refuses goes on as it did, with no card; one whose wake it refuses is told once, Files says it waits also after a turn of hers, and the next page reads it', async (t) => {
   useClock(t);
   for (const setup of [ONE, TWO]) {
     const k = await kit(setup);
@@ -2175,6 +2175,9 @@ test('a file whose held copy the phone refuses goes on as it did, with no card; 
     await idleAtOnce(w, 1e6);
     assert.deepEqual([w.notices.length, w.asked.length, await filesToRead(w.store, w.trip)], [1, 0, [FERRY]], `${setup}: Files still says it waits`);
     full.full(null);
+    w.agent.send('Q1 a?'); // her turn reads past the held record, and doesn't have the file
+    await idleAtOnce(w, 1e6);
+    assert.deepEqual([w.asked.length > 0, naming(w, FERRY), await filesToRead(w.store, w.trip)], [true, [], [FERRY]], `${setup}: it waits all the same`);
     await nextPage(w);
     assert.deepEqual([await wokeFor(w), await filesToRead(w.store, w.trip)], [[[FERRY]], []], setup);
     await nextPage(w);
@@ -2261,7 +2264,7 @@ test('a file no turn has taken, in what a tidy-up covers, is read on the next pa
   assert.deepEqual([await wokeFor(k), (await eventsIn(k, ['msg.user'])).length], [[[FERRY]], theirs]);
 });
 
-test('a Stop during a tidy-up lets go of what waits behind it; a file that waited is read on the next page', async (t) => {
+test('a Stop during a tidy-up writes down a file that waited behind it: her next turn has it, and Files says until then that it waits', async (t) => {
   useClock(t);
   const k = await kit(ONE);
   for (const n of [1, 3, 4]) {
@@ -2277,9 +2280,13 @@ test('a Stop during a tidy-up lets go of what waits behind it; a file that waite
   k.agent.stop();
   k.at.hang = () => false;
   await idleAtOnce(k, 1e6);
-  assert.deepEqual([await wokeFor(k), await filesToRead(k.store, k.trip)], [[], [FERRY]]);
+  assert.deepEqual([await wokeFor(k), await heldIn(k), await filesToRead(k.store, k.trip), k.asked.length], [[[FERRY]], [], [FERRY], 1], 'written, nothing answers it, and it waits');
+  k.asked.length = 0;
+  k.agent.send('Q5 a?');
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual([naming(k, FERRY), await filesToRead(k.store, k.trip)], [[0], []], 'one question more: she has it');
   await nextPage(k);
-  assert.deepEqual([await wokeFor(k), await filesToRead(k.store, k.trip)], [[[FERRY]], []]);
+  assert.deepEqual([k.asked.length, await wokeFor(k)], [0, [[FERRY]]], 'and no later page wakes for it');
 });
 
 test("with Koe · Live a file added while Kokoro works is held, and the next page reads it, once", async (t) => {

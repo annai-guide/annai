@@ -1867,12 +1867,13 @@ export class Agent {
 
   /**
    * The sign's Stop, or Undo's or Erase's, takes wakes out of the queue before any turn has them (a conversation opening, housekeeping): what the user sent among
-   * them is written down as stopped, in their conversation, as a gathering turn's is (#stopGathered; spec §6.7: what they sent meanwhile is kept, nothing
-   * answers it), and every one's reminders are shown (remindDropped). Koe's notes and annai's own notices among them are dropped as they were. Never rejects.
+   * them, and the files they added, is written down as stopped, in their conversation, as a gathering turn's is (#stopGathered; spec §6.7: what they sent meanwhile
+   * is kept, nothing answers it; a file's record is in what her next turn reads), and every one's reminders are shown (remindDropped). Koe's notes and annai's own
+   * notices among them are dropped as they were. Never rejects.
    * @param {Wake[]} wakes @param {string} [scope] their conversation; the open one's if not given
    */
   stopDropped(wakes, scope = this.scope) {
-    this.#stopWakes(wakes.filter(isTheirs), scope);
+    this.#stopWakes(wakes.filter((w) => isTheirs(w) || w.kind === 'file'), scope);
     return this.remindDropped(wakes, scope);
   }
 
@@ -2714,8 +2715,6 @@ export class Agent {
         const others = first.filter((w) => !theirs(w) && (!w.logged || w.kind === 'cue'));
         if (others.length || reminders.length) await log({ type: 'wake', actor: 'system', data: { id: wakeId, meanwhile: true, reasons: others.map(reasonOf), ...carried } });
       }
-      // A file wake is in the log now: its held copy is let go, by the half that reads files (Koe's record of the same wake settles nothing).
-      if (this.#half.name !== 'koe') for (const w of wakes) if (w.kind === 'file' && w.line) this.holdLine({ line: w.line, text: '' }, w.scope ?? this.scope);
       for (const w of wakes) {
         if (w.logged) continue;
         if (w.kind === 'heard' && w.heard) {
@@ -2730,6 +2729,8 @@ export class Agent {
         w.logged = true; // a batch that fails later writes this line once
       }
       if (below.length) await log({ type: 'wake', actor: 'system', data: { id: wakeId, meanwhile: true, reasons: below.map(reasonOf) } });
+      // Every wake record is written, a recap's last: the files' held copies are let go, by the half that reads files (Koe's record of the same wake settles nothing).
+      if (this.#half.name !== 'koe') for (const w of wakes) if (w.kind === 'file' && w.line) this.holdLine({ line: w.line, text: '' }, w.scope ?? this.scope);
     } catch (e) {
       this.#unsaved(wakes, e);
       throw e;

@@ -104,7 +104,7 @@ export async function readTo(t, scope) {
 
 /**
  * The files a conversation's Shiori hasn't read yet: those of its wakes (files added or moved in while it was closed, or while her turn ran) past what her last
- * ended turn had read (readTo), still there; and those a page holds for a turn to come (`msg.held`, Agent.holdLine). A file is read once a turn that ended, or moved the user out, had it in a call; the
+ * ended turn had read (readTo), still there; and those held for a turn to come (`msg.held`, Agent.holdLine), until let go. A file is read once a turn that ended, or moved the user out, had it in a call; the
  * end is the record the conversation reads a finished turn from (`turn.end`; in a log from before it was written, a reply of hers that a model answered: endsHerTurn). A turn that got no answer (no model set, none reachable on the
  * road), was stopped before its end was decided, or failed after its first reply has no such end in a log of this version, so it isn't known to have read them: the files stay
  * waiting, though the conversation takes the error as that turn's close and doesn't wake her for it, and her next turn has their wakes in what she reads
@@ -113,13 +113,12 @@ export async function readTo(t, scope) {
  */
 export async function filesToRead(store, scope) {
   return store.tx(['events', 'files'], 'readonly', async (t) => {
-    const after = await t.listEvents(scope, { types: ['wake', 'msg.held'], after: await readTo(t, scope) });
+    const wakes = (await t.listEvents(scope, { types: ['wake'], after: await readTo(t, scope) })).filter((e) => e.data?.half !== 'koe');
+    // A held one waits until it is let go (a record of its line with no files), whatever a turn has read since.
+    const held = new Map((await t.listEvents(scope, { types: ['msg.held'], after: await fileEnd(/** @type {any} */ (t), scope) })).map((e) => [e.data?.line, e.data]));
     /** @type {string[]} */
     const out = [];
-    for (const e of after) {
-      if (e.data?.half === 'koe') continue;
-      for (const r of e.type === 'wake' ? e.data?.reasons ?? [] : [e.data]) for (const p of Array.isArray(r?.files) ? r.files : []) if (typeof p === 'string' && !out.includes(p)) out.push(p);
-    }
+    for (const r of [...wakes.flatMap((e) => e.data?.reasons ?? []), ...held.values()]) for (const p of Array.isArray(r?.files) ? r.files : []) if (typeof p === 'string' && !out.includes(p)) out.push(p);
     const there = [];
     for (const p of out) if (await t.getFile(scope, p)) there.push(p);
     return there;
