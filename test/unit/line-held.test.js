@@ -2250,6 +2250,28 @@ test('a file added while she works, then another conversation opened: it is writ
   }
 });
 
+// A line still in Koe's queue as a conversation is left is written into it by Koe's half: annai did not restart, whoever wrote it.
+for (const setup of [TWO, ALOUD]) {
+  test(`a line Koe still held as another conversation is opened: coming back, she is told of that, not that annai restarted (${setup})`, async (t) => {
+    useClock(t);
+    const k = await kit(setup);
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+    k.at.hang = (half) => half === 'koe';
+    k.agent.send('Q1 a?', { typed: true });
+    await until(() => k.koeAsked.length === 1, 5000);
+    k.agent.send('Q2 b?', { typed: true });
+    await pause(200);
+    k.at.hang = () => false;
+    await k.agent.open(kyoto);
+    await idleAtOnce(k, 1e6);
+    k.asked.length = 0;
+    await k.agent.open(k.trip);
+    await idleAtOnce(k, 1e6);
+    assert.match(k.asked[0].heard, /Another conversation was opened before you answered/);
+    assert.doesNotMatch(k.asked[0].heard, /annai restarted/);
+  });
+}
+
 // With two halves a file added while Koe is busy waits in both queues. A conversation left writes Koe's copy into it, marked Koe's as one written in its turn is.
 for (const setup of [TWO, ALOUD]) for (const read of [true, false]) {
   test(`a file added while Koe is busy, the conversation then left: she is told of it once, and it is in what Koe reads (${read ? 'read by her before' : 'not read by then'}; ${setup})`, async (t) => {

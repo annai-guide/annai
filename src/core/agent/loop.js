@@ -137,6 +137,7 @@ import { safeHref } from '../markdown.js';
  * @property {(type: string) => Record<string, any>} [mark] what it adds to an event of a type it writes
  * @property {<T>(fn: () => Promise<T>) => Promise<T>} [serial] both halves' writes, one at a time
  * @property {(e: any, r: Resolved) => Promise<void> | void} [logged] an event it wrote, for the other half
+ * @property {(scope: string) => void} [kept] it wrote wakes into a conversation that isn't open (leftClosed), for the other half
  * @property {(call: { id: string, name: string, input: any, wake: string }) => Promise<import('./tools.js').ToolOutput | null>} [gate] a call not run, and its result
  * @property {(why: import('../llm/fallback.js').Why, e: unknown, recaps: Wake[]) => boolean | import('../llm/fallback.js').Why} [failed] true: the other half tells the user (or nobody waited), so no card;
  *   a why: the card says that instead (both halves down); recaps: asked for in the turn that failed, untold
@@ -1108,12 +1109,16 @@ export class Agent {
     if (owed.length) await this.remind(owed, scope);
     wakes = wakes.filter((w) => !w.fleeting);
     if (!wakes.length) return;
-    await this.#logWakes(wakes, newId('w'), false, { log: this.#keptIn(scope), trip: scope === ME ? null : scope }).then(() => this.#leftClosed(scope), (e) => this.#notSaved(e));
+    await this.#logWakes(wakes, newId('w'), false, { log: this.#keptIn(scope), trip: scope === ME ? null : scope }).then(() => this.leftClosed(scope), (e) => this.#notSaved(e));
   }
 
-  /** A wake was written into a conversation that isn't open: unless an open cut its turn (that is said), it came while it was closed. @param {string} scope */
-  #leftClosed(scope) {
+  /**
+   * A wake was written into a conversation that isn't open: unless an open cut its turn (that is said), it came while it was closed. Koe's half says so to
+   * Kokoro's too (Half.kept): else she is told annai restarted, of a line Koe still held. @param {string} scope
+   */
+  leftClosed(scope) {
     if (!this.#leftOwing.has(scope)) this.#leftOwing.set(scope, 'closed');
+    this.#half.kept?.(scope);
   }
 
   /** A writer for a conversation that isn't open, whose lines are heard like the open one's. Koe's wake records keep its mark: unmarked, Kokoro reads them as hers. @param {string} scope */

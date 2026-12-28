@@ -725,6 +725,7 @@ for (const file of [true, false]) {
     assert.ok(moved >= 0 && moved < read.indexOf(words), "their words below the move's line");
     assert.equal(read.some((x) => x.includes('/trip/files/ticket.pdf')), file);
     assert.match(/** @type {string} */ (read.at(-1)), /last message above was sent/);
+    assert.match(/** @type {string} */ (read.at(-1)), /Another conversation was opened before you answered/, 'annai did not restart');
     assert.equal(await undoable(k.store, k.trip, 'h-1'), file);
     assert.deepEqual([await opened(k.kyoto), await opened(k.trip)], [0, 0], 'and nobody wakes at the next opening');
   });
