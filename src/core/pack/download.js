@@ -769,9 +769,9 @@ async function more(p, editions, read, ask, headers, up) {
  * Wikipedia lists, nearest first (the second stages' rows, which come after the guides, are not read). `all` is English's, asked first; `theirs` what
  * the other editions may be asked (of those English has no page for): the plan's names and the other editions' lists' titles, never English
  * Wikipedia's (Japanese Wikivoyage would find almost none); `own`, the editions whose list holds each of those titles (in two lists, the own of both).
- * The lists read are WIKI_APART_KM apart at the least, taken in the plan's order (the stops', then the way's; the same at every run): a stop has a
- * list of its own however near another, and all of them would ask about hundreds of titles in a city, at every download, where one refused or lost
- * request leaves it without guides (made-up days in Tokyo, 2026-12-28: up to 345 English names against 40, and 1,868 against 170 for three languages).
+ * The lists read are WIKI_APART_KM apart at the least, taken in the plan's order (the stops', then the way's; the same at every run): each stop has a
+ * list of its own, and all of them would ask about hundreds of titles in a city, at every download, where one refused or lost request leaves the
+ * pack without guides (made-up days in Tokyo, 2026-12-28: 345 English names against 40, and 1,868 against 170 for three languages).
  * No bound on the titles besides: a part holds 20 at most an edition, so 240 lists are 96 requests an edition to English, about two minutes against hours of
  * Overpass (an edition's titles go to English, then to the editions in the reading order up to the last whose list holds the title: a 105-part trip
  * with two editions besides English and about 1,600 titles each asks about 160 requests more than main does today (192 in all), 3.7 minutes more

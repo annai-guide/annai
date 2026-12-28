@@ -6,9 +6,9 @@ import { GEOSEARCH_MAX_M } from '../wiki.js';
  * What a trip's offline pack holds (spec §11.5), worked out from its plan. The stops are the plan's
  * items with a place, in the order of their times. Around each stop, OpenStreetMap places within
  * 5 km; between one stop and the next, within 3 km of the straight line (legs are straight lines:
- * there is no routing); Wikipedia summaries at each stop, however near another, and every 15 km on the way (the nearest 20 of each edition read
- * there, the traveller's and the place's own, and with more than one, each edition's summary of the articles the others' lists hold). Wikivoyage guides are found when downloading, from the names here
- * and Wikipedia's.
+ * there is no routing); Wikipedia summaries at each stop (two under 50 m apart share one list) and every 15 km on the way (the nearest 20 of each
+ * edition read there, the traveller's and the place's own, and with more than one, each edition's summary of the articles the others' lists hold).
+ * Wikivoyage guides are found when downloading, from the names here and Wikipedia's.
  * @typedef {import('../workspace.js').Workspace} Workspace
  * @typedef {[lat: number, lng: number]} LatLng
  * @typedef {{ how: 'around' | 'near' | 'between', names: string[] }} Place  where a part is, as data: around or near a stop, or between two
