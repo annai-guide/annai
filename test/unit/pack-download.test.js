@@ -5,7 +5,7 @@ import { planFor, packPlan } from '../../src/core/pack/plan.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { loadPack, packNamer } from '../../src/core/pack/read.js';
 import { readFile } from 'node:fs/promises';
-import { packTrip, services, overpass, wikivoyage as kitGuides, voyageWorld, STOPS, YUFUIN, YUFUIN_WIKI, yufuinStop, yufuinAnswer, yufuinWikipedia, INLAND, inlandAnswer, inlandWikipedia, wikidataOf, summariesFrom, LINKS, EDITION_GUIDES } from './pack-kit.js';
+import { packTrip, services, overpass, overpassOf, cityAround, placeAt, wikivoyage as kitGuides, voyageWorld, STOPS, YUFUIN, YUFUIN_WIKI, yufuinStop, yufuinAnswer, yufuinWikipedia, INLAND, inlandAnswer, inlandWikipedia, wikidataOf, summariesFrom, LINKS, EDITION_GUIDES } from './pack-kit.js';
 import { keepClip } from '../../src/core/voice/ahead.js';
 import { packWords } from '../../src/ui/offline-pack.js';
 
@@ -60,6 +60,70 @@ test('each part once, a moment apart, into named files; the guides by name only'
   assert.deepEqual(osm.rows[0], ['n1', 'Bixby Bridge Vista Point', 'viewpoint', 36.3712, -121.902, '', 'sights']);
   assert.equal(progress.at(-1).done, progress.at(-1).total - 1);
   assert.deepEqual(await readManifest(ws, trip), m);
+});
+
+/** The part a stop's download stores of a map, as Overpass answers for it, and what it was asked. @param {(at: { lat: number, lng: number }) => any[]} map @param {(url: string, init: any) => any} [answer] in place of the map's */
+async function stopPart(map, answer) {
+  const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin', INLAND, 1) });
+  const net = services({ overpass: answer ?? overpassOf(map(INLAND)), wikipedia: () => ({ batchcomplete: true }) });
+  await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
+  const [part] = (await planFor(ws, trip)).parts;
+  return { part: await saved(ws, trip, pathOf(part)), asked: net.asked.filter((a) => a.url.endsWith('/api/interpreter')).map(body) };
+}
+
+test("a big city's stop: its part holds the first kilometer whole, outlines too, and 3,000 of the rest; it says it was cut, and how far it is whole; one request", async () => {
+  // The city's places end at 950 m and begin again at 1,100 m: an outline at 1,005 m, numbered after all of them, is asked for with the first kilometer
+  // or, with the far places' numbers lower than its own, is never held.
+  const { part, asked } = await stopPart((at) => [...cityAround(at, { near: 1200, far: 20_000 }), placeAt(at, 'way', 999_999, 1005, { name: 'Last Park', leisure: 'park' })]);
+  assert.equal(asked.length, 1);
+  // The whole query: the first kilometer's set with its count, unlimited, then the rest of the circle without it, 3,000 at most.
+  assert.match(asked[0], /^data=\[out:json\]\[timeout:60\];\((nwr\(around:1010,33\.2627,-84\)[^;]+;)+\)->\.near;\.near out count;\.near out center tags;\(\((nwr\(around:5000,33\.2627,-84\)[^;]+;)+\); - \.near;\);out center tags 3000;$/);
+  assert.equal(part.rows.length, 4201);
+  assert.deepEqual([part.cut, part.whole, part.area.radius], [true, 1010, 5000]);
+  assert.equal(part.rows.filter((/** @type {any} */ r) => r[6] === 'parks').length, 121, 'every park of the first kilometer');
+  assert.ok(part.rows.some((/** @type {any} */ r) => r[1] === 'Last Park'), 'the outline at its edge');
+  assert.equal(part.rows.filter((/** @type {any} */ r) => r[6] === 'toilets').length, 12, 'every toilet');
+  assert.equal(part.rows.filter((/** @type {any} */ r) => Number(String(r[0]).slice(1)) >= 100_000).length, 1201, 'every place of it');
+  assert.equal(new Set(part.rows.map((/** @type {any} */ r) => r[0])).size, 4201, 'each once');
+});
+
+test("a town's stop: its part holds every place within 5 km, each once, and says nothing of a cut", async () => {
+  const map = cityAround(INLAND, { near: 300, far: 2699 });
+  const { part } = await stopPart(() => map);
+  assert.deepEqual(part.rows.map((/** @type {any} */ r) => r[0]).sort(), map.map((e) => `${e.type[0]}${e.id}`).sort());
+  assert.deepEqual(Object.keys(part), ['area', 'rows']);
+});
+
+test('a stop with 3,000 places or more, fewer than 3,000 of them past its first kilometer: every one is held, and the part says it was cut all the same, and that it is whole to its edge', async () => {
+  // A little more than 3,000, and the 3,000 at which a part is cut.
+  for (const [near, far] of [[1200, 2500], [1, 2999]]) {
+    const { part } = await stopPart((at) => cityAround(at, { near, far }));
+    assert.deepEqual([part.rows.length, part.cut, part.whole], [near + far, true, 5000]);
+  }
+});
+
+test("a stop's first kilometer is kept whole however many places it has; the part is cut where the rest came to 3,000, and says how far it is whole where the count came", async () => {
+  const dense = (await stopPart((at) => cityAround(at, { near: 3100, far: 4000 }))).part;
+  assert.deepEqual([dense.rows.length, dense.cut, dense.whole], [6100, true, 1010]);
+  const rest = (await stopPart((at) => cityAround(at, { near: 3100, far: 3000 }))).part;
+  assert.deepEqual([rest.rows.length, rest.cut, rest.whole], [6100, true, 1010]);
+  const none = (await stopPart((at) => cityAround(at, { near: 0, far: 4000 }))).part;
+  assert.deepEqual([none.rows.length, none.cut, none.whole], [3000, true, 1010]);
+  // An answer that counts nothing: cut at the limit as before, and whole nowhere.
+  const uncounted = (await stopPart(() => [], () => ({ elements: Array.from({ length: 3000 }, (_, k) => placeAt(INLAND, 'node', k + 1, 500, { name: `Cafe ${k}`, amenity: 'cafe' })) }))).part;
+  assert.deepEqual([uncounted.rows.length, uncounted.cut, 'whole' in uncounted], [3000, true, false]);
+});
+
+test("the way between two stops is asked as before, in one set, and a part of it that was cut says nothing of a first kilometer", async () => {
+  const { ws, trip } = await packTrip();
+  const bixby = STOPS.bixby.place;
+  const net = services({ overpass: overpassOf(Array.from({ length: 4000 }, (_, k) => placeAt(bixby, 'node', k + 1, -(500 + k / 2), { name: `Cafe ${k}`, amenity: 'cafe' }))) });
+  await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
+  const way = (await planFor(ws, trip)).parts.find((p) => p.kind === 'osm' && p.km > 0);
+  const part = await saved(ws, trip, pathOf(/** @type {any} */ (way)));
+  assert.deepEqual([part.rows.length, part.cut, 'whole' in part], [3000, true, false]);
+  const [q] = net.asked.filter((a) => a.url.endsWith('/api/interpreter')).map(body).filter((x) => x.includes('around:3000'));
+  assert.match(q, /^data=\[out:json\]\[timeout:60\];\((nwr\(around:3000,[^()]+\)[^;]+;)+\);out center tags 3000;$/);
 });
 
 test('the next download asks only for what changed, and drops what the plan no longer needs', async () => {

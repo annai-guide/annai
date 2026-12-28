@@ -138,7 +138,12 @@ export default function (test, assert) {
     const latest = /** @type {HTMLElement} */ (screen.querySelector('.drive-latest'));
     await until(() => (latest.textContent ?? '').includes('Lunch'), 'the read card shown');
     const other = await createTrip(ctx.ws, { title: 'Kyoto' });
-    agent.emit(await record(store, other, { type: 'reminder', actor: 'system', data: { watch: 'plan:tea:leave', text: 'Leave soon: Tea in Kyoto.' } }));
+    // Each log numbers its own: Kyoto's is the longer, so its card's number is past the newest Driving has taken here, and only the conversation tells it apart.
+    for (const text of ['Any tea houses near Gion?', 'One with a garden.', 'For two, please.']) await record(store, other, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', text]] });
+    const tea = await record(store, other, { type: 'reminder', actor: 'system', data: { watch: 'plan:tea:leave', text: 'Leave soon: Tea in Kyoto.' } });
+    const [newest] = await store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(trip, { reverse: true, limit: 1 }));
+    assert.ok(tea.seq > newest.seq, `Kyoto's card is numbered past Big Sur's newest: ${tea.seq}, ${newest.seq}`);
+    agent.emit(tea);
     agent.emit(await record(store, trip, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'Where is the bakery?']] }));
     await new Promise((done) => setTimeout(done, 100));
     assert.ok((latest.textContent ?? '').includes('Lunch'), String(latest.textContent));

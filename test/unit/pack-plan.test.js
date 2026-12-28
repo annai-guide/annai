@@ -87,16 +87,16 @@ test('a trip longer than a pack once held (100 OpenStreetMap parts, 100 Wikipedi
   assert.ok(!('cut' in long));
 });
 
-test('the estimate shown before downloading, from the measured sizes: 875 kB for Big Sur, as the panel says it, by 1024s', () => {
+test('the estimate shown before downloading, from the measured sizes: 1,275 kB for Big Sur, as the panel says it, by 1024s', () => {
   const plan = packPlan({ trip: { places: ['Big Sur'] }, items: bigSur });
   assert.equal(likelyGuides(plan), 3);
   const n = estimate(wanted(plan, ['en']), likelyGuides(plan), ['en']);
   const km = plan.parts.reduce((sum, p) => sum + (p.kind === 'osm' ? p.km : 0), 0);
   assert.equal(n, Math.round(3 * SIZES.guide + km * SIZES.osmPerKm + 5 * SIZES.osmStop + 9 * SIZES.wikipedia));
-  assert.equal(Math.round(n / 1024), 875, String(n)); // 3 guides, 117 km of OpenStreetMap, 5 stops' places and 9 Wikipedia parts, at SIZES
+  assert.equal(Math.round(n / 1024), 1275, String(n)); // 3 guides, 117 km of OpenStreetMap, 5 stops' places and 9 Wikipedia parts, at SIZES
   assert.equal(estimate([], 0, ['en']), 0);
-  // Each size with its reason (plan.js): what the editions design measured on 2026-11-20.
-  assert.deepEqual({ ...SIZES }, { osmPerKm: 512, osmStop: 110 * 1024, wikipedia: 8 * 1024, wikiEdition: 11 * 1024, wikiMore: 12 * 1024, guide: 65 * 1024, guideEdition: 8 * 1024 });
+  // Each size with its reason (plan.js): what the editions design measured on 2026-11-20, and a stop's places on 2026-12-28.
+  assert.deepEqual({ ...SIZES }, { osmPerKm: 512, osmStop: 190 * 1024, wikipedia: 8 * 1024, wikiEdition: 11 * 1024, wikiMore: 12 * 1024, guide: 65 * 1024, guideEdition: 8 * 1024 });
 });
 
 test("each language listed adds one Wikipedia part to the estimate for every part, at another edition's size, and to its second stage, and each guide edition another edition's guide for every guide", () => {
