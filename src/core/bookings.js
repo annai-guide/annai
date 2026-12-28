@@ -109,7 +109,7 @@ export function checkOf(b) {
  * it, and another name for a part, OWN, is not read as missing by itself). An end only where her naming it means the paper has one: a stay's
  * check-out (18 named, all printed and unreadable, 2026-12-24), a hired car's return, and a flight's arrival (with the instructions' word of
  * 2026-12-28: named in 4 of 4 runs where printed and smudged, 2 of 16 where not printed). A train, a ride, a tour or a dinner often prints none, and
- * she names it all the same (a train 3 of 4, a ferry 15, a tour 5, a restaurant 1, none printed; not run again since that word). Never the nights,
+ * she names it all the same (a train's in 3 of 4 runs; in 368 test talks a ferry's 15 times, a tour's 5, a restaurant's 1, none printed; not run again since that word). Never the nights,
  * which annai counts. @param {string} k @param {unknown} kind
  */
 const canMiss = (k, kind) => (k === 'end' ? ['lodging', 'car', 'flight'].includes(String(kind)) : k !== 'nights' && !Object.hasOwn(OWN, k) && partWords(k, kind) !== OTHER);

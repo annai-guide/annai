@@ -16,7 +16,7 @@ import { NOT_TRANSCRIBED } from './voice/resolve.js';
 import { DIR as PACK_DIR } from './pack/download.js';
 import { cut } from './web-search.js';
 import { quote } from './agent/blocks.js';
-import { endsHerTurn } from './agent/log.js';
+import { endsHerTurn, TALK_TAG } from './agent/log.js';
 
 /** The stored words of a hand-over with no words of the user's (the screens show none). */
 export const FILES_ONLY = /* en */ '(files)';
@@ -84,8 +84,27 @@ export function handoverOf(wakes) {
 }
 
 /**
- * The files a conversation's Shiori hasn't read yet: those of its wakes (files added or moved in while it was closed, or while her turn ran) after her last
- * turn's end, still there. The question is whether her turn has ended since, by the record the conversation reads a finished turn from (`turn.end`; in a
+ * How far into a conversation her last ended turn had read: what is written after that she hasn't seen. A turn ended by endsHerTurn, or by a move out of the
+ * conversation (which writes no turn.end there). With none: where this phone's own log begins (what came in a file was given to its maker). Read back a page at a
+ * time: no count holds a turn's calls, and Koe's. @param {Pick<import('./types.js').Tx, 'listEvents'>} t @param {string} scope @returns {Promise<number>}
+ */
+export async function readTo(t, scope) {
+  const own = await fileEnd(/** @type {any} */ (t), scope);
+  /** @type {any} */
+  let end;
+  for (let before = 0; ;) {
+    const page = await t.listEvents(scope, { types: ['turn.end', 'model.turn', 'conversation.moved'], reverse: true, limit: 8, after: own, ...(before ? { before } : {}) });
+    end ??= page.find((e) => e.type === 'conversation.moved' || endsHerTurn(e));
+    // Its last call: what landed while that one was out she hasn't read, though the turn ended after it.
+    const call = page.find((e) => e.type === 'model.turn' && e.data?.tag === TALK_TAG && e.seq <= end?.seq);
+    if (call || page.length < 8) return call?.data?.context?.to ?? end?.seq ?? own;
+    before = page[page.length - 1].seq;
+  }
+}
+
+/**
+ * The files a conversation's Shiori hasn't read yet: those of its wakes (files added or moved in while it was closed, or while her turn ran) past what her last
+ * ended turn had read (readTo), still there. The question is whether her turn has ended since, by the record the conversation reads a finished turn from (`turn.end`; in a
  * log from before it was written, a reply of hers that a model answered: endsHerTurn). A turn that got no answer (no model set, none reachable on the
  * road), was stopped before its end was decided, or failed after its first reply has no such end in a log of this version, so it isn't known to have read them: the files stay
  * waiting, though the conversation takes the error as that turn's close and doesn't wake her for it, and her next turn has their wakes in what she reads
@@ -94,20 +113,7 @@ export function handoverOf(wakes) {
  */
 export async function filesToRead(store, scope) {
   return store.tx(['events', 'files'], 'readonly', async (t) => {
-    // From her last turn's end on, by type: a long trip's log is never walked whole. A page of 8 holds that end unless her turns since, and other roles'
-    // calls (a reading, a summary), filled it (a turn writes a record a step); then the next page is read, so the count only sets how much one read brings.
-    /** @type {import('./types.js').EventRecord | undefined} */
-    let last;
-    /** @type {number | undefined} */
-    let before;
-    const own = await fileEnd(t, scope); // a file's maker was handed those, and nobody here will read them
-    for (;;) {
-      const page = await t.listEvents(scope, { types: ['turn.end', 'model.turn'], reverse: true, limit: 8, after: own, ...(before ? { before } : {}) });
-      last = page.find(endsHerTurn);
-      if (last || page.length < 8) break;
-      before = page[page.length - 1].seq;
-    }
-    const after = await t.listEvents(scope, { types: ['wake'], after: last?.seq ?? own });
+    const after = await t.listEvents(scope, { types: ['wake'], after: await readTo(t, scope) });
     /** @type {string[]} */
     const out = [];
     for (const e of after) {

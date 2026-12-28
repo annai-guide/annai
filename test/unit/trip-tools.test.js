@@ -1019,15 +1019,43 @@ test("a chat from before annai kept turn ends: its old camera photos stay, read 
   const k = await chatKit();
   for (const name of ['march.webp', 'menu.webp']) {
     const p = await snap(k, name);
-    await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { wake: `w-${name}`, images: [{ path: p.path, told: '[annai] a photo.' }], text: '(a photo)' } });
+    const m = await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { wake: `w-${name}`, images: [{ path: p.path, told: '[annai] a photo.' }], text: '(a photo)' } });
     // The reply's record as written before the loop logged a turn's end: no endLogged key.
-    await record(k.store, k.trip, { type: 'model.turn', actor: 'shiori', data: { tag: 'conversation', wake: `w-${name}`, answeredBy: 'E0' } });
+    await record(k.store, k.trip, { type: 'model.turn', actor: 'shiori', data: { tag: 'conversation', wake: `w-${name}`, answeredBy: 'E0', context: { from: 1, to: m.seq } } });
   }
   await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: 'the user', reply: call('open_trip', { trip: k.kyoto }) }] });
   k.agent.send("Let's carry on in Kyoto");
   await opened(k);
   assert.deepEqual(await filesIn(k, k.kyoto), []);
   assert.deepEqual(await filesIn(k, k.trip), ['/files/march.webp', '/files/menu.webp']);
+});
+
+test("a photo whose turn failed goes along at the next move: she never finished with it", async (t) => {
+  useClock(t);
+  const k = await chatKit();
+  await rescript(k, { rules: [{ match: 'the user', reply: call('list_trips', {}), then: { error: 'network', message: 'gone' } }] });
+  k.agent.send('', { photos: [await snap(k, 'booking.webp')] });
+  await idleAtOnce(k);
+  assert.equal((await eventsIn(k, k.trip, ['error'])).length, 1);
+  await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: 'the user', reply: call('open_trip', { trip: k.kyoto }) }] });
+  k.agent.send("Let's carry on in Kyoto");
+  await opened(k);
+  assert.deepEqual(await filesIn(k, k.kyoto), ['/files/booking.webp']);
+});
+
+test("a photo in a chat that came in someone else's file stays there: it is not the traveller's to carry on with", async (t) => {
+  useClock(t);
+  const k = await chatKit();
+  const p = await snap(k, 'senders.webp');
+  await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { wake: 'w-file', images: [{ path: p.path, told: '[annai] a photo.' }], text: '(a photo)' } });
+  // What an import of someone else's file writes after its records (archive.js commitImport): its mark, and a fresh start.
+  await record(k.store, k.trip, { type: 'import', actor: 'user', data: { kind: 'trip', mine: false } });
+  await record(k.store, k.trip, { type: 'compaction', actor: 'system', data: { from: 1, to: 1, mode: 'fresh', file: true } });
+  await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: 'the user', reply: call('open_trip', { trip: k.kyoto }) }] });
+  k.agent.send("Let's carry on in Kyoto");
+  await opened(k);
+  assert.deepEqual(await filesIn(k, k.kyoto), []);
+  assert.deepEqual(await filesIn(k, k.trip), ['/files/senders.webp']);
 });
 
 test("a photo a move left behind stays at the next move: the move ended her turn there", async (t) => {
@@ -1059,8 +1087,8 @@ test("however many calls came since: a photo she had read before stays, and a ha
   await idleAtOnce(k);
   const hotel = await handIn(k, 'hotel.pdf');
   await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { wake: 'w', handed: [hotel], handover: 'h-1', text: 'Our hotel' } });
-  // A long turn's records, hers and Koe's, between that line and her move: more than her last end's page, and than the messages' own size.
-  for (let i = 0; i < 60; i++) await record(k.store, k.trip, { type: 'model.turn', actor: 'system', data: { tag: i % 2 ? 'koe' : 'conversation', wake: 'w', endLogged: true, context: { from: 1, to: 1000 } } });
+  // A long turn's records, hers and Koe's, between that line and her move: more than the messages' own size, and so many that a page of the walk (8) ends between her last end and its call.
+  for (let i = 0; i < 63; i++) await record(k.store, k.trip, { type: 'model.turn', actor: 'system', data: { tag: i % 2 ? 'koe' : 'conversation', wake: 'w', endLogged: true, context: { from: 1, to: 1000 } } });
   await openBy(k, { trip: k.kyoto }, 'h-1');
   await idleAtOnce(k);
   assert.deepEqual(await filesIn(k, k.kyoto), ['/files/hotel.pdf']);
