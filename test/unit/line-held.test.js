@@ -640,6 +640,46 @@ test("two halves: a line written between her turn's taking and its first record 
   assert.ok(await seqOf(k, 2) < first.seq, 'it was written before her first record');
 });
 
+test('two halves: her error counts the line that joined her turn, not one written after it that the failed request never had', async (t) => {
+  useClock(t);
+  let failed = false;
+  let sent = false;
+  /** @type {() => void} */
+  let go = () => {};
+  const typed = new Promise((r) => { go = () => r(false); });
+  const k = await kit(TWO, {
+    reply: (half, has) => (half !== 'kokoro' ? null : has.lines.includes('Q2') ? { error: 'network' } : LIST),
+    // Her first request waits for Q2, which then joins her turn. The request that holds Q2 waits for Q3, and fails. Q3's own turn never answers.
+    hang: async (half, has) => {
+      if (half !== 'kokoro') return false;
+      if (failed) return true;
+      if (!has.lines.includes('Q2')) return typed;
+      if (!sent) {
+        sent = true;
+        k.agent.send('Q3 And the zoo?');
+        while (!(await counts(k, 3)).written) await pause(5);
+        await pause();
+      }
+      return false;
+    },
+  });
+  k.agent.on('event', (/** @type {any} */ e) => { failed ||= e.type === 'error' && e.data.half === 'kokoro'; });
+  k.agent.send('Q1 a?');
+  await until(() => k.asked.length === 1 && !k.agent.koe.busy, 5000);
+  k.agent.send('Q2 And the museum?');
+  while (!(await counts(k, 2)).written) await pause(5);
+  await until(() => !k.agent.koe.busy, 5000);
+  go();
+  await until(() => failed && k.asked.some((/** @type {any} */ x) => x.lines.includes('Q3')), 60000);
+  const [[kind, to]] = await takenBy(k);
+  assert.equal(kind, 'model');
+  assert.ok(to >= await seqOf(k, 2) && to < await seqOf(k, 3), `her turn had taken Q2, not Q3: ${to}`);
+  await nextPage(k);
+  assert.deepEqual(await counts(k, 3), ONCE);
+  await nextPage(k);
+  assert.equal(k.asked.length, 0, 'once');
+});
+
 test("two halves: a restart's turn that fails counts what the log held as it took it, so a line typed meanwhile still has its turn", async (t) => {
   useClock(t);
   const k = await kit(TWO, { hang: (half) => half === 'kokoro' });
@@ -739,6 +779,30 @@ test('a limit settles the line its turn had taken: the card is its end, and no l
 const seqOf = async (k, n) => (await eventsIn(k, ['msg.user', 'heard'])).find((e) => new RegExp(`Q${n}\\b`).test(e.data.text))?.seq;
 /** Each error of hers (not Koe's): its kind, and how far its turn had taken the log (`to`). @param {any} k */
 const takenBy = async (k) => (await eventsIn(k, ['error'])).filter((e) => e.data.half !== 'koe').map((e) => [e.data.kind, e.data.to]);
+
+test('two halves: a line Koe writes after a line has joined her turn, before the limit that ends it, is not settled by the card: it has its own turn', async (t) => {
+  useClock(t);
+  let written = false;
+  const k = await kit(TWO, { reply: (half) => (half === 'kokoro' ? LIST : null), hang: (half, has) => (half === 'koe' ? false : has.lines.includes('Q3') ? true : pause(300).then(() => false)) });
+  await updateAppSettings(k.ws, { shiori: { budgets: { stepsPerWake: 1 } } });
+  // The limit's card goes up before its entry is written: Koe's line lands between the two.
+  k.agent.on('notice', () => {
+    if (!written) void k.agent.koe.logUser('Q3 And the zoo?', []);
+    written = true;
+  });
+  k.agent.send('Q1 a?');
+  await until(() => k.asked.length === 1);
+  await pause(100);
+  k.agent.send('Q2 And the museum?');
+  await until(() => k.asked.some((/** @type {any} */ x) => x.lines.includes('Q3')), 5000);
+  const [[kind, to]] = await takenBy(k);
+  assert.equal(kind, 'budget');
+  assert.ok(to >= await seqOf(k, 2) && to < await seqOf(k, 3), `the card's turn had taken Q2, not Q3: ${to}`);
+  await nextPage(k);
+  assert.deepEqual(await counts(k, 3), ONCE);
+  await nextPage(k);
+  assert.equal(k.asked.length, 0, 'once');
+});
 
 test('two lines held for one page go in the order they were sent, a long one before a short one too', async (t) => {
   useClock(t);
