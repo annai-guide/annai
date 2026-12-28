@@ -1801,3 +1801,78 @@ test("two halves: a hand-over Koe writes as annai opens, taken with the restart:
   assert.deepEqual(taken.at(-1), ['restart', 'user'], 'one turn takes both');
   await theSecondIsCarried(k, TWO);
 });
+
+test('two halves, voice on: a line said to Koe while a held photo\'s line is being written, passed on by her, Kokoro\'s turn then failing and annai closed: the next page answers both, once', async (t) => {
+  useClock(t);
+  const k = await kit(ALOUD, { hang: () => true, kit: DICTATES });
+  k.agent.send('Q1 Is Nepenthe open?');
+  await until(() => k.asked.length > 0 || k.agent.koe?.busy, 5000);
+  await pause(200);
+  k.agent.send('Q2 This one?', { typed: true, photos: [{ path: PHOTO }] });
+  await pause();
+  let sent = false;
+  let failed = false;
+  const passedOn = async () => (await eventsIn(k, ['note'])).find((e) => e.data.from === 'koe' && /Q3/.test(e.data.text));
+  const read = k.ws.read.bind(k.ws);
+  // The next page writes the held line once its photo's copy is made; Koe hears Q3 meanwhile, says "One moment." and passes it on: only her note is Kokoro's to answer.
+  k.ws.read = async (/** @type {any[]} */ ...a) => {
+    if (!sent && String(a[1]).endsWith('p.webp') && k.agent.kokoro.turning) {
+      sent = true;
+      await say(k, 'Q3 and the zoo');
+      while (!(await passedOn()) || k.agent.koe.busy) await pause(5);
+      await pause();
+    }
+    return read(...a);
+  };
+  await nextPage(k, {
+    idle: false,
+    open: async (a) => {
+      k.at.reply = (/** @type {string} */ half) => (half === 'kokoro' ? { error: 'network' } : null);
+      k.at.hang = () => failed;
+      a.on('event', (/** @type {any} */ e) => { failed ||= e.type === 'error' && e.data.half === 'kokoro'; });
+      await a.open(k.trip);
+    },
+  });
+  await until(() => failed, 60000);
+  await pause(200);
+  assert.ok((await passedOn()).seq < await seqOf(k, 2), 'Koe passed it on before her turn wrote the photo\'s line');
+  await nextPage(k);
+  assert.deepEqual([(await counts(k, 2)).answered, (await counts(k, 3)).answered], [1, 1]);
+  const asked = k.asked.length;
+  await nextPage(k);
+  assert.deepEqual([asked > 0, k.asked.length], [true, 0], 'once');
+});
+
+test('two halves: a photo line written to Koe as annai\'s own turn sets up, another conversation opened while its copy is made: that turn, let go, doesn\'t settle it', async (t) => {
+  useClock(t);
+  const k = await kit(TWO);
+  const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+  const ko = k.agent.kokoro;
+  let ready = () => {};
+  let go = () => {};
+  const [setUp, copied] = [new Promise((r) => { ready = () => r(undefined); }), new Promise((r) => { go = () => r(undefined); })];
+  let setting = false;
+  let copying = false;
+  const settings = ko.settings.bind(ko);
+  ko.settings = async () => {
+    if (!setting && ko.turning && (await eventsIn(k, ['wake'])).some((e) => e.data.half === 'kokoro')) { setting = true; await setUp; }
+    return settings();
+  };
+  k.agent.wake({ kind: 'live', text: 'GPS is on: they are near Bixby Bridge' });
+  await until(() => setting && !k.agent.koe.busy, 5000);
+  const read = k.ws.read.bind(k.ws);
+  k.ws.read = async (/** @type {any[]} */ ...a) => {
+    if (!copying && String(a[1]).endsWith('p.webp')) { copying = true; await copied; }
+    return read(...a);
+  };
+  const wrote = k.agent.koe.logUser('Q2 This one?', [{ path: PHOTO }], { scope: k.trip });
+  await until(() => copying, 5000);
+  const opened = k.agent.open(kyoto);
+  go();
+  const line = await wrote;
+  await pause();
+  ready();
+  await opened;
+  const left = (await eventsIn(k, ['error'])).find((e) => e.data.kind === 'left');
+  assert.ok(left.data.to < line.seq, `let go: ${left.data.to}, the line: ${line.seq}`);
+});

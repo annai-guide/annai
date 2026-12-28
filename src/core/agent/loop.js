@@ -2629,14 +2629,14 @@ export class Agent {
 
   /**
    * An event as this half stores it: its mark; the model of each of Shiori's lines (null: none), never left out; and on an error that ends a turn of hers, whatever
-   * ended it, how far that turn had taken the log (`to`), so its reader keeps a line written since owed (transcript.js): its own turn is still to come. A Stop's
-   * record settles everything before it, whatever it says. Never past what still waits in the queue for a turn of its own and is in the log already (it has a
-   * `seq`): a line Koe wrote while this turn set up or ran (queued within its write), or a note of the other half's.
+   * ended it, how far that turn had taken the log (`to`), so its reader keeps a line written since owed (transcript.js): its own turn is still to come. `to` never
+   * goes past what still waits in the queue for a turn of its own and is in the log already (it has a `seq`): a line Koe wrote while this turn set up or ran (queued
+   * within its write), or a note of the other half's. A Stop's record settles everything before it, whatever it says.
    * @param {Parameters<typeof record>[2]} ev @param {boolean} [here] it goes into the log that turn read; another conversation numbers its own, and a place of this one's would settle lines there
    */
   #marked(ev, here = true) {
     const by = LINES.has(ev.type) && !('by' in (ev.data ?? {})) ? { by: this.#by } : {};
-    const waiting = this.#queue.flatMap((w) => (w.scope === this.scope && w.seq ? [w.seq - 1] : []));
+    const waiting = this.#queue.flatMap((w) => (w.seq ? [w.seq - 1] : []));
     const to = here && this.#taken && ev.type === 'error' && ev.data?.wake ? { to: Math.min(this.#taken, ...waiting) } : {};
     return { ...ev, data: { ...ev.data, ...by, ...to, ...this.#mark(ev.type) } };
   }
