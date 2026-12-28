@@ -35,8 +35,9 @@ export const WIKI_RADIUS_M = GEOSEARCH_MAX_M; // the largest Wikipedia searches
  * stops at real places):
  * - osmStop: the mean of the 82 stop parts of three made-up trips (Taipei and Jiufen; Tokyo to Hiroshima; a US road trip), partly inferred:
  *   about 36% of them were taken for big cities (their first mean, 110 KB, came of a town's 36.6 KB and a guess of 240 KB for a city). With the parts
- *   measured on 2026-12-28, as stored: a town's 37 KB (Takayama, 515 places), a big city's 3,000 places 268, 280 and 333 KB (Tokyo Station, central
- *   Paris, midtown Manhattan; 294 on average), so 130. A middle-sized city's, whole, is 212 KB (Kanazawa, 2,832 places).
+ *   measured on 2026-12-28, as stored: a town's 37 KB (Takayama, 515 places); a middle-sized city's, whole, 212 KB (Kanazawa, 2,832 places); a big
+ *   city's, its first kilometer and 3,000 of the rest, about 375, 543 and 497 KB (Tokyo Station, central Paris, midtown Manhattan, reckoned from the
+ *   bytes a place of their 3,000-place parts; 471 on average), so 190.
  * - osmPerKm: a stretch's bytes a kilometre, kept from the first estimate, made from a real Big Sur pack (October 2026, 143 KB for 19 parts and 4
  *   guides), open coast, not town. Two stretches measured on 2026-12-28 hold more: 1.3 KB a kilometre over the mountains from Takayama to
  *   Shirakawa-go, 9.3 KB from Tokyo to Yokohama, cut at 3,000 places.
@@ -51,7 +52,7 @@ export const WIKI_RADIUS_M = GEOSEARCH_MAX_M; // the largest Wikipedia searches
  *   summaries in the others (the editions design's by-title answers at Tokyo, 2.7, 6.2 and 4.6 KB in zh, ja and en, before rows and ids). Four
  *   and five editions are not measured: taken as linear, 12 KiB for each past the first.
  */
-export const SIZES = Object.freeze({ osmPerKm: 512, osmStop: 130 * 1024, wikipedia: 8 * 1024, wikiEdition: 11 * 1024, wikiMore: 12 * 1024, guide: 65 * 1024, guideEdition: 8 * 1024 });
+export const SIZES = Object.freeze({ osmPerKm: 512, osmStop: 190 * 1024, wikipedia: 8 * 1024, wikiEdition: 11 * 1024, wikiMore: 12 * 1024, guide: 65 * 1024, guideEdition: 8 * 1024 });
 
 const r4 = (/** @type {number} */ x) => Math.round(x * 1e4) / 1e4;
 const pt = (/** @type {LatLng} */ p) => ({ lat: p[0], lng: p[1] });

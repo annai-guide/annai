@@ -12,7 +12,7 @@ import { isCJK } from '../languages.js';
  * @typedef {{ points: [number, number][], radius: number }} Area
  * @typedef {{ area: Area, rows: OsmRow[], cut: boolean, whole: number }} OsmHeld  an OpenStreetMap part; cut: there were more places than it holds (a big
  *   city's); whole: how far from its point or line it holds every place, in meters: its area's radius, or, where it was cut, its first kilometer
- *   (download.js NEAR_M); 0 where not even that came whole, or it is from before parts said so
+ *   (download.js NEAR_M); 0 where it doesn't say so (a part of the way, or one from before parts did)
  * @typedef {[title: string, lat: number, lng: number, summary: string, wikidata?: string | null, edition?: string]} WikiPage  as stored; no id before
  *   editions; edition: a second stage's row's (an edition's list says its edition in the manifest)
  * @typedef {import('../wiki.js').Article} Article

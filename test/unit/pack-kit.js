@@ -48,8 +48,8 @@ export const cityAround = (at, { near: n, far }) => [
   ...Array.from({ length: n }, (_, k) => placeAt(at, k % 10 === 5 ? 'way' : 'node', 100_000 + k, 50 + (900 * k) / n, k % 10 === 5 ? { name: `Park ${k}`, leisure: 'park' } : k % 100 === 0 ? { amenity: 'toilets' } : { name: `Cafe ${k}`, amenity: 'cafe' })),
 ];
 /**
- * Overpass answering the pack's own query from a map, as the real one does (2026-12-28): each `out` stops at its limit, having given every node before
- * any outline, each by its number, wherever they are; a set counted is an element of its own, its numbers as text.
+ * Overpass answering the pack's own query from a map, as the real one does (2026-12-28): each `out` stops at its limit, where it has one, having given
+ * every node before any outline, each by its number, wherever they are; a set counted is an element of its own, its numbers as text.
  * @param {any[]} map elements @returns {(url: string, init: any) => any}
  */
 export const overpassOf = (map) => (_url, init) => {
@@ -62,11 +62,11 @@ export const overpassOf = (map) => (_url, init) => {
     const line = /** @type {[number, number][]} */ (Array.from({ length: xy.length / 2 }, (_, k) => [xy[2 * k], xy[2 * k + 1]]));
     return map.filter((e) => toLine({ lat: e.lat ?? e.center.lat, lng: e.lon ?? e.center.lon }, line) <= Number(m));
   };
-  const out = (/** @type {any[]} */ found) => [...found].sort((a, b) => a.type.localeCompare(b.type) || a.id - b.id).slice(0, limit);
-  const [first, rest] = q.split('->.near;.near out count;.near out center tags ');
-  if (!rest) return { elements: out(within(q)) };
+  const out = (/** @type {any[]} */ found, most = limit) => [...found].sort((a, b) => a.type.localeCompare(b.type) || a.id - b.id).slice(0, most);
+  const [first, cap, rest] = q.split(/->\.near;\.near out count;\.near out center tags( \d+)?;/);
+  if (rest === undefined) return { elements: out(within(q)) };
   const close = within(first);
-  return { elements: [{ type: 'count', id: 0, tags: { nodes: '0', ways: '0', relations: '0', total: String(close.length) } }, ...out(close), ...out(within(rest).filter((e) => !rest.includes(' - .near;') || !close.includes(e)))] };
+  return { elements: [{ type: 'count', id: 0, tags: { nodes: '0', ways: '0', relations: '0', total: String(close.length) } }, ...out(close, Number(cap ?? Infinity)), ...out(within(rest).filter((e) => !rest.includes(' - .near;') || !close.includes(e)))] };
 };
 
 /** What English Wikipedia has near Bixby and near Nepenthe,in the shape of its real answers (fixtures/places/wiki-pack-*.json). @param {string} url */
