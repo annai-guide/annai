@@ -455,8 +455,9 @@ export class Transcript {
       // The user chose to carry on there (open_trip's card): a later turn here knows it isn't still to do.
       /* en */
       this.#line([{ type: 'text', text: `[annai] The user carried this conversation on in ${JSON.stringify(String(d.title ?? ''))}: their line and your recap went there, where you answer them. Nothing of it is left to do here.` }]);
-      // So nothing before it is owed here either (a heard yes Koe hadn't answered): opened again, nobody wakes.
+      // So nothing before it is owed here either (a heard yes Koe hadn't answered): opened again, nobody wakes. What was handed over went too: a later move carries none of it.
       this.unanswered = false;
+      this.#handover = null;
       this.#over();
     } else if (e.type === 'error' && d.wake) {
       // A turn that ended in an error (no model, a budget, housekeeping that failed) is over: the user

@@ -11,7 +11,7 @@ import { readNames } from '../../src/core/names.js';
 import { utf8, concat } from '../../src/core/bytes.js';
 import { storedTexts, record } from '../../src/core/agent/log.js';
 import { importCalendar } from '../../src/core/imports.js';
-import { undoHandover, handOverText } from '../../src/core/handover.js';
+import { undoHandover, undoEverywhere, handOverText } from '../../src/core/handover.js';
 import { dateRange } from '../../src/core/intl.js';
 import { StorageFullError } from '../../src/core/errors.js';
 import { addFiles } from '../../src/ui/add-files.js';
@@ -1058,6 +1058,34 @@ test("however many calls came since: a photo she had read before stays, and a ha
   assert.deepEqual(await filesIn(k, k.kyoto), ['/files/hotel.pdf']);
   assert.deepEqual(await filesIn(k, k.trip), ['/files/view.webp']);
   assert.deepEqual((await eventsIn(k, k.kyoto, ['msg.user'])).map((/** @type {any} */ e) => e.data.text), ['Our hotel']);
+});
+
+test("a move ends what was handed over: the next move from that chat carries none of it, and its Undo takes back nothing she writes there", async (t) => {
+  useClock(t);
+  const k = await chatKit();
+  const chat = k.trip;
+  const nara = await createTrip(k.ws, { title: 'Nara', start: '2027-06-01' });
+  /** She takes them to a trip, writes a note there and answers. @param {string} to @param {string} words @param {Record<string, any>} [more] */
+  const going = async (to, words, more = {}) => {
+    const note = { name: 'write', input: { path: '/trip/notes/there.md', content: 'Noted.' } };
+    await rescript(k, { rules: [{ match: 'You moved the user here', reply: { toolCalls: [note, ...say(ANSWER).toolCalls] } }, { match: 'the user', reply: call('open_trip', { trip: to }) }] });
+    const n = k.asks.length;
+    k.agent.send(words, more);
+    await until(() => k.asks.length === n + 1);
+    k.agent.answer(k.asks[n].data.tap, 'Open');
+    await until(() => k.agent.target === to);
+    await idleAtOnce(k);
+  };
+  await going(k.kyoto, 'Here is my hotel', { handed: [await handIn(k, 'hotel.pdf')], handover: 'h-1' });
+  await k.agent.open(chat);
+  await idleAtOnce(k);
+  await going(nara, 'And the temples in Nara?');
+  assert.deepEqual((await eventsIn(k, nara, ['msg.user'])).map((/** @type {any} */ e) => e.data.text), ['And the temples in Nara?']);
+  assert.ok(await k.ws.read(k.kyoto, '/notes/there.md'));
+  await undoEverywhere(k.ws, chat, 'h-1', { remove: async () => ({ title: '' }) });
+  assert.deepEqual(await filesIn(k, chat), ['/files/hotel.pdf']);
+  assert.equal(await k.ws.read(k.kyoto, '/notes/there.md'), undefined, 'the Undo took back what she wrote for the hotel');
+  assert.ok(await k.ws.read(nara, '/notes/there.md'), 'what she wrote in Nara stays');
 });
 
 for (const word of ['yes', 'Nope']) {
