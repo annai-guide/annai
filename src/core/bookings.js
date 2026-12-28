@@ -105,14 +105,14 @@ export function checkOf(b) {
 }
 
 /**
- * Whether a part with no value is marked as missing: one annai has words for, by its own name (a key of her own says nothing with no value
- * beside it, and another name for a part, OWN, is not read as missing by itself). An end only where the paper gives one: a stay's check-out
- * and a hired car's return. A dinner, a tour or a ride often prints none, and she names it all the same: of 48 names with nothing behind
- * them in 368 test talks with photos, 21 were such ends (a ferry's 15, a tour's 5, a restaurant's 1), none on the paper, where a stay's 18
- * check-outs were on it and unreadable (2026-12-24); on made-up papers with no arrival she named `end` in 14 of 16 runs on a boarding pass
- * and 3 of 4 on a train ticket (2026-12-25). Never the nights, which annai counts. @param {string} k @param {unknown} kind
+ * Whether a part with no value is marked as missing: one annai has words for, by its own name (a key of her own says nothing with no value beside
+ * it, and another name for a part, OWN, is not read as missing by itself). An end only where her naming it means the paper has one: a stay's
+ * check-out (18 named, all printed and unreadable, 2026-12-24), a hired car's return, and a flight's arrival (with the instructions' word of
+ * 2026-12-28: named in 4 of 4 runs where printed and smudged, 2 of 16 where not printed). A train, a ride, a tour or a dinner often prints none, and
+ * she names it all the same (a train's in 3 of 4 runs; in 368 test talks a ferry's 15 times, a tour's 5, a restaurant's 1, none printed; not run again since that word). Never the nights,
+ * which annai counts. @param {string} k @param {unknown} kind
  */
-const canMiss = (k, kind) => (k === 'end' ? ['lodging', 'car'].includes(String(kind)) : k !== 'nights' && !Object.hasOwn(OWN, k) && partWords(k, kind) !== OTHER);
+const canMiss = (k, kind) => (k === 'end' ? ['lodging', 'car', 'flight'].includes(String(kind)) : k !== 'nights' && !Object.hasOwn(OWN, k) && partWords(k, kind) !== OTHER);
 
 /** The parts checkOf marks that the booking has no value for: the screens draw them as missing, to fill in. @param {any} b @returns {string[]} */
 export const missingOf = (b) => checkOf(b).fields.filter((k) => !hasPart(b, k));

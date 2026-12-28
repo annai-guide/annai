@@ -923,9 +923,13 @@ test("her instructions' line on a plan item's kind is pinned, and each kind it n
   // The second sentence is for a ride's arrival: the example item, a check-in, has no end, and without the sentence the flight item from one
   // confirmation had one in 12 of 20 runs, with it in 19 of 21 (Gemini 3.5 Flash-Lite, 2026-12-23). In words, not by an example that has an end: with a
   // train as the example item every ride had its end, and so did taxis, shuttles, bag drops and check-ins, whose ends nothing gives.
+  // Its second half is for a paper that prints no arrival: without it she made one up on two boarding passes with none in 10 of 16 runs (without the whole
+  // sentence in 3 of 8), with it in 0 of 16, and one that was printed was on the booking and the item in 15 of 15 with it and without (the same model,
+  // 2026-12-28). One printed but smudged she still names and asks about (4 of 4). Not the example booking's doing: with another field than its end in unsure,
+  // she made one up all the same (6 of 8), and marked 1 of those.
   // The third is for what a booking also holds and isn't: with the example alone, one bag drop in four put on a flight's confirmation was written
   // "flight", the booking's kind (the same model and day).
-  assert.equal(line, `- A plan item's kind is "flight" for a flight, "rail" for a train, "ferry", "bus" or "coach" for those rides, and "lodging" for a stay's check-in or check-out: annai times its reminders by it. A flight's or ride's item ends when it arrives. An item that is another thing than its booking has its own: a shuttle "bus", a taxi or car "car", a meal "meal", a bag drop "other".`);
+  assert.equal(line, `- A plan item's kind is "flight" for a flight, "rail" for a train, "ferry", "bus" or "coach" for those rides, and "lodging" for a stay's check-in or check-out: annai times its reminders by it. A flight's or ride's item ends when it arrives; when nothing says when that is, leave end out of the item and its booking. An item that is another thing than its booking has its own: a shuttle "bus", a taxi or car "car", a meal "meal", a bag drop "other".`);
   const words = [...String(line).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(words, ['flight', 'rail', 'ferry', 'bus', 'coach', 'lodging', 'bus', 'car', 'meal', 'other']);
   for (const w of words) assert.equal(KINDS.get(w), w, w); // the table's own word for each, not an alias of another
