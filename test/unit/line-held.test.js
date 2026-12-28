@@ -15,6 +15,7 @@ import { updateAppSettings } from '../../src/core/settings.js';
 import { isoInZone, dueWords } from '../../src/core/time.js';
 import { lineKind } from '../../src/ui/line-kind.js';
 import { handOver } from '../../src/ui/composer.js';
+import { undoable } from '../../src/core/handover.js';
 import { useClock } from './clock.js';
 
 const KOE = { koe: { type: [{ text: '' }] } };
@@ -191,7 +192,7 @@ test('with nothing else owed no restart is told: the line is the turn; and what 
   w.agent.send('Q2 And the museum?');
   await pause();
   await nextPage(w);
-  assert.deepEqual((await eventsIn(w, ['wake'])).map((e) => e.data.reasons.map((/** @type {any} */ r) => r.kind)), [['user'], ['user', 'restart']], 'one turn takes both');
+  assert.deepEqual((await eventsIn(w, ['wake'])).map((e) => e.data.reasons.map((/** @type {any} */ r) => r.kind)), [['user'], ['restart', 'user']], 'one turn takes both, the restart\'s first');
   assert.deepEqual(w.asked.map((/** @type {any} */ x) => x.lines), [['Q1', 'Q2']], 'in one request');
 });
 
@@ -1513,4 +1514,54 @@ test('typed words that end annai\'s card, refused by the phone, go back to the b
     await pause();
     assert.deepEqual([store.back.map((x) => x.words), await heldIn(k), store.tried.map((e) => e.type)], [['Q2 b?'], [], [no ? 'heard' : 'msg.user']], `with a no: ${no}`);
   }
+});
+
+/** A file handed to her, by its name. @param {string} name */
+const handedFile = (name) => ({ path: `/trip/files/${name}.pdf`, type: 'application/pdf', name: `${name}.pdf`, new: true });
+/** @param {string} name */
+const noting = (name) => ({ calls: [{ name: 'write', input: { path: `/trip/notes/${name}.md`, content: name } }] });
+/** She writes a note of what she was handed, and one for the dinner once Q3 asks for it. @param {string} half @param {any} has */
+const filing = (half, has) => (half === 'koe' ? null : !has.calls.includes('booking') ? noting('booking') : has.lines.includes('Q3') && !has.calls.includes('dinner') ? noting('dinner') : null);
+/** After the next page's turn, a line with nothing handed: that turn was h-2's, and nothing of it reaches the later line. @param {any} k @param {string} setup */
+const theSecondIsCarried = async (k, setup) => {
+  k.agent.send('Q3 And dinner at seven.');
+  await idleAtOnce(k, 1e6);
+  const notes = (await eventsIn(k, ['file.write'])).filter((e) => e.data.path.startsWith('/notes/')).map((e) => [e.data.path, e.data.handover ?? null]);
+  assert.deepEqual(notes, [['/notes/booking.md', 'h-2'], ['/notes/dinner.md', null]], setup);
+  // The Undo line stands under the last message that handed something: its Undo takes back the turn's work.
+  assert.equal((await eventsIn(k, ['msg.user'])).findLast((e) => e.data.handover).data.handover, 'h-2', setup);
+  assert.deepEqual([await undoable(k.store, k.trip, 'h-2'), await undoable(k.store, k.trip, 'h-1')], [true, false], setup);
+};
+
+test("two hand-overs, annai closed while the second waits: the turn that takes both up is the second's, under whose message Undo stands", async (t) => {
+  useClock(t);
+  for (const setup of Object.keys(SETUPS)) {
+    const k = await kit(setup, { hang: () => true });
+    k.agent.send('Q1 File this.', { typed: true, handed: [handedFile('a')], handover: 'h-1' });
+    await until(() => k.asked.length > 0 || k.agent.koe?.busy, 5000);
+    await pause(100);
+    k.agent.send('Q2 And this.', { typed: true, handed: [handedFile('b')], handover: 'h-2' });
+    await pause();
+    await nextPage(k, { open: (a) => { k.at.reply = filing; return a.open(k.trip); } });
+    await theSecondIsCarried(k, setup);
+  }
+});
+
+test("two halves: a hand-over Koe writes as annai opens, taken with the restart: that turn is the new one's, and the old one is not owed past it", async (t) => {
+  useClock(t);
+  const k = await kit(TWO, { hang: (half) => half === 'kokoro' });
+  k.agent.send('Q1 File this.', { typed: true, handed: [handedFile('a')], handover: 'h-1' });
+  await until(() => k.asked.length === 1 && !k.agent.koe.busy, 5000);
+  await nextPage(k, {
+    open: async (a) => {
+      k.at.reply = filing;
+      await a.open(k.trip);
+      // The plugins haven't started, so no turn has: Koe's line, written as a live voice writes one, is taken together with the restart.
+      await a.koe.open(k.trip);
+      await a.koe.logUser('Q2 And this.', [], { handed: [handedFile('b')], handover: 'h-2' });
+    },
+  });
+  const taken = (await eventsIn(k, ['wake'])).filter((e) => e.data.half === 'kokoro').map((e) => e.data.reasons.map((/** @type {any} */ r) => r.kind));
+  assert.deepEqual(taken.at(-1), ['restart', 'user'], 'one turn takes both');
+  await theSecondIsCarried(k, TWO);
 });

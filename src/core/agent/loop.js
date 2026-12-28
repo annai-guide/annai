@@ -1979,15 +1979,16 @@ export class Agent {
   }
 
   /**
-   * The queued wakes for the open conversation, the user's first. @param {boolean} [joins] for the turn under way: one that asks to be told aloud (the recap) stays queued where this turn
+   * The queued wakes for the open conversation: a restart's first, then the user's. What a restart carries is from before the page closed, so a hand-over any
+   * other wake brings is newer (handoverOf takes the last one, as the log's reader does of a wake record's reasons). @param {boolean} [joins] for the turn under way: one that asks to be told aloud (the recap) stays queued where this turn
    * has no voice, so the next turn is its own, with the voice where it can have one (#workOutVoice; Kokoro behind a live Koe tells it as text)
    */
   #take(joins = false) {
     const takes = (/** @type {Wake} */ w) => w.scope === this.scope && !(joins && w.aloud && !this.#voiceNow);
     const all = this.#queue.filter(takes);
     this.#queue = this.#queue.filter((w) => !takes(w));
-    const theirs = (/** @type {Wake} */ w) => w.kind === 'user' || w.kind === 'heard';
-    return [...all.filter(theirs), ...all.filter((w) => !theirs(w))];
+    const place = (/** @type {Wake} */ w) => (w.kind === 'restart' ? 0 : w.kind === 'user' || w.kind === 'heard' ? 1 : 2);
+    return all.sort((a, b) => place(a) - place(b));
   }
 
   async #drain() {
