@@ -11,7 +11,7 @@ import { readNames } from '../../src/core/names.js';
 import { utf8, concat } from '../../src/core/bytes.js';
 import { storedTexts, record } from '../../src/core/agent/log.js';
 import { importCalendar } from '../../src/core/imports.js';
-import { undoHandover, undoEverywhere, handOverText, filesToRead } from '../../src/core/handover.js';
+import { undoHandover, undoEverywhere, handOverText, filesToRead, undoable } from '../../src/core/handover.js';
 import { dateRange } from '../../src/core/intl.js';
 import { StorageFullError } from '../../src/core/errors.js';
 import { addFiles } from '../../src/ui/add-files.js';
@@ -640,6 +640,119 @@ for (const [who, o] of /** @type {[string, any][]} */ ([['voice off', {}], ['Koe
     assert.doesNotMatch(/** @type {string} */ (read.at(-1)), /last message above was sent/);
     assert.deepEqual(await filesToRead(k.store, k.trip), []);
     assert.deepEqual([await opened(k.kyoto), await opened(k.trip)], [0, 0], 'and nobody wakes at the next opening');
+  });
+}
+
+// Open tapped before Koe has written what they sent: the open writes it into the chat they leave, where no request of hers has read it, so it stays theirs there.
+for (const file of [true, false]) {
+  test(`Open tapped while ${file ? 'a message with a ticket' : 'a typed message'} still waits for Koe: she takes it up once when they come back, below the move's line${file ? ', and what she then does with the ticket has its Undo' : ''} (Koe · Chat)`, async (t) => {
+    useClock(t);
+    // Koe's reply to the first line and her call that shows the card are held: the message is in Koe's queue as they tap Open.
+    let koeGo = () => {};
+    const koeHeld = new Promise((r) => { koeGo = () => r(undefined); });
+    let herGo = () => {};
+    const herHeld = new Promise((r) => { herGo = () => r(undefined); });
+    let koes = 0;
+    const k = await chatKit({ koe: { talk: [say('Let me see.'), say('Fine.'), say('Fine.')] }, hold: (/** @type {any} */ c) => (c.model.providerId === 'model-koet' ? (koes++ === 0 ? koeHeld : null) : herHeld) });
+    await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: '.', reply: call('open_trip', { trip: k.kyoto, recap: RECAP }) }] });
+    k.agent.send("Let's carry on in Kyoto", { typed: true });
+    await until(() => k.requests.length === 2, 5000);
+    const words = file ? "And here's my ferry ticket" : 'And book the ferry for two';
+    k.agent.send(words, { typed: true, ...(file ? { handed: [await handIn(k, 'ticket.pdf')], handover: 'h-1' } : {}) });
+    await new Promise((r) => setTimeout(r, 20));
+    herGo();
+    await until(() => k.asks.length === 1, 5000);
+    k.agent.answer(k.asks[0].data.tap, 'Open');
+    await until(() => k.agent.target === k.kyoto);
+    koeGo();
+    await idleAtOnce(k);
+    assert.ok(!JSON.stringify(await eventsIn(k, k.kyoto, ['wake', 'msg.user'])).includes(words), 'nothing of it in Kyoto');
+    assert.deepEqual([await filesIn(k, k.kyoto), await eventsIn(k, k.trip, ['paused'])], [[], []]);
+    await new Promise((r) => setTimeout(r, 600_000)); // past what makes a line of theirs old: the turn says when they sent it
+    await rescript(k, { rules: [{ match: '.', reply: { toolCalls: [{ name: 'write', input: { path: '/trip/notes/ferry.md', content: 'Ferry, for two.' } }, { name: 'speak', input: { text: 'Done.' } }, { name: 'sleep', input: {} }] } }] });
+    /** Her requests for one opening. @param {string} scope */
+    const opened = async (scope) => {
+      const before = k.requests.length;
+      await k.agent.open(scope);
+      await idleAtOnce(k);
+      return k.requests.length - before;
+    };
+    assert.equal(await opened(k.trip), 1, 'one request');
+    const read = userTexts(k.requests.at(-1));
+    const moved = read.findIndex((x) => x.includes('carried this conversation on in "Kyoto"'));
+    assert.ok(moved >= 0 && moved < read.indexOf(words), "their words below the move's line");
+    assert.equal(read.some((x) => x.includes('/trip/files/ticket.pdf')), file);
+    assert.match(/** @type {string} */ (read.at(-1)), /last message above was sent/);
+    assert.equal(await undoable(k.store, k.trip, 'h-1'), file);
+    assert.deepEqual([await opened(k.kyoto), await opened(k.trip)], [0, 0], 'and nobody wakes at the next opening');
+  });
+}
+
+test("a line that stayed at the first Open goes along at the next: they come back, she takes it up, asks again, and they tap Open (Koe · Chat)", async (t) => {
+  useClock(t);
+  let koeGo = () => {};
+  const koeHeld = new Promise((r) => { koeGo = () => r(undefined); });
+  let herGo = () => {};
+  const herHeld = new Promise((r) => { herGo = () => r(undefined); });
+  let koes = 0;
+  const k = await chatKit({ koe: { talk: [say('Let me see.'), say('Fine.'), say('Fine.')] }, hold: (/** @type {any} */ c) => (c.model.providerId === 'model-koet' ? (koes++ === 0 ? koeHeld : null) : herHeld) });
+  await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: '.', reply: call('open_trip', { trip: k.kyoto, recap: RECAP }) }] });
+  k.agent.send("Let's carry on in Kyoto", { typed: true });
+  await until(() => k.requests.length === 2, 5000);
+  const words = 'And book the ferry for two';
+  k.agent.send(words, { typed: true });
+  await new Promise((r) => setTimeout(r, 20));
+  herGo();
+  /** Their lines in Kyoto once the nth card is answered Open. @param {number} n */
+  const went = async (n) => {
+    await until(() => k.asks.length === n, 5000);
+    k.agent.answer(k.asks[n - 1].data.tap, 'Open');
+    await until(() => k.agent.target === k.kyoto);
+    koeGo();
+    await idleAtOnce(k);
+    return (await eventsIn(k, k.kyoto, ['msg.user'])).map((/** @type {any} */ e) => e.data.text);
+  };
+  assert.deepEqual(await went(1), ["Let's carry on in Kyoto"], 'the other waited for Koe: it stays');
+  await k.agent.open(k.trip);
+  assert.deepEqual(await went(2), ["Let's carry on in Kyoto", words]);
+  assert.ok(userTexts(k.requests.at(-1)).join('\n').includes(words), 'she reads it in Kyoto');
+});
+
+// A message sent while she and Koe work, before the card shows: Koe holds it and writes it after the card is up. It ends the card as one sent while it is up does
+// (one Shiori finds it queued as the card is put).
+for (const [who, o] of /** @type {[string, any][]} */ ([['voice off', {}], ['Koe · Chat', { koe: { talk: [say('Let me see.'), say('Got it.'), say('Fine.')] } }]])) {
+  test(`a message with a file, sent just before annai's card shows, ends the card: she reads it, asks again, and Open takes it along (${who})`, async (t) => {
+    useClock(t);
+    // Koe's reply to the first line and her call that shows the card are held, so the ticket is sent while both work and the card is up before Koe takes it.
+    let koeGo = () => {};
+    const koeHeld = new Promise((r) => { koeGo = () => r(undefined); });
+    let herGo = () => {};
+    const herHeld = new Promise((r) => { herGo = () => r(undefined); });
+    let koes = 0;
+    const k = await chatKit({ ...o, hold: (/** @type {any} */ c) => (c.model.providerId === 'model-koet' ? (koes++ === 0 ? koeHeld : null) : herHeld) });
+    await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: '.', reply: call('open_trip', { trip: k.kyoto, recap: RECAP }) }] });
+    k.agent.send("Let's carry on in Kyoto", { typed: true });
+    await until(() => k.requests.length === (o.koe ? 2 : 1), 5000);
+    const ticket = await handIn(k, 'ticket.pdf');
+    k.agent.send("And here's my ferry ticket", { typed: true, handed: [ticket], handover: 'h-1' });
+    await new Promise((r) => setTimeout(r, 20)); // it is in the talking half's queue
+    herGo();
+    await until(() => k.asks.length >= 1, 5000); // one Shiori takes the line at once, and may be at her second card
+    koeGo();
+    await until(() => k.asks.length === 2, 5000); // the line ended the first card, and she asks again
+    assert.ok(userTexts(k.sent['model-0'].at(-1)).join('\n').includes("And here's my ferry ticket"), 'having read it where they were');
+    k.agent.answer(k.asks[1].data.tap, 'Open');
+    await until(() => k.agent.target === k.kyoto);
+    await idleAtOnce(k);
+    const sent = userTexts(k.requests.find((/** @type {any} */ r) => userTexts(r).some((x) => x.includes('You moved the user here')))).join('\n');
+    assert.ok(sent.includes("And here's my ferry ticket") && sent.includes('/trip/files/ticket.pdf'), 'she reads the ticket there, with their words');
+    assert.deepEqual([await filesIn(k, k.kyoto), await filesIn(k, k.trip), await filesToRead(k.store, k.trip)], [['/files/ticket.pdf'], [], []]);
+    assert.deepEqual(await eventsIn(k, k.trip, ['paused']), [], 'the chat does not say she picks it up later');
+    assert.equal((await Transcript.load(k.store, k.trip)).unanswered, false, 'nothing owed where they were');
+    const before = k.requests.length;
+    await k.agent.open(k.trip);
+    await idleAtOnce(k);
+    assert.equal(k.requests.length, before, 'and nobody wakes there');
   });
 }
 

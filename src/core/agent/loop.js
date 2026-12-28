@@ -974,7 +974,7 @@ export class Agent {
    * counts; until it is done no turn starts, so what the user types goes to the conversation being opened. A crash's open tool calls get results (spec §6.7).
    * @param {string | null} trip
    * @param {{ quiet?: boolean, moved?: boolean }} [o] quiet: the conversation is being removed, so it is not told that she will pick it up;
-   *   moved: the user chose to carry on in this trip on annai's card (open_trip), so the turn it cuts is let go, nothing owed where it was
+   *   moved: the user chose to carry on in this trip on annai's card (open_trip), so the turn it cuts is let go, not owed where it was
    */
   open(trip, o = {}) {
     // Waiting on the user: her reply's last call but sleep says something to them or listens, or annai's card waits (whatever follows it).
@@ -1371,7 +1371,7 @@ export class Agent {
    * on the spoken yes: turn it off (about 5 lines) and the card takes taps only."). Nothing listens for a spoken answer by itself: with voice on it says
    * its question aloud, then waits for its buttons. A line a microphone hears meanwhile (Koe's, or the one a tap on Shiori opens) is judged by annai's
    * no list when its words arrive (askSaid, #settleAsk), never by a model's verdict: a no declines; any other line kept ends it unanswered, as typing
-   * does, a "yes" included; one set aside leaves it waiting. A tap of theirs that Koe takes ends it unanswered too (endCard).
+   * does, a "yes" included; one set aside leaves it waiting. A line they typed or sent that Koe writes, a tap among them, ends it unanswered too (endCard).
    * @param {{ id: string, wake: string, signal?: AbortSignal }} call
    * @param {{ question: string, options: string[], no?: (heard: string) => string | null }} o no: the option a heard line says, a refusal's
    * @returns {Promise<{ chosen?: string, how?: 'tap' | 'voice', stopped?: boolean, said?: string, heard?: string[] }>} said, heard: the user's words instead
@@ -1432,7 +1432,7 @@ export class Agent {
     /* en */
     if (got.heard) return { said: 'The user said:', heard: said.map((x) => x.heard.id) };
     /* en */
-    if (got.spoke) return { said: 'What the user said follows.' }; // the other half's line (said, or a tap Koe took), in the log already: Kokoro hears all
+    if (got.spoke) return { said: 'What the user said follows.' }; // the other half's line (one it heard, or one typed or sent that Koe wrote), in the log already: Kokoro hears all
     /* en */
     if (got.earlier) return { said: 'What the user sent follows.' };
     if (got.text === undefined) return { said: '' };
@@ -1441,7 +1441,7 @@ export class Agent {
     return { said: wrote.said };
   }
 
-  /** The user tapped something Koe took, its line written (Halves): annai's card, if one waits, ends unanswered, as at a line said, so her turn goes on. */
+  /** Koe has written a line they typed or sent, a tap among them (Halves): annai's card, if one waits, ends unanswered, as at a line said, so her turn goes on. */
   endCard() {
     const p = this.#pending;
     if (!p?.ask) return;

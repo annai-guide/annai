@@ -204,13 +204,14 @@ const nearestArticles = (rows) => {
 /**
  * The line naming each list that was cut, as its nearest so many and how far the last of them is; '' for none (docs/lessons.md, 2026-11-17: a
  * capped answer says it was cut). It promises no retry: a smaller circle has the same nearest, but for the articles only the place's own editions have
- * when the traveller's left them no room, which a smaller circle may bring.
+ * when the traveller's left them no room, which a smaller circle may bring. Articles are only ever the nearest found: the pack holds each edition's
+ * nearest 20 round each of its points, and an edition may not answer.
  * @param {Listed} places @param {Articles} articles @param {number} radius
  */
 function reach(places, { theirs, own, beside = Infinity }, radius) {
   const two = own.cut || own.rows.length > 0;
   /* en */
-  const lists = /** @type {[Listed, string][]} */ ([[places, places.held ? 'places the offline pack holds' : 'places'], [theirs, `Wikipedia articles${two ? " in the user's languages" : ''}`], [own, 'articles only a language spoken around there has']]);
+  const lists = /** @type {[Listed, string][]} */ ([[places, places.held ? 'places the offline pack holds' : 'places'], [theirs, `Wikipedia articles found${two ? " in the user's languages" : ''}`], [own, 'articles found that only a language spoken around there has']]);
   /* en */
   const cut = lists.filter(([l]) => l.cut && l.rows.length).map(([l, what]) => `the nearest ${l.rows.length} ${what} (out to ${l.rows[l.rows.length - 1][2]} m)`);
   /* en */

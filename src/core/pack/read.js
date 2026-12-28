@@ -263,6 +263,8 @@ export async function loadPack(ws, scope) {
   const osm = [];
   /** @type {Article[]} */
   const wiki = [];
+  /** @type {Article[]} */
+  const stages = [];
   /** @type {Map<string, [number, number]>} */
   const points = new Map();
   for (const f of manifest.files) {
@@ -274,11 +276,12 @@ export async function loadPack(ws, scope) {
       if (Array.isArray(v.at) && isNum(v.at[0]) && isNum(v.at[1])) points.set(f.id, [v.at[0], v.at[1]]);
       for (const [title, lat, lng, summary, id] of v.pages.filter(goodPage)) wiki.push({ title, lat, lng, summary, id: typeof id === 'string' && id ? id : null, edition: f.edition ?? 'en' });
     } else if (f.kind === 'wikipedia-editions' && Array.isArray(v?.pages)) {
-      // A second stage's rows go to the articles of their editions, merged by id where they are read, as the lists' are.
-      for (const [title, lat, lng, summary, id, edition] of v.pages.filter(goodMore)) wiki.push({ title, lat, lng, summary, id, edition });
+      // A second stage's rows go to the articles of their editions, merged by id where they are read, as the lists' are: after every list's, whichever file
+      // came first, as a stage's row has another edition's point for it (over 100 m off for 7% of the articles two editions have, 2026-12-28).
+      for (const [title, lat, lng, summary, id, edition] of v.pages.filter(goodMore)) stages.push({ title, lat, lng, summary, id, edition });
     }
   }
-  const pack = new Pack(manifest, osm, wiki, points, (path) => ws.readJSON(scope, path));
+  const pack = new Pack(manifest, osm, [...wiki, ...stages], points, (path) => ws.readJSON(scope, path));
   loaded.set(scope, { state, pack });
   if (loaded.size > 3) loaded.delete(/** @type {string} */ (loaded.keys().next().value));
   return pack;
