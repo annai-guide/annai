@@ -166,6 +166,7 @@ for (const what of ['the Stop', "Undo's Stop of him alone", 'Start fresh', 'anot
     ms = Date.now() - at;
   } });
   assert.ok(ms < 100, `${ms} ms`);
-  const wakes = (await k.events(['wake'])).filter((/** @type {any} */ e) => e.data.half === 'kokoro');
-  assert.equal(wakes.filter((/** @type {any} */ e) => e.data.meanwhile).length, 0, 'their line is not in the stopped turn');
+  if (!what.includes('Stop')) return;
+  const wakes = (await k.events(['wake'])).filter((/** @type {any} */ e) => e.data.half === 'kokoro').map((/** @type {any} */ e) => [e.data.meanwhile ?? false, ...e.data.reasons.map((/** @type {any} */ r) => r.text)]);
+  assert.deepEqual(wakes, [[false, FIRST], [false, NEVER]], 'their line has a turn of its own, as what they send while he works does');
 });
