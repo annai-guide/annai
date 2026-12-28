@@ -817,9 +817,14 @@ test('a typed line answered with nothing while the recap waits for its turn: the
       await new Promise((r) => setTimeout(r, 5)); // the route it takes to her
     },
   });
+  /** @type {string[]} */
+  const down = [];
+  k.agent.on('clear', (/** @type {string} */ key) => { if (key.startsWith('silent:')) down.push(key); });
   k.agent.send('What time is it?');
   await idleAtOnce(k);
-  assert.deepEqual([k.notices.filter((/** @type {any} */ n) => n.title === "Shiori didn't answer").length, k.said], [1, [RECAP]]);
+  const cards = k.notices.filter((/** @type {any} */ n) => n.title === "Shiori didn't answer");
+  assert.deepEqual([cards.length, k.said], [1, [RECAP]]);
+  assert.equal(down.includes(cards[0].key), false, 'their line is still unanswered: telling the recap leaves its card');
 });
 
 test('"Hear Shiori tell it", and Koe only passes it on to Kokoro: she isn\'t asked once more, and no card says she didn\'t answer', async (t) => {

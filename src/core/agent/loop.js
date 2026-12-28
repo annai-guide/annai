@@ -115,7 +115,7 @@ import { safeHref } from '../markdown.js';
  *   rate: while her turn's call waits out a provider's per-minute limit at its list's end, the wait it stated, in ms (callRole's wait events; the sign says the seconds).
  *   detail, sending and rate say her work whatever her look, as long as work is there
  * @typedef {{ tone: 'warn' | 'info', title: string, body: string, actions?: { label: string, primary?: boolean, run: () => void | Promise<void> }[], folds?: boolean, key?: string, toast?: boolean, error?: unknown, said?: string }} Notice
- *   folds: it folds with its kind though it has actions (notices.js); key: names a card a later turn takes down (the clear event, when that turn works): model, or silent:<its conversation>; error: what stopped it, when a screen has words of its
+ *   folds: it folds with its kind though it has actions (notices.js); key: names a card a later turn takes down (the clear event, when that turn works): model, or silent:<its conversation>, the recap's with :recap after it; error: what stopped it, when a screen has words of its
  *   own for that (the storage card for a full device: main.js shows it in place of this card); said: what that card says first, if not the title
  * @typedef {{ stepsPerWake?: number, spendPerDay?: number, wakesPerHour?: number, quietHours?: { from: string, to: string } }} Budgets
  * @typedef {{ personality: string, cacheTtl: '5m' | '1h', askBeforeTuning: boolean, budgets: Budgets, compaction: { threshold: number } }} AgentSettings
@@ -2821,10 +2821,11 @@ export class Agent {
       this.#by = null;
       await this.#afterTurn(ok, wakeId, by).catch((e) => this.#notSaved(e)); // the chatter heard and the words written down: the user's lines
       // A turn that worked takes down the cards about a model failing; a turn of the user's that spoke to them, the card about
-      // her saying nothing in its conversation (not a reminder's turn, nor another conversation's); the recap they asked to hear is one.
+      // her saying nothing in its conversation (not a reminder's turn, nor another conversation's); one that told the recap, the recap's own card.
       if (ok) {
         this.#emit('clear', 'model');
-        if (this.#facts.spoke && wakes.some((w) => isTheirs(w) || w.kind === 'recap')) this.#emit('clear', `silent:${this.scope}`);
+        if (this.#facts.spoke && wakes.some(isTheirs)) this.#emit('clear', `silent:${this.scope}`);
+        if (this.#facts.spoke && wakes.some((w) => w.kind === 'recap')) this.#emit('clear', `silent:${this.scope}:recap`);
       }
       this.#turning = this.#addOn = false;
       try {
@@ -3387,7 +3388,7 @@ export class Agent {
       const again = wordless() ? undefined : recaps[0];
       // Two such cards from two conversations must tell apart: each names its own.
       const whose = scope === ME ? scopeTitle({ id: ME, title: '' }) : (await this.store.tx(['scopes'], 'readonly', (tx) => tx.getScope(scope)).catch(() => null))?.title;
-      if (!waits) await this.#notice({ tone: 'warn', title: t`Shiori didn't answer`, body: whose ? t`${whose}: ${body}` : body, key: `silent:${scope}`, actions: [{ label: t`Try again`, primary: true, run: () => { if (again) this.wake(again); else this.tryAgain(scope); } }] });
+      if (!waits) await this.#notice({ tone: 'warn', title: t`Shiori didn't answer`, body: whose ? t`${whose}: ${body}` : body, key: `silent:${scope}${again ? ':recap' : ''}`, actions: [{ label: t`Try again`, primary: true, run: () => { if (again) this.wake(again); else this.tryAgain(scope); } }] });
       // The Conversation makes its line from the kind; the log keeps annai's English.
       await this.#log({ type: 'error', actor: 'system', data: { kind: 'silent', wake: wakeId, message: /* en */ 'Her model finished without saying anything to you.', ...(waits || again ? { quiet: true } : {}) } });
     }
