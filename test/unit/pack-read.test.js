@@ -108,6 +108,27 @@ test("a part Overpass cut off at its 3000 places doesn't count as covering: near
   assert.equal(pack.covers({ lat: 36.2213, lng: -121.7567 }, 1000), true); // Nepenthe's part is whole
 });
 
+test("how far round a point the pack holds every place: a whole part to its edge, a cut one to its first kilometer, and an old cut part, or one that says something else, nowhere", async () => {
+  const { ws, trip } = await packTrip();
+  const at = /** @type {[number, number]} */ ([36.3715, -121.9017]);
+  const north = (/** @type {number} */ m) => ({ lat: at[0] + m / 111_195, lng: at[1] });
+  /** The pack with one part, of what a download wrote of a cut. @param {object} said */
+  const packWith = async (said) => {
+    await ws.write(trip, '/offline/osm/o1.json', JSON.stringify({ area: { points: [at], radius: 5000 }, rows: [], ...said }), { author: 'system' });
+    return /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip));
+  };
+  const city = await packWith({ cut: true, whole: 1010 });
+  assert.deepEqual([0, 100, 1000, 1200].map((m) => Math.round(city.wholeTo(north(m)))), [1010, 910, 10, 0]);
+  assert.deepEqual([city.covers(north(0), 1000), city.covers(north(0), 1011), city.covers(north(100), 1000), city.covers(north(100), 900)], [true, false, false, true]);
+  assert.equal(city.touches(north(4000)), true, 'it still reaches as far as it asked');
+  const town = await packWith({});
+  assert.deepEqual([Math.round(town.wholeTo(north(1000))), town.covers(north(1000), 3900), town.covers(north(1000), 4100)], [4000, true, false]);
+  for (const said of [{ cut: true }, { cut: true, whole: '1010' }, { cut: true, whole: null }]) {
+    const old = await packWith(said);
+    assert.deepEqual([old.wholeTo(north(0)), old.covers(north(0), 50), old.touches(north(0))], [0, false, true], JSON.stringify(said));
+  }
+});
+
 test('meters to a line across the date line: the short way, as the plan joins the stops', () => {
   const line = /** @type {[number, number][]} */ ([[-17, 179.8], [-17, -179.8]]); // Fiji's 180th meridian, 0.4° wide
   assert.ok(toLine({ lat: -17, lng: 179.99 }, line) < 50);

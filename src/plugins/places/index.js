@@ -300,13 +300,19 @@ export function activate(annai) {
          */
         const gives = (p, places, { theirs, own }) => p.touches(i) || places.rows.length + theirs.rows.length + own.rows.length > 0;
         /**
-         * Said of the places it gives for a circle no whole part of it holds: that it has only some of the places there, so a nearer one may be missing; or, where
-         * it has none here (no row, and no area of it holds the point), that, so that articles alone aren't taken for all there is.
+         * Said of the places it gives for a circle no whole part of it holds: that it has only some of the places there, so a nearer one may be missing, and
+         * how far it has every one, where it does; or, where it has none here (no row, and no area of it holds the point), that, so that articles alone
+         * aren't taken for all there is. In a big city that distance is a stop's first kilometer less how far from the stop they stand: under the default
+         * radius nearly always, so without it the places at their feet would never be called the nearest.
          * @param {import('../../core/pack/read.js').Pack} p @param {Listed} places
          */
-        const bare = (p, places) => (places.rows.length || p.touches(i)
-          ? '\nThe offline pack holds only some of the OpenStreetMap places in this circle, so a nearer one may be missing.'
-          : '\nThe offline pack holds no OpenStreetMap places of these kinds here.');
+        const bare = (p, places) => {
+          const every = Math.floor(p.wholeTo(i));
+          if (every) return `\nThe offline pack holds every OpenStreetMap place of these kinds within ${every} m of this point, and only some of those farther away, so beyond ${every} m a nearer one may be missing.`;
+          return places.rows.length || p.touches(i)
+            ? '\nThe offline pack holds only some of the OpenStreetMap places in this circle, so a nearer one may be missing.'
+            : '\nThe offline pack holds no OpenStreetMap places of these kinds here.';
+        };
         /**
          * The answer: the table, then its endings. Over a tool result's limit (tools.js RESULT_MAX, which cuts the end, endings and all) the articles
          * farthest away are left out, one at a time, until it fits, and the reach line says how far the rest reach. The place's own editions' part goes
