@@ -1982,15 +1982,16 @@ export class Agent {
   }
 
   /**
-   * The queued wakes for the open conversation, the user's first. @param {boolean} [joins] for the turn under way: one that asks to be told aloud (the recap) stays queued where this turn
+   * The queued wakes for the open conversation: a restart's first, then the user's. What a restart carries is from before the page closed, so a hand-over any
+   * other wake brings is newer (handoverOf takes the last one, as the log's reader does of a wake record's reasons). @param {boolean} [joins] for the turn under way: one that asks to be told aloud (the recap) stays queued where this turn
    * has no voice, so the next turn is its own, with the voice where it can have one (#workOutVoice; Kokoro behind a live Koe tells it as text)
    */
   #take(joins = false) {
     const takes = (/** @type {Wake} */ w) => w.scope === this.scope && !(joins && w.aloud && !this.#voiceNow);
     const all = this.#queue.filter(takes);
     this.#queue = this.#queue.filter((w) => !takes(w));
-    const theirs = (/** @type {Wake} */ w) => w.kind === 'user' || w.kind === 'heard';
-    return [...all.filter(theirs), ...all.filter((w) => !theirs(w))];
+    const place = (/** @type {Wake} */ w) => (w.kind === 'restart' ? 0 : w.kind === 'user' || w.kind === 'heard' ? 1 : 2);
+    return all.sort((a, b) => place(a) - place(b));
   }
 
   async #drain() {
@@ -2631,13 +2632,15 @@ export class Agent {
 
   /**
    * An event as this half stores it: its mark; the model of each of Shiori's lines (null: none), never left out; and on an error that ends a turn of hers, whatever
-   * ended it, how far that turn had taken the log (`to`), so its reader keeps a line written since owed (transcript.js): its own turn is still to come. A Stop's
-   * record settles everything before it, whatever it says.
+   * ended it, how far that turn had taken the log (`to`), so its reader keeps a line written since owed (transcript.js): its own turn is still to come. `to` never
+   * goes past what still waits in the queue for a turn of its own and is in the log already (it has a `seq`): a line Koe wrote while this turn set up or ran (queued
+   * within its write), or a note of the other half's. A Stop's record settles everything before it, whatever it says.
    * @param {Parameters<typeof record>[2]} ev @param {boolean} [here] it goes into the log that turn read; another conversation numbers its own, and a place of this one's would settle lines there
    */
   #marked(ev, here = true) {
     const by = LINES.has(ev.type) && !('by' in (ev.data ?? {})) ? { by: this.#by } : {};
-    const to = here && this.#taken && ev.type === 'error' && ev.data?.wake ? { to: this.#taken } : {};
+    const waiting = this.#queue.flatMap((w) => (w.seq ? [w.seq - 1] : []));
+    const to = here && this.#taken && ev.type === 'error' && ev.data?.wake ? { to: Math.min(this.#taken, ...waiting) } : {};
     return { ...ev, data: { ...ev.data, ...by, ...to, ...this.#mark(ev.type) } };
   }
 
