@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
-import { record, INLINE_MAX, TALK_TAG } from '../../src/core/agent/log.js';
+import { record, INLINE_MAX, TALK_TAG, KOE_TAG } from '../../src/core/agent/log.js';
 import { Transcript, resolveEvent, repair } from '../../src/core/agent/transcript.js';
 import { utf8 } from '../../src/core/bytes.js';
 import { sha256Hex } from '../../src/core/hash.js';
@@ -406,6 +406,54 @@ test("the user carried the conversation on in another trip (open_trip's card): h
   await record(store, SCOPE, { type: 'tool.result', actor: 'system', data: { id: 'o', name: 'open_trip', ok: true, cut: false, ms: 1, wake: 'w-1' }, texts: [['content', 'The user carried this conversation on in Kyoto.']] });
   assert.equal((await Transcript.load(store, SCOPE)).unanswered, false);
 });
+
+// A file added here while annai's card ("Carry on in Kyoto?") waits: the move settles what waited but that, which went nowhere.
+for (const half of /** @type {const} */ (['one', 'kokoro', 'koe'])) {
+  const hers = half !== 'koe';
+  /** A chat she left by the card, as the loop writes it. @param {{ had?: any[], early?: any[], waiting?: any[], order?: 'result' | 'move', then?: any[] }} o had: what her request had read; early: written while it was out; waiting: while the card waits; order: what is written first; then: after the move */
+  const left = async ({ had = [], early = [], waiting = [], order = 'result', then = [] }) => {
+    const store = createMemoryStore();
+    const log = (/** @type {any} */ ev) => record(store, SCOPE, { actor: 'system', ...ev });
+    for (const ev of had) await log(ev);
+    const asked = await log({ type: 'msg.user', actor: 'user', data: { wake: 'w-1', split: true }, texts: [['text', 'Carry on in Kyoto']] });
+    for (const ev of early) await log(ev);
+    await modelTrace(store, SCOPE).turn(/** @type {any} */ ({ ...info, tag: hers ? TALK_TAG : KOE_TAG, endLogged: true, context: { from: 1, to: asked.seq } }), '', '', [{ type: 'tool_call', id: 'o', name: 'open_trip', input: { trip: 'trip-2' } }]);
+    for (const ev of waiting) await log(ev);
+    const result = { type: 'tool.result', data: { id: 'o', name: 'open_trip', ok: true, ms: 1, wake: 'w-1', ...(hers ? {} : { half: 'koe' }), content: 'They chose Open.' } };
+    const moved = { type: 'conversation.moved', actor: 'shiori', data: { to: 'trip-2', title: 'Kyoto' } };
+    for (const ev of order === 'result' ? [result, moved] : [moved, result]) await log(ev);
+    for (const ev of then) await log(ev);
+    const t = await Transcript.load(store, SCOPE, { half, nonce: 'n' });
+    /** What she reads after her call, each line by a word of it. */
+    const read = t.messages.at(-1)?.parts.map((/** @type {any} */ p) => /They chose|carried|late\.pdf|more\.pdf|The watch|tapped Undo/.exec(p.content ?? p.text)?.[0]);
+    return { t, read };
+  };
+  const file = (/** @type {string} */ name) => ({ type: 'wake', data: { id: 'w-2', ...(hers ? {} : { half: 'koe' }), reasons: [{ kind: 'file', files: [`/files/${name}`], text: `The user added a file: /trip/files/${name}` }] } });
+  const watch = { type: 'wake', data: { id: 'w-3', ...(hers ? {} : { half: 'koe' }), reasons: [{ kind: 'trigger', text: 'The watch fired.' }] } };
+
+  test(`${half}: a file added while the card of a move waits ${hers ? 'is still hers to read after it, below its line; the rest that waited is settled and stays above' : 'settles with the rest: Koe reads no files'}`, async () => {
+    for (const [what, o, kept, above] of /** @type {[string, any, string[], string[]][]} */ ([
+      ['one file', { waiting: [file('late.pdf')] }, ['late.pdf'], []],
+      ['two, and a watch between', { waiting: [file('late.pdf'), watch, file('more.pdf')] }, ['late.pdf', 'more.pdf'], ['The watch']],
+      ['a file and a watch in one wake', { waiting: [{ type: 'wake', data: { ...watch.data, reasons: [...file('late.pdf').data.reasons, ...watch.data.reasons] } }] }, ['late.pdf'], ['The watch']],
+      ['one added while her request was out: she never read it', { early: [file('late.pdf')] }, ['late.pdf'], []],
+    ])) {
+      const { t, read } = await left(o);
+      assert.deepEqual([t.unanswered, hers && t.waiting, t.handover, t.sentAt], [hers, hers && 'wake', null, undefined], what);
+      if (hers) assert.deepEqual(read, ['They chose', ...above, 'carried', ...kept], what);
+      else assert.equal(read?.at(-1), 'carried', what);
+    }
+    // The move written before her call's result, as a phone that refused the result has it once the open gives one.
+    const first = await left({ waiting: [file('late.pdf')], order: 'move' });
+    assert.deepEqual([first.t.unanswered, first.read], [hers, hers ? ['They chose', 'carried', 'late.pdf'] : ['They chose', 'late.pdf', 'carried']]);
+    // An Undo of what went with the move settles no file, and follows it.
+    const undone = await left({ waiting: [file('late.pdf')], then: [{ type: 'handover.undo', actor: 'user', data: { handover: 'h-1', undone: 0 } }] });
+    assert.deepEqual([undone.t.unanswered, undone.read?.at(-1)], [hers, 'tapped Undo']);
+    // No file that waits, or one she has read: nobody wakes.
+    const none = await left({ had: [file('late.pdf')], waiting: [watch] });
+    assert.deepEqual([none.t.unanswered, none.t.sentAt, none.read], [false, undefined, ['They chose', 'The watch', 'carried']]);
+  });
+}
 
 // A server may use an id again: one that says "0" for every call, or counts the calls the request holds (Kimi's ids on SGLang and vLLM), which starts lower once Koe's
 // window has let old ones go. The transcript took one result an id, so she never saw the second and said the same again.

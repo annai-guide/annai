@@ -20,6 +20,7 @@ import { replyPrompt } from './compaction.js';
  * @typedef {import('../types.js').Store} Store
  * @typedef {{ texts: Record<string, string>, images: Part[] }} Resolved
  * @typedef {import('../llm/call.js').Native} Native
+ * @typedef {{ seq: number, parts: Part[], file: boolean }} Line  a line that isn't a result: where it stands in the log, and whether it hands her files (a wake's, not in Koe's)
  * @typedef {'one' | 'kokoro' | 'koe'} HalfName  whose rules (the Koe and Kokoro design): Kokoro reads labelled blocks, Koe a window with Kokoro's notes
  */
 
@@ -210,9 +211,9 @@ export class Transcript {
   #aside = new Set();
   /** @type {string[]} the last reply's calls: only their results follow until all have one */
   #last = [];
-  /** @type {{ seq: number, parts: Part[] }[]} lines held until those results (plan decision 3) */
+  /** @type {Line[]} lines held until those results (plan decision 3) */
   #held = [];
-  /** @type {{ seq: number, parts: Part[] }[]} lines since the last reply */
+  /** @type {Line[]} lines since the last reply: no request of hers whose reply is here has read them */
   #since = [];
   #at = 0;
   /** @type {WeakSet<Part>} Koe's notes as annai wrapped them: the only words that may be tags */
@@ -288,7 +289,7 @@ export class Transcript {
       const fleeting = !this.unanswered && others.length > 0 && others.every((/** @type {any} */ w) => w.fleeting);
       if (others.length) {
         // Two halves read it quoted, so it can't pass for a label; one half as it is, on one line (#line).
-        this.#line(others.map((/** @type {any} */ w) => ({ type: 'text', text: /* en */ `[annai] ${this.half === 'one' ? w.text : quote(w.text)}` })));
+        for (const w of others) this.#line([{ type: 'text', text: /* en */ `[annai] ${this.half === 'one' ? w.text : quote(w.text)}` }], null, !koe && w.kind === 'file'); // Koe reads no files
         this.unanswered = true;
         this.waiting = 'wake';
       }
@@ -343,7 +344,7 @@ export class Transcript {
       // What was written while this reply was being made (the other half's lines, or her own tools') follows it, live and from the log
       // alike: the request had them nowhere, and a turn's requests only grow at the end (the keep-reasoning design §3).
       const to = typeof d.context?.to === 'number' ? d.context.to : Infinity;
-      const late = this.#after(to);
+      const late = this.#takeOut((x) => x.seq > to);
       this.#since = [];
       if (d.wake !== this.#lastWake) {
         this.#lastWake = d.wake ?? null;
@@ -451,11 +452,16 @@ export class Transcript {
       /* en */
       this.#line([{ type: 'text', text: `[annai] The user tapped Undo for what you did with the files they handed you${said ? `: ${said}` : ''}. Don't do it again unless they ask.` }]);
     } else if (e.type === 'conversation.moved') {
-      // The user chose to carry on there (open_trip's card): a later turn here knows it isn't still to do.
+      // The user chose to carry on there (open_trip's card): a later turn here knows it isn't still to do. A file they added here while the card waited went nowhere: hers to read when they come back.
       /* en */
-      this.#line([{ type: 'text', text: `[annai] The user carried this conversation on in ${JSON.stringify(String(d.title ?? ''))}: their line and your recap went there, where you answer them. Nothing of it is left to do here.` }]);
-      // So nothing before it is owed here either (a heard yes Koe hadn't answered): opened again, nobody wakes. The move ends what was handed over as well: a later one carries none of it.
+      const files = this.#ends(`[annai] The user carried this conversation on in ${JSON.stringify(String(d.title ?? ''))}: their line and your recap went there, where you answer them. Nothing of it is left to do here.`, (x) => x.file);
+      // So nothing else before it is owed here either (a heard yes Koe hadn't answered): opened again, nobody wakes for it. The move ends what was handed over as well: a later one carries none of it.
       this.unanswered = false;
+      this.sentAt = undefined; // their line went there: the file's turn isn't about it
+      if (files) {
+        this.unanswered = true;
+        this.waiting = 'wake';
+      }
       this.#handover = null;
       this.#over();
     } else if (e.type === 'error' && d.wake) {
@@ -475,12 +481,8 @@ export class Transcript {
       else if (this.half === 'one' && d.kind === 'stopped') this.#heardSettled(); // the user stopped Koe's reply
       if (this.#mine(d) && d.kind === 'stopped' && !d.waits) this.sentAt = undefined; // any other error leaves it: Try again answers that line, and says when it was sent
       // The Stop is in her context where it happened, after the stopped tool's result when a tool ran (a held line, #line); what comes after it settles nothing.
-      // A line that waits for its own turn follows it, or she reads that it is dropped too.
       if (!this.#mine(d) || d.kind !== 'stopped') return;
-      const waits = d.waits ? this.#after(d.waits - 1) : [];
-      this.#line([{ type: 'text', text: STOP_LINE }]);
-      this.#held.push(...waits);
-      this.#flushHeld();
+      this.#ends(STOP_LINE, (x) => x.seq >= (d.waits ?? Infinity));
     } else if (e.type === 'heard') {
       // What the microphone heard (spec §10.3); its words come with it (dictation) or later (heard.text).
       /** @type {Part} */
@@ -521,8 +523,8 @@ export class Transcript {
       };
       this.messages = this.messages.map((m) => ({ role: m.role, parts: m.parts.map(worded) }));
       // Lines held, or taken since the last reply, are the same parts: a reply made without them can still move them.
-      this.#since = this.#since.map((x) => ({ seq: x.seq, parts: x.parts.map(worded) }));
-      this.#held = this.#held.map((x) => ({ seq: x.seq, parts: x.parts.map(worded) }));
+      this.#since = this.#since.map((x) => ({ ...x, parts: x.parts.map(worded) }));
+      this.#held = this.#held.map((x) => ({ ...x, parts: x.parts.map(worded) }));
       return;
     } else if (e.type === 'reminder') {
       // A reminder annai showed (and said) by itself, the model out of reach or her turn silent (spec §11.3): she knows, so she doesn't repeat it.
@@ -659,24 +661,38 @@ export class Transcript {
   /**
    * A line that isn't a result: held while calls are open, as providers refuse anything between (plan decision 3). Only what the user typed, and a note in Koe's marker, may hold a
    * line break (whole): every other text is one line, whoever wrote the words in it, so a plain line is always the user's. @param {Part[]} given @param {Part | null} [whole]
+   * @param {boolean} [file] files handed to her
    */
-  #line(given, whole = null) {
+  #line(given, whole = null, file = false) {
     const parts = given.map((p) => (p.type === 'text' && p !== whole ? { ...p, text: oneLine(p.text) } : p));
-    if (this.#waitsForResults()) this.#held.push({ seq: this.#at, parts });
-    else this.#since.push({ seq: this.#at, parts: this.#add('user', parts) });
+    this.#held.push({ seq: this.#at, parts, file });
+    this.#flushHeld();
   }
 
   #flushHeld() {
     if (this.#waitsForResults()) return;
-    for (const x of this.#held.splice(0)) this.#since.push({ seq: x.seq, parts: this.#add('user', x.parts) });
+    for (const x of this.#held.splice(0)) this.#since.push({ ...x, parts: this.#add('user', x.parts) });
   }
 
-  /** The lines since the last reply that were written after `seq`, taken back out, to follow what is added now. @param {number} seq */
-  #after(seq) {
-    const late = this.#since.filter((x) => x.seq > seq);
-    if (late.length) this.#unadd(late.flatMap((x) => x.parts));
-    this.#since = this.#since.filter((x) => x.seq <= seq);
-    return late;
+  /**
+   * annai's line where her work here ended. Of the lines no request of hers has read, those that still wait for a turn (`waits`) follow it, or she reads that they are over
+   * too. @param {string} text @param {(x: Line) => boolean} waits @returns {boolean} whether any does
+   */
+  #ends(text, waits) {
+    const left = this.#takeOut(waits);
+    this.#line([{ type: 'text', text }]);
+    this.#held.push(...left);
+    this.#flushHeld();
+    return left.length > 0;
+  }
+
+  /** The lines since the last reply that `which` picks, taken back out, to follow what is added now. @param {(x: Line) => boolean} which @returns {Line[]} */
+  #takeOut(which) {
+    const out = [...this.#since, ...this.#held].filter(which);
+    if (out.length) this.#unadd(out.flatMap((x) => x.parts)); // a held one isn't in a message yet
+    this.#since = this.#since.filter((x) => !which(x));
+    this.#held = this.#held.filter((x) => !which(x));
+    return out;
   }
 
   /** @param {Part[]} parts lines taken back out of the last message */

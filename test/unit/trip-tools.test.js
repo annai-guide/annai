@@ -11,7 +11,7 @@ import { readNames } from '../../src/core/names.js';
 import { utf8, concat } from '../../src/core/bytes.js';
 import { storedTexts, record } from '../../src/core/agent/log.js';
 import { importCalendar } from '../../src/core/imports.js';
-import { undoHandover, undoEverywhere, handOverText } from '../../src/core/handover.js';
+import { undoHandover, undoEverywhere, handOverText, filesToRead } from '../../src/core/handover.js';
 import { dateRange } from '../../src/core/intl.js';
 import { StorageFullError } from '../../src/core/errors.js';
 import { addFiles } from '../../src/ui/add-files.js';
@@ -602,6 +602,46 @@ test("Open, tapped: Kyoto opens at the tap, with the user's line, her recap belo
   await idleAtOnce(k);
   assert.ok(userTexts(k.requests.at(-1)).some((x) => /^\[annai\] The user carried this conversation on in "Kyoto": their line and your recap went there, where you answer them\. Nothing of it is left to do here\.$/.test(x)));
 });
+
+// The move settles what waited in the chat, but a file added there while the card was up went nowhere: she reads it when they come back, once, in this page or
+// after annai was closed (any chat left so before this, too: it is read from the log).
+for (const [who, o] of /** @type {[string, any][]} */ ([['voice off', {}], ['Koe · Chat', { koe: { talk: [say('Let me see.'), say('Fine.'), say('Fine.')] } }]])) for (const closed of [false, true]) {
+  test(`a file added to the chat while the card waits, then Open: she reads it once when they come back${closed ? ', annai closed in between' : ''}, and Kyoto gets none of it (${who})`, async (t) => {
+    useClock(t);
+    const k = await chatKit(o);
+    await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: '.', reply: call('open_trip', { trip: k.kyoto, recap: RECAP }) }] });
+    k.agent.send("Let's carry on in Kyoto");
+    await until(() => k.asks.length === 1);
+    const late = await handIn(k, 'late.pdf');
+    await k.agent.wake({ kind: 'file', scope: k.trip, files: ['/files/late.pdf'], text: `The user added a file: ${late.path}` });
+    k.agent.answer(k.asks[0].data.tap, 'Open');
+    await until(() => k.agent.target === k.kyoto);
+    await idleAtOnce(k);
+    assert.deepEqual(await filesToRead(k.store, k.trip), ['/files/late.pdf'], 'Files says it waits');
+    assert.deepEqual(await k.ws.list(k.kyoto, '/files/'), []);
+    assert.ok(!JSON.stringify(await eventsIn(k, k.kyoto, ['wake', 'msg.user'])).includes('late.pdf'), 'nothing of it in Kyoto');
+    await new Promise((r) => setTimeout(r, 600_000)); // past what makes a line of theirs old: the turn for the file names no time of the line that went to Kyoto
+    await rescript(k, { rules: [{ match: '.', reply: say('Filed.') }] });
+    let agent = k.agent;
+    if (closed) {
+      k.agent.hush('away');
+      agent = /** @type {any} */ (new Agent({ store: k.store, ws: k.ws, llm: k.llm, registry: k.registry, timeZone: () => 'UTC', secondMs: 10 }));
+    }
+    /** Her requests for one opening. @param {string} scope */
+    const opened = async (scope) => {
+      const before = k.requests.length;
+      await agent.open(scope);
+      await idleAtOnce({ agent });
+      return k.requests.length - before;
+    };
+    assert.equal(await opened(k.trip), 1, 'one request');
+    const read = userTexts(k.requests.at(-1)).filter((x) => x.startsWith('[annai]'));
+    assert.deepEqual(read.slice(-3).map((x) => /carried this conversation on in "Kyoto"|late\.pdf|You haven't answered this yet/.exec(x)?.[0]), ['carried this conversation on in "Kyoto"', 'late.pdf', "You haven't answered this yet"]);
+    assert.doesNotMatch(/** @type {string} */ (read.at(-1)), /last message above was sent/);
+    assert.deepEqual(await filesToRead(k.store, k.trip), []);
+    assert.deepEqual([await opened(k.kyoto), await opened(k.trip)], [0, 0], 'and nobody wakes at the next opening');
+  });
+}
 
 // Open tapped, and the store refuses from carryOn on: an open that fails says so as the one the user asks for from Trips does ("That conversation
 // didn't open", tellNotOpen's words), the storage card in its place on a full phone; one whose reads work opens, and her turn there is what stops. The
