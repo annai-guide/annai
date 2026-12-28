@@ -2740,9 +2740,9 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### "Hear Shiori tell it" can wait behind her question, be told after they took it back, or end after a word
 - **Kind:** deferred.
-- **What the traveller sees:** while a question of hers waits on the screen, nothing is told until they answer it. Tapped while a line is being answered and followed by a typed "never mind the recap", it is told all the same. A Stop drops it in both. In Koe · Chat, where Koe's model gives nothing back to it, or fails once she has said something ("One moment.", or its first part), no more is told and nothing says so; a second tap tells it.
-- **Why:** a question of hers holds every turn; annai can't tell that a later line takes the tap back, nor whether what she has said was the recap; and a turn for the recap that says nothing is not asked once more, as one for a line of theirs is.
-- **Revisit when:** the next version: a turn for the recap that says nothing counts as one of theirs, so she is asked once more, and then a card says so.
+- **What the traveller sees:** while a question of hers waits on the screen, nothing is told until they answer it. Tapped while a line is being answered and followed by a typed "never mind the recap", it is told all the same. A Stop drops it in both. In Koe · Chat, where Koe's model fails after a whole line of hers ("One moment.", or the recap's first part), or ends there, no more is told and nothing says so; a second tap asks for it again.
+- **Why:** a question of hers holds every turn; and annai can't tell that a later line takes the tap back, nor whether what she has said was the recap.
+- **Revisit when:** no mend is planned yet: whether it stays as it is has not been decided.
 
 ### A reminder can ring as annai is put away, and be said too
 - **Kind:** known limitation.
