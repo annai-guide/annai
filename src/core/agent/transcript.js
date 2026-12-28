@@ -20,7 +20,7 @@ import { replyPrompt } from './compaction.js';
  * @typedef {import('../types.js').Store} Store
  * @typedef {{ texts: Record<string, string>, images: Part[] }} Resolved
  * @typedef {import('../llm/call.js').Native} Native
- * @typedef {{ seq: number, parts: Part[], owed: '' | 'wake' | 'user', sent?: number, handover?: string }} Line  a line that isn't a result: where it stands in the log, and what it still wakes her for after a move ('wake': files added; 'user': a line of theirs, with when they sent it and its hand-over; '': nothing, as every line of Koe's)
+ * @typedef {{ seq: number, parts: Part[], owed: '' | 'wake' | 'user', sent?: number, handover?: string }} Line  a line that isn't a result: where it stands in the log, and what it still wakes her for after a move ('wake': files added, which a Stop leaves hers too; 'user': a line of theirs, with when they sent it and its hand-over; '': nothing, as every line of Koe's)
  * @typedef {'one' | 'kokoro' | 'koe'} HalfName  whose rules (the Koe and Kokoro design): Kokoro reads labelled blocks, Koe a window with Kokoro's notes
  */
 
@@ -193,7 +193,7 @@ export class Transcript {
   /** A chat Koe's last reply, as its record has it: a line of hers from it says no answer that came after its request (#owing). @type {any} */
   #koeReply = {};
   /**
-   * What the user sent that no turn has taken, by its id (`line`), oldest first, as its `msg.held` has it; null once its own `msg.user` (a spoken one's `heard`), or a
+   * What the user sent (and files added: wake.kind 'file') that no turn has taken, by its id (`line`), oldest first, as its `msg.held` has it; null once its own `msg.user` (a spoken one's `heard`), or a
    * `msg.held` with no words, has settled it, for good: a line kept for another conversation is written outside the writes' turn, so its held copy can land after it. A later
    * copy of an unsettled line replaces it: held again before a compaction, or its words with the files, once those are kept. page: the page that holds it, whose own open leaves it to it
    * (Agent.open); at: when they sent it, ms: its record's `sent` (one an annai before this wrote has none: the record's own time).
@@ -485,7 +485,7 @@ export class Transcript {
       if (this.#mine(d) && d.kind === 'stopped' && !d.waits) this.sentAt = undefined; // any other error leaves it: Try again answers that line, and says when it was sent
       // The Stop is in her context where it happened, after the stopped tool's result when a tool ran (a held line, #line); what comes after it settles nothing.
       if (!this.#mine(d) || d.kind !== 'stopped') return;
-      this.#ends(STOP_LINE, (x) => x.seq >= (d.waits ?? Infinity));
+      this.#ends(STOP_LINE, (x) => x.owed === 'wake' || x.seq >= (d.waits ?? Infinity)); // a file no request of hers has read isn't what they asked: hers to read, below the line that drops that
     } else if (e.type === 'heard') {
       // What the microphone heard (spec §10.3); its words come with it (dictation) or later (heard.text).
       /** @type {Part} */

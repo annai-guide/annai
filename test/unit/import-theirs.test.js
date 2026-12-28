@@ -36,6 +36,7 @@ const opened = async (blob) => peekArchive(new Uint8Array(await blob.arrayBuffer
 /** What a log can still owe: each is taken up when its own phone opens the conversation. @type {Record<string, (store: Store, id: string) => Promise<unknown>>} */
 const OWED = {
   'a line held before a turn took it': (s, id) => record(s, id, { type: 'msg.held', actor: 'user', data: { line: 'l-1', page: 'p-1' }, texts: [['text', 'MIA: is the ferry on Sunday?']] }),
+  'files held before a turn took them': (s, id) => record(s, id, { type: 'msg.held', actor: 'system', data: { kind: 'file', files: ['/files/mia.pdf'], line: 'l-2', page: 'p-1' }, texts: [['text', 'The user added a file: /trip/files/MIA.pdf']] }),
   'a line with no answer': (s, id) => record(s, id, { type: 'msg.user', actor: 'user', data: { wake: 'w-1' }, texts: [['text', 'MIA: is the ferry on Sunday?']] }),
   'a wake with no answer': (s, id) => record(s, id, { type: 'wake', actor: 'system', data: { id: 'w-1', reasons: [{ kind: 'trigger', text: 'MIA: the ferry leaves soon' }] } }),
   'a call with no result': async (s, id) => {

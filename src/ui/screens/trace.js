@@ -150,7 +150,7 @@ export function traceStored(e, { names } = {}) {
   /** @type {unknown[]} */
   let kept = [];
   if (e.type === 'wake') kept = (d.reasons ?? []).filter((/** @type {any} */ r) => r.kind !== 'user').map((/** @type {any} */ r) => r.text);
-  else if (e.type === 'note' || e.type === 'halves' || e.type === 'trigger.fired') kept = [cut(d.text)];
+  else if (e.type === 'note' || e.type === 'halves' || e.type === 'trigger.fired' || (e.type === 'msg.held' && d.kind === 'file')) kept = [cut(d.text)];
   else if (e.type === 'tool.result') kept = [d.content ? cut(d.content) : ''];
   else if (e.type === 'reading') kept = [d.text ? cut(d.text) : ''];
   else if (e.type === 'pdf.refused') kept = [d.why ? cut(whyWords(d.why, true, { names })) : ''];
@@ -208,7 +208,7 @@ export function traceSummary(e, { costs: perWake, names = (n) => n } = {}) {
   }
   if (e.type === 'note') return line(d.from === 'koe' ? t`Koe to Kokoro` : t`Kokoro to Koe`, d.mode, d.why && d.why !== 'tool' ? d.why : null, cut(d.text));
   if (e.type === 'halves') return line(t`annai to Kokoro`, d.state, cut(d.text));
-  // msg.held: the same line, held as it was sent (Agent.holdLine); with no words, held no more.
+  // msg.held: the same line, or annai's words for files added, held as it was sent (Agent.holdLine); with no words, held no more.
   // A claim that is its own line's is what a page held of what they said (loop.js #push): no one said it was for her.
   if (e.type === 'msg.user' || e.type === 'msg.held') return line(d.claim && d.claim !== d.line ? t`this was for Shiori` : null, cut(d.text));
   if (e.type === 'out.speak') return cut(d.text);

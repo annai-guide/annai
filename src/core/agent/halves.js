@@ -1153,6 +1153,7 @@ export class Halves {
       this.#alongside(held = this.kokoro.hold(w.fallbacks, scope));
       w = { ...w, held: true };
     }
+    if (w.kind === 'file') w = { ...w, ...this.kokoro.holdLine(w, scope) }; // and files, before the route (Agent.wake)
     this.#route(async () => {
       await this.#refresh();
       // Her add-on: now or never, in view.
@@ -1500,8 +1501,8 @@ export class Halves {
 
   /**
    * What the Stop takes out of Kokoro's queue (stopKokoro's, and the sign's Stop of one Shiori, which has no Koe to tell): Koe's notes, and, when no turn of hers had started
-   * (`started` read before the Stop: housekeeping or a conversation opening held them), the wakes behind it: what the user sent among them is written as stopped and every
-   * reminder shown silently (stopDropped). @param {boolean} started
+   * (`started` read before the Stop: housekeeping or a conversation opening held them), the wakes behind it: what the user sent among them, and the files they added, is
+   * written as stopped and every reminder shown silently (stopDropped). @param {boolean} started
    */
   #dropQueued(started) {
     const scope = this.kokoro.target ?? ME;
