@@ -223,12 +223,12 @@ test('a part Shiori names in unsure and leaves out is marked, as missing, and sh
   assert.deepEqual([missingOf(before), checkOf(before).fields], [[], ['title', 'end', 'confirmation', 'from', 'to', 'seat']], 'an old booking: the parts it has, as before');
 });
 
-test("an end Shiori names is missing only where the paper gives one, a stay or a car: a ride's arrival, a dinner's or a tour's end mark nothing and she is told nothing, while a missing departure keeps its mark for every kind; the nights are never missing (unread-part-next)", () => {
-  for (const [kind, words] of [['lodging', 'the check-out time'], ['car', 'the return time']]) {
+test("an end Shiori names is missing only where her naming it means the paper has one, a stay, a car or a flight: a train's or a ride's arrival, a dinner's or a tour's end mark nothing and she is told nothing, while a missing departure keeps its mark for every kind; the nights are never missing (unread-part-next)", () => {
+  for (const [kind, words] of [['lodging', 'the check-out time'], ['car', 'the return time'], ['flight', 'the arrival time']]) {
     const b = { kind, unsure: ['end'], start: LEAVES };
     assert.deepEqual([missingOf(b), checkWords(b), checkCount(b)], [['end'], `nothing is written for ${words}`, 1], kind);
   }
-  for (const kind of ['flight', 'rail', 'ferry', 'bus', 'coach', 'restaurant', 'event', 'other']) {
+  for (const kind of ['rail', 'ferry', 'bus', 'coach', 'restaurant', 'event', 'other']) {
     const b = { kind, unsure: ['end'], start: LEAVES };
     assert.deepEqual([checkOf(b).fields, checkWords(b), checkCount(b)], [[], '', 0], kind);
     // One that is there and doubted is still one to check, and any other part of such a booking can be missing.
