@@ -1675,8 +1675,8 @@ export class Halves {
     if (e.type === 'heard') this.kokoro.confirmHeard({ id: e.data.id, ...words, kept: !e.data.dismissed });
     else if (e.type === 'heard.text') this.kokoro.confirmHeard({ id: e.data.of, ...words });
     const typed = e.type === 'msg.user' && e.data?.split;
-    // A line of theirs that Koe has written, a tap (Koe's question, a card's choice, a quick ask) or words, one that waited in Koe's queue as the card came up
-    // too: annai's card ends, and Kokoro, whose turn stood on it, goes on. Only now: its next call has the line.
+    // A line they typed or sent that Koe has written, a tap (Koe's question, a card's choice, a quick ask) among them, one that waited in Koe's queue as the card
+    // came up too: annai's card ends, and Kokoro, whose turn stood on it, goes on. Only now: its next call has the line.
     if (typed) {
       this.kokoro.endCard();
       if (e.data.chose) this.#cards = this.#cards.filter((c) => !c.choice.includes(String(words.text ?? '').trim())); // they have answered it: no word about it is asked (asked, Koe · Live put the question again after 3 of 8 taps)

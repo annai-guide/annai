@@ -20,7 +20,7 @@ import { replyPrompt } from './compaction.js';
  * @typedef {import('../types.js').Store} Store
  * @typedef {{ texts: Record<string, string>, images: Part[] }} Resolved
  * @typedef {import('../llm/call.js').Native} Native
- * @typedef {{ seq: number, parts: Part[], file: boolean }} Line  a line that isn't a result: where it stands in the log, and whether it hands her files (a wake's, not in Koe's)
+ * @typedef {{ seq: number, parts: Part[], owed: '' | 'wake' | 'user', sent?: number, handover?: string }} Line  a line that isn't a result: where it stands in the log, and what it still wakes her for after a move ('wake': files added; 'user': a line of theirs, with when they sent it and its hand-over; '': nothing, as every line of Koe's)
  * @typedef {'one' | 'kokoro' | 'koe'} HalfName  whose rules (the Koe and Kokoro design): Kokoro reads labelled blocks, Koe a window with Kokoro's notes
  */
 
@@ -289,13 +289,13 @@ export class Transcript {
       const fleeting = !this.unanswered && others.length > 0 && others.every((/** @type {any} */ w) => w.fleeting);
       if (others.length) {
         // Two halves read it quoted, so it can't pass for a label; one half as it is, on one line (#line).
-        for (const w of others) this.#line([{ type: 'text', text: /* en */ `[annai] ${this.half === 'one' ? w.text : quote(w.text)}` }], null, !koe && w.kind === 'file'); // Koe reads no files
+        for (const w of others) this.#line([{ type: 'text', text: /* en */ `[annai] ${this.half === 'one' ? w.text : quote(w.text)}` }], null, !koe && w.kind === 'file' ? 'wake' : ''); // Koe reads no files
         this.unanswered = true;
         this.waiting = 'wake';
       }
       if (!d.meanwhile) this.#fleeting = fleeting;
     } else if (e.type === 'msg.user' && this.half === 'kokoro' && d.split) {
-      this.#line([{ type: 'text', text: late + blockFor(e, texts) }, ...this.#pictures(d, r), ...this.#handed(d)]);
+      this.#line([{ type: 'text', text: late + blockFor(e, texts) }, ...this.#pictures(d, r), ...this.#handed(d)], null, 'user', d.handover);
       this.unanswered = true;
       this.waiting = 'user';
       this.#joined();
@@ -309,7 +309,7 @@ export class Transcript {
         /** @type {Part} */
         const words = { type: 'text', text: late + said };
         // A tapped line (chose) isn't one: annai's words, or hers on a card's button.
-        this.#line([...(said ? [words] : []), ...this.#pictures(d, r), ...this.#handed(d)], d.chose ? null : words);
+        this.#line([...(said ? [words] : []), ...this.#pictures(d, r), ...this.#handed(d)], d.chose ? null : words, koe ? '' : 'user', d.handover);
         // Koe owes an answer only to what was typed to it.
         if (!koe || d.split) {
           this.unanswered = true;
@@ -452,18 +452,21 @@ export class Transcript {
       /* en */
       this.#line([{ type: 'text', text: `[annai] The user tapped Undo for what you did with the files they handed you${said ? `: ${said}` : ''}. Don't do it again unless they ask.` }]);
     } else if (e.type === 'conversation.moved') {
-      // The user chose to carry on there (open_trip's card): a later turn here knows it isn't still to do. A file they added here while the card waited went nowhere: hers to read when they come back.
+      // The user chose to carry on there (open_trip's card): a later turn here knows it isn't still to do. What they added or sent here that no request of hers had read went nowhere: hers when they come back.
       /* en */
-      const files = this.#ends(`[annai] The user carried this conversation on in ${JSON.stringify(String(d.title ?? ''))}: their line and your recap went there, where you answer them. Nothing of it is left to do here.`, (x) => x.file);
-      // So nothing else before it is owed here either (a heard yes Koe hadn't answered): opened again, nobody wakes for it. The move ends what was handed over as well: a later one carries none of it.
+      const left = this.#ends(`[annai] The user carried this conversation on in ${JSON.stringify(String(d.title ?? ''))}: their line and your recap went there, where you answer them. Nothing of it is left to do here.`, (x) => x.owed !== '');
+      const theirs = left.findLast((x) => x.owed === 'user');
+      const handover = left.findLast((x) => x.handover)?.handover;
+      // So nothing else before it is owed here either (a heard yes Koe hadn't answered): opened again, nobody wakes for it. The move ends what else was handed over: a later one carries none of it.
       this.unanswered = false;
-      this.sentAt = undefined; // their line went there: the file's turn isn't about it
-      if (files) {
+      this.sentAt = theirs?.sent; // never the time of the line that went there
+      if (left.length) {
         this.unanswered = true;
-        this.waiting = 'wake';
+        this.waiting = theirs ? 'user' : 'wake';
       }
-      this.#handover = null;
       this.#over();
+      this.#handover = handover ?? null;
+      this.#carried = handover; // as its msg.user set them: a watch written here before they come back keeps it
     } else if (e.type === 'error' && d.wake) {
       // A turn that ended in an error (no model, a budget, housekeeping that failed) is over: the user
       // saw a card, and a later start doesn't wake her again for it (spec §6.7). It isn't in the context, but for the Stop's own line (below).
@@ -661,11 +664,11 @@ export class Transcript {
   /**
    * A line that isn't a result: held while calls are open, as providers refuse anything between (plan decision 3). Only what the user typed, and a note in Koe's marker, may hold a
    * line break (whole): every other text is one line, whoever wrote the words in it, so a plain line is always the user's. @param {Part[]} given @param {Part | null} [whole]
-   * @param {boolean} [file] files handed to her
+   * @param {Line['owed']} [owed] @param {string} [handover] a line of theirs: its entry's
    */
-  #line(given, whole = null, file = false) {
+  #line(given, whole = null, owed = '', handover = undefined) {
     const parts = given.map((p) => (p.type === 'text' && p !== whole ? { ...p, text: oneLine(p.text) } : p));
-    this.#held.push({ seq: this.#at, parts, file });
+    this.#held.push({ seq: this.#at, parts, owed, sent: this.sentAt, handover }); // sentAt: a line of theirs has just set it, to its own time
     this.#flushHeld();
   }
 
@@ -676,14 +679,14 @@ export class Transcript {
 
   /**
    * annai's line where her work here ended. Of the lines no request of hers has read, those that still wait for a turn (`waits`) follow it, or she reads that they are over
-   * too. @param {string} text @param {(x: Line) => boolean} waits @returns {boolean} whether any does
+   * too. @param {string} text @param {(x: Line) => boolean} waits @returns {Line[]} those that do
    */
   #ends(text, waits) {
     const left = this.#takeOut(waits);
     this.#line([{ type: 'text', text }]);
     this.#held.push(...left);
     this.#flushHeld();
-    return left.length > 0;
+    return left;
   }
 
   /** The lines since the last reply that `which` picks, taken back out, to follow what is added now. @param {(x: Line) => boolean} which @returns {Line[]} */

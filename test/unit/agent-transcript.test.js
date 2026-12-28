@@ -339,8 +339,9 @@ test("what a restart carries is read from the records of what it takes up: a cut
     }, false, [true, 'h-1', 'h-1']],
     // conversation.moved: the hand-over's turn was let go to another trip and killed before its "left" record; a watch kept while closed carries none,
     // and the move ended the hand-over: none is owed to a later line.
-    ["a hand-over's turn let go to another trip (conversation.moved), then a watch written while it was closed: none", async (log) => {
+    ["a hand-over's turn let go to another trip (conversation.moved), then a watch written while it was closed: none", async (log, store) => {
       await log('wake', { id: 'w-1', reasons: [{ kind: 'user', text: 'typed', handover: 'h-1' }], handover: 'h-1' });
+      await modelTrace(store, SCOPE).turn(/** @type {any} */ ({ ...info, wake: 'w-1', handover: 'h-1', endLogged: true }), '', '', [{ type: 'tool_call', id: 'o', name: 'open_trip', input: { trip: 'trip-2' } }]);
       await log('conversation.moved', { to: 'trip-2', title: 'Kyoto' });
       await log('wake', { id: 'w-2', reasons: [{ kind: 'trigger', text: 'The watch fired.' }] });
     }, true, [true, null, null]],
@@ -407,7 +408,8 @@ test("the user carried the conversation on in another trip (open_trip's card): h
   assert.equal((await Transcript.load(store, SCOPE)).unanswered, false);
 });
 
-// A file added here while annai's card ("Carry on in Kyoto?") waits: the move settles what waited but that, which went nowhere.
+// A file added here, or a line sent here, that no request of hers had read as they chose Open on annai's card ("Carry on in Kyoto?"): the move settles what
+// waited but that, which went nowhere.
 for (const half of /** @type {const} */ (['one', 'kokoro', 'koe'])) {
   const hers = half !== 'koe';
   /** A chat she left by the card, as the loop writes it. @param {{ had?: any[], early?: any[], waiting?: any[], order?: 'result' | 'move', then?: any[] }} o had: what her request had read; early: written while it was out; waiting: while the card waits; order: what is written first; then: after the move */
@@ -425,7 +427,7 @@ for (const half of /** @type {const} */ (['one', 'kokoro', 'koe'])) {
     for (const ev of then) await log(ev);
     const t = await Transcript.load(store, SCOPE, { half, nonce: 'n' });
     /** What she reads after her call, each line by a word of it. */
-    const read = t.messages.at(-1)?.parts.map((/** @type {any} */ p) => /They chose|carried|late\.pdf|more\.pdf|The watch|tapped Undo|\[heard\]|Ramen/.exec(p.content ?? p.text)?.[0]);
+    const read = t.messages.at(-1)?.parts.map((/** @type {any} */ p) => /They chose|carried|late\.pdf|more\.pdf|The watch|tapped Undo|\[heard\]|Ramen|Zulu|Yankee/.exec(p.content ?? p.text)?.[0]);
     return { t, read };
   };
   const file = (/** @type {string} */ name) => ({ type: 'wake', data: { id: 'w-2', ...(hers ? {} : { half: 'koe' }), reasons: [{ kind: 'file', files: [`/files/${name}`], text: `The user added a file: /trip/files/${name}` }] } });
@@ -462,6 +464,26 @@ for (const half of /** @type {const} */ (['one', 'kokoro', 'koe'])) {
     // No file that waits, or one she has read: nobody wakes.
     const none = await left({ had: [file('late.pdf')], waiting: [watch] });
     assert.deepEqual([none.t.unanswered, none.t.sentAt, none.read], [false, undefined, ['They chose', 'The watch', 'carried']]);
+  });
+
+  test(`${half}: a line they sent that no request of hers had read ${hers ? "is still hers after a move, below its line, with its hand-over and when they sent it" : "settles with the rest: the line is Kokoro's to take up"}`, async () => {
+    const [before, sent] = ['2026-12-20T09:00:00.000Z', '2026-12-20T10:00:00.000Z'];
+    // split: as Koe's turn writes it; without, as the open writes one Koe still held.
+    const line = (/** @type {string} */ text, /** @type {any} */ data) => ({ type: 'msg.user', actor: 'user', data: { wake: 'w-2', ...data }, texts: [['text', text]] });
+    const ticket = { handed: [{ path: '/trip/files/t.pdf', type: 'application/pdf', name: 't.pdf', new: true }], handover: 'h-1' };
+    for (const [what, o, kept] of /** @type {[string, any, string[]][]} */ ([
+      ['one Koe wrote', { waiting: [line('Zulu', { split: true, sent, ...ticket })] }, ['Zulu']],
+      ['one the open wrote', { waiting: [line('Zulu', { sent, ...ticket })] }, ['Zulu']],
+      ['one Koe wrote while her request was out', { early: [line('Zulu', { split: true, sent, ...ticket })] }, ['Zulu']],
+      ['a file, then a tap: theirs still, the newest line\'s time, the hand-over of the one before', { waiting: [line('Zulu', { sent: before, ...ticket }), file('late.pdf'), line('Yankee', { chose: true, sent })] }, ['Zulu', 'late.pdf', 'Yankee']],
+    ])) {
+      const { t, read } = await left(o);
+      assert.deepEqual([t.unanswered, hers && t.waiting, t.handover, t.sentAt], hers ? [true, 'user', 'h-1', Date.parse(sent)] : [false, false, null, undefined], what);
+      if (hers) assert.deepEqual(read?.filter(Boolean), ['They chose', 'carried', ...kept], what);
+      else assert.equal(read?.at(-1), 'carried', what);
+    }
+    const after = await left({ waiting: [line('Zulu', { sent, ...ticket })], then: [watch] });
+    assert.equal(after.t.handover, hers ? 'h-1' : null, 'a watch written there before they come back keeps it');
   });
 }
 
