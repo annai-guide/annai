@@ -688,6 +688,36 @@ for (const file of [true, false]) {
   });
 }
 
+test("a line that stayed at the first Open goes along at the next: they come back, she takes it up, asks again, and they tap Open (Koe · Chat)", async (t) => {
+  useClock(t);
+  let koeGo = () => {};
+  const koeHeld = new Promise((r) => { koeGo = () => r(undefined); });
+  let herGo = () => {};
+  const herHeld = new Promise((r) => { herGo = () => r(undefined); });
+  let koes = 0;
+  const k = await chatKit({ koe: { talk: [say('Let me see.'), say('Fine.'), say('Fine.')] }, hold: (/** @type {any} */ c) => (c.model.providerId === 'model-koet' ? (koes++ === 0 ? koeHeld : null) : herHeld) });
+  await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: '.', reply: call('open_trip', { trip: k.kyoto, recap: RECAP }) }] });
+  k.agent.send("Let's carry on in Kyoto", { typed: true });
+  await until(() => k.requests.length === 2, 5000);
+  const words = 'And book the ferry for two';
+  k.agent.send(words, { typed: true });
+  await new Promise((r) => setTimeout(r, 20));
+  herGo();
+  /** Their lines in Kyoto once the nth card is answered Open. @param {number} n */
+  const went = async (n) => {
+    await until(() => k.asks.length === n, 5000);
+    k.agent.answer(k.asks[n - 1].data.tap, 'Open');
+    await until(() => k.agent.target === k.kyoto);
+    koeGo();
+    await idleAtOnce(k);
+    return (await eventsIn(k, k.kyoto, ['msg.user'])).map((/** @type {any} */ e) => e.data.text);
+  };
+  assert.deepEqual(await went(1), ["Let's carry on in Kyoto"], 'the other waited for Koe: it stays');
+  await k.agent.open(k.trip);
+  assert.deepEqual(await went(2), ["Let's carry on in Kyoto", words]);
+  assert.ok(userTexts(k.requests.at(-1)).join('\n').includes(words), 'she reads it in Kyoto');
+});
+
 // A message sent while she and Koe work, before the card shows: Koe holds it and writes it after the card is up. It ends the card as one sent while it is up does
 // (one Shiori finds it queued as the card is put).
 for (const [who, o] of /** @type {[string, any][]} */ ([['voice off', {}], ['Koe · Chat', { koe: { talk: [say('Let me see.'), say('Got it.'), say('Fine.')] } }]])) {

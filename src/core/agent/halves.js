@@ -1527,7 +1527,7 @@ export class Halves {
 
   /**
    * Takes the user into a trip they chose on annai's card (open_trip's Open), at once, as their tap on its row would: the turn that asked is
-   * let go, nothing owed where it was (open's `moved`), and 'went' tells the screens. Then the trip's lines (their
+   * let go, not owed where it was (open's `moved`), and 'went' tells the screens. Then the trip's lines (their
    * line, her recap) go in, for one turn there. If they went elsewhere since (signal: the call's, which a Stop or another open ends), nothing
    * opens: the lines are written into the trip, in order, and wait there. An open that fails says so with a notice titled as Trips' own is, its error carried (main.js turns it
    * into the storage card for a full phone: src/app/main.js); the lines carried are written all the same, where the phone takes their writes, and the caller's line of the move says where they went.
@@ -1546,7 +1546,7 @@ export class Halves {
       const done = this.kokoro.wake({ ...w, scope: trip });
       if (!opening) await done;
     }
-    // What the halves write of the conversation they leave (a line or cue they held, a session's last words) is written by now: the caller's line about the move settles it.
+    // What the halves write of the conversation they leave (a line or cue they held, a session's last words) is written by now: the caller's line about the move settles it, but a line they typed or sent (transcript.js).
     await left;
     await this.live.written();
   }

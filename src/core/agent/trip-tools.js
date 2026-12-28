@@ -191,7 +191,8 @@ export function tripTools(app) {
    * The newest line the user said in a conversation (talks: typed, or heard and not set aside), with its words once written down, or null;
    * not an answer to annai's own card (a read's Allow, a typed yes or no), but a line in other words typed while one showed, which is theirs. The
    * move's own card, the newest, was answered Open: every line of theirs after it is its answer (a yes a live session heard is Koe's line, with no mark of it;
-   * a chat Koe's is the card's, marked). Nothing older than the last move out of the conversation: that went with it.
+   * a chat Koe's is the card's, marked). Nothing older than the last move out of the conversation: that went with it, but for a line they typed or sent after that
+   * move's card came up, which stayed (transcript.js, conversation.moved).
    * @param {string} scope @returns {Promise<{ seq: number, text: string } | null>}
    */
   const lastLine = async (scope) => {
@@ -208,7 +209,8 @@ export function tripTools(app) {
         && (e.type !== 'msg.user' || d.chose || cards.get(d.answer)?.includes(text) || spokenYes(String(text)) || spokenNo(String(text)));
       const asked = events.findLast((e) => e.type === 'out.ask' && e.data?.own)?.seq ?? Infinity;
       const moved = events.findLast((e) => e.type === 'conversation.moved')?.seq ?? 0;
-      const last = (await conversationLines(store, events)).findLast(({ e, d, text }) => talks(e) && e.seq < asked && e.seq > moved && !card(e, d, text));
+      const took = events.findLast((e) => e.type === 'out.ask' && e.data?.own && e.seq < moved)?.seq ?? moved; // the card that move was chosen on
+      const last = (await conversationLines(store, events)).findLast(({ e, d, text }) => talks(e) && e.seq < asked && e.seq > (e.type === 'msg.user' ? took : moved) && !card(e, d, text));
       if (last) return { seq: last.e.seq, text: String(last.text ?? '') };
       if (moved || page.length < 50) return null; // nothing older than a move counts
       before = events[0].seq;
