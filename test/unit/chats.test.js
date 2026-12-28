@@ -471,7 +471,7 @@ test('exports and changedSince leave a draft out; a backup from before 2026-12, 
   await importArchive(b.store, await peekArchive(new Uint8Array(await blob.arrayBuffer())), { me: 'replace', settings: 'replace' });
   const active = (await readAppSettings(b.ws)).activeTrip;
   assert.equal(active, draft);
-  // main.js opens activeTrip only when its scope is there.
+  // main.js opens a kept id only when its scope is there.
   assert.equal(await b.scope(/** @type {string} */ (active)), undefined);
   assert.equal((await listTrips(b.store)).draft, null);
 });
