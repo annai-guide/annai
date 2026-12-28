@@ -2688,12 +2688,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a real booking shows it (0 of 48 parts left out in the test talks with photos, 2026-12-24).
 - **Approved:** 2026-12-24, chief's decision C1264 (not the user's words), Q-IH 1 option (a), by which flights join for the arrival once a run shows that she names it on most passes that print none (it did, 2026-12-25; trains are left out with them by the same run); undo: "mark a missing end for every kind of booking". Trains too: 2026-12-25, chief's decision C1399 (not the user's words).
 
-### On a pass that prints no arrival, Shiori can make one up
-- **Kind:** deferred.
-- **What the traveller sees:** they photograph a boarding pass that prints no arrival time, and more often than not the booking has one all the same, which she made up and which its screen and the Plan show as the arrival. On made-up passes (Gemini 3.5 Flash-Lite, 2026-12-25) she wrote one in 10 of 16 runs, 9 of them marked to check.
-- **Why:** her instructions say "A flight's or ride's item ends when it arrives", which may push her to fill one in; not tested.
-- **Revisit when:** the next version: with the next change to her words on bookings, measured on passes that print no arrival.
-
 ### With Koe · Live, a letter of a confirmation code can now and then be said wrong
 - **Kind:** known limitation.
 - **What the traveller sees:** they ask for a booking's code in the live voice, and one letter comes out as another: "Y O 0 I 1 7" for WO0I17 (3 of 93 answers, real Gemini 3.8 Live, 2026-12-24). Asked again, she can say the same wrong one. Her words on the screen and the booking have it right. In Koe · Chat, Gemini's voice left the 0 out of the same code (1 of 8 codes, each read once).
