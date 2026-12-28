@@ -1861,8 +1861,8 @@ Each known limitation here was approved by the user, or by a chief's decision th
 ### On a busy day of the map servers, a stop's places may not come into the offline pack
 - **Kind:** deferred.
 - **What the traveller sees:** a stop's part can take Overpass longer than the query's 60 s. The stop then has no places offline, only the Wikipedia articles the pack holds near it; online, `nearby` asks for them (about 35 s). The part comes with Try again, or with the next month's download. Where the servers refuse, annai tries again by itself, hourly.
-- **Why:** the public servers' load. A part came in 1 to 2 s on a quiet night (2026-12-28), towns and big cities alike; on 2026-11-20 a town's took 53.5 s and parts of Tokyo's ran out of time.
-- **Revisit when:** a stop stays without places after a second download.
+- **Why:** the public servers' load. A part came in 1 to 2 s on a quiet night (2026-12-28), towns and big cities alike; on 2026-11-20 a town's took 53.5 s and parts of Tokyo's ran out of time. A part whose query runs out of time on all three servers takes about 3 minutes, and the next run asks for it first again: with annai open for less than that at a time, the parts behind it don't come either (tried with made-up trips, 2026-12-28).
+- **Revisit when:** a stop stays without places after a second download. A run could ask first for the parts that haven't failed yet.
 
 ### In a big city the offline pack holds every place only near a stop
 - **Kind:** known limitation.
