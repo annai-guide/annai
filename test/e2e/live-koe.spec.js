@@ -334,9 +334,12 @@ test('in Koe · Live the bubble over Shiori holds her words while she speaks, be
 
 // Fix pass 3, item 5: Gemini's input transcript often finishes after her turn: the heard line takes its last words, and they are announced.
 test('in Koe · Live the last words heard, coming after her turn, reach the heard line and the announcer', async ({ page }) => {
-  const s = await startRealtimeServer({ flavour: 'gemini', key: KEY, turns: [{ heard: 'Where should we', heardAfter: ' eat tonight?', said: 'Somewhere nice by the water.', audio: voice(0.4), usage }] });
+  // The announcer waits 0.6 s for more of a heard line's words, and a loaded machine takes longer than that to write them down: the page's clock is stood
+  // still before she answers, so that wait passes only as the test moves it. Her turn is the test's to begin, and the words that come after it, to send.
+  const s = await startRealtimeServer({ flavour: 'gemini', key: KEY, turns: [{ silent: true }] });
   const kokoro = await startModelServer({ '/kokoro/v1/messages': sse([sleep]) });
   try {
+    await page.clock.install();
     await fakeMicrophone(page, [clipPath('where-eat')]);
     await liveSetUp(page, kokoro.origin, s.origin);
     await page.goto('/#/talk');
@@ -347,12 +350,23 @@ test('in Koe · Live the last words heard, coming after her turn, reach the hear
       w.announced = [];
       new MutationObserver(() => w.announced.push(announcer.textContent)).observe(announcer, { childList: true, characterData: true, subtree: true });
     });
+    const announced = async () => (await page.evaluate(() => /** @type {any} */ (window).announced)).filter((/** @type {string} */ t) => t.startsWith('Heard'));
     await page.getByRole('button', { name: 'Shiori', exact: true }).click();
-    await expect(page.locator('.convo .shiori.said')).toContainText('Somewhere nice by the water.', { timeout: 20_000 });
-    await expect(page.locator('.convo .you.heard p')).toHaveText(['Where should we eat tonight?'], { timeout: 10_000 });
+    await expect.poll(() => s.received().some((/** @type {any} */ m) => m.realtimeInput?.activityEnd), { timeout: 20_000 }).toBe(true);
+    // Stood still 5 s on: room for the call to reach the page, and short of the 8 s after which a session with no answer acts (SILENT_S).
+    await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 5000);
+    s.goOn({ heard: 'Where should we', said: 'Somewhere nice by the water.', audio: voice(0.4), usage });
+    const heard = page.locator('.convo .you.heard p');
+    await expect(heard).toHaveText(['Where should we'], { timeout: 20_000 });
+    await expect.poll(() => s.ended()).toBe(1);
+    await page.clock.runFor(400); // as long as her sound lasts
+    s.hear(' eat tonight?');
+    await expect(heard).toHaveText(['Where should we eat tonight?'], { timeout: 10_000 });
+    expect(await announced()).toEqual([]);
     // Announced once, its last words, however many times they were revised (follow-up 2).
-    await page.waitForTimeout(1200);
-    expect((await page.evaluate(() => /** @type {any} */ (window).announced)).filter((/** @type {string} */ t) => t.startsWith('Heard'))).toEqual(['Heard: Where should we eat tonight?']);
+    await page.clock.runFor(1200);
+    expect(await announced()).toEqual(['Heard: Where should we eat tonight?']);
+    await expect(page.locator('.convo .shiori.said')).toContainText('Somewhere nice by the water.', { timeout: 10_000 });
   } finally {
     await s.stop();
     await kokoro.stop();
