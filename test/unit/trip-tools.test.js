@@ -614,9 +614,17 @@ for (const [who, o] of /** @type {[string, any][]} */ ([['voice off', {}], ['Koe
     await until(() => k.asks.length === 1);
     const late = await handIn(k, 'late.pdf');
     await k.agent.wake({ kind: 'file', scope: k.trip, files: ['/files/late.pdf'], text: `The user added a file: ${late.path}` });
+    /** The files the chat's log still holds for a turn to come, and those its wake records have. */
+    const inLog = async () => [
+      [...(await Transcript.load(k.store, k.trip)).heldLines.values()].flatMap((x) => x?.wake.files ?? []),
+      (await eventsIn(k, k.trip, ['wake'])).filter((/** @type {any} */ e) => e.data.half !== 'koe').flatMap((/** @type {any} */ e) => e.data.reasons.flatMap((/** @type {any} */ r) => r.files ?? [])),
+    ];
+    await new Promise((r) => setTimeout(r, 20)); // the held copy isn't waited for
+    assert.deepEqual(await inLog(), [['/files/late.pdf'], []], 'held while the card waits');
     k.agent.answer(k.asks[0].data.tap, 'Open');
     await until(() => k.agent.target === k.kyoto);
     await idleAtOnce(k);
+    assert.deepEqual(await inLog(), [[], ['/files/late.pdf']], 'its wake written in the chat, the held copy let go');
     assert.deepEqual(await filesToRead(k.store, k.trip), ['/files/late.pdf'], 'Files says it waits');
     assert.deepEqual(await k.ws.list(k.kyoto, '/files/'), []);
     assert.ok(!JSON.stringify(await eventsIn(k, k.kyoto, ['wake', 'msg.user'])).includes('late.pdf'), 'nothing of it in Kyoto');
@@ -640,8 +648,42 @@ for (const [who, o] of /** @type {[string, any][]} */ ([['voice off', {}], ['Koe
     assert.doesNotMatch(/** @type {string} */ (read.at(-1)), /last message above was sent/);
     assert.deepEqual(await filesToRead(k.store, k.trip), []);
     assert.deepEqual([await opened(k.kyoto), await opened(k.trip)], [0, 0], 'and nobody wakes at the next opening');
+    agent = /** @type {any} */ (new Agent({ store: k.store, ws: k.ws, llm: k.llm, registry: k.registry, timeZone: () => 'UTC', secondMs: 10 }));
+    assert.deepEqual([await opened(k.trip), await opened(k.kyoto)], [0, 0], 'nor after annai is started again');
   });
 }
+
+// The arrival's file wake is written last, below the copies of their lines, as it has her recap: its held copy is let go only then, so a copy the phone refuses leaves it for the next page.
+test("a copy of their line the phone refuses at Open leaves the arrival's file held: the next page writes its wake in Kyoto, once", async (t) => {
+  useClock(t);
+  const k = await chatKit();
+  await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: '.', reply: call('open_trip', { trip: k.kyoto, recap: RECAP }) }] });
+  const store = refusing(k);
+  store.full((/** @type {any} */ ev) => ev.type === 'msg.user' && Boolean(ev.data.from));
+  k.agent.send('Here is my hotel', { handed: [await handIn(k, 'hotel.pdf')], handover: 'h-1' });
+  await until(() => k.asks.length === 1);
+  k.agent.answer(k.asks[0].data.tap, 'Open');
+  await until(() => k.agent.target === k.kyoto);
+  await idleAtOnce(k);
+  /** The files Kyoto's wake records have. */
+  const woken = async () => (await eventsIn(k, k.kyoto, ['wake'])).flatMap((/** @type {any} */ e) => e.data.reasons.flatMap((/** @type {any} */ r) => r.files ?? []));
+  assert.deepEqual([await filesIn(k, k.kyoto), await woken(), await filesToRead(k.store, k.kyoto)], [['/files/hotel.pdf'], [], ['/files/hotel.pdf']], 'moved, its wake not written, and it waits');
+  store.full(null);
+  k.agent.leaving(true);
+  k.agent.hush('away');
+  /** Her requests for one start of annai, in Kyoto, and those of them that tell her of the arrival (its file wake's words). */
+  const started = async () => {
+    const before = k.requests.length;
+    const agent = new Agent({ store: k.store, ws: k.ws, llm: k.llm, registry: k.registry, timeZone: () => 'UTC', secondMs: 10 });
+    await agent.open(k.kyoto);
+    await idleAtOnce({ agent });
+    const own = k.requests.slice(before);
+    return [own.length, own.filter((/** @type {any} */ r) => userTexts(r).some((x) => x.includes('You moved the user here'))).length];
+  };
+  assert.deepEqual(await started(), [1, 1], 'one request, and it tells her of the arrival');
+  assert.deepEqual([await woken(), await filesToRead(k.store, k.kyoto)], [['/files/hotel.pdf'], []]);
+  assert.deepEqual([await started(), await woken()], [[0, 0], ['/files/hotel.pdf']]);
+});
 
 // Open tapped before Koe has written what they sent: the open writes it into the chat they leave, where no request of hers has read it, so it stays theirs there.
 for (const file of [true, false]) {
@@ -1395,3 +1437,37 @@ test("open_trip's description says annai asks, so she doesn't ask or announce th
   const tool = k.agent.kokoro.loopTools().find((/** @type {any} */ x) => x.name === 'open_trip');
   assert.match(tool.description, /annai asks them itself with its own card[^.]* so don't ask them first or say you are taking them: call it/);
 });
+
+// The card waits as long as they take to answer, and the phone may close annai before that: the file is held (loop.js holdLine), so it is read all the same.
+for (const [who, o] of /** @type {[string, any][]} */ ([['voice off', {}], ['Koe · Chat', { koe: { talk: [say('Let me see.'), say('Fine.'), say('Fine.')] } }]])) {
+  test(`a file added while the card waits, and annai closed before they tap: Files says it waits, and she reads it once when annai is opened again (${who})`, async (t) => {
+    useClock(t);
+    const k = await chatKit(o);
+    await rescript(k, { rules: [{ match: '.', reply: call('open_trip', { trip: k.kyoto, recap: RECAP }) }] });
+    k.agent.send("Let's carry on in Kyoto");
+    await until(() => k.asks.length === 1);
+    const late = await handIn(k, 'late.pdf');
+    await k.agent.wake({ kind: 'file', scope: k.trip, files: ['/files/late.pdf'], text: `The user added a file: ${late.path}` });
+    assert.deepEqual(await filesToRead(k.store, k.trip), ['/files/late.pdf'], 'as it is added');
+    if (o.koe) { // Koe is told of it too, and reads no files
+      await until(() => k.requests.some((/** @type {any} */ r) => userTexts(r).some((x) => x.includes('late.pdf'))));
+      await k.agent.koe.idle();
+    }
+    assert.deepEqual(await filesToRead(k.store, k.trip), ['/files/late.pdf'], 'and while the card waits');
+    k.agent.leaving(true);
+    k.agent.hush('away');
+    await rescript(k, { rules: [{ match: '.', reply: say('Filed.') }] });
+    /** Her requests that name the file, and all of them, for one start of annai. */
+    const started = async () => {
+      const before = k.requests.length;
+      const agent = new Agent({ store: k.store, ws: k.ws, llm: k.llm, registry: k.registry, timeZone: () => 'UTC', secondMs: 10 });
+      await agent.open(k.trip);
+      await idleAtOnce({ agent });
+      const own = k.requests.slice(before);
+      return [own.filter((/** @type {any} */ r) => userTexts(r).some((x) => x.includes('late.pdf'))).length, own.length];
+    };
+    assert.deepEqual(await started(), [1, 1], 'one request, and it names the file');
+    assert.deepEqual(await filesToRead(k.store, k.trip), []);
+    assert.deepEqual(await started(), [0, 0]);
+  });
+}

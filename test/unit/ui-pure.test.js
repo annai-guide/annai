@@ -1474,6 +1474,9 @@ test("the Trace's line marks what an entry keeps as written (English) apart from
   assert.deepEqual(traceStored(e('reading', { kind: 'pdf', how: 'told', text: "What it says (told by model-u, as you can't read PDFs): Check-in 3 PM." })), ["What it says (told by model-u, as you can't read PDFs): Check-in 3 PM."]);
   assert.deepEqual(traceStored(e('net.request', { kind: 'web', tool: 'fetch', url: 'https://x.test/', error: 'Failed to fetch' })), ['Failed to fetch']);
   assert.deepEqual(traceStored(e('wake', { reasons: [{ kind: 'user', text: 'typed' }, { kind: 'file', text: 'A new file' }] })), ['A new file']);
+  // Files held for a turn to come are told in annai's English; a line of theirs held is theirs.
+  assert.deepEqual(traceStored(e('msg.held', { kind: 'file', files: ['/files/a.pdf'], text: 'The user added a file' })), ['The user added a file']);
+  assert.deepEqual(traceStored(e('msg.held', { text: 'どこで食べる？' })), []);
   assert.deepEqual(traceStored(e('heard', { text: 'どこで食べる？', ms: 900 })), []);
   // Each is in the line as the line shows it, so it can be marked where it is.
   for (const x of [e('error', { kind: 'budget', message: 'x'.repeat(150) }), e('backup.peek', { type: 's3', backup: 'c2', problem: '$.files[0].hash: does not match' })]) {
