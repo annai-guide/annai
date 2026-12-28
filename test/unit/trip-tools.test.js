@@ -975,6 +975,91 @@ test("a photo move_file took already is left alone by open_trip after it: Kyoto 
   assert.deepEqual(await eventsIn(k, k.kyoto, ['msg.user']), []);
 });
 
+test("a photo Koe answered while she was still finishing an earlier line goes along at the next move: she hadn't read it", async (t) => {
+  useClock(t);
+  let working = false;
+  let release = () => {};
+  const gate = new Promise((r) => { release = () => r(undefined); });
+  const k = await chatKit({ koe: { talk: [say('Hello.'), say('Let me see.'), say('Kyoto it is.')] } });
+  const chat = k.trip;
+  // Her last call for the first line ends in a tool that takes a while.
+  k.agent.addLoopTools([{ name: 'look_up', pluginId: 'core', group: 'Trips', description: 'Looks something up.', input: { type: 'object', properties: {} }, run: async () => { working = true; await gate; return 'Nothing.'; } }]);
+  await rescript(k, { rules: [{ match: 'the user', reply: { toolCalls: [{ name: 'look_up', input: {} }, { name: 'sleep', input: {} }] } }] });
+  k.agent.send('Hello there');
+  await until(() => working);
+  await opening(k);
+  k.agent.send('', { photos: [await snap(k, 'IMG_1.webp')] });
+  const seqOf = async (/** @type {string} */ type, /** @type {(e: any) => boolean} */ is) => (await eventsIn(k, chat, [type])).find(is)?.seq ?? 0;
+  /** Koe's call that read the photo, or 0. */
+  const answer = async () => {
+    const at = await seqOf('msg.user', (e) => Boolean(e.data.images));
+    return at && seqOf('model.turn', (e) => e.data.tag === 'koe' && e.data.context.to >= at);
+  };
+  for (let i = 0; i < 1000 && !(await answer()); i++) await new Promise((r) => setImmediate(r));
+  const koes = await answer();
+  assert.ok(koes, 'Koe answered the photo');
+  release();
+  await opened(k);
+  // The order that makes the case: her turn ended after Koe's call on the photo.
+  assert.ok((await seqOf('turn.end', (e) => e.data.half !== 'koe')) > koes, 'Koe answered before her turn ended');
+  assert.deepEqual(await filesIn(k, k.kyoto), ['/files/IMG_1.webp']);
+  assert.deepEqual(await filesIn(k, chat), []);
+});
+
+test("a chat from before annai kept turn ends: its old camera photos stay, read by her replies there", async (t) => {
+  useClock(t);
+  const k = await chatKit();
+  for (const name of ['march.webp', 'menu.webp']) {
+    const p = await snap(k, name);
+    await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { wake: `w-${name}`, images: [{ path: p.path, told: '[annai] a photo.' }], text: '(a photo)' } });
+    // The reply's record as written before the loop logged a turn's end: no endLogged key.
+    await record(k.store, k.trip, { type: 'model.turn', actor: 'shiori', data: { tag: 'conversation', wake: `w-${name}`, answeredBy: 'E0' } });
+  }
+  await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: 'the user', reply: call('open_trip', { trip: k.kyoto }) }] });
+  k.agent.send("Let's carry on in Kyoto");
+  await opened(k);
+  assert.deepEqual(await filesIn(k, k.kyoto), []);
+  assert.deepEqual(await filesIn(k, k.trip), ['/files/march.webp', '/files/menu.webp']);
+});
+
+test("a photo a move left behind stays at the next move: the move ended her turn there", async (t) => {
+  useClock(t);
+  const k = await chatKit();
+  const chat = k.trip;
+  const osaka = await createTrip(k.ws, { title: 'Osaka', start: '2027-05-01', end: '2027-05-08' });
+  await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: 'the user', reply: call('open_trip', { trip: k.kyoto, files: ['/trip/files/booking.webp'] }) }] });
+  k.agent.send('', { photos: [await snap(k, 'booking.webp'), await snap(k, 'view.webp')] });
+  await opened(k);
+  assert.deepEqual(await filesIn(k, chat), ['/files/view.webp']);
+  await k.agent.open(chat);
+  await idleAtOnce(k);
+  await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: 'the user', reply: call('open_trip', { trip: osaka }) }] });
+  k.agent.send('Now take me to Osaka');
+  await until(() => k.asks.length === 2);
+  k.agent.answer(k.asks[1].data.tap, 'Open');
+  await until(() => k.agent.target === osaka);
+  await idleAtOnce(k);
+  assert.deepEqual(await filesIn(k, osaka), []);
+  assert.deepEqual(await filesIn(k, chat), ['/files/view.webp']);
+});
+
+test("however many calls came since: a photo she had read before stays, and a hand-over's message still goes with its files", async (t) => {
+  useClock(t);
+  const k = await chatKit();
+  await rescript(k, { rules: [{ match: 'the user', reply: say('A nice view.') }] });
+  k.agent.send('', { photos: [await snap(k, 'view.webp')] });
+  await idleAtOnce(k);
+  const hotel = await handIn(k, 'hotel.pdf');
+  await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { wake: 'w', handed: [hotel], handover: 'h-1', text: 'Our hotel' } });
+  // A long turn's records, hers and Koe's, between that line and her move: more than her last end's page, and than the messages' own size.
+  for (let i = 0; i < 60; i++) await record(k.store, k.trip, { type: 'model.turn', actor: 'system', data: { tag: i % 2 ? 'koe' : 'conversation', wake: 'w', endLogged: true, context: { from: 1, to: 1000 } } });
+  await openBy(k, { trip: k.kyoto }, 'h-1');
+  await idleAtOnce(k);
+  assert.deepEqual(await filesIn(k, k.kyoto), ['/files/hotel.pdf']);
+  assert.deepEqual(await filesIn(k, k.trip), ['/files/view.webp']);
+  assert.deepEqual((await eventsIn(k, k.kyoto, ['msg.user'])).map((/** @type {any} */ e) => e.data.text), ['Our hotel']);
+});
+
 for (const word of ['yes', 'Nope']) {
   test(`"${word}" typed to the card, and not a tap, is the card's answer and not their last line: the line before it is what the next move copies`, async (t) => {
     useClock(t);

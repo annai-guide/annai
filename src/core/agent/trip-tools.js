@@ -1,7 +1,7 @@
 import { createTrip, listTrips, kindOf, tripMirror, scopeTitle, talks, cameFromFile, fileEnd } from '../scopes.js';
 import { resolvePath, rootOf, RESULT_MAX, READ_ON } from './tools.js';
 import { cut as cutAt } from '../web-search.js';
-import { storedTexts, record, endsHerTurn } from './log.js';
+import { storedTexts, record, endsHerTurn, TALK_TAG } from './log.js';
 import { moveFile } from '../waiting.js';
 import { fileText } from '../mail.js';
 import { validate } from '../schema.js';
@@ -176,15 +176,34 @@ export function tripTools(app) {
   /** The paths of the photos just taken with a message: the camera button's (a part she is shown of a stored one has its region; transcript.js #handed). @param {any} e @returns {string[]} */
   const taken = (e) => (Array.isArray(e.data?.images) ? e.data.images : []).filter((/** @type {any} */ i) => i.told && !i.region).map((/** @type {any} */ i) => String(i.path));
   /**
-   * The user's messages the turn works on, in this conversation, oldest first: those of its hand-overs, and those with a photo just taken since her
-   * last turn ended. A camera's photo has no hand-over id, and Koe writes its message under a wake of its own, or none (Koe · Live).
+   * How far into the conversation her last ended turn had read: what is written after that she hasn't seen, a photo that landed while her last call was out
+   * too. A move out of the conversation ended one as well (it writes no turn.end there), and a log from before turn.end is read by her replies (endsHerTurn).
+   * 0: she ended none. Paged, not capped: the records since hold every call of the turn running, and Koe's, which no budget bounds unless the user set one;
+   * the page only sets how much one read brings. @param {string} scope @returns {Promise<number>}
+   */
+  const readTo = (scope) => store.tx(['events'], 'readonly', async (t) => {
+    /** @type {any} */
+    let end;
+    for (let before = 0; ;) {
+      const page = await t.listEvents(scope, { types: ['turn.end', 'model.turn', 'conversation.moved'], reverse: true, limit: 8, ...(before ? { before } : {}) });
+      end ??= page.find((e) => e.type === 'conversation.moved' || endsHerTurn(e));
+      // Her newest call up to that end is the ended turn's last (her turns don't overlap), or, after a turn that made none, the last that read anything.
+      const call = page.find((e) => e.type === 'model.turn' && e.data.tag === TALK_TAG && e.seq <= end?.seq);
+      if (call || page.length < 8) return call?.data.context?.to ?? end?.seq ?? 0;
+      before = page[page.length - 1].seq;
+    }
+  });
+  /**
+   * The user's messages the turn works on, in this conversation, oldest first: those of its hand-overs, and those with a photo just taken, one she hadn't
+   * read when her last turn ended (readTo). A camera's photo has no hand-over id, and Koe writes its message under a wake of its own, or none (Koe · Live).
+   * Their newest 50 messages, what this read held when turn ends shared it: a turn writes none of these but their answers to her questions.
    * @param {ToolCall} call
    */
   const handOvers = async (call) => {
     const ids = call.handovers?.length ? call.handovers : call.handover ? [call.handover] : [];
-    const log = await store.tx(['events'], 'readonly', (t) => t.listEvents(call.scope, { types: ['msg.user', 'turn.end'], reverse: true, limit: 50 }));
-    const end = log.findIndex(endsHerTurn); // newest first; -1: she ended none since these
-    return log.filter((e, i) => e.type === 'msg.user' && (ids.includes(e.data?.handover) || ((end < 0 || i < end) && taken(e).length))).reverse();
+    const read = await readTo(call.scope);
+    const said = await store.tx(['events'], 'readonly', (t) => t.listEvents(call.scope, { types: ['msg.user'], reverse: true, limit: 50 }));
+    return said.filter((e) => ids.includes(e.data?.handover) || (e.seq > read && taken(e).length)).reverse();
   };
   /**
    * The newest line the user said in a conversation (talks: typed, or heard and not set aside), with its words once written down, or null;
