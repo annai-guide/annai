@@ -788,3 +788,42 @@ test("a card's own ask that no card went with (a Stop took them as it was writte
   await idleAtOnce(k);
   assert.ok(k.sent['model-koe'][1].tail.includes(`woke for: ${ASKS}\n`), k.sent['model-koe'][1].tail);
 });
+
+test("with a chat Koe, a second note that comes while her line on the first is still arriving isn't taken as told by that line: she is asked for it ahead of the card", async () => {
+  /** @type {any} */
+  let k = null;
+  // Her line on the first note streams in pieces a second apart, so the second note cuts nothing and waits; the card comes once that line is written.
+  const first = { toolCalls: [{ name: 'speak', input: { text: 'Your table is at noon.' } }, { name: 'sleep', input: {} }], stream: true, pieceMs: 1000 };
+  k = await agentKit([[goesOn(['tell_koe', { text: 'Your table is at noon.' }]), goesOn(['tell_koe', { text: 'The pharmacy shuts at five.' }]), calls(['show', { card: SPOT }]), sleep]], {
+    voice: {}, koe: { type: { rules: [{ match: 'the user wrote', reply: HOLD }, { match: '.', reply: first }] } },
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId !== 'model-0') return;
+      const n = k.sent['model-0'].length;
+      if (n === 2) { await soon(async () => k.sent['model-koe'].length === 2); await new Promise((r) => setTimeout(r, 1500)); }
+      if (n === 3) await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'Your table is at noon.'));
+    } });
+  k.agent.send('Where can we eat?');
+  await idleAtOnce(k, 40_000);
+  assert.ok(!JSON.stringify(k.sent['model-koe'][1].messages).includes('shuts at five'), 'her line was made without the second note');
+  assert.deepEqual((await notes(k)).filter(([why]) => why === 'card'), [['card', ASKS_NOTE_TOO, UP]]);
+});
+
+for (const [what, second, waits] of /** @type {[string, any, (n: any[]) => boolean][]} */ ([
+  ["a second note of Kokoro's", goesOn(['tell_koe', { text: 'The ferry leaves at three.' }]), (n) => n.filter(([why]) => why === 'tool').length === 2],
+  ["annai's ask about Kokoro's card", calls(['show', { card: SPOT }]), (n) => n.some(([why]) => why === 'card')],
+])) {
+  test(`with a chat Koe, a Stop in her line while ${what} waits behind it: she stays quiet`, async (t) => {
+    useClock(t);
+    /** @type {any} */
+    let k = null;
+    k = await agentKit([[goesOn(['tell_koe', { text: 'Your table is at noon.' }]), second, sleep, sleep]], { voice: { playMs: 5000 }, koe: { type: KOE },
+      hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && k.sent['model-0'].length === 2) await soon(async () => (await k.events(['out.speak'])).length === 2 && k.voice.speaker.speaking); } });
+    k.agent.send('Where can we eat?');
+    await soon(async () => waits(await notes(k)));
+    await new Promise((r) => { setTimeout(r, 300); });
+    const [asked, said] = [k.sent['model-koe'].length, (await k.events(['out.speak'])).length];
+    k.agent.stop();
+    await idleAtOnce(k, 60_000);
+    assert.deepEqual([k.sent['model-koe'].length, (await k.events(['out.speak'])).length], [asked, said], 'no turn of hers, nothing said');
+  });
+}

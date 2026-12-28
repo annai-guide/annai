@@ -1447,7 +1447,11 @@ export class Halves {
   stop() {
     const working = this.kokoro.busy;
     this.live.stop(); // whatever its state: Live decides (a call of hers that a close kept ends here too)
-    if (this.koeState === 'text') this.#unsaid = false; // a chat Koe's stopped turn lets its notes go: no card's ask brings one back
+    // A chat Koe's stopped turn lets its notes go, and what waits behind it goes too (a note, a card's ask): it would have her speak again at once. No card's ask brings one back.
+    if (this.koeState === 'text') {
+      this.koe.drop(isForUser);
+      this.#unsaid = false;
+    }
     this.#stopMark++;
     const stopsKokoro = working && this.#works();
     const started = this.kokoro.turning; // before the Stop: a turn that had not started leaves its queue to the clean-up below
@@ -1873,7 +1877,7 @@ export class Halves {
     if (!asks) this.#cards = [];
     if (!this.#works()) return;
     let told = t.told || card;
-    if (asks) this.#note(CARD_ASK(this.#unsaid && this.koeState !== 'live'), 'card', t.wakeId, undefined, () => { this.#cards = []; }); // refused (a full phone): no later note tells of a card long up
+    if (asks) this.#note(CARD_ASK(this.koeState !== 'live' && (this.#unsaid || this.koe.holdsNote)), 'card', t.wakeId, undefined, () => { this.#cards = []; }); // refused (a full phone): no later note tells of a card long up
     // Not where she has told the user herself (voice off): her plain words are her own notes then.
     else if (t.ok && t.finalText && !told && !t.slept && !(t.spoke && this.#types())) {
       told = true;
