@@ -241,7 +241,7 @@ for (const [where, sayIt] of SAY_ITS) {
         assert.ok(Date.now() - at < 3000, `the note was said ${Date.now() - at} ms after the tap, her cut reply having had 5.6 s to go`);
         await k.voice.speaker.quiet();
         assert.deepEqual(clips, [['m-say:Coming up is Kestrel Bridge, the long white arch over the gorge.', false], ['m-say:Look left as you cross.', false]], 'the piece, whole, with her voice silent');
-        assert.equal(textsIn(k).filter((x) => TOLD.test(x) || /annai has just said this to the user itself, word for word, written ahead for "Kestrel Bridge"/.test(x)).length, 1, 'told once');
+        assert.equal(textsIn(k).filter((x) => TOLD.test(x)).length, 1, 'told once');
         const said = (await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text.endsWith('✂'), Boolean(e.data.voice)]);
         assert.deepEqual(said, [[true, true], [false, true]], 'her line up to where it was cut, and the note, aloud');
         assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.aloud), [undefined], 'Say it writes nothing: only the silent card\'s entry');
