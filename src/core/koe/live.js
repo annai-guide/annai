@@ -1754,8 +1754,9 @@ export class LiveKoe {
 
   /** @param {Turn} t */
   #mayPlay(t) {
-    // A voice that won't play waits for nobody: its words are written now, whatever annai's other voice is doing (a clip that never ends, while sound is stuck).
-    if (this.#maySound() && this.#otherVoice()) return false;
+    // A voice that won't play waits for nobody: its words are written now, whatever annai's other voice is doing (a clip that never ends, while sound is stuck). One that will waits for that
+    // voice, and for something urgent on its way in (its microphone may still be opening), which would cut it at once.
+    if (this.#maySound() && (this.#otherVoice() || this.#urgent?.sent === 0)) return false;
     if (this.#speaking && this.#afterCap) return true; // sound that never stops, not someone speaking: she would wait for good
     const now = Date.now();
     // What they say while she looks something up waits for her answer (#looksUp), so its voice waits while they speak, on every route and in a noisy room too, and their first pause since her word came is waited out

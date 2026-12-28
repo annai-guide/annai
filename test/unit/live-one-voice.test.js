@@ -312,6 +312,21 @@ for (const [what, comes] of /** @type {[string, (k: any) => unknown][]} */ ([
   });
 }
 
+test("her goodbye waits behind a piece of annai's, something urgent comes, and the microphone is slow to open: no word of the goodbye is said before it", async () => {
+  const { k, said } = await goodbye({}, () => {}, [{ said: LEAVE, audio: tone(0.3) }]);
+  try {
+    const { open } = k.platform.mic;
+    k.platform.mic.open = async (/** @type {any[]} */ ...a) => { await wait(600); return open.apply(k.platform.mic, a); };
+    await k.agent.channel.send('kokoro', 'Tell them to leave now.', 'immediate', 'tool', undefined, undefined, LEAVE);
+    await said;
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === LEAVE), 10_000);
+    const lines = (await k.events(['out.speak'])).slice(1).map((/** @type {any} */ e) => [e.data.text, e.data.voice]);
+    assert.deepEqual(lines, [['Good night.', undefined], [LEAVE, true]]);
+  } finally {
+    await k.done();
+  }
+});
+
 test("her goodbye is being said, a note of Kokoro's waits, and his urgent one replaces it: the old one is neither said nor shown", async () => {
   const [older, newer] = ['The museum opens at nine.', 'Correction: the museum opens at ten.'];
   const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, { ...NIGHT, audio: tone(3) }, { said: newer, audio: tone(0.3) }, { said: older, audio: tone(0.3) }], { pace: 1, voice: { playMs: 800 } });
