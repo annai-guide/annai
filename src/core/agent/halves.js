@@ -67,8 +67,11 @@ const onCard = (cards, options) => Array.isArray(options) && options.length > 0 
  * What Koe is asked when Kokoro's turn ends with a card that no note of hers came with: a card alone is silent, and in a car nobody sees it. One sentence, whatever they have said since the
  * card came up (a tap on one of its choices takes the card out instead, as annai knows that for certain: #koeLogged). It names no way out but for a question they have answered: with "if you
  * have just told them, call already_told", Koe (Gemini 3.5 Flash Lite) took it after a line about something else, and the card had no word (real Live and Gemini, 2026-12-23).
+ * It asks too for a note above that she hasn't told: any line of hers settles every note before it, so a chat Koe whose sentence was about the card alone lost a note written ahead of it (still
+ * unsaid as the ask went in, it was never said in 8 of 12 talks; with these words in 0 of 11: Gemini 3.5 Flash Lite, 2026-12-28). A live Koe is sent this ask only after her words for such a
+ * note (live.js #idle), and in 22 talks with each wording she said it every time and never twice; one with these words had a second card and no word (Gemini 3.8 Live, 2026-12-28).
  */
-/* en */ const CARD_ASK = "Tell the user aloud, in one short sentence of your own, what matters on the card above, with its question if it asks one. If they have answered it, ask them nothing; if you have nothing to add then, call already_told.";
+/* en */ const CARD_ASK = "Tell the user aloud, in a short sentence of your own, what matters on the card above, with its question if it asks one, and first any note above that you haven't told them yet. If they have answered it, ask them nothing; if you have nothing to add then, call already_told.";
 /** How long Koe rests after its whole list failed, at least: its list's rest on the bench (by its role), so a call of Koe's meanwhile (a note of Kokoro's was queued, say) asks none of its models. */
 export const KOE_REST_MS = 60_000;
 const KOKORO_ONLY = ['personality', 'restart'];

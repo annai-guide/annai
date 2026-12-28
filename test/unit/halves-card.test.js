@@ -20,7 +20,7 @@ const MENU_LINE = '[shown to the user] "Lunch: Which one? (choices: [\\"Soba\\",
 const SPOT_LINE = '[shown to the user] "Pier 9 (place: {\\"name\\":\\"Pier 9\\"})"';
 const SEEN = 'The user sees the card above on their screen already, its buttons too.';
 const UP = `${SEEN} Only speak of it: no show or ask of the card again.`;
-const ASKS = "Tell the user aloud, in one short sentence of your own, what matters on the card above, with its question if it asks one. If they have answered it, ask them nothing; if you have nothing to add then, call already_told.";
+const ASKS = "Tell the user aloud, in a short sentence of your own, what matters on the card above, with its question if it asks one, and first any note above that you haven't told them yet. If they have answered it, ask them nothing; if you have nothing to add then, call already_told.";
 /** What the conversation shows: each line with who made it. @param {any} k */
 const shown = async (k) => (await k.events(['out.speak', 'out.show', 'out.ask', 'reminder'])).map((/** @type {any} */ e) => `${e.type.replace('out.', '')} ${e.data.half ?? 'annai'}: ${e.data.text ?? e.data.question ?? e.data.card.title}`);
 /** The notes Kokoro's side wrote for Koe. @param {any} k */
@@ -143,6 +143,17 @@ test("a card after Kokoro's last words to Koe asks for its own word; what she te
   later.agent.send('Where can we eat?');
   await idleAtOnce(later);
   assert.deepEqual(await notes(later), [['tool', 'Your table is at noon.'], ['card', ASKS, UP]]);
+});
+
+test("what Kokoro told Koe just ahead of her card isn't lost behind it: asked about the card, Koe reads that note above the ask and is asked to tell it first where she hasn't", async (t) => {
+  useClock(t);
+  const k = await agentKit([[goesOn(['tell_koe', { text: 'Your table is at noon.' }]), calls(['show', { card: MENU }]), sleep]], { voice: {}, koe: { type: KOE } });
+  k.agent.send('Where can we eat?');
+  await idleAtOnce(k);
+  const read = JSON.stringify(k.sent['model-koe'].at(-1));
+  const note = read.indexOf('Your table is at noon.');
+  const ask = read.indexOf("and first any note above that you haven't told them yet");
+  assert.ok(note >= 0 && note < ask, read);
 });
 
 test("Kokoro's plain words that end a turn which showed a card are her own notes: Koe is asked for a word about the card, not given them", async (t) => {
