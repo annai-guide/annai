@@ -72,14 +72,19 @@ async function stopPart(map, answer) {
 }
 
 test("a big city's stop: its part holds the first kilometer whole, outlines too, and 3,000 of the rest; it says it was cut, and how far it is whole; one request", async () => {
-  const { part, asked } = await stopPart((at) => cityAround(at, { near: 1200, far: 20_000 }));
+  // The city's places end at 950 m and begin again at 1,100 m: an outline at 1,005 m, numbered after all of them, is asked for with the first kilometer
+  // or, with the far places' numbers lower than its own, is never held.
+  const { part, asked } = await stopPart((at) => [...cityAround(at, { near: 1200, far: 20_000 }), placeAt(at, 'way', 999_999, 1005, { name: 'Last Park', leisure: 'park' })]);
   assert.equal(asked.length, 1);
-  assert.equal(part.rows.length, 4200);
+  // The whole query: the first kilometer's set with its count, unlimited, then the rest of the circle without it, 3,000 at most.
+  assert.match(asked[0], /^data=\[out:json\]\[timeout:60\];\((nwr\(around:1010,33\.2627,-84\)[^;]+;)+\)->\.near;\.near out count;\.near out center tags;\(\((nwr\(around:5000,33\.2627,-84\)[^;]+;)+\); - \.near;\);out center tags 3000;$/);
+  assert.equal(part.rows.length, 4201);
   assert.deepEqual([part.cut, part.whole, part.area.radius], [true, 1010, 5000]);
-  assert.equal(part.rows.filter((/** @type {any} */ r) => r[6] === 'parks').length, 120, 'every park of the first kilometer');
+  assert.equal(part.rows.filter((/** @type {any} */ r) => r[6] === 'parks').length, 121, 'every park of the first kilometer');
+  assert.ok(part.rows.some((/** @type {any} */ r) => r[1] === 'Last Park'), 'the outline at its edge');
   assert.equal(part.rows.filter((/** @type {any} */ r) => r[6] === 'toilets').length, 12, 'every toilet');
-  assert.equal(part.rows.filter((/** @type {any} */ r) => Number(String(r[0]).slice(1)) >= 100_000).length, 1200, 'every place of it');
-  assert.equal(new Set(part.rows.map((/** @type {any} */ r) => r[0])).size, 4200, 'each once');
+  assert.equal(part.rows.filter((/** @type {any} */ r) => Number(String(r[0]).slice(1)) >= 100_000).length, 1201, 'every place of it');
+  assert.equal(new Set(part.rows.map((/** @type {any} */ r) => r[0])).size, 4201, 'each once');
 });
 
 test("a town's stop: its part holds every place within 5 km, each once, and says nothing of a cut, though with its first kilometer they are more than 3,000", async () => {
