@@ -6,7 +6,10 @@ import { record } from '../../../src/core/voice/recorder.js';
 const tone = (seconds, hz = 440) => encodeWav(Float32Array.from({ length: Math.round(seconds * 16000) }, (_, i) => 0.3 * Math.sin((2 * Math.PI * hz * i) / 16000)), 16000);
 
 /** @param {any} test @param {any} assert */
-export default function (test, assert) {
+export default async function (test, assert) {
+  // A page may start sound only once it has had a tap, and the spec's first ask counts as one (browser-suites.spec.js): a loaded machine runs the rows before it.
+  while (!navigator.userActivation.hasBeenActive) await new Promise((r) => { setTimeout(r, 20); });
+
   test('the player plays a clip to its end, and its loudness reaches the glow', async () => {
     /** @type {number[]} */
     const levels = [];
@@ -18,10 +21,25 @@ export default function (test, assert) {
 
   test('a stop ends playing at once, and says how much was heard', async () => {
     const stop = new AbortController();
-    setTimeout(() => stop.abort(), 400);
-    const r = await browserPlatform().player.play({ data: tone(2), mediaType: 'audio/wav' }, { signal: stop.signal });
-    assert.equal(r.ended, false);
-    assert.ok(r.fraction > 0.05 && r.fraction < 0.6, `fraction ${r.fraction}`);
+    /** The player's one element. @type {HTMLMediaElement | undefined} */
+    let element;
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () { element = this; return play.call(this); };
+    try {
+      const going = browserPlatform().player.play({ data: tone(2), mediaType: 'audio/wav' }, { signal: stop.signal });
+      // Stopped once 0.2 s of it has played, not a time after the call: how long the sound takes to start is the machine's (0.3 s under load). The 5 s is what
+      // the rows below give a clip to end.
+      for (const by = Date.now() + 5000; !((element?.currentTime ?? 0) > 0.2) && Date.now() < by;) await new Promise((r) => { setTimeout(r, 20); });
+      const at = element?.currentTime ?? 0;
+      stop.abort();
+      assert.ok(element?.paused, 'paused as the stop came');
+      const r = await going;
+      assert.equal(r.ended, false);
+      // What was heard is where it stopped, of its 2 s: read twice in one task, so the same but for a step of the sound's clock.
+      assert.ok(at > 0.2 && Math.abs(r.fraction - at / 2) < 0.01, `fraction ${r.fraction}, stopped ${at} s into 2 s`);
+    } finally {
+      HTMLMediaElement.prototype.play = play;
+    }
   });
 
   test('a clip played over another ends that one where it was, as a stop would, and plays to its own end: the one element says nothing of a clip a new one replaces (sound-start 15.5)', async () => {
