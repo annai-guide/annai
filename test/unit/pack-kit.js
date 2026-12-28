@@ -66,7 +66,7 @@ export const overpassOf = (map) => (_url, init) => {
   const [first, rest] = q.split('->.near;.near out count;.near out center tags ');
   if (!rest) return { elements: out(within(q)) };
   const close = within(first);
-  return { elements: [{ type: 'count', id: 0, tags: { nodes: '0', ways: '0', relations: '0', total: String(close.length) } }, ...out(close), ...out(within(rest).filter((e) => !close.includes(e)))] };
+  return { elements: [{ type: 'count', id: 0, tags: { nodes: '0', ways: '0', relations: '0', total: String(close.length) } }, ...out(close), ...out(within(rest).filter((e) => !rest.includes(' - .near;') || !close.includes(e)))] };
 };
 
 /** What English Wikipedia has near Bixby and near Nepenthe,in the shape of its real answers (fixtures/places/wiki-pack-*.json). @param {string} url */
