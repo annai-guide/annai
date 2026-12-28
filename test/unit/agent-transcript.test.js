@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
-import { record, INLINE_MAX, TALK_TAG } from '../../src/core/agent/log.js';
+import { record, INLINE_MAX, TALK_TAG, KOE_TAG } from '../../src/core/agent/log.js';
 import { Transcript, resolveEvent, repair } from '../../src/core/agent/transcript.js';
 import { utf8 } from '../../src/core/bytes.js';
 import { sha256Hex } from '../../src/core/hash.js';
@@ -339,8 +339,9 @@ test("what a restart carries is read from the records of what it takes up: a cut
     }, false, [true, 'h-1', 'h-1']],
     // conversation.moved: the hand-over's turn was let go to another trip and killed before its "left" record; a watch kept while closed carries none,
     // and the move ended the hand-over: none is owed to a later line.
-    ["a hand-over's turn let go to another trip (conversation.moved), then a watch written while it was closed: none", async (log) => {
+    ["a hand-over's turn let go to another trip (conversation.moved), then a watch written while it was closed: none", async (log, store) => {
       await log('wake', { id: 'w-1', reasons: [{ kind: 'user', text: 'typed', handover: 'h-1' }], handover: 'h-1' });
+      await modelTrace(store, SCOPE).turn(/** @type {any} */ ({ ...info, wake: 'w-1', handover: 'h-1', endLogged: true }), '', '', [{ type: 'tool_call', id: 'o', name: 'open_trip', input: { trip: 'trip-2' } }]);
       await log('conversation.moved', { to: 'trip-2', title: 'Kyoto' });
       await log('wake', { id: 'w-2', reasons: [{ kind: 'trigger', text: 'The watch fired.' }] });
     }, true, [true, null, null]],
@@ -406,6 +407,86 @@ test("the user carried the conversation on in another trip (open_trip's card): h
   await record(store, SCOPE, { type: 'tool.result', actor: 'system', data: { id: 'o', name: 'open_trip', ok: true, cut: false, ms: 1, wake: 'w-1' }, texts: [['content', 'The user carried this conversation on in Kyoto.']] });
   assert.equal((await Transcript.load(store, SCOPE)).unanswered, false);
 });
+
+// A file added here, or a line sent here, that no request of hers had read as they chose Open on annai's card ("Carry on in Kyoto?"): the move settles what
+// waited but that, which went nowhere.
+for (const half of /** @type {const} */ (['one', 'kokoro', 'koe'])) {
+  const hers = half !== 'koe';
+  /** A chat she left by the card, as the loop writes it. @param {{ had?: any[], early?: any[], waiting?: any[], order?: 'result' | 'move', then?: any[] }} o had: what her request had read; early: written while it was out; waiting: while the card waits; order: what is written first; then: after the move */
+  const left = async ({ had = [], early = [], waiting = [], order = 'result', then = [] }) => {
+    const store = createMemoryStore();
+    const log = (/** @type {any} */ ev) => record(store, SCOPE, { actor: 'system', ...ev });
+    for (const ev of had) await log(ev);
+    const asked = await log({ type: 'msg.user', actor: 'user', data: { wake: 'w-1', split: true }, texts: [['text', 'Carry on in Kyoto']] });
+    for (const ev of early) await log(ev);
+    await modelTrace(store, SCOPE).turn(/** @type {any} */ ({ ...info, tag: hers ? TALK_TAG : KOE_TAG, endLogged: true, context: { from: 1, to: asked.seq } }), '', '', [{ type: 'tool_call', id: 'o', name: 'open_trip', input: { trip: 'trip-2' } }]);
+    for (const ev of waiting) await log(ev);
+    const result = { type: 'tool.result', data: { id: 'o', name: 'open_trip', ok: true, ms: 1, wake: 'w-1', ...(hers ? {} : { half: 'koe' }), content: 'They chose Open.' } };
+    const moved = { type: 'conversation.moved', actor: 'shiori', data: { to: 'trip-2', title: 'Kyoto' } };
+    for (const ev of order === 'result' ? [result, moved] : [moved, result]) await log(ev);
+    for (const ev of then) await log(ev);
+    const t = await Transcript.load(store, SCOPE, { half, nonce: 'n' });
+    /** What she reads after her call, each line by a word of it. */
+    const read = t.messages.at(-1)?.parts.map((/** @type {any} */ p) => /They chose|carried|late\.pdf|more\.pdf|The watch|tapped Undo|\[heard\]|Ramen|Zulu|Yankee/.exec(p.content ?? p.text)?.[0]);
+    return { t, read };
+  };
+  const file = (/** @type {string} */ name) => ({ type: 'wake', data: { id: 'w-2', ...(hers ? {} : { half: 'koe' }), reasons: [{ kind: 'file', files: [`/files/${name}`], text: `The user added a file: /trip/files/${name}` }] } });
+  const watch = { type: 'wake', data: { id: 'w-3', ...(hers ? {} : { half: 'koe' }), reasons: [{ kind: 'trigger', text: 'The watch fired.' }] } };
+  // A said line (Koe's, or one Shiori's own), and its words written down later.
+  const by = half === 'one' ? {} : { half: 'koe' };
+  const said = { type: 'heard', data: { id: 'h', wake: 'w-4', ...by } };
+  const words = { type: 'heard.text', data: { of: 'h', wake: 'w-4', text: 'Ramen first.', ...by } };
+
+  test(`${half}: a file added while the card of a move waits ${hers ? 'is still hers to read after it, below its line; the rest that waited is settled and stays above' : 'settles with the rest: Koe reads no files'}`, async () => {
+    for (const [what, o, kept, above] of /** @type {[string, any, string[], string[]][]} */ ([
+      ['one file', { waiting: [file('late.pdf')] }, ['late.pdf'], []],
+      ['two, and a watch between', { waiting: [file('late.pdf'), watch, file('more.pdf')] }, ['late.pdf', 'more.pdf'], ['The watch']],
+      ['a file and a watch in one wake', { waiting: [{ type: 'wake', data: { ...watch.data, reasons: [...file('late.pdf').data.reasons, ...watch.data.reasons] } }] }, ['late.pdf'], ['The watch']],
+      ['one added while her request was out: she never read it', { early: [file('late.pdf')] }, ['late.pdf'], []],
+      // The words come after the file, while its line still stands where it can be moved: it stays a file's line.
+      ['one added while her request was out, then a said line\'s words', { early: [said, file('late.pdf'), words] }, ['late.pdf'], ['[heard]', 'Ramen']],
+      ['one added while the card waits, then a said line\'s words', { waiting: [said, file('late.pdf'), words] }, ['late.pdf'], ['[heard]', 'Ramen']],
+    ])) {
+      const { t, read } = await left(o);
+      assert.deepEqual([t.unanswered, hers && t.waiting, t.handover, t.sentAt], [hers, hers && 'wake', null, undefined], what);
+      if (hers) assert.deepEqual(read, ['They chose', ...above, 'carried', ...kept], what);
+      else assert.equal(read?.at(-1), 'carried', what);
+    }
+    // The move written before her call's result, as a phone that refused the result has it once the open gives one.
+    const first = await left({ waiting: [file('late.pdf')], order: 'move' });
+    assert.deepEqual([first.t.unanswered, first.read], [hers, hers ? ['They chose', 'carried', 'late.pdf'] : ['They chose', 'late.pdf', 'carried']]);
+    // An Undo of what went with the move settles no file, and follows it.
+    const undone = await left({ waiting: [file('late.pdf')], then: [{ type: 'handover.undo', actor: 'user', data: { handover: 'h-1', undone: 0 } }] });
+    assert.deepEqual([undone.t.unanswered, undone.read?.at(-1)], [hers, 'tapped Undo']);
+    // Taken below a second line of a move, it still stands there once.
+    const twice = await left({ waiting: [file('late.pdf')], then: [{ type: 'conversation.moved', actor: 'shiori', data: { to: 'trip-3', title: 'Nara' } }] });
+    if (hers) assert.deepEqual(twice.read, ['They chose', 'carried', 'carried', 'late.pdf']);
+    // No file that waits, or one she has read: nobody wakes.
+    const none = await left({ had: [file('late.pdf')], waiting: [watch] });
+    assert.deepEqual([none.t.unanswered, none.t.sentAt, none.read], [false, undefined, ['They chose', 'The watch', 'carried']]);
+  });
+
+  test(`${half}: a line they sent that no request of hers had read ${hers ? "is still hers after a move, below its line, with its hand-over and when they sent it" : "settles with the rest: the line is Kokoro's to take up"}`, async () => {
+    const [before, sent] = ['2026-12-20T09:00:00.000Z', '2026-12-20T10:00:00.000Z'];
+    // split: as Koe's turn writes it; without, as the open writes one Koe still held.
+    const line = (/** @type {string} */ text, /** @type {any} */ data) => ({ type: 'msg.user', actor: 'user', data: { wake: 'w-2', ...data }, texts: [['text', text]] });
+    const ticket = { handed: [{ path: '/trip/files/t.pdf', type: 'application/pdf', name: 't.pdf', new: true }], handover: 'h-1' };
+    for (const [what, o, kept] of /** @type {[string, any, string[]][]} */ ([
+      ['one Koe wrote', { waiting: [line('Zulu', { split: true, sent, ...ticket })] }, ['Zulu']],
+      ['one the open wrote', { waiting: [line('Zulu', { sent, ...ticket })] }, ['Zulu']],
+      ['one Koe wrote while her request was out', { early: [line('Zulu', { split: true, sent, ...ticket })] }, ['Zulu']],
+      ['a file, then a tap: theirs still, the newest line\'s time, the hand-over of the one before', { waiting: [line('Zulu', { sent: before, ...ticket }), file('late.pdf'), line('Yankee', { chose: true, sent })] }, ['Zulu', 'late.pdf', 'Yankee']],
+    ])) {
+      const { t, read } = await left(o);
+      assert.deepEqual([t.unanswered, hers && t.waiting, t.handover, t.sentAt], hers ? [true, 'user', 'h-1', Date.parse(sent)] : [false, false, null, undefined], what);
+      assert.equal(t.owedHandover, hers ? 'h-1' : null, `${what}: a turn for it that fails leaves it to Try again`);
+      if (hers) assert.deepEqual(read?.filter(Boolean), ['They chose', 'carried', ...kept], what);
+      else assert.equal(read?.at(-1), 'carried', what);
+    }
+    const after = await left({ waiting: [line('Zulu', { sent, ...ticket })], then: [watch] });
+    assert.equal(after.t.handover, hers ? 'h-1' : null, 'a watch written there before they come back keeps it');
+  });
+}
 
 // A server may use an id again: one that says "0" for every call, or counts the calls the request holds (Kimi's ids on SGLang and vLLM), which starts lower once Koe's
 // window has let old ones go. The transcript took one result an id, so she never saw the second and said the same again.
