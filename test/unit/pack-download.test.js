@@ -2310,6 +2310,9 @@ test("one order for every reader: the lead lists, the guides, then the further s
     });
     assert.deepEqual(kinds.filter((k, i) => k !== kinds[i - 1]), ['lead', 'guides', 'further', 'osm', 'stage'], `${editions}`);
     assert.deepEqual([kinds.filter((k) => k === 'lead').length, kinds.filter((k) => k === 'further').length], [lead * editions.length, (wikis.length - lead) * editions.length + wikis.length]);
+    // Today's stops before the trip's last: a download that is cut has the nearest days' articles.
+    const at = net.asked.filter((_, i) => kinds[i] === 'further').map((a) => wikis.findIndex((p) => p.at.join('|') === new URL(a.url).searchParams.get('ggscoord')));
+    assert.deepEqual(at, [...at].sort((a, b) => a - b), `${editions}: in the plan's order`);
   }
 });
 

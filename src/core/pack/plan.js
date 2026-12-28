@@ -29,7 +29,7 @@ export const STOP_M = 5000;
 export const CORRIDOR_M = 3000;
 export const STRETCH_KM = 40;
 export const WIKI_EVERY_KM = 15;
-/** A point of the way this near one that has its list gets none: in the country 20 English articles reach 6 to 10 km (San Gimignano, Montepulciano, 2026-12-28). */
+/** A point of the way this near a lead list gets none (one near a further stop's does): in the country 20 English articles reach 6 to 10 km (San Gimignano, Montepulciano, 2026-12-28). */
 export const WIKI_APART_KM = 7;
 /**
  * Stops nearer than this are one place, with one list. Farther apart each has its own, as 20 articles reach 124 to 1,284 m round most stops of made-up
