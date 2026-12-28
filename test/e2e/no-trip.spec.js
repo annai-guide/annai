@@ -120,6 +120,7 @@ test('the "Shiori, no trip" row shows only once `me` has a line of the user\'s, 
   await expect(meRow(page)).toBeVisible(FIRST_DRAW);
   expect(await page.locator('.past .trip-card .name').allTextContents()).toEqual(['Earlier chat', 'Shiori, no trip', 'Later chat']);
   const lastOpen = () => page.evaluate(() => localStorage.getItem('annai.open'));
+  await expect.poll(lastOpen).not.toBeNull(); // home doesn't wait for the open
   const open = await lastOpen();
   await meRow(page).click();
   await expect(page).toHaveURL(/#\/talk\/me$/);
