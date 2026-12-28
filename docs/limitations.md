@@ -2763,7 +2763,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### "Hear Shiori tell it" can wait behind a question, be told after they took it back, or end after a word
 - **Kind:** deferred.
-- **What the traveller sees:** while a question Koe asked (or Shiori, as one) waits on the screen, nothing is told until they answer it. Tapped while a line is being answered, it is told even if they then type "never mind the recap". A Stop drops it in both. Where Koe · Chat's model ends or fails after a whole line of hers ("One moment.", or the recap's first part), or a live Koe answers with nothing, no more is told and nothing says so; a second tap asks for it again.
+- **What the traveller sees:** while a question Koe asked (or Shiori, as one) waits on the screen, nothing is told until they answer it. Tapped while a line is being answered, it is told even if they then type "never mind the recap". A Stop drops it in both. Where the chat model that tells it ends or fails after a whole line ("One moment.", or the recap's first part), where it gives nothing back while a line of theirs waits, or where a live Koe answers with nothing, no more is told and nothing says so; a second tap asks for it again.
 - **Why:** a question holds the turn it was asked in; and annai can't tell that a later line takes the tap back, nor whether what she said was the recap. Each would need a rule of its own, for a rare order of taps.
 - **Revisit when:** no mend is planned yet: whether it stays as it is has not been decided.
 
