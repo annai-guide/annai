@@ -619,7 +619,7 @@ for (const [who, o] of /** @type {[string, any][]} */ ([['voice off', {}], ['Koe
       [...(await Transcript.load(k.store, k.trip)).heldLines.values()].flatMap((x) => x?.wake.files ?? []),
       (await eventsIn(k, k.trip, ['wake'])).filter((/** @type {any} */ e) => e.data.half !== 'koe').flatMap((/** @type {any} */ e) => e.data.reasons.flatMap((/** @type {any} */ r) => r.files ?? [])),
     ];
-    await until(async () => (await inLog())[0].length > 0);
+    await new Promise((r) => setTimeout(r, 20)); // the held copy isn't waited for
     assert.deepEqual(await inLog(), [['/files/late.pdf'], []], 'held while the card waits');
     k.agent.answer(k.asks[0].data.tap, 'Open');
     await until(() => k.agent.target === k.kyoto);
