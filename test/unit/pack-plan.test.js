@@ -54,7 +54,24 @@ test('a day in a city: each stop has its own Wikipedia list, one 120 m from anot
   const plan = packPlan({ trip: null, items: cityDay });
   assert.deepEqual(wikiOf(plan).map((p) => p.label), ['near Hotel', 'near Museum', 'near Market', 'near Park']);
   assert.deepEqual(wikiOf(plan).map((p) => p.at), cityDay.slice(0, 4).map(({ item }) => [item.place.lat, item.place.lng]));
+  // The hotel's is the lead list, the one a pack with a list every 7 km had: the others are further stops' own.
+  assert.deepEqual(wikiOf(plan).map((p) => p.lead), [true, false, false, false]);
   assert.equal(estimate(wanted(plan, ['en']), 0, ['en']), 2 * SIZES.osmStop + 4 * SIZES.wikipedia); // the museum and the market share the hotel's places
+});
+
+/** The plan of made-up stops in the order given, each `north` and `east` kilometres from one point inland. @param {[string, number, number][]} stops */
+const planOf = (stops) => packPlan({ trip: null, items: stops.map(([name, north, east], k) => ({ path: `/plan/${k}.json`, item: { title: name, start: { at: new Date(Date.UTC(2026, 10, 25, k)).toISOString() }, place: { name, lat: 39 + north / 111.195, lng: -95 + east / (111.195 * Math.cos((39 * Math.PI) / 180)) } } })) });
+
+test('the lead lists are those of a list every 7 km, the way\'s among them: a stop near one has its own as well, and a list of the way goes for a lead one alone', () => {
+  // A castle 21 km south of the hotel, then a station 6 km east of the hotel: the way from the castle to the station passes 6.8 km from the station,
+  // whose list is a further one (6 km from the hotel's), and 7.8 km from the hotel.
+  const lists = wikiOf(planOf([['Hotel', 0, 0], ['Castle', -21, 0], ['Station', 0, 6]]));
+  assert.deepEqual(lists.map((p) => [p.label, p.lead]), [['near Hotel', true], ['near Castle', true], ['near Station', false], ['between Castle and Station', true]]);
+});
+
+test("a stop 7 km from every lead list has one, though a further stop's list is 30 m from it", () => {
+  const lists = wikiOf(planOf([['Hotel', 0, 0], ['Gate', 6.98, 0], ['Back at the hotel', 0.02, 0], ['Shrine', 7.01, 0]]));
+  assert.deepEqual(lists.map((p) => [p.label, p.lead]), [['near Hotel', true], ['near Gate', false], ['near Shrine', true]]);
 });
 
 test("a stop taken out of a day in a city, or moved, takes only its own Wikipedia list with it: the other stops' stay in the pack", () => {
