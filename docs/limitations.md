@@ -2674,12 +2674,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** it happens on a real trip.
 - **Approved:** 2026-12-24, chief's decision C1220 (not the user's words), Q-IE option (a); undo: "build a rule that notices when they have left".
 
-### A booking for another trip, photographed with annai's camera button, is filed in the trip that is open
-- **Kind:** deferred.
-- **What the traveller sees:** with one trip open (or a new conversation), they photograph the confirmation of a hotel of another trip: the booking lands where they are, and the other trip's Plan lacks it (by reading; no run had a second trip). The same photo added with + goes to its trip: there she is told to look first.
-- **Why:** the camera's photo gets the booking's own instructions (`FILE_BOOKING`), not a hand-over's "First look in list_trips", which would cost a request on every photo of a view.
-- **Revisit when:** the next version: one clause for a booking of another of their trips, measured with a second trip; and with it whether the camera's words can be much shorter, as her instructions hold most of them.
-
 ### A misread date or code in a photo can be saved as fact
 - **Kind:** known limitation.
 - **What the traveller sees:** they photograph a confirmation that is hard to read (blurred, a fold across the date, a far-away screen), and Shiori files a wrong date, time or code with nothing to check, and says so as fact. On pictures made hard on purpose (2026-12-24): Gemini 3.5 Flash-Lite in about a quarter to a third of the hard parts, Claude Sonnet 5.6 in one of ten. The original opens from the booking, to compare.

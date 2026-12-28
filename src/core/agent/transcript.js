@@ -638,6 +638,8 @@ export class Transcript {
    * photos that are no booking: without it Claude Sonnet 5.6 told the traveller of a menu that it was "not a booking". @param {any} d @returns {Part[]}
    */
   #handed(d) {
+    // No word of another trip: a hotel of another of theirs, taken here, was filed here in 0 of 23 runs (the same model, 2026-12-28). She moved it to its trip, in 7
+    // of the 15 in a new conversation after annai's card asked them; of those cards 4 were answered yes, and it was in its trip in all 4.
     const photo = this.half !== 'koe' && d.images?.some((/** @type {any} */ i) => i.told && !i.region) ? /* en */ `${FILE_BOOKING} If none is, don't say so.` : '';
     const came = Array.isArray(d.handed) && d.handed.length ? handOverText(d.handed, { koe: this.half === 'koe' }) : '';
     return [photo, came, d.coming ? comingText(Number(d.coming)) : ''].flatMap((text) => (text ? [{ type: /** @type {const} */ ('text'), text: /* en */ `[annai] ${text}` }] : []));
