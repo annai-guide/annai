@@ -2285,10 +2285,10 @@ test('a Stop during a tidy-up lets go of what waits behind it; a file that waite
 test("with Koe · Live a file added while Kokoro works is held, and the next page reads it, once", async (t) => {
   /** @type {any} */
   const k = await liveKit([{ said: 'Sure.', audio: tone(0.2) }], { hold: () => new Promise(() => {}) });
-  t.after(() => k.done());
+  t.after(() => { k.agent.kokoro.interrupt(); return k.done(); }); // the request that never answers has a limit of its own: ended, it keeps no timer
   await k.voice.unlock();
   k.agent.send('Q1 a?');
-  await soon(async () => k.agent.kokoro.turning && (await eventsIn(k, ['out.speak'])).length === 1, 5000);
+  await soon(async () => k.requests.length > 0 && (await eventsIn(k, ['out.speak'])).length === 1, 5000); // her request is out, and never answered
   await addFile(k);
   await soon(async () => (await filesToRead(k.store, k.trip)).length === 1, 5000);
   assert.equal(k.agent.koeState, 'live');
@@ -2299,6 +2299,7 @@ test("with Koe · Live a file added while Kokoro works is held, and the next pag
   /** @type {any[]} */
   const asked = [];
   const llm = { ...k.llm };
+  k.llm.call = () => new Promise(() => {}); // the old page makes no other
   k.llm.types().get('scripted').run = async function* (/** @type {any} */ { request }) {
     asked.push(holds(request).heard);
     yield { type: 'tool_call', id: `n${asked.length}`, ...S };
