@@ -1121,11 +1121,12 @@ export class Halves {
    * Words held before the files they go with are kept (composer.js handOver), under the id their message then takes (send, wake); send's own held copy has the
    * files too. coming: how many files, for a page that dies before they are kept: the next one says so; with them alone, `text` is what a message with no words says
    * (PHOTO_ONLY, FILES_ONLY). handed, handover: the files kept already, which go with the words should the new ones never come. With no text, the copy is let go.
-   * @param {string} text @param {{ scope: string, typed?: boolean, coming?: number, line?: string, handed?: import('../handover.js').HandedFile[], handover?: string }} o
+   * @param {string} text @param {{ scope: string, typed?: boolean, coming?: number, line?: string, handed?: import('../handover.js').HandedFile[], handover?: string, files?: string[] }} o
+   *   files: added to Files by hand (bring-in.js), held as their `file` wake is
    * @returns {{ line: string, sent: number }} its id and when they sent it, for send
    */
   holdLine(text, o) {
-    return this.kokoro.holdLine({ text: text.trim(), ...(o.typed ? { typed: true } : {}), ...(o.coming ? { coming: o.coming } : {}), ...(o.line ? { line: o.line } : {}), ...(o.handed?.length ? { handed: o.handed, handover: o.handover } : {}) }, o.scope);
+    return this.kokoro.holdLine({ text: text.trim(), ...(o.typed ? { typed: true } : {}), ...(o.coming ? { coming: o.coming } : {}), ...(o.line ? { line: o.line } : {}), ...(o.handed?.length ? { handed: o.handed, handover: o.handover } : {}), ...(o.files ? { kind: 'file', files: o.files } : {}) }, o.scope);
   }
 
   /** annai's own question for one of Kokoro's tools (Agent.confirm). @param {Parameters<Agent['confirm']>} a */

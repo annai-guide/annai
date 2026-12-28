@@ -16,7 +16,7 @@ import { codec } from './photo-codec.js';
  * for such a file works on it. The mail and its documents are one write, so a phone with no room for them keeps neither; its photos follow, one at a time through ingest, and
  * one that finds no room leaves the mail to add again, beside the copy already kept.
  * @param {any} ctx @param {string} scope @param {(Blob & { name?: string })[]} files
- * @param {(done: number, total: number) => void} [progress] done: kept so far
+ * @param {(done: number, total: number, paths: string[], types: Record<string, string>) => void} [progress] done: kept so far, at these paths, of these types
  * @returns {Promise<{ paths: string[], kept: number, types: Record<string, string>, notes: string[], failed?: unknown }>} paths: what was kept, in the
  *   files' order, a mail's attachments after it; kept: how many of the files, from the first, were kept whole; types: what each kept path was stored as, so nothing reads the folder again after the keep (a bring-in's wake, the type box's hand-over); notes: what the user should know,
  *   one per photo that needs it; failed: why the file after the kept ones wasn't kept, when one wasn't
@@ -34,7 +34,7 @@ export async function addFiles(ctx, scope, files, progress = () => {}) {
     if (note) notes.push(note);
   };
   for (const [i, file] of files.entries()) {
-    progress(i, files.length);
+    progress(i, files.length, paths, types);
     try {
       const name = file.name || 'file';
       const head = new Uint8Array(await file.slice(0, 64).arrayBuffer());
@@ -66,6 +66,6 @@ export async function addFiles(ctx, scope, files, progress = () => {}) {
       return { paths, kept: i, types, notes, failed: e };
     }
   }
-  progress(files.length, files.length);
+  progress(files.length, files.length, paths, types);
   return { paths, kept: files.length, types, notes };
 }

@@ -484,7 +484,7 @@ async function inboxFiles() {
  * @returns {Promise<{ kept: InboxFile[], notes: string[], problems: string[], planned: string[], failed?: unknown }>} failed: why the rest wasn't added
  */
 export async function addLeft(ctx, id, items, progress) {
-  const { kept: count, notes, problems, planned, failed } = await bringIn(ctx, id, items.map((i) => i.file), progress);
+  const { kept: count, notes, problems, planned, failed } = await bringIn(ctx, id, items.map((i) => i.file), progress, items.some((i) => i.key));
   const kept = items.splice(0, count);
   const inbox = await caches.open('annai-inbox');
   for (const i of kept) if (i.key) await inbox.delete(i.key);

@@ -15,6 +15,8 @@ import { updateAppSettings } from '../../src/core/settings.js';
 import { isoInZone, dueWords } from '../../src/core/time.js';
 import { lineKind } from '../../src/ui/line-kind.js';
 import { handOver } from '../../src/ui/composer.js';
+import { bringIn } from '../../src/ui/bring-in.js';
+import { addLeft } from '../../src/ui/screens/import.js';
 import { undoable, filesToRead } from '../../src/core/handover.js';
 import { moveFile } from '../../src/core/waiting.js';
 import { useClock } from './clock.js';
@@ -2340,4 +2342,58 @@ test("with Koe · Live a file added while Kokoro works is held, and the next pag
   assert.ok(await opened() > 0, 'she is told of it');
   assert.deepEqual([await wokeFor(k), await filesToRead(k.store, k.trip)], [[[FERRY]], []]);
   assert.deepEqual([await opened(), (await wokeFor(k)).length, asked.length], [0, 1, 0], 'once');
+});
+
+// Several files added at once are each held as they are kept, under one id that the wake then has: annai closed partway leaves those already kept to the next page.
+/** A file of an add; `stuck`: its bytes never come, as when the page is closed while it is kept. @param {string} name @param {{ stuck?: boolean }} [o] */
+const picked = (name, { stuck = false } = {}) => {
+  const file = new File(['%PDF'], name, { type: 'application/pdf' });
+  return stuck ? Object.assign(file, { arrayBuffer: () => new Promise(() => {}) }) : file;
+};
+/** What an add is given in the app. @param {any} k @param {any} [llm] */
+const adding = (k, llm = k.llm) => ({ ws: k.ws, store: k.store, agent: k.agent, llm });
+
+for (const setup of [ONE, TWO]) {
+  for (const when of ['while the third is kept', 'once both are kept, before she is woken']) {
+    test(`files added at once, annai closed ${when}: Files says the two kept wait, and the next page's one turn reads both, once (${setup})`, async (t) => {
+      useClock(t);
+      const k = await kit(setup);
+      const three = when === 'while the third is kept';
+      const ctx = three ? adding(k) : { ...adding(k), agent: { holdLine: k.agent.holdLine.bind(k.agent), wake: () => new Promise(() => {}) } };
+      void bringIn(ctx, k.trip, [picked('ferry.pdf'), picked('hotel.pdf'), ...(three ? [picked('bus.pdf', { stuck: true })] : [])]);
+      await pause(200);
+      assert.deepEqual([await filesToRead(k.store, k.trip), await wokeFor(k), k.asked.length], [[FERRY, HOTEL], [], 0], 'not woken yet, and Files says they wait');
+      await nextPage(k);
+      assert.deepEqual([naming(k, FERRY, HOTEL)[0], await wokeFor(k), await filesToRead(k.store, k.trip)], [0, [[FERRY, HOTEL]], []]);
+      await nextPage(k);
+      assert.equal(k.asked.length, 0);
+    });
+  }
+
+  test(`several files added on a page that stays open: she is woken once for all, and no held copy is left to the next page (${setup})`, async (t) => {
+    useClock(t);
+    const k = await kit(setup);
+    await bringIn(adding(k), k.trip, [picked('ferry.pdf'), picked('hotel.pdf')]);
+    await idleAtOnce(k, 1e6);
+    assert.deepEqual([k.asked.length, naming(k, FERRY, HOTEL), await wokeFor(k), await heldIn(k), await filesToRead(k.store, k.trip)], [1, [0], [[FERRY, HOTEL]], [], []]);
+    assert.equal(new Set((await eventsIn(k, ['msg.held'])).map((e) => e.data.line)).size, 1, 'one id for all its copies');
+    await nextPage(k);
+    assert.equal(k.asked.length, 0);
+  });
+}
+
+test("a drop's add cut off is held as Files' is; a share's is not, as its inbox brings its files back; nor is anything with no model set", async (t) => {
+  useClock(t);
+  const had = globalThis.caches;
+  t.after(() => { globalThis.caches = had; });
+  globalThis.caches = /** @type {any} */ ({ open: async () => ({ delete: async () => true }) });
+  const noModel = { config: async () => ({ roles: { main: { models: [] } } }) };
+  for (const [what, key, llm, waits] of /** @type {[string, string | null, any, string[]][]} */ ([
+    ['dropped', null, undefined, [FERRY]], ['shared', '/inbox/ferry.pdf', undefined, []], ['dropped, with no model set', null, noModel, []],
+  ])) {
+    const k = await kit(ONE);
+    void addLeft(adding(k, llm), k.trip, [{ key: /** @type {any} */ (key), file: picked('ferry.pdf') }, { key: /** @type {any} */ (key), file: picked('hotel.pdf', { stuck: true }) }]);
+    await pause(200);
+    assert.deepEqual([await filesToRead(k.store, k.trip), (await eventsIn(k, ['msg.held'])).length > 0], [waits, waits.length > 0], what);
+  }
 });
