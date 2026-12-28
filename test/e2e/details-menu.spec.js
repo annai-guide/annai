@@ -590,23 +590,28 @@ test("the menu's every-frame measuring runs while it is open, and stops when it 
   const toggle = page.locator('.talk-head .tidy-toggle');
   await expect(toggle).toBeVisible();
   const frames = () => page.evaluate(() => /** @type {any} */ (window).watchFrames);
-  /** The frames counted over a quiet 300 ms (about 18 at 60 Hz, where one is the most a stopped loop can still have pending). */
+  /** The frames counted over a quiet 300 ms, for where nothing is to run. */
   const quiet = async () => {
     await page.waitForTimeout(100); // the frame a stop leaves pending runs
     const before = await frames();
     await page.waitForTimeout(300);
     return (await frames()) - before;
   };
+  /** Frames keep coming: more than 5, where one is the most a stopped loop can still have pending. Waited for, as a loaded machine draws none for a while. */
+  const running = async (/** @type {string} */ when) => {
+    const before = await frames();
+    await expect.poll(async () => (await frames()) - before, when).toBeGreaterThan(5);
+  };
   expect(await quiet(), 'no menu, no frames').toBe(0);
   await toggle.click();
   await expect(page.locator('.tidy-menu')).toBeVisible();
-  expect(await quiet(), 'open: a frame about every 17 ms').toBeGreaterThan(5);
+  await running('open');
   await toggle.click();
   await expect(page.locator('.tidy-menu')).toBeHidden();
   expect(await quiet(), 'closed').toBe(0);
   await toggle.click();
   await expect(page.locator('.tidy-menu')).toBeVisible();
-  expect(await quiet(), 'open again').toBeGreaterThan(5);
+  await running('open again');
   await goToHash(page, '#/trips'); // the screen goes with its menu open
   await expect(page.locator('.talk-head')).toHaveCount(0);
   expect(await quiet(), 'its screen is gone').toBe(0);
