@@ -4,7 +4,12 @@ import { createTrip, removeTrip, SYS } from '../../src/core/scopes.js';
 import { logEvent } from '../../src/core/events.js';
 import { TIMINGS, dueNow, changedSince, holdKey, startAutoBackup } from '../../src/core/backup-auto.js';
 import { TargetError } from '../../src/core/storage-types.js';
+import { updateAppSettings } from '../../src/core/settings.js';
+import { keepOpen } from '../../src/ui/resume.js';
+import { openTrip } from '../../src/ui/open-trip.js';
 import { memoryPlace, memoryFilePlace, device, placeOn, until } from './backup-kit.js';
+import { agentKit, idleAtOnce } from './agent-kit.js';
+import { deviceStorage } from './device-storage.js';
 
 const H = 3_600_000;
 /** A place as dueNow sees it. @param {Record<string, any>} [o] @returns {any} */
@@ -95,6 +100,25 @@ test("changedSince: what a backup holds changed after it; the system log and thi
   const withOther = await seqsNow(d.store);
   await removeTrip(d.store, other);
   assert.equal((await changedSince(d.store, withOther)).changed, true, 'a trip removed since');
+});
+
+test('opening trips and coming back, only to look, writes nothing and is no change to back up; the last one is kept on this device', async (t) => {
+  const held = deviceStorage(t);
+  const k = await agentKit([[]], { halves: true });
+  const other = await createTrip(k.ws, { title: 'Kyoto' });
+  keepOpen({ agent: k.agent, live: { simulating: false, play: null } });
+  const same = () => updateAppSettings(k.ws, { live: { on: false } });
+  await same();
+  const seqs = await seqsNow(k.store);
+  for (const id of [other, k.trip, other]) {
+    openTrip({ agent: k.agent, ws: k.ws, store: k.store, moved: true, tripScope: { id } });
+    await k.agent.opening;
+    await idleAtOnce(k);
+    assert.deepEqual([k.agent.trip, held.get('annai.open')], [id, id]);
+  }
+  await same(); // changes nothing, and waits its turn behind any write of the settings an opening made without waiting for it
+  assert.deepEqual(await changedSince(k.store, seqs), { changed: false, lastChangeAt: null });
+  assert.deepEqual(await seqsNow(k.store), seqs, 'nothing was written at all');
 });
 
 test('startAutoBackup backs up what is due, and tells of each new hold once', async () => {

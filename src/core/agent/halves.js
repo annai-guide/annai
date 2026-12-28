@@ -15,7 +15,7 @@ import { StorageFullError, thrownWords } from '../errors.js';
 import { KOKORO_PART, koeSystem } from '../koe/instructions.js';
 import { koeTools, ALREADY_TOLD } from '../koe/tools.js';
 import { compactView } from '../koe/context.js';
-import { readAppSettings, updateAppSettings } from '../settings.js';
+import { readAppSettings } from '../settings.js';
 import { languageSettings, modelLanguages } from '../languages.js';
 import { modelOf, saveKoeMode, KOE_CLASSIC, KOE_REALTIME } from '../llm/config.js';
 
@@ -1540,7 +1540,6 @@ export class Halves {
     const opening = !signal.aborted;
     let left = Promise.resolve();
     if (opening) {
-      updateAppSettings(this.ws, { activeTrip: trip }).catch(() => {});
       left = this.open(trip, { moved: true }).catch((e) => this.notify({ tone: 'warn', title: t`That conversation didn't open`, body: String(e?.shown ?? thrownWords(e)), error: e }));
       this.#emit('went', { trip });
     }

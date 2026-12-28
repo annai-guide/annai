@@ -582,19 +582,22 @@ test("review m2: a question's history entry left from before a reload is never t
 });
 
 /**
- * The welcome has been seen on this device, and the open conversation (activeTrip) was last talked in `ago` ms before now, as its log's write stamps
- * its record. @param {import('@playwright/test').Page} page @param {string} id @param {number} ago
+ * The welcome has been seen on this device, and the open conversation (resume.js keepOpen) was last talked in `ago` ms before now, as its log's write stamps
+ * its record. old: it is kept where annai kept it until 2026-12, in the app settings, and not on the device.
+ * @param {import('@playwright/test').Page} page @param {string} id @param {number} ago @param {{ old?: boolean }} [o]
  */
-async function talkedAgo(page, id, ago) {
-  await page.evaluate(async ({ id, ago }) => {
+async function talkedAgo(page, id, ago, { old = false } = {}) {
+  await page.evaluate(async ({ id, ago, old }) => {
     const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
     const { Workspace } = await import(/** @type {string} */ ('/src/core/workspace.js'));
     const { updateAppSettings } = await import(/** @type {string} */ ('/src/core/settings.js'));
     const store = await createIdbStore();
-    await updateAppSettings(new Workspace(store), { welcomedAt: Date.now(), activeTrip: id });
+    await updateAppSettings(new Workspace(store), { welcomedAt: Date.now(), ...(old ? { activeTrip: id } : {}) });
+    if (old) localStorage.removeItem('annai.open');
+    else localStorage.setItem('annai.open', id);
     await store.tx(['scopes'], 'readwrite', async (/** @type {any} */ t) => t.putScope({ ...(await t.getScope(id)), talked: Date.now() - ago }));
     store.close();
-  }, { id, ago });
+  }, { id, ago, old });
 }
 
 // The user, "Last chat if recent, else timeline (Recommended)" (timeline stage 7): a plain start opens the conversation last talked in under 12 hours ago,
@@ -623,6 +626,19 @@ test('a plain start opens the conversation talked in under 12 hours ago, else Tr
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
   expect(page.url()).not.toContain('/trip/');
+});
+
+test('the first start after the update opens the conversation the app settings had as the open one, and keeps it on the device', async ({ page }) => {
+  await openApp(page);
+  const id = await startNamed(page, 'Big Sur');
+  const other = await startNamed(page, 'Kyoto');
+  const kept = () => page.evaluate(() => localStorage.getItem('annai.open'));
+  await expect.poll(kept).toBe(other); // its open is over: it won't be kept again below
+  await talkedAgo(page, id, 60 * 60_000, { old: true });
+  await page.goto('/');
+  await expect.poll(() => page.url()).toMatch(new RegExp(`#/trip/${id}/talk$`));
+  await expect(page.locator('.talk-name')).toHaveText('Big Sur');
+  await expect.poll(kept).toBe(id);
 });
 
 test("a trip's card says when a file is waiting to be read", async ({ page }) => {

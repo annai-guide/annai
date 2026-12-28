@@ -450,7 +450,7 @@ test('a draft that cannot be made: whenReady rejects, and the next call tries ag
   assert.equal(await chats.whenReady(), id);
 });
 
-test('exports and changedSince leave a draft out; a backup restored with activeTrip on it opens nothing', async () => {
+test('exports and changedSince leave a draft out; a backup from before 2026-12, with activeTrip on it, opens nothing', async () => {
   const a = await kit();
   const trip = await createTrip(a.ws, { title: 'Testville', start: '2027-01-01' });
   const draft = await ensureDraft(a.ws);
@@ -471,7 +471,7 @@ test('exports and changedSince leave a draft out; a backup restored with activeT
   await importArchive(b.store, await peekArchive(new Uint8Array(await blob.arrayBuffer())), { me: 'replace', settings: 'replace' });
   const active = (await readAppSettings(b.ws)).activeTrip;
   assert.equal(active, draft);
-  // main.js opens activeTrip only when its scope is there.
+  // main.js opens a kept id only when its scope is there.
   assert.equal(await b.scope(/** @type {string} */ (active)), undefined);
   assert.equal((await listTrips(b.store)).draft, null);
 });

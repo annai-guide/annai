@@ -55,13 +55,17 @@ test('Erase starts annai again as on a new device: the welcome shows again, and 
     localStorage.setItem('elsewhere', 'kept');
     sessionStorage.setItem('annai-scrolls', '[]');
   });
+  const open = () => page.evaluate(() => localStorage.getItem('annai.open'));
+  await expect.poll(open).not.toBeNull();
+  const before = await open();
   await page.evaluate(() => { location.hash = '#/settings'; });
   await page.getByLabel('Type ERASE to confirm').fill('ERASE');
   await page.getByRole('button', { name: 'Erase now' }).click();
   await expect(h1(page)).toHaveText(STEPS[0]);
   expect(new URL(page.url()).hash).toBe('#/welcome');
-  // annai.forceDownload is this test's own, set again at each load.
-  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k !== 'annai.forceDownload').sort())).toEqual(['elsewhere']);
+  // annai.forceDownload is this test's own, set again at each load; annai.open is the new start's own new conversation.
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => !['annai.forceDownload', 'annai.open'].includes(k)).sort())).toEqual(['elsewhere']);
+  expect(await open()).not.toBe(before);
   expect(await page.evaluate(() => sessionStorage.getItem('annai-scrolls'))).toBeNull();
 });
 

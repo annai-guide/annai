@@ -204,14 +204,8 @@ test('a share added as a new conversation, left while it is added, does not beco
   await openApp(page);
   await waitForServiceWorker(page);
   const trip = await startTrip(page, 'Thanksgiving');
-  /** The conversation annai reopens at a plain start (resume.js): the app settings' activeTrip, read through the page's own modules. */
-  const reopens = () => page.evaluate(async () => {
-    const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
-    const { Workspace } = await import(/** @type {string} */ ('/src/core/workspace.js'));
-    const { readAppSettings } = await import(/** @type {string} */ ('/src/core/settings.js'));
-    const store = await createIdbStore();
-    try { return (await readAppSettings(new Workspace(store))).activeTrip; } finally { store.close(); }
-  });
+  /** The conversation annai reopens at a plain start (resume.js keepOpen). */
+  const reopens = () => page.evaluate(() => localStorage.getItem('annai.open'));
   await goToHash(page, `#/trip/${encodeURIComponent(trip)}/talk`); // the conversation open when the share comes
   await expect.poll(reopens).toBe(trip);
   const pass = [...(await passBytes())];
@@ -233,7 +227,7 @@ test('a share added as a new conversation, left while it is added, does not beco
   await expect(page.getByRole('heading', { level: 1, name: 'Trips', exact: true })).toBeVisible();
   await page.evaluate(() => /** @type {any} */ (window).release());
   await expect(page.getByText('Added a file')).toBeVisible();
-  await page.waitForTimeout(500); // add() doesn't wait for its settings write: time for one that shouldn't come to land
+  await page.waitForTimeout(500); // time for a move to it that shouldn't come: its open would be kept a moment later
   expect(await reopens()).toBe(trip); // still the one that was open, not the new conversation the traveller never saw
 });
 

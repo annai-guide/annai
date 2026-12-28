@@ -2,15 +2,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, until, idleAtOnce, simAtOnce } from './agent-kit.js';
 import { useClock } from './clock.js';
+import { deviceStorage } from './device-storage.js';
 import { RULES, DRIVE, places } from './big-sur-kit.js';
 import { LA, MONTEREY, BIXBY, NEPENTHE, iso } from './live-kit.js';
 import { Live } from '../../src/core/live/live.js';
 import { ManualClock } from '../../src/core/live/clock.js';
 import { watchTools } from '../../src/core/live/watch-tools.js';
 import { SimRun } from '../../src/core/live/sim-run.js';
-import * as simRun from '../../src/core/live/sim-run.js';
 import { readWatches, saveWatch } from '../../src/core/live/watches.js';
-import { readAppSettings, updateAppSettings } from '../../src/core/settings.js';
+import { updateAppSettings } from '../../src/core/settings.js';
+import { keepOpen, lastOpen } from '../../src/ui/resume.js';
 import { createTrip, ME } from '../../src/core/scopes.js';
 
 /** Today, as the device has it: weeks before the sample's simulated Nov 27. */
@@ -105,20 +106,30 @@ test("during a simulation, the day's spend counts the real day's calls, and entr
   restore();
 });
 
-test('a reload in the middle of a simulation opens the trip that was open before, and live mode goes on into it (review 3)', async (t) => {
+test('a reload in the middle of a simulation opens the trip that was open before: its own is never kept, whichever way it ends (review 3)', async (t) => {
   useClock(t);
+  deviceStorage(t);
   const base = new ManualClock(0);
-  const { k, run } = await anApp({ base });
+  const { k, live, run } = await anApp({ base });
+  keepOpen({ agent: k.agent, live });
+  await k.agent.open(k.trip);
   const { trip } = await simAtOnce(run.start({ kind: 'itinerary', itinerary: DRIVE }, { speed: 10 }));
-  assert.equal((await readAppSettings(k.ws)).activeTrip, trip);
-  // The page is gone (iOS let it go in the background); annai starts again.
-  assert.equal(await /** @type {any} */ (simRun).recoverSimulation({ store: k.store, ws: k.ws }), k.trip);
-  const s = await readAppSettings(k.ws);
-  assert.deepEqual([s.activeTrip, s.simulation], [k.trip, undefined]);
-  assert.equal(await /** @type {any} */ (simRun).recoverSimulation({ store: k.store, ws: k.ws }), null); // nothing to recover now
+  // The page is gone (iOS let it go in the background): what the next start opens is the trip before.
+  assert.deepEqual([k.agent.target, lastOpen({})], [trip, k.trip]);
   run.stop();
   await simAtOnce(run.finished);
+  assert.deepEqual([k.agent.target, lastOpen({})], [k.trip, k.trip]);
   assert.equal(run.state?.error, null); // it ran, and was stopped: it did not throw before the reload
+  // Another opened during one is kept: it stays open.
+  const other = await createTrip(k.ws, { title: 'Kyoto in spring' });
+  await simAtOnce(run.start({ kind: 'itinerary', itinerary: DRIVE }, { speed: 10 }));
+  await k.agent.open(other);
+  assert.equal(lastOpen({}), other);
+  await simAtOnce(run.finished);
+  assert.deepEqual([k.agent.target, lastOpen({})], [other, other]);
+  // Opened after its run, its trip is one like any other.
+  await k.agent.open(trip);
+  assert.equal(lastOpen({}), trip);
 });
 
 test("outside its run, a simulation's trip is still: no reminders, watches or road of the real world go into it (review 4)", async (t) => {
@@ -134,7 +145,6 @@ test("outside its run, a simulation's trip is still: no reminders, watches or ro
   const firedBefore = (await events(trip, ['trigger.fired'])).length;
   const pointsBefore = (await events(trip, ['location'])).length;
   // Later, for real: the user opens the simulation's trip with live mode on, and drives on the real Nov 27.
-  await updateAppSettings(k.ws, { activeTrip: trip });
   await k.agent.open(trip);
   await live.settled();
   const sensors = k.registry.list('sensor');
