@@ -1205,6 +1205,8 @@ export class LiveKoe {
    * @param {boolean} [replaces] Kokoro's immediate note: it replaces Kokoro's notes, in flight and still waiting (the user's pick, "Urgent replaces it")
    */
   async #now(text, why, owed = null, told = false, replaces = false) {
+    // A session about to close (closeSoon) would close at the cut below, before this goes in: closed first, so this opens its own, as where none is open. With voice off none opens (no live model), and Halves shows it.
+    if (this.#closing) this.close(this.#closing);
     const older = replaces ? new Set([...this.#owed.waiting, ...this.#notes]) : null; // what waits as it is sent: a note sent after it is newer, and stays
     clearTimeout(this.#urgent?.timer);
     const mark = (this.#urgent = { sent: 0, spoke: false, timer: null });
