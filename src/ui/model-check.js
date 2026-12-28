@@ -30,6 +30,7 @@ export function testPanel(ctx, modelId, verified, title = t`Test`, live = false)
       /** @type {import('../core/voice/platform.js').PlayerStream | undefined} */
       let voice;
       try {
+        if (live) ctx.agent.makeWay(null); // its voice is heard: Koe's, if she is talking live, gives way first
         if (live) ctx.voice?.session('playback');
         const r = await ctx.llm.test(modelId, {
           onAudio: (/** @type {Uint8Array} */ d, /** @type {{ rate: number }} */ f) => (voice ??= platform?.player.stream?.({ rate: f.rate }))?.push(new Int16Array(d.slice().buffer)),

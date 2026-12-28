@@ -1,5 +1,5 @@
 {
-  "build": "e430eea471c5",
+  "build": "88405bd5c4b5",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -114,7 +114,7 @@
     "/src/core/key-addresses.js": "b08badd1a799",
     "/src/core/koe/context.js": "cc55efe41f8a",
     "/src/core/koe/instructions.js": "85c079af5a96",
-    "/src/core/koe/live.js": "6845bcb93496",
+    "/src/core/koe/live.js": "d7f808c118f4",
     "/src/core/koe/loud.js": "5ef2922e048e",
     "/src/core/koe/tools.js": "00c0343af15b",
     "/src/core/l10n-list.js": "98de5dc21171",
@@ -238,7 +238,7 @@
     "/src/ui/markdown.js": "001e5d6700df",
     "/src/ui/media-keys.js": "ccbcaec9e9c4",
     "/src/ui/mic-help.js": "845ccacb506a",
-    "/src/ui/model-check.js": "db14302ddf78",
+    "/src/ui/model-check.js": "33c3c62f1c8a",
     "/src/ui/notices.js": "675cb8c94343",
     "/src/ui/offline-pack.js": "5389773cf92a",
     "/src/ui/open-file.js": "0d6655f94391",
