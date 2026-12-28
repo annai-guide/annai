@@ -10,9 +10,9 @@ import { isCJK } from '../languages.js';
  * @typedef {import('./osm.js').OsmRow} OsmRow
  * @typedef {import('./download.js').Manifest} Manifest
  * @typedef {{ points: [number, number][], radius: number }} Area
- * @typedef {{ area: Area, rows: OsmRow[], whole: number }} OsmHeld  an OpenStreetMap part; whole: how far from its point or line it holds every place, in
- *   meters: its area's radius, or, where there were more places than a part holds, its first kilometer (download.js NEAR_M); 0 where not even that came
- *   whole, or it is from before parts said so
+ * @typedef {{ area: Area, rows: OsmRow[], cut: boolean, whole: number }} OsmHeld  an OpenStreetMap part; cut: there were more places than it holds (a big
+ *   city's); whole: how far from its point or line it holds every place, in meters: its area's radius, or, where it was cut, its first kilometer
+ *   (download.js NEAR_M); 0 where not even that came whole, or it is from before parts said so
  * @typedef {[title: string, lat: number, lng: number, summary: string, wikidata?: string | null, edition?: string]} WikiPage  as stored; no id before
  *   editions; edition: a second stage's row's (an edition's list says its edition in the manifest)
  * @typedef {import('../wiki.js').Article} Article
@@ -107,14 +107,21 @@ export class Pack {
     return this.day ? ` (downloaded ${this.day})` : '';
   }
 
-  /** How far around the point it holds every place, in meters; 0 for a point that none of its parts holds every place around. @param {Point} p */
-  wholeTo(p) {
-    return Math.max(0, ...this.#osm.map((o) => o.whole - toLine(p, o.area.points)));
+  /**
+   * How far around the point it holds every place, in meters; 0 for a point that none of its parts holds every place around. With `cut`, only by the parts
+   * that were cut.
+   * @param {Point} p @param {boolean} [cut]
+   */
+  wholeTo(p, cut = false) {
+    return Math.max(0, ...this.#osm.filter((o) => o.cut || !cut).map((o) => o.whole - toLine(p, o.area.points)));
   }
 
-  /** Whether it holds every place in the circle. @param {Point} p @param {number} radius */
+  /**
+   * Whether a part that came whole (a town's, a way's) holds the circle: nearby then answers from the pack alone. A part that was cut never does, as
+   * Wikipedia has far more in a big city than the pack holds there. @param {Point} p @param {number} radius
+   */
   covers(p, radius) {
-    return radius <= this.wholeTo(p);
+    return this.#osm.some((o) => !o.cut && toLine(p, o.area.points) + radius <= o.area.radius);
   }
 
   /** Whether the point is inside one of its areas. @param {Point} p */
@@ -264,7 +271,7 @@ export async function loadPack(ws, scope) {
   for (const f of manifest.files) {
     if (f.kind === 'wikivoyage') continue;
     const v = await ws.readJSON(scope, f.path).catch(() => null);
-    if (f.kind === 'osm' && goodArea(v?.area) && Array.isArray(v.rows)) osm.push({ area: v.area, rows: v.rows.filter(goodRow), whole: v.cut !== true ? v.area.radius : isNum(v.whole) ? v.whole : 0 });
+    if (f.kind === 'osm' && goodArea(v?.area) && Array.isArray(v.rows)) osm.push({ area: v.area, rows: v.rows.filter(goodRow), cut: v.cut === true, whole: v.cut !== true ? v.area.radius : isNum(v.whole) ? v.whole : 0 });
     // A part from before editions is English.
     else if (f.kind === 'wikipedia' && Array.isArray(v?.pages)) {
       if (Array.isArray(v.at) && isNum(v.at[0]) && isNum(v.at[1])) points.set(f.id, [v.at[0], v.at[1]]);

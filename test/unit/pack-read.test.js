@@ -119,10 +119,11 @@ test("how far round a point the pack holds every place: a whole part to its edge
   };
   const city = await packWith({ cut: true, whole: 1010 });
   assert.deepEqual([0, 100, 1000, 1200].map((m) => Math.round(city.wholeTo(north(m)))), [1010, 910, 10, 0]);
-  assert.deepEqual([city.covers(north(0), 1000), city.covers(north(0), 1011), city.covers(north(100), 1000), city.covers(north(100), 900)], [true, false, false, true]);
+  assert.equal(Math.round(city.wholeTo(north(100), true)), 910, 'and by the parts that were cut alone');
+  assert.deepEqual([city.covers(north(0), 1000), city.covers(north(100), 900), city.covers(north(0), 50)], [false, false, false], 'a part that was cut never answers alone');
   assert.equal(city.touches(north(4000)), true, 'it still reaches as far as it asked');
   const town = await packWith({});
-  assert.deepEqual([Math.round(town.wholeTo(north(1000))), town.covers(north(1000), 3900), town.covers(north(1000), 4100)], [4000, true, false]);
+  assert.deepEqual([Math.round(town.wholeTo(north(1000))), town.wholeTo(north(1000), true), town.covers(north(1000), 3900), town.covers(north(1000), 4100)], [4000, 0, true, false]);
   for (const said of [{ cut: true }, { cut: true, whole: '1010' }, { cut: true, whole: null }]) {
     const old = await packWith(said);
     assert.deepEqual([old.wholeTo(north(0)), old.covers(north(0), 50), old.touches(north(0))], [0, false, true], JSON.stringify(said));

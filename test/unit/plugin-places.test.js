@@ -2345,7 +2345,7 @@ test("a part Overpass cut at its 3000 places is never called the nearest: Koe's 
   assert.ok(!endings(online).includes(PARTIAL), online);
 });
 
-test("at a stop in a big city, from the pack: the nearest there is of each kind within the first kilometer, asking nobody; a little way off, how far that holds; past it, that a nearer one may be missing", async () => {
+test("at a stop in a big city, from the pack: the nearest there is of each kind within the first kilometer, with a connection and without; a little way off, the nearest 40 still where the list ends within what is whole, else how far that holds; past it, that a nearer one may be missing", async () => {
   const { run, ws, trip, asked } = await setup({ trip: true });
   const id = /** @type {string} */ (trip);
   const STOP = { lat: 36.3715, lng: -121.9017 };
@@ -2353,24 +2353,62 @@ test("at a stop in a big city, from the pack: the nearest there is of each kind 
   await ws.write(id, '/plan/stop.json', yufuinStop('Stop', STOP, 1), { author: 'user' });
   await downloadPack({ ws, scope: id, ...services({ overpass: overpassOf(cityAround(STOP, { near: 1200, far: 20_000 })) }), version: '1', editions: ['en'], gapMs: 0 });
   const metersOf = (/** @type {string} */ out) => rowsOf(out).filter((r) => r[5] === 'osm').map((r) => Number(r[2]));
+  const warned = (/** @type {string} */ out) => endings(out).some((l) => /may be missing|only part of this circle|Kokoro can look further/.test(l));
   // At the stop: the first cafe, park and toilet there are (the map's nearest: 51, 54 and 50 m), with a connection and without, for Koe too.
-  for (const [answer, more] of /** @type {[any, any][]} */ ([[nothing, {}], [nothing, { offline: true }]])) {
+  for (const [answer, more, said] of /** @type {[any, any, RegExp][]} */ ([
+    [noNetwork, {}, /^The places come from the offline pack \(downloaded [-\d]+\)\.$/],
+    [nothing, { offline: true }, /^From the offline pack \(downloaded [-\d]+\)\.$/]])) {
     for (const [kind, first] of /** @type {[string, number][]} */ ([['food', 51], ['parks', 54], ['toilets', 50]])) {
       const out = await run('nearby', { ...STOP, kinds: [kind] }, answer, more);
       assert.ok(Math.abs(metersOf(out)[0] - first) <= 6, `${kind}: ${metersOf(out)[0]} m`); // a stored place is rounded, by up to 6 m north
-      assert.match(endings(out)[0], /^From the offline pack \(downloaded [-\d]+\)\.$/);
-      assert.ok(!endings(out).some((l) => /may be missing/.test(l)), out);
+      assert.match(endings(out)[0], said);
+      assert.ok(!warned(out), out);
     }
   }
-  assert.equal(asked.length, 0);
-  // 200 m off: every place within 810 m, said so.
-  const off = await run('nearby', { ...north(200), kinds: ['food'] }, noNetwork);
-  assert.ok(metersOf(off)[0] <= 6);
-  assert.ok(endings(off).includes(EVERY(810)), off);
+  assert.ok(!asked.some((a) => a.url.includes('interpreter')), 'Overpass is not asked');
+  // 200 m off, food: its nearest 40 end within the 810 m held whole, so they are the nearest there are, with nothing to warn of.
+  for (const [answer, more] of /** @type {[any, any][]} */ ([[noNetwork, {}], [nothing, { offline: true }]])) {
+    const off = await run('nearby', { ...north(200), kinds: ['food'] }, answer, more);
+    assert.equal(metersOf(off).length, 40);
+    assert.ok(!warned(off) && endings(off).some((l) => l.startsWith('These are the nearest 40 places (out to ')), off);
+  }
+  assert.ok(!asked.some((a) => a.url.includes('interpreter')), 'Overpass is not asked');
+  // Toilets there: only 12, so how far they are all there are is said, and with a connection Overpass is asked.
+  const toilets = await run('nearby', { ...north(200), kinds: ['toilets'] }, noNetwork);
+  assert.ok(asked.some((a) => a.url.includes('interpreter')));
+  assert.ok(endings(toilets).includes(EVERY(810)), toilets);
   // 2 km off: only some of what is there.
   const far = await run('nearby', { ...north(2000), kinds: ['food'] }, noNetwork);
   assert.equal(metersOf(far).length, 40);
   assert.ok(endings(far).includes(PARTIAL), far);
+});
+
+test("online at a stop in a big city Wikipedia is still asked: 50 articles at the trip's first stop, whose list the pack has, and at a second 4 km off, which has none, with the pack's places and no request to Overpass; without a connection, what the pack holds, and no warning of places", async () => {
+  const { run, ws, trip, asked } = await setup({ trip: true });
+  const id = /** @type {string} */ (trip);
+  const A = { lat: 36.3715, lng: -121.9017 };
+  const B = { lat: A.lat, lng: A.lng + 4000 / (111_195 * Math.cos((A.lat * Math.PI) / 180)) };
+  await ws.write(id, '/plan/a.json', yufuinStop('A', A, 1), { author: 'user' });
+  await ws.write(id, '/plan/b.json', yufuinStop('B', B, 2), { author: 'user' });
+  // A city round each, its places numbered apart. Wikipedia's list is at A alone, as B is within the 7 km one list reaches.
+  const map = [...cityAround(A, { near: 1200, far: 4000 }), ...cityAround(B, { near: 1200, far: 4000 }).map((e) => ({ ...e, id: e.id + 1_000_000 }))];
+  await downloadPack({ ws, scope: id, ...services({ overpass: overpassOf(map), wikipedia: (url) => (url.includes(`ggscoord=${A.lat}%7C${A.lng}`) ? southOf(A, 'Held', 20, 10, 10) : NONE) }), version: '1', editions: ['en'], gapMs: 0 });
+  /** nearby as it answers with a connection: Wikipedia has 50 articles at the point. @param {{ lat: number, lng: number }} at */
+  const live = (at) => (/** @type {string} */ url) => (url.includes('wikipedia.org') ? southOf(at, 'Live', 50, 10, 5) : noNetwork());
+  const of = (/** @type {string} */ out, /** @type {string} */ source) => rowsOf(out).filter((r) => r[5] === source);
+  const warned = (/** @type {string} */ out) => endings(out).some((l) => /may be missing|only part of this circle|Kokoro can look further/.test(l));
+  for (const [at, held] of /** @type {[{ lat: number, lng: number }, number][]} */ ([[A, 20], [B, 0]])) {
+    const online = await run('nearby', at, live(at));
+    assert.deepEqual([of(online, 'wikipedia').length, of(online, 'osm').length], [50, 40], online);
+    assert.ok(of(online, 'wikipedia').every((r) => r[0].startsWith('Live ')), online);
+    assert.ok(endings(online).some((l) => /^The places come from the offline pack \(downloaded [-\d]+\)\.$/.test(l)) && !warned(online), online);
+    for (const [answer, more] of /** @type {[any, any][]} */ ([[noNetwork, {}], [nothing, { offline: true }]])) {
+      const out = await run('nearby', at, answer, more);
+      assert.deepEqual([of(out, 'wikipedia').length, of(out, 'osm').length], [held, 40], out);
+      assert.ok(!warned(out), out);
+    }
+  }
+  assert.ok(!asked.some((a) => a.url.includes('interpreter')), 'Overpass is not asked');
 });
 
 test("a stop whose OpenStreetMap part didn't come, beside one whose did: nearby never calls what the other's part holds there the nearest, and says so even with no row", async () => {
