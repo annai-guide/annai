@@ -417,13 +417,15 @@ async function fetchPack(o) {
       }
     }
   };
-  // The quick ones first, a request a second: every Wikipedia part's lists, the stops' and the way's, so the guides read the titles they give; then the
-  // guides (they read every guide edition's lists WIKI_APART_KM apart); then OpenStreetMap's parts (Overpass answers one in 35 to 54 s: hours for a
-  // long trip); then the lists in the places' own editions, one more a part; then the second stages, which need every list of their part (both below).
-  // At three editions a part is 3 list requests and about 5 for its stage (8 in all: the editions design's count, 2026-11-20); at about 1.4 s a
-  // request (the 1 s gap and an answer of 0.2 to 0.56 s) a 105-part trip's lists take about 7 minutes and its stages about 12 more, so the guides
-  // come before the stages: with the stages first, the first guide came 20 minutes in.
-  await fetchParts(todo.filter((w) => w.edition !== null && o.editions.includes(w.edition)));
+  // One order for every reader, a request a second: the lead parts' lists in the traveller's editions (plan.js: those a pack with one every few
+  // kilometers has), so the guides read the titles they give; then the guides; then what is quick and sure, the further stops' lists and every list in
+  // the places' own editions; then OpenStreetMap's parts (Overpass answers one in 35 to 54 s: hours for a long trip); then the second stages, which
+  // need every list of their part (below). What a small request brings comes before what takes a minute and may fail, and another edition's summary of
+  // an article that is there comes last. At three editions a part is 3 list requests and about 5 for its stage (8 in all: the editions design's count,
+  // 2026-11-20); at about 1.4 s a request (the 1 s gap and an answer of 0.2 to 0.56 s) 105 parts' lists take about 7 minutes and their stages about 12
+  // more, so the guides come before the stages: with the stages first, the first guide came 20 minutes in.
+  const leads = todo.filter((w) => w.edition !== null && o.editions.includes(w.edition) && w.part.kind === 'wikipedia' && w.part.lead);
+  await fetchParts(leads);
 
   /** @type {Guide[]} */
   const guides = [];
@@ -596,9 +598,8 @@ async function fetchPack(o) {
       guides.push({ ...g, also: g.also.filter((a) => read(a.edition)) });
     }
   }
-  // The map's places first, for every reader: the places' own lists and the stages add other editions' words about what is around, and with a list at
-  // each stop of a city they are many requests, minutes in which a traveller who opens annai briefly would get no map place.
-  for (const list of [todo.filter((w) => w.part.kind === 'osm'), todo.filter((w) => w.edition !== null && !o.editions.includes(w.edition)), todo.filter((w) => w.editions)]) await fetchParts(list);
+  // The rest of the order above: the lists the guides weren't found by, the map's places, and the second stages.
+  for (const list of [todo.filter((w) => w.edition !== null && !leads.includes(w)), todo.filter((w) => w.part.kind === 'osm'), todo.filter((w) => w.editions)]) await fetchParts(list);
   /** @type {Manifest} */
   const manifest = {
     format: 1, key: plan.key, at: new Date(now()).toISOString(), files: [...files.values()], guides: [...guides.filter((g) => !g.edition), ...guides.filter((g) => g.edition)],
