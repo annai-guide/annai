@@ -913,7 +913,8 @@ export class LiveKoe {
    */
   tap() {
     this.tapping = null;
-    if (this.#closing === 'sleep') this.#closing = null; // her sleep, waiting for her last sentence to be said, no longer ends the session: the user is about to talk in it
+    const slept = this.#closing === 'sleep'; // her sleep, waiting for her last sentence to be said, no longer ends the session: the user is about to talk in it
+    if (slept) this.#closing = null;
     this.#exchanged();
     this.#poke();
     if (this.#otherVoice()) this.c.release(); // a reminder annai is saying stops, whatever the tap does to the session
@@ -924,6 +925,11 @@ export class LiveKoe {
       this.interrupt();
       this.#ready(this.listen(true));
       return 'cut';
+    }
+    // Her goodbye, all made and only waiting for annai's voice (closeSoon), is none of those, and would be said over the floor they just took: written, not said. What else waits gives them the floor first.
+    if (slept && this.#pending) {
+      this.#holdForUser();
+      this.#cut(true);
     }
     // "Ignoring · tap to talk": the words offer this. The microphone stays open, and the next sound is a turn, however soft.
     if (this.listening && this.#ignoring) {
