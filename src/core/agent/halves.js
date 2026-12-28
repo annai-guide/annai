@@ -1675,11 +1675,11 @@ export class Halves {
     if (e.type === 'heard') this.kokoro.confirmHeard({ id: e.data.id, ...words, kept: !e.data.dismissed });
     else if (e.type === 'heard.text') this.kokoro.confirmHeard({ id: e.data.of, ...words });
     const typed = e.type === 'msg.user' && e.data?.split;
-    // A tap of theirs that Koe has written (Koe's question, a card's choice, a quick ask): annai's card ends, and Kokoro, whose turn stood on it, goes on.
-    // Only now: its next call has the line.
-    if (typed && e.data.chose) {
+    // A line of theirs that Koe has written, a tap (Koe's question, a card's choice, a quick ask) or words, one that waited in Koe's queue as the card came up
+    // too: annai's card ends, and Kokoro, whose turn stood on it, goes on. Only now: its next call has the line.
+    if (typed) {
       this.kokoro.endCard();
-      this.#cards = this.#cards.filter((c) => !c.choice.includes(String(words.text ?? '').trim())); // they have answered it: no word about it is asked (asked, Koe · Live put the question again after 3 of 8 taps)
+      if (e.data.chose) this.#cards = this.#cards.filter((c) => !c.choice.includes(String(words.text ?? '').trim())); // they have answered it: no word about it is asked (asked, Koe · Live put the question again after 3 of 8 taps)
     }
     if (reaches(e)) this.#unsaid = false; // Koe reached the user (never by a cut line): what it was told is passed on
     if (e.type === 'heard' && !e.data?.dismissed) this.#heardNow();

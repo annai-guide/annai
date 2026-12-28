@@ -643,6 +643,44 @@ for (const [who, o] of /** @type {[string, any][]} */ ([['voice off', {}], ['Koe
   });
 }
 
+// A message sent while she and Koe work, before the card shows: Koe holds it and writes it after the card is up. It ends the card as one sent while it is up does
+// (one Shiori finds it queued as the card is put).
+for (const [who, o] of /** @type {[string, any][]} */ ([['voice off', {}], ['Koe · Chat', { koe: { talk: [say('Let me see.'), say('Got it.'), say('Fine.')] } }]])) {
+  test(`a message with a file, sent just before annai's card shows, ends the card: she reads it, asks again, and Open takes it along (${who})`, async (t) => {
+    useClock(t);
+    // Koe's reply to the first line and her call that shows the card are held, so the ticket is sent while both work and the card is up before Koe takes it.
+    let koeGo = () => {};
+    const koeHeld = new Promise((r) => { koeGo = () => r(undefined); });
+    let herGo = () => {};
+    const herHeld = new Promise((r) => { herGo = () => r(undefined); });
+    let koes = 0;
+    const k = await chatKit({ ...o, hold: (/** @type {any} */ c) => (c.model.providerId === 'model-koet' ? (koes++ === 0 ? koeHeld : null) : herHeld) });
+    await rescript(k, { rules: [{ match: 'You moved the user here', reply: say(ANSWER) }, { match: '.', reply: call('open_trip', { trip: k.kyoto, recap: RECAP }) }] });
+    k.agent.send("Let's carry on in Kyoto", { typed: true });
+    await until(() => k.requests.length === (o.koe ? 2 : 1), 5000);
+    const ticket = await handIn(k, 'ticket.pdf');
+    k.agent.send("And here's my ferry ticket", { typed: true, handed: [ticket], handover: 'h-1' });
+    await new Promise((r) => setTimeout(r, 20)); // it is in the talking half's queue
+    herGo();
+    await until(() => k.asks.length >= 1, 5000); // one Shiori takes the line at once, and may be at her second card
+    koeGo();
+    await until(() => k.asks.length === 2, 5000); // the line ended the first card, and she asks again
+    assert.ok(userTexts(k.sent['model-0'].at(-1)).join('\n').includes("And here's my ferry ticket"), 'having read it where they were');
+    k.agent.answer(k.asks[1].data.tap, 'Open');
+    await until(() => k.agent.target === k.kyoto);
+    await idleAtOnce(k);
+    const sent = userTexts(k.requests.find((/** @type {any} */ r) => userTexts(r).some((x) => x.includes('You moved the user here')))).join('\n');
+    assert.ok(sent.includes("And here's my ferry ticket") && sent.includes('/trip/files/ticket.pdf'), 'she reads the ticket there, with their words');
+    assert.deepEqual([await filesIn(k, k.kyoto), await filesIn(k, k.trip), await filesToRead(k.store, k.trip)], [['/files/ticket.pdf'], [], []]);
+    assert.deepEqual(await eventsIn(k, k.trip, ['paused']), [], 'the chat does not say she picks it up later');
+    assert.equal((await Transcript.load(k.store, k.trip)).unanswered, false, 'nothing owed where they were');
+    const before = k.requests.length;
+    await k.agent.open(k.trip);
+    await idleAtOnce(k);
+    assert.equal(k.requests.length, before, 'and nobody wakes there');
+  });
+}
+
 // Open tapped, and the store refuses from carryOn on: an open that fails says so as the one the user asks for from Trips does ("That conversation
 // didn't open", tellNotOpen's words), the storage card in its place on a full phone; one whose reads work opens, and her turn there is what stops. The
 // chat's line of a move is written whether or not the open worked (it says where the lines went, and links to that conversation): on a full phone its own
