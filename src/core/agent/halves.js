@@ -1137,6 +1137,7 @@ export class Halves {
     const scope = w.scope ?? this.kokoro.target ?? ME;
     if (scope !== (this.kokoro.target ?? ME)) return this.kokoro.wake(w);
     w = { ...w, scope };
+    if (w.aloud) this.#bothTold = false; // asked for by a tap: a card says why nobody can tell it, as for a line they send
     // Its reminders are held as it first comes (Agent.wake), before the route, which may wait behind a conversation being opened: a page killed
     // meanwhile leaves them to the next open. Whoever takes it settles that copy: the session's reminder.told, an entry, or her turn's wake record.
     /** @type {Promise<void>} */

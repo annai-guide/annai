@@ -827,6 +827,36 @@ test('a typed line answered with nothing while the recap waits for its turn: the
   assert.equal(down.includes(cards[0].key), false, 'their line is still unanswered: telling the recap leaves its card');
 });
 
+for (const mode of /** @type {const} */ (['off', 'on'])) test(`"Hear Shiori tell it" with voice ${mode}: they tap to stop her while her reply still comes, and the link breaks before its end: Kokoro doesn't tell it all over again`, async (t) => {
+  useClock(t);
+  const { TELL_RECAP } = await import('../../src/core/after/recap.js');
+  const RECAP = 'We drove the coast, and the fog lifted at ten. Then we had lunch in Big Sur, by the river. Then we saw the bridge. Then we went home, and it was late.';
+  const k = await agentKit([{ rules: [{ match: 'hear the trip.s recap', reply: calls(['speak', { text: 'Kokoro tells it.' }]) }, { match: '.', reply: sleep }] }], {
+    koe: { type: { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: RECAP } }], stream: true, pieceMs: 300, breakAt: 14 } }] } }, voice: { mode, speechIn: ['m-hear'], playMs: 5000 },
+  });
+  await k.agent.wake({ kind: 'recap', aloud: true, text: TELL_RECAP });
+  await until(() => k.said.length > 0, 20_000);
+  await new Promise((r) => setTimeout(r, 500));
+  assert.equal(k.agent.tap(), 'cut');
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual([k.agent.koeState, k.said.includes('Kokoro tells it.')], ['down', false]);
+});
+
+test('"Hear Shiori tell it" with both halves down, after the card that said so: a tap brings the card again, never nothing', async (t) => {
+  useClock(t);
+  const { TELL_RECAP } = await import('../../src/core/after/recap.js');
+  const bad = { error: 'auth', message: 'bad key' };
+  const k = await agentKit([[bad]], { koe: { type: [bad] }, voice: { mode: 'off', speechIn: ['m-hear'] } });
+  const cards = () => k.notices.filter((/** @type {any} */ n) => n.title === "Shiori can't reach her model").length;
+  k.agent.send('What time is it?');
+  await idleAtOnce(k, 1e6);
+  assert.equal(cards(), 1);
+  await new Promise((r) => setTimeout(r, 6000)); // the same card twice within 5 s shows once (Halves #notice)
+  await k.agent.wake({ kind: 'recap', aloud: true, text: TELL_RECAP });
+  await idleAtOnce(k, 1e6);
+  assert.equal(cards(), 2);
+});
+
 test('"Hear Shiori tell it", and Koe only passes it on to Kokoro: she isn\'t asked once more, and no card says she didn\'t answer', async (t) => {
   useClock(t);
   const { TELL_RECAP } = await import('../../src/core/after/recap.js');

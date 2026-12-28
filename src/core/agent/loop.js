@@ -3230,7 +3230,7 @@ export class Agent {
           trial = { why, words: whyWords(why, true), files: pdfs, models: refusers };
           continue;
         }
-        await this.#failed(e, wakeId, recaps);
+        await this.#failed(e, wakeId, this.#cut ? [] : recaps); // a tap stopped her on it: nobody tells it after that
         failed = true;
         break;
       }
