@@ -583,8 +583,8 @@ export class Agent {
   #rereadDue = false;
   /** The seq of its last model turn taken. */
   #lastTurn = 0;
-  /** How far her turn has taken the log: its end as the turn last took wakes (#take), or a line of theirs written from them since (join). An error that ends the turn says it (#marked); 0 says it took no line. null: no turn since the open. @type {number | null} */
-  #taken = null;
+  /** The log's last entry as its turn last took lines from the queue (join): an error that ends the turn says it (#marked). 0: no turn since the open. */
+  #taken = 0;
   /** @type {AbortController | null} cuts the model call running now, not the turn */
   #callCut = null;
   /** Her turn's call, or a reader's or transcription's for it, is sending a photo's, a PDF's or a recording's bytes, as their sending events say: the sign says Sending… meanwhile. Each send ends with its own off, so nothing here clears it. */
@@ -1040,8 +1040,7 @@ export class Agent {
     this.transcript = transcript;
     this.#seen = transcript.through;
     this.#inbox = [];
-    this.#lastTurn = 0; // seqs are each conversation's own
-    this.#taken = null;
+    this.#lastTurn = this.#taken = 0; // seqs are each conversation's own
     for (const l of this.#late.splice(0)) this.#joinLate(l.e, l.r);
     this.#snapshot = null;
     // The last conversation's housekeeping stays with it: it is checked again at its next turn, from this one's own log.
@@ -1988,8 +1987,6 @@ export class Agent {
     const takes = (/** @type {Wake} */ w) => w.scope === this.scope && !(joins && w.aloud && !this.#voiceNow);
     const all = this.#queue.filter(takes);
     this.#queue = this.#queue.filter((w) => !takes(w));
-    // What the turn takes with them ends here: a line written from now on is a later turn's, unless this one writes it (join).
-    this.#taken = this.transcript.to;
     const place = (/** @type {Wake} */ w) => (w.kind === 'restart' ? 0 : w.kind === 'user' || w.kind === 'heard' ? 1 : 2);
     return all.sort((a, b) => place(a) - place(b));
   }
@@ -2633,12 +2630,14 @@ export class Agent {
   /**
    * An event as this half stores it: its mark; the model of each of Shiori's lines (null: none), never left out; and on an error that ends a turn of hers, whatever
    * ended it, how far that turn had taken the log (`to`), so its reader keeps a line written since owed (transcript.js): its own turn is still to come. A Stop's
-   * record settles everything before it, whatever it says.
+   * record settles everything before it, whatever it says. Never past what still waits in the queue for a turn of its own and is in the log already (it has a
+   * `seq`): a line Koe wrote while this turn set up or ran (queued within its write), or a note of the other half's.
    * @param {Parameters<typeof record>[2]} ev @param {boolean} [here] it goes into the log that turn read; another conversation numbers its own, and a place of this one's would settle lines there
    */
   #marked(ev, here = true) {
     const by = LINES.has(ev.type) && !('by' in (ev.data ?? {})) ? { by: this.#by } : {};
-    const to = here && this.#taken !== null && ev.type === 'error' && ev.data?.wake ? { to: this.#taken } : {};
+    const waiting = this.#queue.flatMap((w) => (w.scope === this.scope && w.seq ? [w.seq - 1] : []));
+    const to = here && this.#taken && ev.type === 'error' && ev.data?.wake ? { to: Math.min(this.#taken, ...waiting) } : {};
     return { ...ev, data: { ...ev.data, ...by, ...to, ...this.#mark(ev.type) } };
   }
 
@@ -2682,7 +2681,7 @@ export class Agent {
   /**
    * Logs wakes: a user's text as msg.user, anything else as a wake reason. Into the open conversation,
    * or with log, into another one. @param {Wake[]} wakes @param {string} wakeId @param {boolean} meanwhile
-   * @param {{ log?: (ev: Parameters<typeof record>[2]) => Promise<any>, trip?: string | null, handover?: string | null }} [o] trip: the trip paths
+   * @param {{ log?: (ev: Parameters<typeof record>[2]) => Promise<unknown>, trip?: string | null, handover?: string | null }} [o] trip: the trip paths
    *   in photos refer to; handover: at a turn's start (#steps), the hand-over the turn works on, null for none, named on its wake's record (the
    *   Conversation's Undo line follows her lines while her turn works on its hand-over); a wake no turn takes now (kept, stopped) names none
    */
@@ -2707,14 +2706,14 @@ export class Agent {
       for (const w of wakes) {
         if (w.logged) continue;
         if (w.kind === 'heard' && w.heard) {
-          w.seq = (await this.#logHeard(w.heard, { wake: wakeId, meanwhile, gate: w.gate, sent: this.#sentLate(w.sent, trip ?? ME) }, log)).seq;
+          await this.#logHeard(w.heard, { wake: wakeId, meanwhile, gate: w.gate, sent: this.#sentLate(w.sent, trip ?? ME) }, log);
           w.logged = true;
           continue;
         }
         if (w.kind !== 'user') continue;
         const { images, blobs } = w.photos?.length ? await this.#userPhotos(w.photos, trip) : { images: [], blobs: [] };
         const handed = { ...(w.handed?.length ? { handed: w.handed } : {}), ...(w.handover ? { handover: w.handover } : {}), ...(w.fromScope ? { from: w.fromScope } : {}) };
-        w.seq = (await log({ type: 'msg.user', actor: 'user', data: { wake: wakeId, ...this.#lineAs(w, trip ?? ME), ...(meanwhile ? { meanwhile: true } : {}), ...(images.length ? { images } : {}), ...(w.claim ? { claim: w.claim } : {}), ...(w.chose ? { chose: true } : {}), ...handed }, texts: [['text', w.text]], blobs })).seq;
+        await log({ type: 'msg.user', actor: 'user', data: { wake: wakeId, ...this.#lineAs(w, trip ?? ME), ...(meanwhile ? { meanwhile: true } : {}), ...(images.length ? { images } : {}), ...(w.claim ? { claim: w.claim } : {}), ...(w.chose ? { chose: true } : {}), ...handed }, texts: [['text', w.text]], blobs });
         w.logged = true; // a batch that fails later writes this line once
       }
       if (below.length) await log({ type: 'wake', actor: 'system', data: { id: wakeId, meanwhile: true, reasons: below.map(reasonOf) } });
@@ -2980,8 +2979,7 @@ export class Agent {
      * it began with (the Conversation's Undo line follows it from there). @param {Wake[]} more @param {boolean} [first]
      */
     const join = async (more, first = false) => {
-      // The lines of theirs just written from these wakes are taken too (#take).
-      this.#taken = Math.max(this.#taken ?? 0, ...more.map((w) => w.seq ?? 0));
+      this.#taken = this.transcript.to;
       if (!first) this.#half.joined?.(wakeId);
       const had = this.#handover;
       this.#handover = handoverOf(more) ?? this.#handover ?? (more.some(owesAnswer) ? this.transcript.owedHandover : null);
@@ -5071,7 +5069,7 @@ export class Agent {
   /**
    * Writes what was heard (spec §10.2: transcripts go into the log). @param {Heard} h
    * @param {{ wake?: string, meanwhile?: boolean, answer?: string, dismissed?: boolean, gate?: string, sent?: string }} o sent: when they said it, of one written late (#sentLate)
-   * @param {(ev: Parameters<typeof record>[2]) => Promise<any>} [log]
+   * @param {(ev: Parameters<typeof record>[2]) => Promise<unknown>} [log]
    */
   async #logHeard(h, o, log = (ev) => this.#log(ev)) {
     // The sound is kept only with "keep voice clips" (spec §10.2), as a blob the event names (§4.9), in the smallest format this phone makes and plays.
@@ -5079,7 +5077,7 @@ export class Agent {
     // at: when they began (h.at is when the segment ended; a dictated line's is when its words came), as a live line's: words begun before a question was put leave it open (talk.js endsQuestion).
     // A word or two plainly in a language the user doesn't speak is flagged, as on the live path (spec §10.9): never a change of language.
     const stray = typeof h.text === 'string' && !o.dismissed ? strayLanguage(h.text, await this.#languages()) : '';
-    return log({
+    await log({
       type: 'heard', actor: 'user',
       data: {
         id: h.id, ...(o.wake ? { wake: o.wake } : {}), at: h.at - h.ms, ms: h.ms, source: h.source, ...(typeof h.text === 'string' ? { text: h.text } : {}), ...(stray ? { strayLanguage: stray } : {}),
