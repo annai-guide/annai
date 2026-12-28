@@ -1192,7 +1192,7 @@ export class Agent {
 
   /** @param {Wake} w */
   #push(w) {
-    const scope = this.#target ?? ME;
+    const scope = (w.kind === 'user' && w.seq && w.scope) || (this.#target ?? ME); // a line Koe wrote stays its own conversation's: the open under way keeps it there (#keepElsewhere)
     if (!w.held) this.hold(w.fallbacks ?? [], scope);
     if (w.kind === 'user' && !w.logged && !w.line) w = { ...w, ...this.holdLine(w, scope) };
     // What they said to her is held as it waits, under its own id, which its `heard` record has too: phone dictation's words, or, for a recording, whose words come only
@@ -2631,14 +2631,17 @@ export class Agent {
    * An event as this half stores it: its mark; the model of each of Shiori's lines (null: none), never left out; and on an error that ends a turn of hers, whatever
    * ended it, how far that turn had taken the log (`to`), so its reader keeps a line written since owed (transcript.js): its own turn is still to come. `to` never
    * goes past what still waits in the queue for a turn of its own and is in the log already (it has a `seq`): a line Koe wrote while this turn set up or ran (queued
-   * within its write), or a note of the other half's. A Stop's record settles everything before it, whatever it says.
+   * within its write), or a note of the other half's. A Stop's record settles everything before it, whatever `to` says, but the lines of theirs that wait so:
+   * it names the oldest (`waits`). A Stop of a turn still gathering has taken them out of the queue, so it names none.
    * @param {Parameters<typeof record>[2]} ev @param {boolean} [here] it goes into the log that turn read; another conversation numbers its own, and a place of this one's would settle lines there
    */
   #marked(ev, here = true) {
     const by = LINES.has(ev.type) && !('by' in (ev.data ?? {})) ? { by: this.#by } : {};
+    const ends = here && ev.type === 'error' && ev.data?.wake;
     const waiting = this.#queue.flatMap((w) => (w.seq ? [w.seq - 1] : []));
-    const to = here && this.#taken && ev.type === 'error' && ev.data?.wake ? { to: Math.min(this.#taken, ...waiting) } : {};
-    return { ...ev, data: { ...ev.data, ...by, ...to, ...this.#mark(ev.type) } };
+    const to = ends && this.#taken ? { to: Math.min(this.#taken, ...waiting) } : {};
+    const next = ends && ev.data?.kind === 'stopped' ? this.#queue.find((w) => w.kind === 'user' && w.seq)?.seq : 0;
+    return { ...ev, data: { ...ev.data, ...by, ...to, ...(next ? { waits: next } : {}), ...this.#mark(ev.type) } };
   }
 
   /**

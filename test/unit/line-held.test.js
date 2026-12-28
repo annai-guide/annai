@@ -8,7 +8,7 @@ import { liveKit, tone, soon } from './koe-live-kit.js';
 import { Agent, lineOf } from '../../src/core/agent/loop.js';
 import { Halves } from '../../src/core/agent/halves.js';
 import { selfTools } from '../../src/core/agent/self-tools.js';
-import { Transcript } from '../../src/core/agent/transcript.js';
+import { Transcript, STOP_LINE, linesOf } from '../../src/core/agent/transcript.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { ME, createTrip } from '../../src/core/scopes.js';
 import { updateAppSettings } from '../../src/core/settings.js';
@@ -1875,4 +1875,181 @@ test('two halves: a photo line written to Koe as annai\'s own turn sets up, anot
   await opened;
   const left = (await eventsIn(k, ['error'])).find((e) => e.data.kind === 'left');
   assert.ok(left.data.to < line.seq, `let go: ${left.data.to}, the line: ${line.seq}`);
+  await idleAtOnce(k, 1e6);
+  assert.equal(k.asked.length, 0, 'and no turn in Kyoto for it');
+  await k.agent.open(k.trip);
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual(await counts(k, 2), ONCE);
+});
+
+test('a photo line typed to Koe, another conversation opened while its copy is made: Shiori has no turn there for it, and answers it on coming back', async (t) => {
+  useClock(t);
+  const k = await kit(TWO);
+  const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+  k.agent.send('Q1 a?');
+  await idleAtOnce(k, 1e6);
+  k.asked.length = 0;
+  let go = () => {};
+  const copied = new Promise((r) => { go = () => r(undefined); });
+  let copying = false;
+  const read = k.ws.read.bind(k.ws);
+  k.ws.read = async (/** @type {any[]} */ ...a) => {
+    if (!copying && String(a[1]).endsWith('p.webp')) { copying = true; await copied; }
+    return read(...a);
+  };
+  k.agent.send('Q2 This one?', { typed: true, photos: [{ path: PHOTO }] });
+  await until(() => copying, 5000);
+  const opened = k.agent.open(kyoto);
+  await pause(100);
+  go();
+  await opened;
+  await idleAtOnce(k, 1e6);
+  assert.equal(k.asked.length, 0, 'no turn in Kyoto');
+  await k.agent.open(k.trip);
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual(await counts(k, 2), ONCE);
+});
+
+test('the same, with a line in the conversation that opens that she is at work on by then: that one is all she answers there, and she is done after it', async (t) => {
+  useClock(t);
+  const k = await kit(TWO, { hang: (half) => half === 'kokoro' });
+  const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+  await k.agent.open(kyoto);
+  k.agent.send('Q3 a?');
+  await until(() => k.asked.length === 1 && !k.agent.koe.busy, 5000);
+  await k.agent.open(k.trip);
+  let go = () => {};
+  let answer = () => {};
+  const copied = new Promise((r) => { go = () => r(undefined); });
+  const answered = new Promise((r) => { answer = () => r(false); });
+  let copying = false;
+  const read = k.ws.read.bind(k.ws);
+  k.ws.read = async (/** @type {any[]} */ ...a) => {
+    if (!copying && String(a[1]).endsWith('p.webp')) { copying = true; await copied; }
+    return read(...a);
+  };
+  k.asked.length = 0;
+  k.at.hang = () => answered;
+  k.agent.send('Q2 This one?', { typed: true, photos: [{ path: PHOTO }] });
+  await until(() => copying, 5000);
+  const opened = k.agent.open(kyoto);
+  await until(() => k.asked.length === 1, 5000);
+  go();
+  while (!(await eventsIn(k, ['msg.user'])).length) await pause(5);
+  await pause();
+  answer();
+  await opened;
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual([k.asked.length, k.agent.kokoro.busy, await counts(k, 3, kyoto)], [1, false, ONCE]);
+  await k.agent.open(k.trip);
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual(await counts(k, 2), ONCE);
+});
+
+// The Stop (spec §6.7) ends what she was doing. What they typed meanwhile "starts a new turn at once, with all of it", and is hers until that turn has answered. With two halves Koe has
+// written that line before the Stop's record, which says so (`waits`).
+/** She works on Q1, `lines` are typed meanwhile, then the Stop. @param {string} setup @param {string[]} [lines] @param {any} [more] */
+const stoppedWith = async (setup, lines = ['Q2 And the museum?'], more = {}) => {
+  const k = await kit(setup, { hang: (half) => half === 'kokoro', ...more });
+  k.agent.send('Q1 a?', { typed: true });
+  await until(() => k.asked.length === 1 && !k.agent.koe?.busy, 5000);
+  await pause(100);
+  for (const line of lines) {
+    k.agent.send(line, { typed: true });
+    await pause(200);
+    await until(() => !k.agent.koe?.busy, 5000);
+  }
+  k.agent.stop();
+  return k;
+};
+/** The Stop's words, as she reads them. */
+const inOrder = (/** @type {string} */ heard, /** @type {string[]} */ ...words) => words.map((x) => heard.indexOf(x)).every((at, i, all) => at >= 0 && (!i || at > all[i - 1]));
+
+for (const [setup, how] of [ONE, TWO, ALOUD].flatMap((s) => ['closed', 'left'].map((h) => [s, h]))) {
+  test(`a line typed while she works, then her Stop, and annai ${how === 'closed' ? 'closed' : 'left for another conversation'} before that line's own turn has answered: it is answered on coming back, once (${setup})`, async (t) => {
+    useClock(t);
+    const k = await stoppedWith(setup);
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+    await until(() => k.asked.length === 2, 5000);
+    assert.ok(inOrder(k.asked[1].heard, 'Q1', STOP_LINE, 'Q2'), `its own turn began at once, and only the line before the Stop reads as dropped: ${k.asked[1].heard}`);
+    const live = linesOf(k.agent.kokoro.transcript.messages);
+    assert.deepEqual(live, linesOf((await Transcript.load(k.store, k.trip, { half: setup === ONE ? 'one' : 'kokoro' })).messages), 'and the log reads the same');
+    if (how === 'closed') await nextPage(k);
+    else {
+      await k.agent.open(kyoto);
+      k.at.hang = () => false;
+      k.asked.length = 0;
+      await k.agent.open(k.trip);
+      await idleAtOnce(k, 1e6);
+    }
+    assert.deepEqual(await counts(k, 2), ONCE);
+    assert.ok(inOrder(k.asked[0].heard, 'Q1', STOP_LINE, 'Q2'), k.asked[0].heard);
+    await nextPage(k);
+    assert.equal(k.asked.length, 0, 'once');
+  });
+}
+
+test('two lines typed while she works, then her Stop: both are hers still, in one turn, and neither reads as dropped', async (t) => {
+  useClock(t);
+  for (const setup of [TWO, ALOUD]) {
+    const k = await stoppedWith(setup, ['Q2 And the museum?', 'Q3 And the zoo?']);
+    await until(() => k.asked.length === 2, 5000);
+    await nextPage(k);
+    assert.ok(inOrder(k.asked[0].heard, 'Q1', STOP_LINE, 'Q2', 'Q3'), `${setup}: ${k.asked[0].heard}`);
+    assert.deepEqual([await counts(k, 2), await counts(k, 3)], [ONCE, ONCE], setup);
+  }
+});
+
+test('a Stop with nothing sent meanwhile, one after the line has its own turn, and one before a typed line\'s turn has begun: all of it is over, and the next page asks nothing', async (t) => {
+  useClock(t);
+  /** @type {[string, (setup: string) => Promise<any>][]} */
+  const stops = [
+    ['nothing sent meanwhile', (setup) => stoppedWith(setup, [])],
+    ['a second Stop, in the line\'s own turn', async (setup) => {
+      const k = await stoppedWith(setup);
+      await until(() => k.asked.length === 2, 5000);
+      k.agent.stop();
+      return k;
+    }],
+    ['still gathering', async (setup) => {
+      const k = await kit(setup);
+      k.agent.typing(true);
+      k.agent.send('Q1 a?', { typed: true });
+      await pause(20); // less than typing counts for
+      await until(() => !k.agent.koe?.busy, 5000);
+      assert.equal(k.asked.length, 0);
+      k.agent.stop();
+      k.agent.typing(false);
+      return k;
+    }],
+  ];
+  for (const [what, stop] of stops) {
+    for (const setup of [ONE, TWO, ALOUD]) {
+      const k = await stop(setup);
+      await idleAtOnce(k, 1e6);
+      const last = (await eventsIn(k, ['error'])).filter((e) => e.data.kind === 'stopped' && e.data.half !== 'koe').at(-1);
+      assert.ok(last && !('waits' in last.data), `${setup}, ${what}: ${JSON.stringify(last?.data)}`);
+      await nextPage(k);
+      assert.deepEqual([k.asked.length, (await counts(k, 1)).answered], [0, 0], `${setup}, ${what}`);
+    }
+  }
+});
+
+test("two halves, voice on: Kokoro's answer that waits for Koe is no line of theirs, so Koe's own Stop settles it as before", async (t) => {
+  useClock(t);
+  let answer = () => {};
+  const answered = new Promise((r) => { answer = () => r(false); });
+  const k = await kit(ALOUD, { hang: (half, has) => (half === 'kokoro' ? (has.lines.includes('Q2') ? true : answered) : has.lines.includes('Q2')) });
+  k.agent.send('Q1 a?', { typed: true });
+  await until(() => k.asked.length === 1 && !k.agent.koe.busy, 5000);
+  k.agent.send('Q2 b?', { typed: true });
+  await until(() => k.agent.koe.turning, 5000);
+  await pause(200);
+  answer();
+  while (!(await eventsIn(k, ['note'])).some((e) => e.data.from === 'kokoro')) await pause(5);
+  await pause();
+  k.agent.stop();
+  await pause(200);
+  const koes = (await eventsIn(k, ['error'])).filter((e) => e.data.kind === 'stopped' && e.data.half === 'koe');
+  assert.deepEqual(koes.map((e) => 'waits' in e.data), [false]);
 });

@@ -343,8 +343,7 @@ export class Transcript {
       // What was written while this reply was being made (the other half's lines, or her own tools') follows it, live and from the log
       // alike: the request had them nowhere, and a turn's requests only grow at the end (the keep-reasoning design §3).
       const to = typeof d.context?.to === 'number' ? d.context.to : Infinity;
-      const late = this.#since.filter((x) => x.seq > to);
-      if (late.length) this.#unadd(late.flatMap((x) => x.parts));
+      const late = this.#after(to);
       this.#since = [];
       if (d.wake !== this.#lastWake) {
         this.#lastWake = d.wake ?? null;
@@ -464,6 +463,7 @@ export class Transcript {
       if (this.#mine(d)) this.#over(d.kind === 'stopped' ? undefined : d.to); // as far as it settles what is owed, below: a Stop all of it
       if (this.#mine(d) && d.kind === 'stopped') {
         this.unanswered = false; // her Stop settles all before it, a line Koe heard too
+        this.#owes = Boolean(d.waits); // but not a line they sent meanwhile, which waits for its own turn
         this.#toldAt = Math.max(this.#toldAt, Number(d.to) || 0); // and what Koe passes on after of what her turn had: nobody goes back to it unless they ask again (what they said as they stopped her is past it)
       }
       // Another error read nothing: it settles only what she owed, and of what was handed over only what its `to` reaches (what her turn had taken; on an older annai's
@@ -471,10 +471,14 @@ export class Transcript {
       // An error with no `to` (no turn of hers ran, or a record from before annai kept it) settles it all.
       else if (this.#mine(d) && this.#given.at <= (d.to ?? Infinity)) this.#owes = false;
       else if (this.half === 'one' && d.kind === 'stopped') this.#heardSettled(); // the user stopped Koe's reply
-      if (this.#mine(d) && d.kind === 'stopped') this.sentAt = undefined; // any other error leaves it: Try again answers that line, and says when it was sent
+      if (this.#mine(d) && d.kind === 'stopped' && !d.waits) this.sentAt = undefined; // any other error leaves it: Try again answers that line, and says when it was sent
       // The Stop is in her context where it happened, after the stopped tool's result when a tool ran (a held line, #line); what comes after it settles nothing.
+      // A line that waits for its own turn follows it, or she reads that it is dropped too.
       if (!this.#mine(d) || d.kind !== 'stopped') return;
+      const waits = d.waits ? this.#after(d.waits - 1) : [];
       this.#line([{ type: 'text', text: STOP_LINE }]);
+      this.#held.push(...waits);
+      this.#flushHeld();
     } else if (e.type === 'heard') {
       // What the microphone heard (spec §10.3); its words come with it (dictation) or later (heard.text).
       /** @type {Part} */
@@ -662,6 +666,14 @@ export class Transcript {
   #flushHeld() {
     if (this.#waitsForResults()) return;
     for (const x of this.#held.splice(0)) this.#since.push({ seq: x.seq, parts: this.#add('user', x.parts) });
+  }
+
+  /** The lines since the last reply that were written after `seq`, taken back out, to follow what is added now. @param {number} seq */
+  #after(seq) {
+    const late = this.#since.filter((x) => x.seq > seq);
+    if (late.length) this.#unadd(late.flatMap((x) => x.parts));
+    this.#since = this.#since.filter((x) => x.seq <= seq);
+    return late;
   }
 
   /** @param {Part[]} parts lines taken back out of the last message */
