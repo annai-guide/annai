@@ -20,7 +20,9 @@ const MENU_LINE = '[shown to the user] "Lunch: Which one? (choices: [\\"Soba\\",
 const SPOT_LINE = '[shown to the user] "Pier 9 (place: {\\"name\\":\\"Pier 9\\"})"';
 const SEEN = 'The user sees the card above on their screen already, its buttons too.';
 const UP = `${SEEN} Only speak of it: no show or ask of the card again.`;
-const ASKS = "Tell the user aloud, in a short sentence of your own, what matters on the card above, with its question if it asks one, and first any note above that you haven't told them yet. If they have answered it, ask them nothing; if you have nothing to add then, call already_told.";
+const ASKS = "Tell the user aloud, in one short sentence of your own, what matters on the card above, with its question if it asks one. If they have answered it, ask them nothing; if you have nothing to add then, call already_told.";
+/** The same for a chat Koe who has a note of Kokoro's still untold. */
+const ASKS_NOTE_TOO = "Tell the user aloud, in a short sentence of your own, what matters on the card above, with its question if it asks one, and first any note above that you haven't told them yet. If they have answered it, ask them nothing; if you have nothing to add then, call already_told.";
 /** What the conversation shows: each line with who made it. @param {any} k */
 const shown = async (k) => (await k.events(['out.speak', 'out.show', 'out.ask', 'reminder'])).map((/** @type {any} */ e) => `${e.type.replace('out.', '')} ${e.data.half ?? 'annai'}: ${e.data.text ?? e.data.question ?? e.data.card.title}`);
 /** The notes Kokoro's side wrote for Koe. @param {any} k */
@@ -30,12 +32,12 @@ const HOLD = goesOn(['speak', { text: 'One moment.' }], ['tell_kokoro', { text: 
 const KOE = { rules: [{ match: 'the user wrote', reply: HOLD }, { match: '.', reply: calls(['speak', { text: 'Soba or tempura?' }]) }] };
 /**
  * A live kit whose Koe has said a first line, then turns. Kokoro answers once that line is written: else on a loaded host her card raced it, and the lines came in
- * another order (or the card's note cut the line). @param {any[]} turns @param {any[]} kokoro
+ * another order (or the card's note cut the line). @param {any[]} turns @param {any[]} kokoro @param {Parameters<typeof liveKit>[1]} [o]
  */
-const liveWith = async (turns, kokoro) => {
+const liveWith = async (turns, kokoro, o) => {
   /** @type {any} */
   let k = null;
-  k = await liveKit([{ said: 'Let me check.', tool: { name: 'tell_kokoro', args: { text: 'Where can we eat?' } }, audio: tone(0.2) }, ...turns], { kokoro,
+  k = await liveKit([{ said: 'Let me check.', tool: { name: 'tell_kokoro', args: { text: 'Where can we eat?' } }, audio: tone(0.2) }, ...turns], { ...o, kokoro,
     hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') await soon(async () => (await k.events(['out.speak'])).length > 0); } });
   return k;
 };
@@ -139,21 +141,114 @@ test("a card after Kokoro's last words to Koe asks for its own word; what she te
   k.agent.send('Save it');
   await idleAtOnce(k);
   assert.deepEqual(await notes(k), [['tool', 'Your table is at noon.'], ['tool', 'Ask which one.', UP], ['tool', 'Saved.']]);
-  const later = await agentKit([[goesOn(['tell_koe', { text: 'Your table is at noon.' }]), calls(['show', { card: MENU }]), sleep]], { voice: {}, koe: { type: KOE } });
+  // A note she has told before the card comes up: the ask speaks of the card alone.
+  /** @type {any} */
+  let later = null;
+  later = await agentKit([[goesOn(['tell_koe', { text: 'Your table is at noon.' }]), calls(['show', { card: MENU }]), sleep]], { voice: {}, koe: { type: KOE },
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && later.sent['model-0'].length === 2) await soon(async () => (await later.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'Soba or tempura?') && !later.agent.koe.busy); } });
   later.agent.send('Where can we eat?');
-  await idleAtOnce(later);
+  await idleAtOnce(later, 20_000);
   assert.deepEqual(await notes(later), [['tool', 'Your table is at noon.'], ['card', ASKS, UP]]);
 });
 
-test("what Kokoro told Koe just ahead of her card isn't lost behind it: asked about the card, Koe reads that note above the ask and is asked to tell it first where she hasn't", async (t) => {
+/** A scripted call held until it is cut (a Stop, an urgent note): it never answers. @param {AbortSignal} signal */
+const untilCut = (signal) => new Promise((_, no) => signal.addEventListener('abort', () => no(signal.reason)));
+
+test("what Kokoro told Koe just ahead of her card isn't lost behind it: with that note still untold, a chat Koe reads it and is asked to tell it first, then what matters on the card", async (t) => {
   useClock(t);
-  const k = await agentKit([[goesOn(['tell_koe', { text: 'Your table is at noon.' }]), calls(['show', { card: MENU }]), sleep]], { voice: {}, koe: { type: KOE } });
+  /** @type {any} */
+  let k = null;
+  // Koe's first words are held until the ask is written: the note is still untold then.
+  k = await agentKit([[goesOn(['tell_koe', { text: 'Your table is at noon.' }]), calls(['show', { card: MENU }]), sleep]], { voice: {}, koe: { type: KOE },
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && k.sent['model-koe'].length === 1) await soon(async () => (await notes(k)).some(([why]) => why === 'card')); } });
   k.agent.send('Where can we eat?');
-  await idleAtOnce(k);
+  await idleAtOnce(k, 20_000);
+  assert.deepEqual(await notes(k), [['tool', 'Your table is at noon.'], ['card', ASKS_NOTE_TOO, UP]]);
   const read = JSON.stringify(k.sent['model-koe'].at(-1));
   const note = read.indexOf('Your table is at noon.');
-  const ask = read.indexOf("and first any note above that you haven't told them yet");
-  assert.ok(note >= 0 && note < ask, read);
+  assert.ok(note >= 0 && note < read.indexOf(ASKS_NOTE_TOO), read);
+});
+
+// A Stop means quiet: what a chat Koe was telling as they stopped her isn't asked for again, whichever comes first after their next line, her word or Kokoro's card.
+for (const first of ["Koe's word", "Kokoro's card"]) test(`with a chat Koe, a Stop as she takes up Kokoro's note, then another question, ${first} first: she is asked about the card alone, not for what they stopped`, async (t) => {
+  useClock(t);
+  /** @type {any} */
+  let k = null;
+  k = await agentKit([[goesOn(['tell_koe', { text: 'Your table is at noon.' }]), calls(['show', { card: SPOT }]), sleep]], { voice: {}, koe: { type: KOE },
+    hold: async (/** @type {any} */ c) => {
+      const n = k.sent[c.model.providerId].length;
+      if (n === 2) await untilCut(c.signal); // Koe's call on the note, and Kokoro's next one, are under way as they stop her
+      if (first === "Kokoro's card" && c.model.providerId === 'model-koe' && n === 3) await soon(async () => (await notes(k)).some(([why]) => why === 'card'));
+    } });
+  k.agent.send('When is lunch?');
+  await soon(async () => k.sent['model-0']?.length === 2 && k.sent['model-koe']?.length === 2);
+  k.agent.stop();
+  await idleAtOnce(k);
+  k.agent.send('Where can we eat?');
+  await idleAtOnce(k, 20_000);
+  const order = (await k.events(['out.speak', 'note'])).flatMap((/** @type {any} */ e) => (e.data.why === 'card' ? ['card'] : e.data.text === 'One moment.' ? ['word'] : []));
+  assert.deepEqual(order, first === "Koe's word" ? ['word', 'word', 'card'] : ['word', 'card', 'word']);
+  assert.deepEqual((await notes(k)).filter(([why]) => why === 'card'), [['card', ASKS, UP]]);
+});
+
+test("on Koe · Live, a Stop keeps a note that still waits for her next session: should Koe go down then, Kokoro is told it didn't reach them", async () => {
+  // Kokoro answers once their line is in the session, so her first reply is still arriving as the note is written and the note waits: a Stop leaves it for her next session.
+  /** @type {any} */
+  let k = null;
+  k = await liveKit([{ said: 'Let me check.', tool: { name: 'tell_kokoro', args: { text: 'Where can we eat?' } }, audio: tone(6), ...ARRIVING }], { kokoro: [[goesOn(['tell_koe', { text: 'Your table is at noon.' }]), sleep]],
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') await soon(async () => texts(k).length > 0); } });
+  try {
+    k.agent.send('Where can we eat?');
+    await soon(async () => k.agent.live.owing); // the session has it: its entry is in the log a moment before
+    assert.ok(!texts(k).some((/** @type {string} */ x) => x.includes('Your table is at noon.')), 'the note still waits');
+    k.agent.stop();
+    k.llm.bench?.bench('m-live', 60_000);
+    await k.agent.split(); // Koe's way is read again: no model of hers can talk
+    await idleAtOnce(k);
+    assert.deepEqual((await k.events(['halves'])).map((/** @type {any} */ e) => e.data.text).filter((/** @type {string} */ x) => x.startsWith("Koe can't speak")),
+      ["Koe can't speak right now; talk to the user directly. What you last told Koe didn't reach the user."]);
+  } finally {
+    await k.done();
+  }
+});
+
+test('with a chat Koe, a correction she has said before the card comes up: she is asked about the card alone, not for the note it replaced', async (t) => {
+  useClock(t);
+  /** @type {any} */
+  let k = null;
+  k = await agentKit([[goesOn(['tell_koe', { text: 'The museum closes at six.' }]), goesOn(['tell_koe', { text: 'Correction: the museum closes at five.', mode: 'immediate' }]), calls(['show', { card: SPOT }]), sleep]],
+    { voice: {}, koe: { type: { rules: [{ match: 'the user wrote', reply: HOLD }, { match: '.', reply: calls(['speak', { text: 'The museum closes at five.' }]) }] } },
+      hold: async (/** @type {any} */ c) => {
+        const n = k.sent[c.model.providerId].length;
+        if (c.model.providerId === 'model-koe') {
+          if (n === 2) await untilCut(c.signal); // on the first note, until the correction cuts it
+        } else if (n === 2) await soon(async () => k.sent['model-koe'].length === 2);
+        else if (n === 3) await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'The museum closes at five.') && !k.agent.koe.busy);
+      } });
+  k.agent.send('When does the museum close?');
+  await idleAtOnce(k, 20_000);
+  assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text).filter((/** @type {string} */ x) => x.includes('six')), [], 'the first note was never said');
+  assert.deepEqual((await notes(k)).filter(([why]) => why === 'card'), [['card', ASKS, UP]]);
+});
+
+test("on Koe · Live, a tap that cuts her as she says Kokoro's note, her card up behind it: she is asked about the card alone, not for what they tapped away", async () => {
+  // Real seconds: what waits goes in once the provider has ended the reply they cut, and on the kit's 10 ms second the session would be asleep by then.
+  const k = await liveWith([{ said: 'Your table is at noon, and I am still looking.', audio: tone(6), ...ARRIVING }, { said: 'Soba or tempura?', audio: tone(0.2) }],
+    [[goesOn(['tell_koe', { text: 'Your table is at noon.' }]), calls(['show', { card: MENU }]), sleep]], { agent: { secondMs: 1000 } });
+  try {
+    k.agent.send('Where can we eat?');
+    await soon(async () => texts(k).some((/** @type {string} */ x) => x.includes('Your table is at noon.')) && (await notes(k)).some(([why]) => why === 'card'));
+    await new Promise((r) => setTimeout(r, 700)); // she is saying it, not heard whole (the audio's gap, ARRIVING)
+    assert.equal(k.agent.tap(), 'cut');
+    const asks = () => texts(k).filter((/** @type {string} */ x) => x.includes('what matters on the card above'));
+    const onNote = (/** @type {any} */ e) => e.type === 'out.speak' && e.data.text.startsWith('Your table');
+    await soon(async () => asks().length > 0 && (await k.events(['out.speak'])).some(onNote));
+    assert.deepEqual(asks(), [`[annai] The user stopped you there: that reply is over, never go back to it.\n<from_kokoro id="${k.agent.nonce}">${MENU_LINE}\n${ASKS}\n${UP}</from_kokoro>`]);
+    const order = (await k.events(['note', 'out.speak'])).flatMap((/** @type {any} */ e) => (e.data.why === 'card' ? ['the ask'] : onNote(e) ? ['her line on the note'] : []));
+    assert.deepEqual(order, ['the ask', 'her line on the note'], 'the note was untold as the ask was written');
+  } finally {
+    await k.done();
+  }
 });
 
 test("Kokoro's plain words that end a turn which showed a card are her own notes: Koe is asked for a word about the card, not given them", async (t) => {

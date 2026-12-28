@@ -64,14 +64,14 @@ const KOE_SAYING = (list) => /* en */ `Koe is saying these reminders to the user
 /** Whether every answer of Kokoro's question (a gated ask's options) is a button on one of her cards. @param {{ choice: string[] }[]} cards @param {unknown} options */
 const onCard = (cards, options) => Array.isArray(options) && options.length > 0 && cards.some((c) => options.every((o) => c.choice.includes(String(o).trim())));
 /**
- * What Koe is asked when Kokoro's turn ends with a card that no note of hers came with: a card alone is silent, and in a car nobody sees it. One sentence, whatever they have said since the
+ * What Koe is asked when Kokoro's turn ends with a card that no note of hers came with: a card alone is silent, and in a car nobody sees it. One sentence about it, whatever they have said since the
  * card came up (a tap on one of its choices takes the card out instead, as annai knows that for certain: #koeLogged). It names no way out but for a question they have answered: with "if you
  * have just told them, call already_told", Koe (Gemini 3.5 Flash Lite) took it after a line about something else, and the card had no word (real Live and Gemini, 2026-12-23).
- * It asks too for a note above that she hasn't told: any line of hers settles every note before it, so a chat Koe whose sentence was about the card alone lost a note written ahead of it (still
- * unsaid as the ask went in, it was never said in 8 of 12 talks; with these words in 0 of 11: Gemini 3.5 Flash Lite, 2026-12-28). A live Koe is sent this ask only after her words for such a
- * note (live.js #idle), and in 22 talks with each wording she said it every time and never twice; one with these words had a second card and no word (Gemini 3.8 Live, 2026-12-28).
+ * A chat Koe with a note unsaid is asked for it first, and says two sentences: any line of hers settles every note before it (not asked for, such a note was never said in 8 of 12 talks; asked
+ * for, in 0 of 11: Gemini 3.5 Flash Lite, 2026-12-28). Koe · Live keeps the sentence about the card alone: a note is told, shown or let go there before the ask goes in (live.js #idle), and the
+ * longer words put one card of 22 up again, with no word, the shorter none (Gemini 3.8 Live, 2026-12-28). @param {boolean} unsaid
  */
-/* en */ const CARD_ASK = "Tell the user aloud, in a short sentence of your own, what matters on the card above, with its question if it asks one, and first any note above that you haven't told them yet. If they have answered it, ask them nothing; if you have nothing to add then, call already_told.";
+/* en */ const CARD_ASK = (unsaid) => `Tell the user aloud, in ${unsaid ? 'a' : 'one'} short sentence of your own, what matters on the card above, with its question if it asks one${unsaid ? ", and first any note above that you haven't told them yet" : ''}. If they have answered it, ask them nothing; if you have nothing to add then, call already_told.`;
 /** How long Koe rests after its whole list failed, at least: its list's rest on the bench (by its role), so a call of Koe's meanwhile (a note of Kokoro's was queued, say) asks none of its models. */
 export const KOE_REST_MS = 60_000;
 const KOKORO_ONLY = ['personality', 'restart'];
@@ -1447,6 +1447,7 @@ export class Halves {
   stop() {
     const working = this.kokoro.busy;
     this.live.stop(); // whatever its state: Live decides (a call of hers that a close kept ends here too)
+    if (this.koeState === 'text') this.#unsaid = false; // a chat Koe's stopped turn lets its notes go: no card's ask brings one back
     this.#stopMark++;
     const stopsKokoro = working && this.#works();
     const started = this.kokoro.turning; // before the Stop: a turn that had not started leaves its queue to the clean-up below
@@ -1872,7 +1873,7 @@ export class Halves {
     if (!asks) this.#cards = [];
     if (!this.#works()) return;
     let told = t.told || card;
-    if (asks) this.#note(CARD_ASK, 'card', t.wakeId, undefined, () => { this.#cards = []; }); // refused (a full phone): no later note tells of a card long up
+    if (asks) this.#note(CARD_ASK(this.#unsaid && this.koeState !== 'live'), 'card', t.wakeId, undefined, () => { this.#cards = []; }); // refused (a full phone): no later note tells of a card long up
     // Not where she has told the user herself (voice off): her plain words are her own notes then.
     else if (t.ok && t.finalText && !told && !t.slept && !(t.spoke && this.#types())) {
       told = true;

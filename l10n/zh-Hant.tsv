@@ -535,8 +535,8 @@ yvabm6	ok	Koe's live voice couldn't start	Koe 的即時語音無法啟動	src/co
 bzrasi	ok	Shiori answers as one half for now	Shiori 暫時獨自回答	src/core/agent/halves.js:1112	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
 o0lfar	ok	annai couldn't pass your message to Koe: {0}	無法把訊息轉給 Koe：{0}	src/core/agent/halves.js:1112	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
 9vjc08	ok	Tap to try again.	請點一下重試。	src/core/agent/halves.js:1296	
-13548dd	ok	That conversation didn't open	無法開啟那段對話	src/core/agent/halves.js:1532	Note: Taiwan wording: 開啟 for open, 對話 as the glossary's Conversation.
-1mjdfzn	ok	Shiori can't reach her model	Shiori 無法連線到模型	src/core/agent/halves.js:1743	
+13548dd	ok	That conversation didn't open	無法開啟那段對話	src/core/agent/halves.js:1533	Note: Taiwan wording: 開啟 for open, 對話 as the glossary's Conversation.
+1mjdfzn	ok	Shiori can't reach her model	Shiori 無法連線到模型	src/core/agent/halves.js:1744	
 15junxn	ok	One moment…	請稍候…	src/core/agent/loop.js:176	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	點一下說話	src/core/agent/loop.js:176	
 1ldobgc	ok	Tap to interrupt	點一下打斷	src/core/agent/loop.js:176	
