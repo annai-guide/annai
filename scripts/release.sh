@@ -154,16 +154,17 @@ ls -1t "$R/releases" | tail -n +6 | while read -r d; do
   [ "$d" = "$c" ] || rm -rf -- "${R:?}/releases/${d:?}"
 done
 end=0
-# The small server's relay, whether it changed or not, so nothing has to be compared. rsync puts the new files in place only once all
-# have arrived, and deletes only after that, so a copy cut short changes nothing that runs there. A release without the way back can't
-# read the reminders kept there.
+# The small server's relay, whether it changed or not, so nothing has to be compared here. rsync compares bytes (-c), not size and time:
+# git archive gives every file its commit's time, which two commits can share. It puts the new files in place only once all have arrived,
+# and deletes only after that, so a copy cut short changes nothing that runs there. A release without the way back can't read the
+# reminders kept there.
 if [ -n "$relay_host" ] && [ ! -f "$R/releases/$c/relay/way-back.mjs" ]; then
   echo "$c has no relay/way-back.mjs: the relay on $relay_host stays as it is"
 elif [ -n "$relay_host" ]; then
   # ssh asks nothing, and gives up a server that doesn't answer within 10 s, or once connected to three questions 10 s apart. It opens a
   # connection of its own: one that another ssh shares can hold this one's output open after its end.
   via="ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ControlPath=none"
-  if ! rsync -a --delete-after --delay-updates --timeout=20 -e "$via" "$R/releases/$c/relay" "$R/releases/$c/package.json" "$relay_host:$RELAY_DIR/"; then
+  if ! rsync -ac --delete-after --delay-updates --timeout=20 -e "$via" "$R/releases/$c/relay" "$R/releases/$c/package.json" "$relay_host:$RELAY_DIR/"; then
     end=3
     echo "The relay was not copied whole to $relay_host, and was not restarted there. To try again, release $c again." >&2
   # A disabled relay is left alone there as at home (left_alone, above). Anything else is restarted, so a unit that isn't there fails aloud.

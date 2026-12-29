@@ -10,11 +10,11 @@ import { headersFor, parseHeaders } from '../../scripts/headers.mjs';
 import { relayBehind } from './relay-kit.js';
 
 // scripts/release.sh, run on a repository and a deploy folder of the test's own, with stand-ins for systemctl, sync, sleep, npm, wrangler,
-// ssh and rsync that write down their call (rsync's then runs the real rsync, into the test's folder for the small server), one for
-// annai.guide that serves what was uploaded last, and one for push.annai.guide that is the Node relay. Never the real ones: the script's
-// lines for its folders, the relay's state folder, the site and the relay are replaced, and the test stops if any path of the machine it
-// is deployed on or of the small server, or an address of the real site or relay, is left, or if ssh, rsync or systemctl would be the
-// machine's own.
+// ssh and rsync that write down their call (rsync's copies into the test's folder for the small server; in the row of the cut copy alone
+// it hands on to the machine's own rsync, and that row is skipped where there is none), one for annai.guide that serves what was uploaded
+// last, and one for push.annai.guide that is the Node relay. Never the real ones: the script's lines for its folders, the relay's state
+// folder, the site and the relay are replaced, and the test stops if any path of the machine it is deployed on or of the small server, or
+// an address of the real site or relay, is left, or if ssh, rsync or systemctl would be the machine's own.
 
 const RELEASE = await readFile(new URL('../../scripts/release.sh', import.meta.url), 'utf8');
 const TOKEN = 'the-token-in-the-file';
@@ -71,11 +71,23 @@ esac
 /** What ssh says of a server that can't be reached. */
 const NO_ROUTE = `ssh: connect to host ${HOST} port 22: Connection timed out`;
 /**
- * rsync's: the machine's own rsync, told everything the release told it but reaching the test's folder for the small server through a
- * shell of this machine (OVER) in ssh's place. Told with SERVER that the server is gone, it says what ssh does.
+ * rsync's: it copies what it is told to take from the releases into the test's folder for the small server, over what is there. Told with
+ * SERVER that the server is gone, it says what ssh does. It removes nothing and is never cut: the row of the cut copy has the machine's
+ * own rsync for that (ownRsync).
  */
-const rsyncStandIn = (/** @type {string} */ real) => standInApart('rsync', `[ "$SERVER" != gone ] || { echo "${NO_ROUTE}" >&2; exit 255; }
-left=$# was=
+const RSYNC = standInApart('rsync', `for to; do :; done
+to=\${to#*:}
+[ "$SERVER" != gone ] || { echo "${NO_ROUTE}" >&2; exit 255; }
+while [ $# -gt 1 ]; do
+  case $1 in "$R"/*) cp -R "$1" "$to" ;; esac
+  shift
+done
+`);
+/**
+ * The machine's own rsync in that stand-in's place: told everything the release told it, but reaching the test's folder for the small
+ * server through a shell of this machine (OVER) in ssh's place.
+ */
+const rsyncItself = (/** @type {string} */ real) => standInApart('rsync', `left=$# was=
 while [ "$left" -gt 0 ]; do
   arg=$1
   shift
@@ -86,17 +98,27 @@ done
 exec '${real}' "$@"
 `);
 /**
- * What rsync reaches the small server by: it runs the far end of the copy here, with the machine's own rsync. Told with CUT, the
- * connection stalls once that many bytes have gone there and ends a second later, as a lost one does: the far end has had the second to
- * write what reached it (ended at once, the near end's death could end the far one first).
+ * What that rsync reaches the small server by: it runs the far end of the copy here. Told with CUT, the connection stalls once that many
+ * bytes have gone there and ends a second later, as a lost one does: the far end has had the second to write what reached it (ended at
+ * once, the near end's death could end the far one first). dd takes them one by one: from a pipe it counts a short read as a whole block,
+ * so with larger blocks fewer than CUT got through.
  * @param {{ rsync: string, sleep: string }} real
  */
 const over = (real) => `#!/bin/bash
 while [ "$1" != ${HOST} ]; do shift; done
 shift 2
 [ -n "$CUT" ] || exec '${real.rsync}' "$@"
-exec '${real.rsync}' "$@" < <(dd iflag=count_bytes count="$CUT" bs=4096 status=none; exec '${real.sleep}' 1)
+exec '${real.rsync}' "$@" < <(dd count="$CUT" bs=1 status=none; exec '${real.sleep}' 1)
 `;
+/** The image CI runs in has no rsync. */
+const hasRsync = (() => { try { execFileSync('rsync', ['--version'], { stdio: 'ignore' }); return true; } catch { return false; } })();
+/** Puts the machine's own rsync where its stand-in is, in the folder of a test's machine. @param {string} dir */
+async function ownRsync(dir) {
+  // The machine's own programs, on PATH as it is here: the stand-ins are in front of it for the release alone.
+  const [rsync, sleep] = execFileSync('sh', ['-c', 'command -v rsync; command -v sleep']).toString().trim().split('\n');
+  await writeFile(join(dir, 'bin/rsync'), rsyncItself(rsync), { mode: 0o755 });
+  await writeFile(join(dir, 'over'), over({ rsync, sleep }), { mode: 0o755 });
+}
 /**
  * ssh's: it runs the command there, in a shell whose sync and systemctl are the small server's own stand-ins. Told that the server is lost,
  * it can't be reached any more once the copy is made.
@@ -202,10 +224,7 @@ async function standInMachine(t) {
   }, 'now');
 
   for (const name of ['sync', 'sleep']) await writeFile(join(bin, name), standIn(name), { mode: 0o755 });
-  // The machine's own programs that stand-ins hand on to: on PATH as it is before theirs go in front.
-  const [rsync, sleep] = execFileSync('sh', ['-c', 'command -v rsync; command -v sleep'], { env: clean }).toString().trim().split('\n');
-  for (const [name, text] of Object.entries({ systemctl: SYSTEMCTL, rsync: rsyncStandIn(rsync), ssh: SSH })) await writeFile(join(bin, name), text, { mode: 0o755 });
-  await writeFile(join(dir, 'over'), over({ rsync, sleep }), { mode: 0o755 });
+  for (const [name, text] of Object.entries({ systemctl: SYSTEMCTL, rsync: RSYNC, ssh: SSH })) await writeFile(join(bin, name), text, { mode: 0o755 });
   await writeFile(join(there, 'sync'), standIn('there: sync'), { mode: 0o755 });
   await writeFile(join(there, 'systemctl'), THERE_SYSTEMCTL, { mode: 0o755 });
   /** What the small server's systemctl knows of the relay's unit. @param {'enabled' | 'disabled' | 'not there'} is */
@@ -743,7 +762,7 @@ const OPTIONS = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', '-o', 'Server
 const apart = (name, ...args) => `${name} ${args.map((a) => `[${a}]`).join(' ')}`;
 /** What they are for a release that gets there. @param {{ folder: (c: string) => string, server: string }} m @param {string} c */
 const brought = (m, c) => [
-  apart('rsync', '-a', '--delete-after', '--delay-updates', '--timeout=20', '-e', ['ssh', ...OPTIONS].join(' '), `${m.folder(c)}/relay`, `${m.folder(c)}/package.json`, `${HOST}:${m.server}/`),
+  apart('rsync', '-ac', '--delete-after', '--delay-updates', '--timeout=20', '-e', ['ssh', ...OPTIONS].join(' '), `${m.folder(c)}/relay`, `${m.folder(c)}/package.json`, `${HOST}:${m.server}/`),
   apart('ssh', ...OPTIONS, '-n', HOST), 'there: sync ', 'there: systemctl is-enabled annai-relay', 'there: systemctl restart annai-relay',
 ];
 const DISABLED_THERE = 'annai-relay is disabled there: not restarted\n';
@@ -762,7 +781,7 @@ async function files(folder) {
 /** What a release brings the small server: its relay and package.json. @param {{ folder: (c: string) => string }} m @param {string} c */
 const sent = async (m, c) => Object.fromEntries(Object.entries(await files(m.folder(c))).filter(([path]) => path.startsWith('relay/') || path === 'package.json'));
 
-test('with a small server named, the relay goes there once home has the release and is restarted, a file the release no longer has goes, and only then do the looks begin', async (t) => {
+test('with a small server named, the relay goes there once home has the release and is restarted, and only then do the looks begin', async (t) => {
   const m = await standInMachine(t);
   await m.nameToken();
   m.git('config', 'annai.relayHost', HOST);
@@ -776,17 +795,11 @@ test('with a small server named, the relay goes there once home has the release 
   assert.deepEqual(r.calls.filter((c) => !/^(?:ssh|there:) /.test(c)), ['sync ', 'sync ', ...upload(m, m.now, 'before'), 'sync ', ...RESTARTS, brought(m, m.now)[0]]);
   assert.deepEqual(before, [brought(m, m.now), brought(m, m.now)]);
   assert.deepEqual([(await readdir(m.server)).sort(), await files(m.server)], [['package.json', 'relay'], await sent(m, m.now)]);
-  const extra = await m.commit({ 'relay/gone.mjs': '// here for one release' }, 'a file for one release');
-  assert.equal((await m.release(extra)).code, 0);
-  assert.deepEqual(await files(m.server), await sent(m, extra));
-  m.git('rm', '-q', 'relay/gone.mjs');
-  const next = await m.commit({ 'relay/serve.mjs': '// the next relay' }, 'the next');
-  assert.equal((await m.release(next)).code, 0);
-  assert.deepEqual([await files(m.server), await program(m)], [await sent(m, next), '// the next relay']);
 });
 
-test('a copy cut short leaves every old file on the small server, and the same release again brings it whole', async (t) => {
+test('a copy cut short leaves every old file on the small server, and the same release again brings it whole, without the file it no longer has', { skip: !hasRsync && 'rsync is not installed' }, async (t) => {
   const m = await standInMachine(t);
+  await ownRsync(m.dir);
   m.git('config', 'annai.relayHost', HOST);
   // Files large enough that the connection ends between them: the cut comes after the first has arrived whole, in the second.
   const old = await m.commit({ 'relay/a.mjs': 'a'.repeat(100_000), 'relay/b.mjs': 'a'.repeat(100_000), 'relay/gone.mjs': '// dropped by the next' }, 'large files');
@@ -794,11 +807,11 @@ test('a copy cut short leaves every old file on the small server, and the same r
   const held = await files(m.server);
   assert.deepEqual(held, await sent(m, old));
   m.git('rm', '-q', 'relay/gone.mjs');
-  // Another size as well as other bytes: rsync passes over a file whose size and time are the same.
-  const next = await m.commit({ 'relay/a.mjs': 'b'.repeat(100_001), 'relay/b.mjs': 'b'.repeat(100_001) }, 'larger files');
+  const next = await m.commit({ 'relay/a.mjs': 'b'.repeat(100_000), 'relay/b.mjs': 'b'.repeat(100_000) }, 'other files');
   const r = await m.release(next, { CUT: '130000' });
   assert.deepEqual([r.code, r.calls.some((c) => c.startsWith('ssh '))], [3, false], r.stderr);
-  assert.match(r.stderr, new RegExp(`^rsync[^]*\\nThe relay was not copied whole to ${HOST}, and was not restarted there\\. To try again, release ${next} again\\.\\n$`));
+  // The far end of this copy writes to the release's stderr itself, so a line of rsync's can come after the release's words.
+  assert.equal(r.stderr.replace(/^rsync.*\n/gm, ''), `The relay was not copied whole to ${HOST}, and was not restarted there. To try again, release ${next} again.\n`);
   assert.deepEqual(await files(m.server), held);
   const again = await m.release(next);
   assert.equal(again.code, 0, again.stderr);
