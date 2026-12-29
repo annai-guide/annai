@@ -67,6 +67,11 @@ test('while a test notification is on its way the status line says what happens,
     await button.click();
     await expect(page.getByRole('alert')).toContainText('answered 503');
     await expect(line(/^On · /)).toBeVisible();
+    // The next tap takes the old error away.
+    kit.relay.env.RELAY.get = get;
+    await button.click();
+    await expect(page.getByRole('alert')).toBeHidden();
+    await expect(line(/^On · /)).toBeVisible();
   } finally {
     await kit.stop();
   }

@@ -130,6 +130,7 @@ export async function renderNotifications(ctx) {
       class: 'btn', type: 'button',
       onclick: async () => {
         trial.disabled = true;
+        alert.hidden = true;
         status.textContent = t`Sending what waits first, then the test…`;
         try {
           await push.test();
