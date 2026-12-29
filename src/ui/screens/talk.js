@@ -642,9 +642,9 @@ async function drawTalk(ctx, offs, route) {
     if (e.type === 'compaction' && d.mode === 'fresh') return h('li', { class: 'fresh-divider', text: d.file ? t`This came in a file. Shiori starts fresh here.` : t`Started fresh` }); // a list item with its words: a separator has no name
     // Not in `me`, whose lines she no longer reads: it takes no more turns, and she looks up only the open conversation.
     if (e.type === 'compaction') return readOnly ? null : h('li', { class: 'system-line', text: t`Earlier conversation summed up. Every line stays here, and she can still look them up.` });
-    // The user stopped her: once, so not for a turn that had begun before the last such line (the other half's, of the same Stop). Not in `me` or what came in a file, as above.
+    // The user stopped her: once, so not for a turn that had begun before the last such line (the other half's, of the same Stop), nor right under one (Start fresh ends what waited too). Not in `me` or what came in a file, as above.
     if (e.type === 'error' && d.kind === 'stopped') {
-      if (readIt(e) || (began.get(d.wake) ?? 0) < stoppedAt) return null;
+      if (readIt(e) || (began.get(d.wake) ?? 0) < stoppedAt || list.children[list.children.length - 1]?.dataset.seq === String(stoppedAt)) return null;
       stoppedAt = e.seq;
       return h('li', { class: 'system-line', text: t`Stopped here. If something gets no answer, ask again.` });
     }
@@ -732,7 +732,7 @@ async function drawTalk(ctx, offs, route) {
         if (follow) toEnd();
         // A plugin's dock may have no avatar of annai's.
         if (built && e.actor === 'shiori') ctx.dock?.avatar?.glance?.(0, 1.5);
-      } else if (e.type === 'wake' || e.type === 'turn.end' || e.type === 'error') undo?.saw(e, null); // a turn's start and end (a stop or a let-go too, quiet), with no line of their own
+      } else if (e.type === 'wake' || e.type === 'turn.end' || e.type === 'error') undo?.saw(e, null); // a turn's start and end (a let-go too, quiet, and a Stop's second record), with no line of their own
       // Read whole each time, so once a turn, not at each record of it; a live session has no turn's end of its own.
       if (built && (e.type === 'turn.end' || e.type === 'error' || e.data?.live)) showCost();
     },

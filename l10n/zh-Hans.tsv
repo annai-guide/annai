@@ -2630,7 +2630,7 @@ upsxi0	ok	Koe to Kokoro:	Koe 对 Kokoro 说：	src/ui/screens/talk.js:609	Note: 
 1rr2lio	ok	This came in a file. Shiori starts fresh here.	以上来自导入的文件，Shiori 从这里重新开始	src/ui/screens/talk.js:642	Note: the divider in a conversation that came in a file someone else made: the lines above it are the file's.
 e34nbi	ok	Started fresh	已重新开始	src/ui/screens/talk.js:642	Note: the divider where a fresh start began.
 5x85ju	ok	Earlier conversation summed up. Every line stays here, and she can still look them up.	之前的对话已总结。每句话都还留在这里，她也随时能查到。	src/ui/screens/talk.js:644	
-ar2yhs	ok	Stopped here. If something gets no answer, ask again.	已在这里停下。如果哪句没得到回答，再说一遍就好。	src/ui/screens/talk.js:649	Note: a small line in the conversation where the user stopped Shiori (停下, as "Stop Shiori"). 说 is said aloud or typed, a question or a request, where 问 is a question alone.
+ar2yhs	ok	Stopped here. If something gets no answer, ask again.	Shiori 已停下。有哪句还没回答，再说一遍就好。	src/ui/screens/talk.js:649	Note: a small line in the conversation where the user stopped Shiori (停下, as "Stop Shiori"; named, as 已在这里停下 alone reads as the traveller having stopped at this place). 说 is said aloud or typed, a question or a request, where 问 is a question alone.
 1o41up	ok	A budget ended her turn	达到上限，她的这一轮结束了	src/ui/screens/talk.js:660	
 1p4yyw7	ok	Her turn ended	她的这一轮结束了	src/ui/screens/talk.js:660	
 1m7l4ua	ok	Nothing yet. Tap Shiori or Type below to talk.	还没有内容。轻点下方的 Shiori 或“输入”开始对话。	src/ui/screens/talk.js:676	Note: "Type" is the dock's button: its words must match it.

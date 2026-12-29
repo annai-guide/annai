@@ -171,6 +171,9 @@ for (const [name, log, want] of /** @type {[string, any[], string[]][]} */ ([
   ['a typed line that waits is answered below it', [woke('w1'), you('Q1'), ended('w1', '', { waits: 5 }), woke('w2'), you('Q2'), { type: 'out.speak', data: { text: 'A2' } }], ['Q1', 'STOP', 'Q2', 'A2']],
   ["Koe has begun the line that waited before Kokoro's record comes: once", [...WORKING, woke('w3', 'koe'), you('Q2'), NOTE, ended('w3', 'koe'), woke('w4', 'koe'), you('Q3'), ended('w2', 'kokoro')], ['Q1', 'One moment.', 'Q2', 'STOP', 'Q3']],
   ['two Stops, each its own', [...WORKING, NOTE, ended('w2', 'kokoro'), woke('w3', 'koe'), you('Q2'), koe('One moment.'), woke('w4', 'kokoro'), NOTE, ended('w4', 'kokoro')], ['Q1', 'One moment.', 'STOP', 'Q2', 'One moment.', 'STOP']],
+  // Start fresh writes what waited down as stopped too, as a turn of its own (dropWaiting, loop.js).
+  ["Start fresh with a typed line waiting: once", [...WORKING, woke('w3', 'koe'), you('Q2'), koe('One moment.'), NOTE, ended('w2', 'kokoro'), woke('w5', 'kokoro'), ended('w5', 'kokoro'), { type: 'compaction', data: { mode: 'fresh' } }],
+    ['Q1', 'One moment.', 'Q2', 'One moment.', 'STOP', 'Started fresh']],
   ["words Koe · Live writes down late stand below it", [you('Q1'), woke('w2', 'kokoro'), NOTE, ended('w2', 'kokoro'), { type: 'heard', data: { id: 'h1', half: 'koe', source: 'live', text: 'Q2' } }], ['Q1', 'STOP', 'Q2']],
   // Someone else's file, then this phone's own Stop.
   ['a Stop that came in a file draws none', [woke('w1'), you('Q1'), ended('w1'), { type: 'import', data: { mine: false } }, woke('w2'), you('Q2'), ended('w2')], ['Q1', 'Q2', 'STOP']],
