@@ -49,12 +49,14 @@ wrangler, Cloudflare's tool, with `npx`; it isn't one of annai's dependencies.
    npx wrangler@4 login
    ```
 
-2. **The address.** `wrangler.toml` puts the relay at `push.annai.guide` as a custom domain. That
-   works when annai.guide's DNS is on Cloudflare (the domain added to your account, whatever the
-   registrar). If it isn't:
-   - delete the `routes = …` line, and set `workers_dev = true`. The relay is then at
-     `https://annai-push.<your-subdomain>.workers.dev` (wrangler prints it);
-   - in annai, Settings → Notifications → Relay address, enter that address.
+2. **The address.** `wrangler.toml` names none: you set it once, and a deploy leaves it as it is.
+   - With a domain whose DNS is on Cloudflare (added to your account, whatever the registrar): after
+     step 3, in Cloudflare's dashboard, Workers & Pages → `annai-push` → Settings → Domains & Routes →
+     Add → Custom Domain, such as `push.annai.example`.
+   - Without one: set `workers_dev = true` in `wrangler.toml` before step 3. The relay is then at
+     `https://annai-push.<your-subdomain>.workers.dev` (wrangler prints it).
+
+   In annai, enter it under Settings → Notifications → Relay address.
 
 3. **Deploy.** The first deploy also creates the Durable Object class (the `v1` migration):
 
@@ -74,10 +76,11 @@ wrangler, Cloudflare's tool, with `npx`; it isn't one of annai's dependencies.
 5. **Check it:**
 
    ```bash
-   curl https://push.annai.guide/v1/vapid
+   node ../scripts/check-relay.mjs https://push.annai.example
    ```
 
-   It answers `{"key":"B…"}`, the public key from step 4.
+   It asks for the key, has the relay keep a made-up reminder and calls it off (nothing is sent), and
+   says what is wrong, or that all of it works, with the key. Compare that key with the one step 4 printed.
 
 6. **annai's address.** `ORIGINS` in `wrangler.toml` is `https://annai.guide`. If you serve annai
    from somewhere else, put that address there (comma-separated for several) and deploy again.
@@ -132,7 +135,7 @@ above), and now and then before the others.
 
 ### Self-hosting
 
-Change `name`, the route and `ORIGINS`, and `VAPID_SUBJECT` to a URL or `mailto:` address of yours.
+Change `name` and `ORIGINS`, and `VAPID_SUBJECT` to a URL or `mailto:` address of yours.
 Apple refuses a subject that is neither, and has been seen refusing `mailto:` addresses at
 `localhost`.
 
@@ -187,11 +190,39 @@ RestartSec=2
 WantedBy=multi-user.target
 ```
 
+### On a small server, with each release
+
+`scripts/release.sh` brings the relay to a small server with every release of annai, once `git config annai.relayHost`
+names that server as `ssh` reaches it (a host of your ssh settings, or `root@server.example`). The server needs:
+
+- Node 22 or later, `rsync`, and an ssh key of the releasing machine's that lets it in without a question, as root;
+- the folder `/srv/annai-relay`, empty at first. A release copies `relay/` and `package.json` into it, and puts the new
+  files in place only once all of them have arrived;
+- the unit above, named `annai-relay`, which starts `/srv/annai-relay/relay/serve.mjs`. Once the first release has brought
+  the code, `systemctl enable --now annai-relay`; each later release restarts it.
+
+A release never starts a relay that is disabled, at home or on the server: disabling one is enough to keep it off.
+
+**Moving what waits from one machine to another.** Only one relay may have the reminders, or a phone gets them twice:
+
+1. stop and disable both relays (`systemctl disable --now annai-relay` on each machine);
+2. copy the whole folder of the one that has the reminders, with `vapid.json` (the phones are subscribed with that key),
+   over the other's: as root, `rsync -a --checksum --numeric-ids --delete`, from and to `/var/lib/private/annai-relay/`,
+   where `DynamicUser` keeps it. Everything must arrive with one owner, the folder itself too. systemd looks only at the
+   folder's owner, and gives everything in it to the relay's user when that is another; a file of someone else's in a
+   folder that is already the relay's stays closed to it, and is set aside as `.unreadable`;
+3. enable and start the one that got them (`systemctl enable --now annai-relay`), and check it
+   (`node scripts/check-relay.mjs <address>`).
+
 ### Going back to an older release
+
+A relay reads what a newer one stored. So whatever a release stores, every release one may still go back to must be able to
+read: a new field is one they can ignore, and a new form is written only once all of them read it.
 
 A release with no `way-back.mjs` reads only `relay.json`: started on a newer release's folder it has none of the reminders
 waiting, while the phones still count on them. `scripts/release.sh`, which releases annai.guide and its copy at home, does
-steps 1 and 2 by itself before such a release, and switches nothing when the way back fails. By hand, before switching to one:
+steps 1 and 2 by itself at home before such a release, and switches nothing when the way back fails; the relay on a small
+server it leaves as it is. By hand, before switching to one:
 
 1. stop the relay;
 2. from the release you are leaving, run `node relay/way-back.mjs /var/lib/annai-relay` (the folder that holds
