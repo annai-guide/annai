@@ -23,8 +23,8 @@ Limits:
   hour after its time (10 tries), or, until the phone has had one, for 10 minutes (5 tries; annai
   sends another "notifications are on" when a later reminder needs it). A phone its push service says
   is gone is forgotten at once, with all that waits for it;
-- requests a minute from one address (an IPv6 address counts by its /64): 60 requests a minute on Cloudflare, which holds what one
-  address gets through to 86,400 a day, under the Free plan's 100,000; 300 requests a minute in Node (`serve.mjs`);
+- from one address (an IPv6 address counts by its /64): 60 requests a minute on Cloudflare, which holds what one address gets
+  through to 86,400 a day, under the Free plan's 100,000; 300 requests a minute in Node (`serve.mjs`);
 - a request body of 8 KB, read no further.
 
 Errors are `{ error, message }`.
