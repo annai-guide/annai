@@ -164,6 +164,13 @@ export async function startPushService({ now = () => Date.now() } = {}) {
       subs.set(new URL(s.endpoint).pathname, s);
       return s;
     },
+    /** The address of an earlier subscription with new keys, as a push service that still holds it can hand it out: what was encrypted for the old ones can't be read. @param {string} endpoint */
+    async rekey(endpoint) {
+      const path = new URL(endpoint).pathname;
+      const s = { ...await testSubscription(origin, subs.get(path)?.serverKey), endpoint };
+      subs.set(path, s);
+      return s;
+    },
     /** The next answers, whatever the request (429, 500…). @param {...number} statuses */
     answer: (...statuses) => { forced.push(...statuses); },
     /** The subscription is gone (the user turned notifications off): 410 from now on. @param {string} endpoint */

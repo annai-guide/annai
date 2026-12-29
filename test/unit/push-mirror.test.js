@@ -1062,8 +1062,78 @@ const cantEnd = async () => { throw new DOMException('The subscription could not
 /** How many "notifications are on" reached the phone. @param {any} k */
 const greetings = (k) => k.pushed().filter((/** @type {any} */ p) => String(p.key).startsWith('hello|')).length;
 
+/**
+ * A phone that hands the same address back after the subscription was given up: WebKit's unsubscribe answers before Apple is asked to
+ * drop the address, and only logs a failure of that. The next subscribe with the same relay key gets the address again, with new keys,
+ * with which nothing sent before can be read, or, 'old', with the ones it had (a record that was never removed).
+ * @param {Awaited<ReturnType<typeof halfway>>['k']} k @param {'new' | 'old'} keys
+ */
+function sameAddress(k, keys) {
+  const had = k.source.sub;
+  const make = k.source.subscribe;
+  k.source.unsubscribe = async () => { k.source.sub = null; }; // the push service never hears of it
+  k.source.subscribe = async (key) => {
+    if (!k.source.sub && key === had.key) k.source.sub = keys === 'old' ? had : { ...await k.service.rekey(had.endpoint), key };
+    return make(key);
+  };
+}
+
+for (const keys of /** @type {const} */ (['new', 'old'])) {
+  for (const how of /** @type {const} */ (['Save address whose link drops halfway', 'the subscription just lost, then the test button'])) {
+    test(`the same address handed back with ${keys === 'new' ? 'new keys' : 'the keys it had'}, ${how}: what waited is at the relay anew, and each rings once`, async () => {
+      const { k, lose } = await halfway();
+      try {
+        const address = k.source.sub.endpoint;
+        sameAddress(k, keys);
+        if (how === 'Save address whose link drops halfway') {
+          lose();
+          await assert.rejects(k.mirror.setRelay(OTHER), (e) => e instanceof RelayError && e.code === 'offline');
+          await k.flush(MIN);
+        } else {
+          await k.source.unsubscribe();
+          await k.mirror.test();
+        }
+        assert.equal(k.source.sub.endpoint, address, 'the same address');
+        assert.equal(greetings(k), 1);
+        await ringOnce(k, TWO);
+      } finally {
+        await k.stop();
+      }
+    });
+  }
+}
+
+test('the same address handed back with new keys, annai closed at any request of the call-offs: opened again, each rings once', async () => {
+  // At the first or the second call-off: before the relay has it, or before its answer is back.
+  for (const [n, heard] of /** @type {[number, boolean][]} */ ([[1, false], [1, true], [2, false], [2, true]])) {
+    const { k } = await halfway();
+    try {
+      sameAddress(k, 'new');
+      await k.source.unsubscribe(); // as after the phone lost it
+      const through = k.mirror.fetch;
+      let asked = 0;
+      /** @type {(v?: unknown) => void} */
+      let closed = () => {};
+      const closing = new Promise((resolve) => { closed = resolve; });
+      k.mirror.fetch = async (url, init) => {
+        if (init?.method !== 'DELETE' || ++asked !== n) return through(url, init);
+        if (heard) await through(url, init);
+        closed();
+        return new Promise(() => {});
+      };
+      await Promise.race([closing, k.mirror.sync()]);
+      assert.equal(asked, n, 'closed at this call-off');
+      await k.reopen();
+      await k.flush();
+      await ringOnce(k, TWO);
+    } finally {
+      await k.stop();
+    }
+  }
+});
+
 for (const how of /** @type {const} */ (["the phone not ending it (the relay's key now written with padding)", "the subscription can't be read just then"])) {
-  test(`Turn on again, ${how}: the same one is handed back, so it lives on: nothing is called off, the phone is greeted, and each rings once`, async () => {
+  test(`Turn on again, ${how}: the same one is handed back: what waited is called off and sent anew, the phone is greeted once, and each rings once`, async () => {
     const { k } = await halfway();
     try {
       const from = k.net.calls.length;
@@ -1083,7 +1153,7 @@ for (const how of /** @type {const} */ (["the phone not ending it (the relay's k
       await k.mirror.turnOn();
       await k.flush();
       assert.equal(k.source.sub, had, 'the same subscription');
-      assert.equal(calledOff(k, from), 0, 'nothing called off');
+      assert.equal(calledOff(k, from), 2, 'what waited is called off: its keys may be gone');
       assert.equal(greetings(k), 2, 'on, and on again');
       await ringOnce(k, TWO);
     } finally {
@@ -1092,15 +1162,15 @@ for (const how of /** @type {const} */ (["the phone not ending it (the relay's k
   });
 }
 
-test('the same one handed back after the phone said it had none (WebKit on a database error): the relay is asked nothing, each rings once, and the next reminder brings no second greeting', async () => {
+test('the same one handed back after the phone said it had none (WebKit on a database error): what waited is called off and sent anew, each rings once, and no second greeting comes', async () => {
   const { k } = await halfway();
   try {
     const get = k.source.get;
     k.source.get = async () => { k.source.get = get; return null; };
     const from = k.net.calls.length;
-    await k.mirror.sync();
-    assert.equal(k.net.calls.length, from, 'nothing asked of the relay');
     const before = greetings(k);
+    await k.mirror.sync();
+    assert.equal(calledOff(k, from), 2, 'what waited is called off');
     await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('18:00') }, fallback: 'Bed.' });
     await k.flush();
     assert.equal(greetings(k), before);

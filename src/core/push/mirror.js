@@ -334,7 +334,7 @@ export class PushMirror {
       this.#soon(); // a sync follows whatever fails from here on: what the ended subscription had is sent again
       if (had) await this.source.unsubscribe().catch(() => {});
       sub = await this.#subscribe(key);
-      this.#renewed(st, tokens, sub);
+      this.#renewed(st, tokens, sub); // the same address back can have new keys: what waited is called off, and sent anew
       st.hello = null; // a Turn on greets, on the same endpoint too
     }
     st.on = true;
@@ -526,6 +526,9 @@ export class PushMirror {
           send = p.send;
         }
       }
+      // Written down before the first call-off: annai closed among them still knows, when next opened, that these are to be sent. A phone
+      // too full to write still calls off.
+      if (st.cancels.length) await this.#save(st, tokens).catch(() => {});
       const off = await this.#callOff(st, tokens);
       calledOff = off.n;
       if (sub && send.length) sent = await this.#send(st, tokens, sub, send);
@@ -561,7 +564,7 @@ export class PushMirror {
       throw new RelayError({ code: 'offline', why: 'service', message: /* en */ `The phone's push subscription can't be read yet: ${thrownWords(e)}` });
     }
     if (sub && !otherKey(sub, st)) {
-      this.#renewed(st, tokens, sub);
+      if (sub.endpoint !== st.endpoint) this.#renewed(st, tokens, sub); // found with the address written down: no news
       return sub;
     }
     if (this.#erased) return null; // ended on purpose: no card says so
@@ -594,12 +597,13 @@ export class PushMirror {
   }
 
   /**
-   * The phone's subscription, made or found: its endpoint decides what becomes of what waited. A phone has one at a time, so another
-   * endpoint than the one written down means that one is over: what waited for it can't show here, and is forgotten with its tokens
-   * (calling it off would use up the relay's limit). The same one handed back lives on. @param {State} st @param {Record<string, string>} tokens @param {Sub} sub
+   * A subscription a subscribe made, or one found with another endpoint than the one written down: its endpoint decides what becomes of
+   * what waited. A phone has one at a time, so another endpoint means the one written down is over: what waited for it can't show here, and
+   * is forgotten with its tokens (calling it off would use up the relay's limit). The same address handed back can come with new keys,
+   * which what waits isn't encrypted for: all of it is called off, to be sent anew. @param {State} st @param {Record<string, string>} tokens @param {Sub} sub
    */
   #renewed(st, tokens, sub) {
-    if (sub.endpoint === st.endpoint) return;
+    if (sub.endpoint === st.endpoint) return this.#moveAll(st);
     st.endpoint = sub.endpoint;
     st.hello = null;
     st.items = {};
@@ -809,7 +813,7 @@ export class PushMirror {
         if (!key) throw e;
         this.#renewedAt = now;
         await this.source.unsubscribe().catch(() => {});
-        this.#moveAll(st); // a relay that said so holds nothing that can arrive, whatever endpoint comes back: all of it goes anew
+        this.#moveAll(st); // a relay that said so holds nothing that can arrive: all goes anew, also where no new one can be made just now
         st.hello = null;
         st.key = key; // the old one is of no use now: a try after a subscribe that failed subscribes with this one
         const sub = await this.#subscribe(key);
