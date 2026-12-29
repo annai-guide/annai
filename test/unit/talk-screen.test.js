@@ -148,6 +148,72 @@ test("a search's sources are links to web addresses only", async () => {
   assert.deepEqual(list.querySelectorAll('a').map((/** @type {any} */ a) => [a.textContent, a.getAttribute('href')]), [['nepenthe.example', 'https://nepenthe.example/hours']]);
 });
 
+// The Stop in the Conversation (the user's pick, 2026-12-28, "Dropped, Stop is shown (Recommended)"). The logs are as the loop writes them (the orders below were run with scripted
+// models): a turn's wake record, and at the Stop a quiet record for each half whose turn it ended, with Koe's note when Kokoro was at work.
+const STOPPED_HERE = 'Stopped here. If something gets no answer, ask again.';
+const woke = (/** @type {string} */ id, /** @type {string} */ half = '') => ({ type: 'wake', data: { id, reasons: [{ kind: 'user' }], ...(half ? { half } : {}) } });
+const you = (/** @type {string} */ text) => ({ type: 'msg.user', data: { text } });
+const koe = (/** @type {string} */ text) => ({ type: 'out.speak', data: { half: 'koe', text } });
+const ended = (/** @type {string} */ wake, /** @type {string} */ half = '', /** @type {any} */ more = {}) => ({ type: 'error', data: { kind: 'stopped', wake, message: 'Stopped by the user.', quiet: true, ...(half ? { half } : {}), ...(half === 'kokoro' ? { aside: true } : {}), ...more } });
+const NOTE = { type: 'note', data: { from: 'kokoro', mode: 'append', why: 'stopped', quiet: true, text: 'Kokoro was stopped.' } };
+/** Q1, which both halves have: Koe has said its word, Kokoro works. */
+const WORKING = [woke('w1', 'koe'), you('Q1'), koe('One moment.'), woke('w2', 'kokoro')];
+/** Each line's words: the Stop's as "STOP", a note's whole. @param {any} list */
+const linesIn = (list) => list.children.map((/** @type {any} */ li) => (li.textContent === STOPPED_HERE && li.className === 'system-line' ? 'STOP' : li.querySelector('p')?.textContent ?? li.textContent));
+
+for (const [name, log, want] of /** @type {[string, any[], string[]][]} */ ([
+  ['one Shiori', [woke('w1'), you('Q1'), ended('w1')], ['Q1', 'STOP']],
+  ["Kokoro at work, Koe's turn over: Koe's note of it isn't drawn", [...WORKING, NOTE, ended('w2', 'kokoro')], ['Q1', 'One moment.', 'STOP']],
+  ['both halves at work: once', [...WORKING, woke('w3', 'koe'), you('Q2'), NOTE, ended('w3', 'koe'), ended('w2', 'kokoro')], ['Q1', 'One moment.', 'Q2', 'STOP']],
+  // What Koe was saying is written after Kokoro's record where its voice ends later; a reminder her turn owed is shown between the two.
+  ["both halves, with what Koe was saying and a reminder between their records: once", [...WORKING, woke('w3', 'koe'), you('Q2'), NOTE, ended('w2', 'kokoro'), koe('The ferry leaves'), { type: 'reminder', data: { watch: 'r1', text: 'Buy the tickets' } }, ended('w3', 'koe')],
+    ['Q1', 'One moment.', 'Q2', 'STOP', 'The ferry leaves', 'Buy the tickets']],
+  ['a typed line that waits is answered below it', [woke('w1'), you('Q1'), ended('w1', '', { waits: 5 }), woke('w2'), you('Q2'), { type: 'out.speak', data: { text: 'A2' } }], ['Q1', 'STOP', 'Q2', 'A2']],
+  ["Koe has begun the line that waited before Kokoro's record comes: once", [...WORKING, woke('w3', 'koe'), you('Q2'), NOTE, ended('w3', 'koe'), woke('w4', 'koe'), you('Q3'), ended('w2', 'kokoro')], ['Q1', 'One moment.', 'Q2', 'STOP', 'Q3']],
+  ['two Stops, each its own', [...WORKING, NOTE, ended('w2', 'kokoro'), woke('w3', 'koe'), you('Q2'), koe('One moment.'), woke('w4', 'kokoro'), NOTE, ended('w4', 'kokoro')], ['Q1', 'One moment.', 'STOP', 'Q2', 'One moment.', 'STOP']],
+  ["words Koe · Live writes down late stand below it", [you('Q1'), woke('w2', 'kokoro'), NOTE, ended('w2', 'kokoro'), { type: 'heard', data: { id: 'h1', half: 'koe', source: 'live', text: 'Q2' } }], ['Q1', 'STOP', 'Q2']],
+  // Someone else's file, then this phone's own Stop.
+  ['a Stop that came in a file draws none', [woke('w1'), you('Q1'), ended('w1'), { type: 'import', data: { mine: false } }, woke('w2'), you('Q2'), ended('w2')], ['Q1', 'Q2', 'STOP']],
+])) {
+  test(`a Stop is one quiet line where it happened: ${name}`, async () => {
+    assert.deepEqual(linesIn((await drawn(log)).list), want);
+  });
+}
+
+test("a Stop in `me`'s old lines draws none: nothing can be asked there again", async () => {
+  const k = await liveKit();
+  for (const e of [woke('w1'), you('Q1'), ended('w1')]) await k.store.tx(['events'], 'readwrite', (t) => t.appendEvent('me', { ts: Date.now(), actor: 'shiori', ...e }));
+  const agent = { trip: k.trip, target: k.trip, scope: k.trip, opening: Promise.resolve(), on: () => () => {} };
+  const screen = await renderTalk({ ws: k.ws, store: k.store, live: k.live, registry: k.registry, agent, notices: { toast() {}, card() {} }, plugins: null, llm: null, dock: {} }, { parts: ['talk', 'me'] });
+  k.live.dispose();
+  assert.deepEqual(linesIn(screen.querySelector('.convo')), ['Q1']);
+});
+
+test("a Stop is said to a screen reader once, though each half writes a record, and leaves the Undo of what she did with their files under her line, above it", async () => {
+  const k = await liveKit();
+  /** @type {((e: any) => void) | undefined} */
+  let hear;
+  const agent = { trip: k.trip, target: k.trip, scope: k.trip, opening: Promise.resolve(), on: (/** @type {string} */ kind, /** @type {any} */ fn) => { if (kind === 'event') hear = fn; return () => {}; }, answer() {}, send() {} };
+  const screen = await renderTalk({ pageEnd: { held: () => false, toEnd() {} }, ws: k.ws, store: k.store, live: k.live, registry: k.registry, agent, notices: { toast() {}, card() {} }, plugins: null, llm: null, dock: {} });
+  k.live.dispose();
+  await k.ws.write(k.trip, '/notes/a.md', 'Seat 14D', { author: 'shiori', handover: 'h-1' });
+  const announce = screen.querySelector('.visually-hidden');
+  /** @type {string[]} */
+  const said = [];
+  const put = announce.replaceChildren.bind(announce);
+  announce.replaceChildren = (/** @type {any[]} */ ...nodes) => { put(...nodes); said.push(announce.textContent); };
+  const kokoros = { ...woke('w2', 'kokoro'), data: { ...woke('w2', 'kokoro').data, handover: 'h-1' } };
+  for (const e of [woke('w1', 'koe'), { type: 'msg.user', data: { text: 'My flight', handover: 'h-1' } }, kokoros, koe('Let me look.'), NOTE, ended('w2', 'kokoro'), ended('w1', 'koe')]) {
+    hear?.(await k.store.tx(['events'], 'readwrite', (t) => t.appendEvent(k.trip, { ts: Date.now(), actor: 'shiori', ...e })));
+  }
+  const undo = () => screen.querySelector('.undo-line');
+  for (let i = 0; i < 200 && (undo()?.hidden !== false || !said.includes(STOPPED_HERE)); i++) await new Promise((r) => setImmediate(r));
+  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); // the other half's record too
+  assert.deepEqual(said, ['Shiori: Let me look.', STOPPED_HERE]);
+  assert.equal(undo().hidden, false);
+  assert.deepEqual(linesIn(screen.querySelector('.convo')), ['My flight', 'Let me look.', 'Undo', 'STOP']);
+});
+
 test('a line read out says its links by their names, without where they lead', async () => {
   const k = await liveKit();
   /** @type {((e: any) => void) | undefined} */

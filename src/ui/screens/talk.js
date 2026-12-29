@@ -496,6 +496,9 @@ async function drawTalk(ctx, offs, route) {
   const undo = readOnly ? null : undoLine(ctx, scope, list);
   const dates = readOnly ? null : datesLine(ctx, agent.trip, list, { fileUpTo, from });
   if (dates) offs.push(dates.off);
+  /** Where each turn of hers began (its wake's seq), and where the last Stop is drawn: one Stop writes a record for each half whose turn it ended. @type {Map<string, number>} */
+  const began = new Map();
+  let stoppedAt = 0;
   /** @param {any} e @param {Promise<string[]>} before her reply so far */
   const item = async (e, before) => {
     const d = e.data ?? {};
@@ -510,7 +513,9 @@ async function drawTalk(ctx, offs, route) {
       asks.delete(q);
     }
     // A look-up's result only ends a question (above), and a note that isn't shown draws nothing: their stored words, which can be long, are not read.
-    if (e.type === 'tool.result' || (e.type === 'note' && !(halves && d.why !== 'card'))) return null;
+    // "Kokoro was stopped." is Koe's to read: the Stop's own line says it here (below).
+    if (e.type === 'tool.result' || (e.type === 'note' && !(halves && d.why !== 'card' && d.why !== 'stopped'))) return null;
+    if (e.type === 'wake') began.set(d.id, e.seq);
     const texts = { ...d, ...(await storedTexts(ctx.store, e)) };
     if (e.type === 'msg.user') {
       // Photos sent alone, and a recording no one wrote down: the log's placeholder is the model's, the bubble's in the screens' words. Files handed over alone: no words.
@@ -637,6 +642,12 @@ async function drawTalk(ctx, offs, route) {
     if (e.type === 'compaction' && d.mode === 'fresh') return h('li', { class: 'fresh-divider', text: d.file ? t`This came in a file. Shiori starts fresh here.` : t`Started fresh` }); // a list item with its words: a separator has no name
     // Not in `me`, whose lines she no longer reads: it takes no more turns, and she looks up only the open conversation.
     if (e.type === 'compaction') return readOnly ? null : h('li', { class: 'system-line', text: t`Earlier conversation summed up. Every line stays here, and she can still look them up.` });
+    // The user stopped her: once, so not for a turn that had begun before the last such line (the other half's, of the same Stop). Not in `me` or what came in a file, as above.
+    if (e.type === 'error' && d.kind === 'stopped') {
+      if (readIt(e) || (began.get(d.wake) ?? 0) < stoppedAt) return null;
+      stoppedAt = e.seq;
+      return h('li', { class: 'system-line', text: t`Stopped here. If something gets no answer, ask again.` });
+    }
     // The other half told the user, in its own words, or Kokoro's while Koe talks (a card still says it). A turn or a tidy-up every
     // model failed shows all the same, Kokoro's too; not Koe's, which Kokoro took over.
     const failed = (d.kind === 'model' || d.kind === 'compaction') && !(d.quiet && d.half === 'koe');
@@ -695,7 +706,7 @@ async function drawTalk(ctx, offs, route) {
         empty.remove();
         node.dataset.seq = String(e.seq);
         list.append(node);
-        undo?.saw(e, node);
+        undo?.saw(e, e.data?.kind === 'stopped' ? null : node); // a Stop ends her turn with the Undo line where it is: right under "Stopped here" it would read as undoing the Stop
         dates?.saw(e, node);
         if (e.type === 'heard') {
           const l = unheard.get(e.data?.id);

@@ -110,6 +110,7 @@ memories afterwards.
 - With two halves and voice off, Koe gives a quick first word, and Kokoro's answer shows as she wrote it, its links on a card; with voice on, Koe says what Kokoro found, and a card of Kokoro's shows as she made it.
 - With two halves, Koe and Kokoro now and then say the same thing at an arrival, at a reminder, or when you type a line while Kokoro still works ([docs/limitations.md](docs/limitations.md)).
 - With Koe · Chat, a note Kokoro found for you that she was saying when you tapped her, pressed Stop or turned voice off shows on no card of its own: her line, whole, is all that is in the conversation, so ask her if you missed it ([docs/limitations.md](docs/limitations.md)).
+- With two halves, a second thing you say aloud while Shiori still works on the first goes with a Stop: the conversation shows where you stopped her, so say it again ([docs/limitations.md](docs/limitations.md)).
 - If the phone's audio capture stops sending sound in the middle of what you say, with no error, annai keeps the microphone open and says "Hearing you" until you press Stop beside her, which lets go of what it had heard of that line: say it again ([docs/limitations.md](docs/limitations.md)).
 
 ## After the trip

@@ -1,5 +1,5 @@
 {
-  "build": "e6375b293ffc",
+  "build": "e528e6089095",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -283,7 +283,7 @@
     "/src/ui/screens/simulate.js": "16dddd363254",
     "/src/ui/screens/shiori.js": "20679fd866b4",
     "/src/ui/screens/sees.js": "6a674fc473ae",
-    "/src/ui/screens/talk.js": "4cbe31ed64c8",
+    "/src/ui/screens/talk.js": "cd205eaf8df2",
     "/src/ui/screens/tools.js": "52d6c4d56a08",
     "/src/ui/screens/trace.js": "e0c538dfa57b",
     "/src/ui/screens/trip.js": "2dea79e7f48e",
@@ -310,8 +310,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "c49243d54495",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "9cc83964976e",
-    "/l10n/zh-Hans.json": "c03d752d581d",
-    "/l10n/zh-Hant.json": "e9c8d687be77"
+    "/l10n/ja.json": "c39c7d439085",
+    "/l10n/zh-Hans.json": "39304bc06a5e",
+    "/l10n/zh-Hant.json": "2c951102319b"
   }
 }
