@@ -203,16 +203,17 @@ names that server as `ssh` reaches it (a host of your ssh settings, or `root@ser
 
 A release never starts a relay that is disabled, at home or on the server: disabling one is enough to keep it off.
 
-**Moving what waits from one machine to another.** Only one relay may have the reminders, or a phone gets them twice:
+**Moving the relay to another machine.** Copy nothing: each reminder stays at the relay it was handed to, and that one sends it.
 
-1. stop and disable both relays (`systemctl disable --now annai-relay` on each machine);
-2. copy the whole folder of the one that has the reminders, with `vapid.json` (the phones are subscribed with that key),
-   over the other's: as root, `rsync -a --checksum --numeric-ids --delete`, from and to `/var/lib/private/annai-relay/`,
-   where `DynamicUser` keeps it. Everything must arrive with one owner, the folder itself too. systemd looks only at the
-   folder's owner, and gives everything in it to the relay's user when that is another; a file of someone else's in a
-   folder that is already the relay's stays closed to it, and is set aside as `.unreadable`;
-3. enable and start the one that got them (`systemctl enable --now annai-relay`), and check it
+1. Start the new relay with a key of its own (it makes one at its first start), and check it at an address of its own
    (`node scripts/check-relay.mjs <address>`).
+2. When nothing waits at the old one, point the relay's name at the new one.
+3. Leave the old one on for 30 days, the furthest ahead a reminder can be. The way back is the name again, and nothing else.
+
+At its next reminder a phone finds the new key, subscribes again by itself (one more notification that they are on), and hands
+the new relay every reminder. Why step 2 waits for a moment with nothing waiting: a reminder that is only called off after the
+change, before the phone has set another, still comes from the old one; and a phone whose annai is closed in the second it
+subscribes again has its reminders at neither relay until annai is opened.
 
 ### Going back to an older release
 

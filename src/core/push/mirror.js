@@ -356,17 +356,24 @@ export class PushMirror {
     });
   }
 
-  /** A test notification, TEST_IN_MS from now. */
+  /** A test notification, TEST_IN_MS from now. A relay with a new key gets a new subscription first, as with a reminder; what waits follows the test. */
   test() {
-    return this.#run(async () => {
-      const st = await this.#read();
-      if (!st.on || !st.key) throw new Error(t`Turn notifications on first.`);
-      const sub = await this.source.get();
-      if (!sub) throw offByPhone();
-      const rand = random(16);
-      const payload = await encryptPush(sub, utf8(JSON.stringify({ v: 1, key: `test|${rand}`, title: /* en */ 'annai', body: t`A test: reminders reach this phone through the relay.`, test: true })), { pad: PAD });
-      await this.#client(st.relay).schedule({ endpoint: sub.endpoint, key: st.key, id: rand, token: random(32), sendAt: this.clock.now() + TEST_IN_MS, ttl: 600, payload });
-    });
+    return this.#run(() => this.#test().catch(async (e) => {
+      if (!(e instanceof RelayError) || e.code !== 'key') throw e;
+      await this.#turnOn();
+      this.#soon();
+      await this.#test();
+    }));
+  }
+
+  async #test() {
+    const st = await this.#read();
+    if (!st.on || !st.key) throw new Error(t`Turn notifications on first.`);
+    const sub = await this.source.get();
+    if (!sub) throw offByPhone();
+    const rand = random(16);
+    const payload = await encryptPush(sub, utf8(JSON.stringify({ v: 1, key: `test|${rand}`, title: /* en */ 'annai', body: t`A test: reminders reach this phone through the relay.`, test: true })), { pad: PAD });
+    await this.#client(st.relay).schedule({ endpoint: sub.endpoint, key: st.key, id: rand, token: random(32), sendAt: this.clock.now() + TEST_IN_MS, ttl: 600, payload });
   }
 
   /**

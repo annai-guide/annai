@@ -490,6 +490,44 @@ test('the test notification reaches the push service 15 s later', async () => {
   }
 });
 
+test("a test notification after the relay's key changed: annai subscribes with the new key, the test comes, and what waits is sent anew", async () => {
+  const k = await pushKit({ live: false });
+  try {
+    await k.mirror.turnOn(RELAY);
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('16:00') }, fallback: 'Tea time.' });
+    await k.flush();
+    k.env.VAPID_KEY = await newVapidJwk();
+    await k.mirror.test();
+    assert.equal(k.source.made, 2);
+    assert.equal(k.source.sub.serverKey, await k.key());
+    await k.deliver(k.clock.now() + 15_000);
+    assert.deepEqual(k.pushed().slice(-2).map((p) => p.body.slice(0, 6)), ['Notifi', 'A test']);
+    await k.flush();
+    assert.equal((await k.waiting()).filter((x) => x.endpoint === k.source.sub.endpoint).length, 1, 'the reminder waits with the new key');
+  } finally {
+    await k.stop();
+  }
+});
+
+test("a test notification at a relay that calls each key a changed one: asked twice, then said", async () => {
+  const k = await pushKit({ live: false });
+  try {
+    await k.mirror.turnOn(RELAY);
+    await k.flush();
+    const through = k.mirror.fetch;
+    let refused = 0;
+    k.mirror.fetch = async (url, init) => {
+      if (url.endsWith('/v1/vapid')) return through(url, init);
+      refused++;
+      return new Response(JSON.stringify({ error: 'key', message: 'key' }), { status: 409 });
+    };
+    await assert.rejects(k.mirror.test(), (e) => e instanceof RelayError && e.code === 'key');
+    assert.equal(refused, 2);
+  } finally {
+    await k.stop();
+  }
+});
+
 test("errors in plain words: an address that isn't one; a relay that can't be reached; one reminder refused", async () => {
   const k = await pushKit({ live: false });
   try {
