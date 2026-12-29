@@ -6,7 +6,7 @@ import { Workspace } from '../../src/core/workspace.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { loadPack, packNamer } from '../../src/core/pack/read.js';
 import { readFile } from 'node:fs/promises';
-import { packTrip, services, overpass, overpassOf, cityAround, placeAt, wikivoyage as kitGuides, voyageWorld, STOPS, YUFUIN, YUFUIN_WIKI, yufuinStop, yufuinAnswer, yufuinWikipedia, INLAND, inlandAnswer, inlandWikipedia, wikidataOf, summariesFrom, LINKS, EDITION_GUIDES } from './pack-kit.js';
+import { packTrip, services, overpass, overpassOf, cityAround, placeAt, wikipedia as kitWikipedia, wikivoyage as kitGuides, voyageWorld, STOPS, YUFUIN, YUFUIN_WIKI, yufuinStop, yufuinAnswer, yufuinWikipedia, INLAND, inlandAnswer, inlandWikipedia, wikidataOf, summariesFrom, LINKS, EDITION_GUIDES } from './pack-kit.js';
 import { keepClip } from '../../src/core/voice/ahead.js';
 import { packWords } from '../../src/ui/offline-pack.js';
 
@@ -2164,7 +2164,7 @@ test("a Wikipedia request that never answers is given up after 25 s, the foregro
     // Cut at 25 s: the guides' names lookup comes next (Wikivoyage is Wikimedia's too), then Overpass.
     assert.deepEqual(net.asked.map((a) => new URL(a.url).hostname), ['en.wikipedia.org', 'en.wikivoyage.org']);
     mock.timers.tick(25_000);
-    for (let k = 0; k < 500 && net.asked.length < 3; k++) await turns(); // pack.json is written before the first map part, and its hash takes real time
+    await turns();
     assert.equal(net.asked.at(-1)?.url.includes('overpass'), true, 'then OpenStreetMap');
     const overpassAsked = net.asked.length;
     mock.timers.tick(100_000);
@@ -2341,125 +2341,184 @@ test("English's rows from before editions, with no ids to merge by, are asked ag
 });
 
 /**
- * A visit on a busy day of the map servers: annai open for so many seconds of a made-up clock, then its page gone (nothing it does reaches the store any
- * more, what it asked never answers), or the run's end before that. A small request takes 2 s with its pause; a map part or a second stage's request what
- * `takes` says: seconds, or for a part that never comes 'late' (its query runs out of time on every server, a minute each) or 'hangs' (no server answers).
- * @param {{ store: any, trip: string }} t @param {{ seconds: number, editions?: string[], stop?: boolean, takes: (id: string) => number | 'late' | 'hangs' }} o
- *   stop: the traveller stops the run as the time is up, in place of the page going; id: the map part's, or 'stage'
+ * A visit: annai open for so many seconds of a made-up clock, which annai's own timers run on, then its page gone (nothing it does reaches the store any
+ * more, what it asked never answers), or the run's end before that. A request takes 2 s with its pause; a map part's or a second stage's what `takes` says
+ * (its argument: the map part's id, or the stage's words on the panel): seconds, or 'late' (its query runs out of time on each server, a minute each) or
+ * 'refused' (every server says no at once).
+ * @param {{ store: any, trip: string }} t
+ * @param {{ seconds: number, editions?: string[], takes?: (id: string) => number | 'late' | 'refused', wikipedia?: (url: string) => any,
+ *   requests?: string[], onWrite?: () => void }} o  requests: gets each request's address; onWrite: at each change of pack.json
  * @returns {Promise<string[]>} the map parts and stages asked, each once, in order
  */
-async function visit({ store, trip }, { seconds, editions = EN, stop = false, takes }) {
+async function visit({ store, trip }, { seconds, editions = EN, takes = () => 2, wikipedia = farWikipedia, requests = [], onWrite }) {
   let gone = false;
   let clock = 0;
+  let doing = ''; // what the run says it is downloading
   const end = new AbortController();
   const ws = new Workspace({ ...store, tx: (/** @type {any[]} */ ...a) => (gone ? new Promise(() => {}) : store.tx(...a)) });
+  ws.onChange((/** @type {{ path: string }} */ c) => { if (c.path === MANIFEST) onWrite?.(); });
   const { parts } = await planFor(ws, trip);
   /** @type {string[]} */
   const asked = [];
-  const net = services({ overpass: noOsm, wikipedia: farWikipedia, wikidata: wikidataOf() });
-  return new Promise((resolve, reject) => {
-    const fetch = async (/** @type {string} */ url, /** @type {any} */ init) => {
-      const q = body({ init });
-      const isMap = url.endsWith('/api/interpreter');
-      const id = isMap ? String(parts.find((p) => p.kind === 'osm' && q.includes(`around:${p.radius},${p.points.map((x) => x.join(',')).join(',')})`))?.id) : url.includes('wikidata.org') ? 'stage' : '';
-      if (id && !asked.includes(id)) asked.push(id);
-      const cost = id ? takes(id) : 2;
-      clock += cost === 'late' ? 60 : cost === 'hangs' ? 120 : cost;
-      if (clock > seconds && !stop) {
-        gone = true;
-        resolve(asked);
-        return new Promise(() => {});
-      }
-      if (clock > seconds) end.abort();
-      init.signal?.throwIfAborted();
-      if (cost === 'hangs') throw new TypeError('Failed to fetch');
-      return cost === 'late' ? new Response(JSON.stringify({ elements: [], remark: 'runtime error: Query timed out in "query" at line 1 after 61 seconds.' })) : net.fetch(url, init);
-    };
-    downloadPack({ ws, scope: trip, fetch, version: V, editions, gapMs: 0, signal: end.signal, answerMs: 2000 }).then(() => resolve(asked), reject);
-  });
+  const net = services({ overpass: noOsm, wikipedia, wikidata: wikidataOf() });
+  /** Time goes by; what a timer wrote meanwhile lands before the page can go, as writes of one file go in turn. */
+  const pass = async (/** @type {number} */ s) => {
+    mock.timers.tick(s * 1000);
+    await ws.update(trip, MANIFEST, (/** @type {any} */ m) => JSON.stringify(m), { author: 'system' });
+  };
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    await new Promise((resolve, reject) => {
+      const fetch = async (/** @type {string} */ url, /** @type {any} */ init) => {
+        const q = body({ init });
+        const id = url.endsWith('/api/interpreter') ? String(parts.find((p) => p.kind === 'osm' && q.includes(`around:${p.radius},${p.points.map((x) => x.join(',')).join(',')})`))?.id)
+          : doing.startsWith("Wikipedia's other editions") ? doing : '';
+        if (id && !asked.includes(id)) asked.push(id);
+        requests.push(url);
+        const cost = id ? takes(id) : 2;
+        const s = cost === 'late' ? 60 : cost === 'refused' ? 2 : cost;
+        if (clock + s > seconds) {
+          await pass(seconds - clock);
+          gone = true;
+          end.abort(); // the page's Wikimedia turn is free again
+          resolve(undefined);
+          return new Promise(() => {});
+        }
+        clock += s;
+        await pass(s);
+        init.signal?.throwIfAborted();
+        if (cost === 'refused') return new Response('', { status: 504 });
+        return cost === 'late' ? new Response(JSON.stringify({ elements: [], remark: 'runtime error: Query timed out in "query" at line 1 after 61 seconds.' })) : net.fetch(url, init);
+      };
+      downloadPack({ ws, scope: trip, fetch, version: V, editions, gapMs: 0, signal: end.signal, onProgress: (p) => { doing = p.label; } }).then(resolve, reject);
+    });
+  } finally {
+    mock.timers.reset();
+  }
+  return asked;
 }
 /** The map parts a pack lacks, by their ids. @param {any} ws @param {string} trip */
 const mapsLacking = async (ws, trip) => {
   const there = await files(ws, trip);
   return (await planFor(ws, trip)).parts.filter((p) => p.kind === 'osm' && !there.includes(pathOf(p))).map((p) => p.id);
 };
+/** A trip's map parts, the stops' and then the way's. @param {any} ws @param {string} trip */
+const mapParts = async (ws, trip) => (await planFor(ws, trip)).parts.filter((p) => p.kind === 'osm');
+/** What pack.json lists as waited on in vain. @param {{ ws: any, trip: string }} t */
+const tried = async ({ ws, trip }) => (await readManifest(ws, trip))?.tried;
 
-test('one map part that never comes keeps none of the others out, whichever it is, with annai open for a minute or a minute and a half at a time: the other stops are in the pack after three visits, the way after five', async () => {
-  for (const seconds of [60, 90]) {
-    for (const never of /** @type {const} */ (['late', 'hangs'])) {
-      for (let k = 0; k < 5; k++) {
-        const t = await packTrip(farStops(3));
-        const maps = (await planFor(t.ws, t.trip)).parts.filter((p) => p.kind === 'osm');
-        assert.deepEqual(maps.map((p) => p.place.how), ['around', 'around', 'around', 'between', 'between']);
-        const visits = async (/** @type {number} */ n) => {
-          for (let v = 0; v < n; v++) await visit(t, { seconds, takes: (id) => (id === maps[k].id ? never : 2) });
-          return mapsLacking(t.ws, t.trip);
-        };
-        const said = `${seconds} s, part ${k}, ${never}`;
-        const stops = maps.slice(0, 3).map((p) => p.id);
-        assert.deepEqual((await visits(3)).filter((id) => stops.includes(id) && id !== maps[k].id), [], said);
-        assert.deepEqual(await visits(2), [maps[k].id], said);
-      }
+test('one map part that never comes keeps none of the others out, whichever it is: with annai open for a minute and a half at a time, the others are all in the pack after two openings', async () => {
+  for (let k = 0; k < 5; k++) {
+    const t = await packTrip(farStops(3));
+    const maps = await mapParts(t.ws, t.trip);
+    assert.deepEqual(maps.map((p) => p.place.how), ['around', 'around', 'around', 'between', 'between']);
+    for (let v = 0; v < 2; v++) await visit(t, { seconds: 90, takes: (id) => (id === maps[k].id ? 'late' : 2) });
+    assert.deepEqual(await mapsLacking(t.ws, t.trip), [maps[k].id], `part ${k}`);
+  }
+});
+
+test("looks at annai too short for a part mark nothing, so they and the openings after them ask in the plan's own order: looks of 25 s and then openings of 90 s, and 50 and 90 s by turns", async () => {
+  for (const [takes, lengths, want] of /** @type {[number, number[], number[][]][]} */ ([
+    // Parts of 40 s on a busy day. Six looks of 25 s each ask the first stop alone; 90 s hold two parts and the start of a third.
+    [40, [25, 25, 25, 25, 25, 25, 90, 90], [[0], [0], [0], [0], [0], [0], [0, 1, 2], [2, 3, 4]]],
+    // A part near the slowest answer seen: 50 s don't hold it after the lists' and guides' requests, and are still not long enough to mark it.
+    [50, [50, 90, 50, 90], [[0], [0, 1], [1], [1, 2]]],
+  ])) {
+    const t = await packTrip(farStops(3));
+    const ids = (await mapParts(t.ws, t.trip)).map((p) => p.id);
+    for (const [v, seconds] of lengths.entries()) {
+      assert.deepEqual(await visit(t, { seconds, takes: () => takes }), want[v].map((k) => ids[k]), `${takes} s a part, opening ${v + 1}`);
+      assert.deepEqual(await tried(t), [], `${takes} s a part, opening ${v + 1}`);
     }
   }
 });
 
-test('a stop that never comes keeps out neither the other stops, nor the way, nor the second stages (two languages); a run the traveller stops counts as one the page cut', async () => {
-  for (const stop of [false, true]) {
-    const t = await packTrip(farStops(3));
-    const maps = (await planFor(t.ws, t.trip)).parts.filter((p) => p.kind === 'osm').map((p) => p.id);
-    /** @type {string[][]} */
-    const asked = [];
-    for (let v = 0; v < 6; v++) asked.push(await visit(t, { seconds: 90, stop, editions: ['ja', 'en'], takes: (id) => (id === maps[0] ? 'late' : 2) }));
-    const [first, second, third, w1, w2] = maps;
-    // Each run that begins with it and doesn't get it puts it one step down: past the other stops, then the way, then the stages.
-    assert.deepEqual(asked.slice(0, 5), [[first], [second, third, first], [first], [w1, w2, first], [first]], `stop: ${stop}`);
-    assert.equal(asked[5][0], 'stage', `stop: ${stop}`);
-    assert.deepEqual(await mapsLacking(t.ws, t.trip), [first]);
-    assert.equal((await files(t.ws, t.trip)).filter((p) => p.includes('.x.')).length, 5, 'every second stage came');
-  }
+test('what was waited on in vain is kept over a run cut in the guides’ lookup, and is forgotten in pack.json as soon as a part comes', async () => {
+  const t = await packTrip(farStops(3));
+  const maps = await mapParts(t.ws, t.trip);
+  const [s1, s2] = maps.map((p) => p.id);
+  const takes = (/** @type {string} */ id) => (id === s1 ? 'late' : id === s2 ? 2 : 40);
+  assert.deepEqual(await visit(t, { seconds: 90, takes }), [s1]);
+  assert.deepEqual(await tried(t), [pathOf(maps[0])]);
+  assert.deepEqual(await visit(t, { seconds: 1, takes }), [], "cut in the guides' lookup");
+  assert.deepEqual(await tried(t), [pathOf(maps[0])]);
+  // The next stop comes, and the page goes while the one after it is asked.
+  assert.equal((await visit(t, { seconds: 30, takes }))[0], s2);
+  assert.deepEqual(await tried(t), []);
+  assert.equal((await visit(t, { seconds: 30, takes }))[0], s1, "the plan's order again");
 });
 
-test('on a busy day a look at annai too short for one part puts no stop behind the way, and what comes is no longer counted', async () => {
+test('a second stage that never comes keeps out no other stage', async () => {
   const t = await packTrip(farStops(3));
-  const [s1, s2, s3, w1, w2] = (await planFor(t.ws, t.trip)).parts.filter((p) => p.kind === 'osm').map((p) => p.id);
-  const busy = { takes: () => 40 };
-  // The lists and the guides, then three short looks: each begins with another stop.
-  await visit(t, { seconds: 30, ...busy });
-  const looks = [await visit(t, { seconds: 30, ...busy }), await visit(t, { seconds: 30, ...busy })];
-  assert.deepEqual([...looks[0], ...looks[1]], [s2, s3]);
-  const tries = async () => Object.values((await readManifest(t.ws, t.trip))?.tries ?? {});
-  assert.deepEqual(await tries(), [1, 1, 1]);
-  assert.deepEqual(await visit(t, { seconds: 60, ...busy }), [s1, s2], "the stops first, in the plan's order: one comes, the next is cut");
-  assert.deepEqual(await visit(t, { seconds: 3600, ...busy }), [s2, s3, w1, w2]);
-  assert.deepEqual(await tries(), []);
+  const opened = { seconds: 90, editions: ['ja', 'zh', 'en'] };
+  const never = "Wikipedia's other editions near Stop 0";
+  // Each of its requests comes, and too slowly for all of them to fit in an opening.
+  const takes = (/** @type {string} */ id) => (id === never ? 24 : 2);
+  for (let v = 0; v < 4; v++) await visit(t, { ...opened, takes });
+  assert.deepEqual(await mapsLacking(t.ws, t.trip), []);
+  const stages = (await planFor(t.ws, t.trip)).parts.filter((p) => p.kind === 'wikipedia').length;
+  assert.equal((await files(t.ws, t.trip)).filter((p) => p.includes('.x.')).length, stages - 1, 'every other stage came');
 });
 
-test("a trip whose parts all come is asked for as before: each map part once, of one server, in the plan's order, then the stages; pack.json is written once more, and says nothing of it at the end", async () => {
+test('a first download cut while its first map part is waited on leaves a pack that knows its plan, its guides and that it was cut off', async () => {
+  const t = await packTrip();
+  const [first] = await mapParts(t.ws, t.trip);
+  await visit(t, { seconds: 90, wikipedia: kitWikipedia, takes: () => 'late' });
+  const m = await readManifest(t.ws, t.trip);
+  assert.ok(m);
+  assert.deepEqual([m.at, m.stopped, m.key, m.tried], ['', true, (await planFor(t.ws, t.trip)).key, [pathOf(first)]]);
+  assert.deepEqual(m.guides.map((g) => g.title).sort(), ['Big Sur', 'Cambria (California)']);
+});
+
+test("a day when everything comes asks and writes as before: each map part once, of one server, in the plan's order, then the stages; pack.json as it begins and as it ends", async () => {
   const t = await packTrip(farStops(3));
-  const plan = await planFor(t.ws, t.trip);
-  const net = services({ overpass: noOsm, wikipedia: farWikipedia, wikidata: wikidataOf() });
+  const maps = (await mapParts(t.ws, t.trip)).map((p) => p.id);
   let writes = 0;
-  t.ws.onChange((/** @type {{ path: string }} */ c) => { if (c.path === MANIFEST) writes++; });
-  const m = await downloadPack({ ws: t.ws, scope: t.trip, fetch: net.fetch, version: V, editions: ['ja', 'en'], gapMs: 0 });
-  const maps = net.asked.filter((a) => a.url.endsWith('/api/interpreter')).map(body);
-  const want = plan.parts.filter((p) => p.kind === 'osm');
-  assert.equal(maps.length, want.length);
-  want.forEach((p, i) => assert.ok(maps[i].includes(`around:${p.radius},${p.points.map((x) => x.join(',')).join(',')})`), `part ${i}`));
-  assert.ok(net.asked.findIndex((a) => a.url.includes('wikidata.org')) > net.asked.findLastIndex((a) => a.url.endsWith('/api/interpreter')));
-  assert.equal(writes, 3, 'as it begins, before the first slow part, and at its end (it found no guides to write)');
-  assert.deepEqual([m.failed, m.tries], [[], {}]);
-  const again = services({ overpass: noOsm, wikipedia: farWikipedia, wikidata: wikidataOf() });
-  await downloadPack({ ws: t.ws, scope: t.trip, fetch: again.fetch, version: V, editions: ['ja', 'en'], gapMs: 0 });
-  assert.equal(again.asked.filter((a) => !a.url.includes('wikivoyage')).length, 0, 'and nothing that came is asked for again');
+  /** @type {string[]} */
+  const requests = [];
+  // Long enough in all for a clock left running after its part had come to run out.
+  const opened = { seconds: 3600, editions: ['ja', 'en'], takes: () => 10, requests, onWrite: () => { writes++; } };
+  const asked = await visit(t, opened);
+  assert.deepEqual(asked.slice(0, maps.length), maps);
+  assert.ok(asked.slice(maps.length).every((id) => id.startsWith("Wikipedia's other editions")) && asked.length > maps.length, 'then the stages');
+  assert.equal(requests.filter((u) => u.endsWith('/api/interpreter')).length, maps.length);
+  assert.equal(writes, 2, 'it found no guides, so none to write between');
+  const m = await readManifest(t.ws, t.trip);
+  assert.deepEqual([m?.failed, m?.tried], [[], []]);
+  requests.length = 0;
+  await visit(t, opened);
+  assert.deepEqual(requests.filter((u) => !u.includes('wikivoyage')), [], 'and nothing that came is asked for again');
 });
 
-test("a pack.json from before the count, or one with an odd one, reads whole, as counting nothing", async () => {
+test('after a day when nothing came, with every part left listed, the list starts anew: a part that never comes is marked again and keeps no other out', async () => {
+  const t = await packTrip(farStops(3));
+  const maps = await mapParts(t.ws, t.trip);
+  for (let v = 0; v < 5; v++) await visit(t, { seconds: 90, takes: () => 'late' });
+  assert.deepEqual(await tried(t), maps.map((p) => pathOf(p)));
+  for (let v = 0; v < 2; v++) await visit(t, { seconds: 90, takes: (id) => (id === maps[0].id ? 'late' : 2) });
+  assert.deepEqual(await mapsLacking(t.ws, t.trip), [maps[0].id]);
+});
+
+test('a part the servers refuse takes little time and is not marked, and one marked already stays listed once, at the end of a run too', async () => {
+  const t = await packTrip(farStops(2));
+  const maps = await mapParts(t.ws, t.trip);
+  const takes = (/** @type {string} */ id) => (id === maps[0].id ? 'late' : 'refused');
+  await visit(t, { seconds: 90, takes });
+  assert.deepEqual(await tried(t), [pathOf(maps[0])]);
+  assert.deepEqual(await visit(t, { seconds: 90, takes }), [maps[1].id, maps[2].id, maps[0].id]);
+  assert.deepEqual(await tried(t), [pathOf(maps[0])]);
+  await visit(t, { seconds: 3600, takes });
+  const m = await readManifest(t.ws, t.trip);
+  assert.ok(m?.at, 'the run ended');
+  assert.deepEqual(m.tried, [pathOf(maps[0])]);
+});
+
+test('a pack.json from before the list, or with an odd one, reads whole, as naming none', async () => {
   const { ws, trip } = await packTrip();
   await downloadPack({ ws, scope: trip, ...services(), version: V, editions: EN, gapMs: 0 });
   const m = await ws.readJSON(trip, MANIFEST);
-  for (const [tries, want] of /** @type {[any, any][]} */ ([[undefined, {}], [null, {}], ['x', {}], [{ '/offline/osm/a.json': 2, '/offline/osm/b.json': 'x', '/offline/osm/c.json': -1 }, { '/offline/osm/a.json': 2 }]])) {
-    await ws.write(trip, MANIFEST, { ...m, tries }, { author: 'system' });
-    assert.deepEqual((await readManifest(ws, trip))?.tries, want);
+  for (const [odd, want] of /** @type {[any, string[]][]} */ ([[undefined, []], [null, []], ['x', []], [{ a: 2 }, []], [['/offline/osm/a.json', 1, null], ['/offline/osm/a.json']]])) {
+    await ws.write(trip, MANIFEST, { ...m, tried: odd }, { author: 'system' });
+    assert.deepEqual((await readManifest(ws, trip))?.tried, want);
   }
 });
