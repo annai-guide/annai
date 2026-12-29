@@ -538,7 +538,7 @@ export class PushMirror {
     } catch (e) {
       if (!(e instanceof RelayError)) throw e;
       error = e;
-      await this.#trouble(st, tokens, e);
+      await this.#trouble(st, e);
     } finally {
       await this.#save(st, tokens);
     }
@@ -802,9 +802,9 @@ export class PushMirror {
   /**
    * What a failure means: a new relay key or a gone subscription, subscribe again, at most once a minute (refused again sooner, it is waited
    * out as a passing one); passing, try again later with growing waits; otherwise, note it for the user.
-   * @param {State} st @param {Record<string, string>} tokens @param {RelayError} e
+   * @param {State} st @param {RelayError} e
    */
-  async #trouble(st, tokens, e) {
+  async #trouble(st, e) {
     const now = this.clock.now();
     const renew = e.code === 'key' || e.code === 'gone';
     const early = renew && now - this.#renewedAt < MIN;
@@ -817,9 +817,8 @@ export class PushMirror {
         this.#moveAll(st); // a relay that said so holds nothing that can arrive: all goes anew, also where no new one can be made just now
         st.hello = null;
         st.key = key; // the old one is of no use now: a try after a subscribe that failed subscribes with this one
-        const sub = await this.#subscribe(key);
-        await this.#fits(st, tokens, sub);
-        this.#soon();
+        await this.#subscribe(key);
+        this.#soon(); // it finds the new one, and sends all of it
         return;
       } catch (again) {
         e = /** @type {RelayError} */ (again);

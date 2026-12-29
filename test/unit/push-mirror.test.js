@@ -1151,6 +1151,7 @@ test('the browser gives the same address new keys by itself: what waited is call
     k.source.sub = { ...await k.service.rekey(k.source.sub.endpoint), key: k.source.sub.key };
     await k.mirror.sync();
     await k.flush();
+    await k.mirror.sync(); // the new keys are written down: once, and no more
     assert.equal(calledOff(k, from), 2);
     await ringOnce(k, TWO);
   } finally {
