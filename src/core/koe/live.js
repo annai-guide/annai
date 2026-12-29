@@ -690,8 +690,8 @@ export class LiveKoe {
     if (this.#input || !(this.#s || (tap && this.state === 'open')) || !p || !v.on || !this.c.visible()) return;
     const { pauseMs } = await v.settings();
     await this.c.voiceOut?.(); // a reminder finishes first; a tap has stopped it
-    // A close may have come meanwhile.
-    if (this.#input || !(this.#s || tap) || this.state !== 'open' || !this.c.visible()) return;
+    // A close may have come meanwhile, or wait for her last words (closeSoon): none opens for as long as those last.
+    if (this.#input || this.#closing || !(this.#s || tap) || this.state !== 'open' || !this.c.visible()) return;
     this.unmute();
     this.c.release();
     this.#duplex = false; // half-duplex until the microphone in use says otherwise
