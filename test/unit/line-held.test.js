@@ -2367,6 +2367,29 @@ for (const setup of [TWO, ALOUD]) {
   });
 }
 
+// The recap is written apart from what waited beside it (#keepWakes): a file keeps Koe's mark, or Kokoro, who has it already, reads it as new again.
+for (const setup of [TWO, ALOUD]) {
+  test(`a file added and the recap asked aloud while both are busy, the conversation then left: back, the recap is told, and Kokoro has the file once (${setup})`, async (t) => {
+    useClock(t);
+    const k = await kit(setup, { hang: () => true });
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+    k.agent.send('Q1 a?');
+    await until(() => k.koeAsked.length === 1 && k.asked.length === 1, 5000);
+    await pause(200);
+    await addFile(k);
+    k.agent.wake({ kind: 'recap', aloud: true, text: 'TELLRECAP' });
+    await pause(200);
+    k.at.hang = () => false;
+    await k.agent.open(kyoto);
+    await idleAtOnce(k, 1e6);
+    k.asked.length = k.koeAsked.length = 0;
+    await k.agent.open(k.trip);
+    await idleAtOnce(k, 1e6);
+    const has = (/** @type {any} */ x) => x.heard.includes('TELLRECAP');
+    assert.deepEqual([k.asked.filter(has).length, k.koeAsked.filter(has).length, k.asked[0].heard.split(FERRY).length - 1], [1, 0, 1]);
+  });
+}
+
 test('a file no turn has taken, in what a tidy-up covers, is read on the next page', async (t) => {
   useClock(t);
   const k = await kit(ONE);
