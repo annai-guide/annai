@@ -1495,7 +1495,7 @@ test("Kokoro's sleep note waiting on the user's question, whose answer comes dur
 
 test("the Stop while nobody answers the phone's question about the microphone: Kokoro's note goes into the next voice session", async () => {
   const k = await liveKit([{ said: 'Here you are.', audio: tone(0.2) }]);
-  k.agent.live.answerSeconds = 500; // else a session a note opened closes by itself after 8 s (80 ms here), and hands the note on
+  k.agent.live.answerSeconds = 500; // else a session a note opened closes by itself after 8 s (1 s here), and hands the note on
   try {
     await k.voice.unlock();
     const real = k.platform.mic.open;

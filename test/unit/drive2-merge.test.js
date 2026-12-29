@@ -253,8 +253,9 @@ const TRAIN = '[annai] "Train in 20 minutes Say it to the user in this turn, in 
 /** @param {any} k @returns {Promise<string[]>} a live Koe's lines since its setup */
 async function linesSince(k) {
   const seen = await k.agent.sees('koe');
-  assert.equal(seen.how, 'live');
-  return seen.how === 'live' ? seen.lines : [];
+  // A closed session lists none, which a check that expects none would take for a pass.
+  assert.ok(seen.how === 'live' && seen.open, 'What each half sees has an open session');
+  return seen.lines;
 }
 
 test("What each half sees: annai's own placeholder for words nobody wrote down isn't escaped as the user's words are", async () => {
@@ -312,9 +313,8 @@ test('an urgent reminder, owed as a note is, shows in What each half sees: annai
     await k.agent.wake({ kind: 'trigger', urgent: true, text: 'Train in 20 minutes', fallbacks: [{ watch: 'train', text: 'Train at 10:40' }] });
     await soon(async () => (await k.events(['out.speak'])).length === 1);
     await idleAtOnce(k);
-    const told = async () => (await linesSince(k)).filter((l) => l === TRAIN).length;
-    await soon(async () => (await told()) > 0); // on a loaded host the line can come a moment after her words
-    assert.equal(await told(), 1);
+    // The line was noted before the session was sent it, so it is there once her words are logged.
+    assert.equal((await linesSince(k)).filter((l) => l === TRAIN).length, 1);
     assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.text), [], 'she said it: annai says nothing more');
   } finally {
     await k.done();

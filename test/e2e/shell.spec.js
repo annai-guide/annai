@@ -203,7 +203,8 @@ test('a tab taken over after its last start-up read draws no shell: it loads aga
   await expect.poll(() => load.asked).toBe(true);
   await page.evaluate(() => { /** @type {any} */ (window).release = true; });
   // The held transaction ends, and the rest of boot's steps, which fail at the closed store, follow in the same turn: one turn later boot has reached its last check.
-  await page.waitForFunction(() => /** @type {any} */ (window).heldDone);
+  // Looked for by a timer: WebKit draws no more frames in a page asked to load again, and waitForFunction, left to itself, looks again only at a frame.
+  await page.waitForFunction(() => /** @type {any} */ (window).heldDone, undefined, { polling: 100 });
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
   expect(await shells(page)).toBe(0);
   load.go();

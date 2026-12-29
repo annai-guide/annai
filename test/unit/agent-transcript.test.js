@@ -531,3 +531,25 @@ test("a helper's result is not its caller's, though the two calls share an id: t
     assert.deepEqual(t.messages.flatMap((m) => m.parts.map((/** @type {any} */ p) => p.content ?? p.text ?? p.input.prompt)), ['When is the ferry?', 'Find the ferry time', 'The ferry leaves at ten.']);
   }
 });
+
+// A refused photo's new copy (spec §4.8) is logged as the other half asks, maybe while her own request is out: the line that holds the photo still moves below her reply.
+test("a photo replaced by a smaller copy while her request is out, or while its line waits for a result: the new copy stands once, with its words", () => {
+  const image = (/** @type {string} */ hash) => ({ type: /** @type {const} */ ('image'), mediaType: 'image/webp', data: btoa(hash), hash });
+  const said = (/** @type {Transcript} */ t) => t.messages.map((m) => [m.role, ...m.parts.map((/** @type {any} */ p) => p.hash ?? p.name ?? /Hello|Look|Hi|ok/.exec(p.text ?? p.content)?.[0])]);
+  for (const [what, call, want] of /** @type {[string, any, any[]][]} */ ([
+    ['her request out', { type: 'text', text: 'Hi.' }, [['user', 'Hello'], ['assistant', 'Hi'], ['user', 'Look', 'small']]],
+    ['its line held for a result', { type: 'tool_call', id: 'c1', name: 'fetch', input: {} }, [['user', 'Hello'], ['assistant', 'fetch'], ['user', 'ok', 'Look', 'small']]],
+  ])) {
+    const t = new Transcript({ half: 'kokoro' });
+    let seq = 0;
+    const log = (/** @type {string} */ type, /** @type {any} */ data, /** @type {any} */ texts = {}, /** @type {any[]} */ images = []) => t.apply({ seq: ++seq, type, data }, { texts, images });
+    const reply = () => log('model.turn', { tag: TALK_TAG, context: { to: 1 } }, { parts: JSON.stringify([call]) });
+    log('msg.user', { split: true }, { text: 'Hello' });
+    if (call.type === 'tool_call') reply();
+    log('msg.user', { split: true }, { text: 'Look' }, [image('big')]);
+    log('photo.replace', { old: 'big', new: 'small', mediaType: 'image/webp' }, {}, [image('small')]);
+    if (call.type === 'tool_call') log('tool.result', { id: 'c1', name: 'fetch', ok: true }, { content: 'ok' });
+    else reply();
+    assert.deepEqual(said(t), want, what);
+  }
+});
