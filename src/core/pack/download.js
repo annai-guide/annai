@@ -19,9 +19,9 @@ import { AHEAD_DIR } from '../voice/ahead.js';
  * for a name English lacks; for a name English lacks whose first page in the traveller's editions links no English page, that page; each of the
  * traveller's other editions' part is the page the guide's page links to), then what is quick and sure, the further stops' lists and every list in the
  * places' own editions, which no guide is found by, then OpenStreetMap's parts (Overpass answers one in 35 to 54 s), then the second stages: what a
- * small request brings comes before what takes a minute and may fail, and another edition's summary of an article that is there comes last. The slow
- * ones go by steps: the stops' maps, the way's, the second stages; each run that began with one and didn't get it puts it a step further down (`tries`),
- * so one that the servers can't give that day doesn't keep the others out, however soon the page goes. Parts the plan no longer needs go. Each part is a
+ * small request brings comes before what takes a minute and may fail, and another edition's summary of an article that is there comes last. One rule
+ * changes that order: a slow part (OpenStreetMap's, a second stage) that a run waited on for 55 s without getting it is asked after the others, until
+ * one has come (`tried`), so that one the servers can't give that day doesn't keep the others out. Parts the plan no longer needs go. Each part is a
  * file in the trip, so a download that stops keeps what it got and the next goes on.
  * Positions go only to OpenStreetMap and Wikipedia (§11.7), and to VK's Overpass server while its switch is on; Wikidata is sent Wikidata item
  * ids, and Wikivoyage place names, as the guide tool sends it.
@@ -64,8 +64,9 @@ import { AHEAD_DIR } from '../voice/ahead.js';
  *   voyage: the Wikivoyage editions the last guides pass that ran to its end asked, by name and by the links of every guide it found, in the reading
  *   order (the keeper decides the guides again when the traveller's non-English guide editions differ from it: one added, moved or taken off); a pass
  *   that didn't run to its end keeps the old one, cut to the editions read, and, when it published guides of its own, to those its lookups checked for
- *   them (read as English alone for a pack written before Wikivoyage's editions, or before `editionOnly`, which kept no guide only an edition has); tries: by the path of a slow
- *   part (OpenStreetMap's, a second stage) that hasn't come, how many runs began their slow parts with it; stopped: it was stopped, or gave up; places and summaries: each once, though the parts' areas overlap. A pack written before the size limit went may say `full`, which nothing reads.
+ *   them (read as English alone for a pack written before Wikivoyage's editions, or before `editionOnly`, which kept no guide only an edition has); tried: the paths of the slow parts
+ *   (OpenStreetMap's, second stages) that a run waited on for 55 s in vain, which are asked after the others; emptied when a slow part comes, or when it
+ *   names every slow part left; stopped: it was stopped, or gave up; places and summaries: each once, though the parts' areas overlap. A pack written before the size limit went may say `full`, which nothing reads.
  * @typedef {{ done: number, total: number, label: string }} Progress  label: what it is downloading, in the screens' words
  * @typedef {(url: string, init: RequestInit, where: string) => Promise<any>} Ask
  */
