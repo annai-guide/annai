@@ -5,6 +5,7 @@ import { pushKit, RELAY, iso, at } from './push-kit.js';
 import { eraseAll, leftWords, eraseControls } from '../../src/ui/screens/settings.js';
 import { showBlocking } from '../../src/ui/shell.js';
 import { browserSource } from '../../src/ui/push.js';
+import { newVapidJwk } from '../../relay/src/vapid.js';
 
 /** A reminder at 10:00 waiting at the relay, notifications on. */
 async function reminded() {
@@ -56,6 +57,28 @@ test('after Erase nothing subscribes again: not a sync that was under way, not o
     assert.deepEqual(k.notices, []);
   } finally {
     await k.stop();
+  }
+});
+
+test('an Erase that comes while a sync is subscribing anew brings no card: after the phone lost its subscription, and after the relay got a new key', async () => {
+  for (const why of ['lost', 'new key']) {
+    const k = await reminded();
+    try {
+      const subscribe = k.source.subscribe;
+      let asked = 0;
+      k.source.subscribe = async (key) => { asked++; await k.mirror.erase(); return subscribe(key); };
+      if (why === 'lost') k.source.sub = null;
+      else {
+        k.env.VAPID_KEY = await newVapidJwk();
+        await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('12:00') }, fallback: 'Lunch.' });
+      }
+      await k.mirror.sync();
+      assert.equal(asked, 1, `${why}: the Erase came as annai subscribed`);
+      assert.equal(k.source.sub, null, why);
+      assert.deepEqual(k.notices, [], why);
+    } finally {
+      await k.stop();
+    }
   }
 });
 

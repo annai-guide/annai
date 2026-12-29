@@ -671,6 +671,21 @@ function unreachedOnce(k) {
   };
 }
 
+/** Every subscribe fails that way until back(); tries counts them. @param {{ source: ReturnType<typeof import('./push-kit.js').fakeSource> }} k */
+function unreached(k) {
+  const real = k.source.subscribe;
+  const push = { tries: 0, back: () => { k.source.subscribe = real; } };
+  k.source.subscribe = async () => {
+    push.tries++;
+    throw new DOMException('Registration failed - push service error', 'AbortError');
+  };
+  return push;
+}
+
+/** What the Notifications screen says of a push service that isn't reached, and its card: the same words, then what closing annai costs. */
+const UNREACHED_WORDS = "The phone's push service couldn't be reached. annai tries again by itself.";
+const UNREACHED_CARD = { title: 'Notifications are off', body: `${UNREACHED_WORDS} Until then, reminders reach you only while annai is open.` };
+
 /** The screens' words of a failure hold these. @param {RegExp} words */
 const says = (words) => (/** @type {any} */ e) => words.test(e.shown);
 const UNREACHED = /^The phone's push service couldn't be reached\./;
@@ -752,6 +767,7 @@ test('the phone refuses the new subscription: after Save a card says it turned n
     k.source.subscribe = real;
     await k.mirror.turnOn();
     await k.flush();
+    await k.reopen(); // a run of its own, as each kind of card comes once a run
     k.env.VAPID_KEY = await newVapidJwk();
     k.source.subscribe = async () => { throw new DOMException('Permission denied.', 'NotAllowedError'); };
     await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('18:00') }, fallback: 'Bed.' });
@@ -759,23 +775,29 @@ test('the phone refuses the new subscription: after Save a card says it turned n
     const { problem } = await k.mirror.status();
     assert.equal(problem?.needsYou, true);
     assert.match(String(problem?.message), /tap Turn on notifications/);
+    assert.equal(k.notices.length, 2, 'and its card, in that pass');
+    assert.match(k.notices[1].body, /tap Turn on notifications/);
   } finally {
     await k.stop();
   }
 });
 
-test('the push service not reached in a sync: no card, tried again by itself, and the reminders wait again', async () => {
+test('the push service not reached in a sync: one card at once and no more over several tries, tried again by itself, and the reminders wait again', async () => {
   const { k, reach } = await halfway();
   try {
-    unreachedOnce(k);
+    const push = unreached(k);
     k.source.sub = null; // the phone lost its subscription
     await k.mirror.sync();
-    assert.equal(k.notices.length, 0);
+    assert.deepEqual(k.notices, [UNREACHED_CARD], 'at once');
     const st = await k.mirror.status();
     assert.equal(st.problem?.needsYou, false);
-    assert.match(String(st.problem?.message), /^The phone's push service couldn't be reached\. annai tries again by itself\.$/);
+    assert.equal(st.problem?.message, UNREACHED_WORDS);
     assert.equal(st.waiting, 0, 'nothing waits for a phone with no subscription');
-    await k.flush(2 * MIN);
+    await k.flush(10 * MIN); // tried again after 1, 2 and 4 minutes
+    assert.equal(push.tries, 4);
+    assert.equal(k.notices.length, 1, 'one card, however many tries');
+    push.back();
+    await k.flush(10 * MIN);
     await backAtHome(k, reach);
     assert.equal((await k.mirror.status()).problem, null);
   } finally {
@@ -783,7 +805,44 @@ test('the push service not reached in a sync: no card, tried again by itself, an
   }
 });
 
-test('the push service not reached after the relay got a new key: no card, tried again by itself with that key, and the reminders wait again', async () => {
+test('after a Save or a test button that could not subscribe, the push service still not reached: the card comes from the sync that follows', async () => {
+  for (const how of ['Save', 'test']) {
+    const { k } = await halfway();
+    try {
+      unreached(k);
+      if (how === 'test') k.source.sub = null; // the phone lost its subscription
+      await assert.rejects(how === 'Save' ? k.mirror.setRelay(OTHER) : k.mirror.test(), says(UNREACHED), how);
+      assert.deepEqual(k.notices, [], `${how}: the screen says it first`);
+      await k.flush();
+      assert.deepEqual(k.notices, [UNREACHED_CARD], how);
+    } finally {
+      await k.stop();
+    }
+  }
+});
+
+test('a push service not reached and a phone that refuses each bring their own card in one run, whichever comes first, and each once', async () => {
+  for (const turns of [['unreached', 'refused'], ['refused', 'unreached']]) {
+    const { k } = await halfway();
+    try {
+      const real = k.source.subscribe;
+      k.source.sub = null;
+      for (const how of [...turns, ...turns]) {
+        k.source.subscribe = real;
+        if (how === 'unreached') unreached(k);
+        else k.source.subscribe = async () => { throw new DOMException('Permission denied.', 'NotAllowedError'); };
+        await k.mirror.sync();
+      }
+      const kind = (/** @type {any} */ n) => (n.body === UNREACHED_CARD.body ? 'unreached' : /tap Turn on notifications/.test(n.body) ? 'refused' : n.body);
+      assert.deepEqual(k.notices.map(kind), turns);
+      assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ['Notifications are off', 'Notifications are off']);
+    } finally {
+      await k.stop();
+    }
+  }
+});
+
+test('the push service not reached after the relay got a new key: one card, tried again by itself with that key, and the reminders wait again', async () => {
   const { k, reach } = await halfway();
   try {
     k.env.VAPID_KEY = await newVapidJwk();
@@ -793,7 +852,7 @@ test('the push service not reached after the relay got a new key: no card, tried
     const { problem } = await k.mirror.status();
     assert.equal(problem?.needsYou, false);
     assert.match(String(problem?.message), /annai tries again by itself\.$/);
-    assert.equal(k.notices.length, 0);
+    assert.deepEqual(k.notices, [UNREACHED_CARD]);
     await k.flush(2 * MIN);
     assert.equal(k.source.made, 2, 'one new subscription, with the new key');
     assert.equal(k.source.sub.serverKey, await k.key());

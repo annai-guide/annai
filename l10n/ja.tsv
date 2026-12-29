@@ -928,7 +928,8 @@ bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fi
 luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知はオンになっていません。ネットワーク接続を確認してから、もう一度「通知をオンにする」をタップしてください。	src/core/push/mirror.js:156	Note: the button's own words, Turn on notifications.
 1sqfmh1	ok	Turn notifications on first.	先に通知をオンにしてください。	src/core/push/mirror.js:399	
 1hoeukd	ok	A test: reminders reach this phone through the relay.	テスト通知です。リマインダーは中継を通してこの端末に届きます。	src/core/push/mirror.js:404	
-1gmsel8	ok	Notifications are off	通知がオフになっています	src/core/push/mirror.js:578	
+1gmsel8	ok	Notifications are off	通知がオフになっています	src/core/push/mirror.js:584	
+1bce3hh	ok	Until then, reminders reach you only while annai is open.	それまでは、annaiを開いている間しかリマインダーは届きません。	src/core/push/mirror.js:809	
 4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中継のアドレスは https:// で始めてください（http:// はテスト用のlocalhostのみ）。	src/core/push/relay-client.js:18	
 1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	この端末はオフラインです。接続が戻ったら、リマインダーを中継に送ります。	src/core/push/relay-client.js:26	
 z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annaiのオフライン用サービスがまだ動いていません。少ししてからもう一度お試しください。	src/core/push/relay-client.js:27	
