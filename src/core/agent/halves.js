@@ -320,8 +320,12 @@ export class Halves {
     const serial = (/** @type {() => Promise<any>} */ fn) => this.#serial(fn);
     const ready = () => this.#ready;
     const page = newId('p'); // one page's mark on what both halves hold (Agent.hold)
-    // The recap card's Try again, from either half: routed as the first tap was, and aloud again where a closed live session had taken that off (inMode).
-    const askAgain = (/** @type {Wake} */ w) => this.wake({ ...w, aloud: true });
+    // The recap card's Try again, from either half: its trip opened first (not one removed since: the card outlives it) and then routed, both as the first tap did
+    // (ui/screens/recap.js), and aloud again where a closed live session had taken that off (inMode).
+    const askAgain = async (/** @type {Wake} */ w) => {
+      if (w.scope !== this.kokoro.target && await this.store.tx(['scopes'], 'readonly', (tx) => tx.getScope(/** @type {string} */ (w.scope)))) await this.open(/** @type {string} */ (w.scope));
+      return this.wake({ ...w, aloud: true });
+    };
     this.kokoro = new Agent({
       ...c,
       half: {
@@ -1148,7 +1152,13 @@ export class Halves {
     const scope = w.scope ?? this.kokoro.target ?? ME;
     if (scope !== (this.kokoro.target ?? ME)) return this.kokoro.wake(w);
     w = { ...w, scope };
-    if (w.aloud) this.#bothTold = false; // asked for by a tap: a card says why nobody can tell it, as for a line they send
+    // Asked for by a tap: a card says why nobody can tell it, as for a line they send, even one shown just now (#notice). The card that said she didn't answer
+    // the ask before is over, whoever tells the recap now and however that ends (a Stop, another conversation, a live Koe).
+    if (w.aloud) {
+      this.#bothTold = false;
+      this.#lastCard = { key: '', at: 0 };
+      this.#emit('clear', `silent:${scope}:recap`);
+    }
     // Its reminders are held as it first comes (Agent.wake), before the route, which may wait behind a conversation being opened: a page killed
     // meanwhile leaves them to the next open. Whoever takes it settles that copy: the session's reminder.told, an entry, or her turn's wake record.
     /** @type {Promise<void>} */

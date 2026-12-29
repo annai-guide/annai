@@ -115,7 +115,7 @@ import { safeHref } from '../markdown.js';
  *   rate: while her turn's call waits out a provider's per-minute limit at its list's end, the wait it stated, in ms (callRole's wait events; the sign says the seconds).
  *   detail, sending and rate say her work whatever her look, as long as work is there
  * @typedef {{ tone: 'warn' | 'info', title: string, body: string, actions?: { label: string, primary?: boolean, run: () => void | Promise<void> }[], folds?: boolean, key?: string, toast?: boolean, error?: unknown, said?: string }} Notice
- *   folds: it folds with its kind though it has actions (notices.js); key: names a card a later turn takes down (the clear event, when that turn works): model, or silent:<its conversation>, the recap's with :recap after it; error: what stopped it, when a screen has words of its
+ *   folds: it folds with its kind though it has actions (notices.js); key: names a card taken down later (the clear event): model, or silent:<its conversation>, when a later turn works; the recap's, with :recap after it, when it is told (#steps) or asked for again (Halves.wake); error: what stopped it, when a screen has words of its
  *   own for that (the storage card for a full device: main.js shows it in place of this card); said: what that card says first, if not the title
  * @typedef {{ stepsPerWake?: number, spendPerDay?: number, wakesPerHour?: number, quietHours?: { from: string, to: string } }} Budgets
  * @typedef {{ personality: string, cacheTtl: '5m' | '1h', askBeforeTuning: boolean, budgets: Budgets, compaction: { threshold: number } }} AgentSettings
@@ -3813,7 +3813,7 @@ export class Agent {
     // A tell_koe that came back as an error told no one, whatever the error (refused: Koe can't speak; no text; the tool off): the user is
     // still owed an answer, so [tell_koe, sleep] does not end the turn on it (nudge() asks Kokoro once more; forcing is capped by FORCED_STEPS).
     if (c.name === 'tell_koe' && output.isError) this.#facts.told = toldBefore;
-    else if (c.name === 'tell_koe' || c.name === 'tell_kokoro' || gated?.told) this.#facts.toldAt = this.#facts.kinds.length;
+    else if (!output.isError && (c.name === 'tell_koe' || c.name === 'tell_kokoro' || gated?.told)) this.#facts.toldAt = this.#facts.kinds.length;
     /** @type {{ hash?: string, bytes?: Uint8Array, type: string }[]} */
     const blobs = [];
     const media = async (/** @type {any} */ m) => {
