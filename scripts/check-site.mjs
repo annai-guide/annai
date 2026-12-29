@@ -80,7 +80,7 @@ try {
   // Not process.exit, which cuts off a long report that is still on its way into a pipe.
   process.exitCode = wrong.length ? 1 : 0;
 } catch (e) {
-  const cause = e instanceof Error && e.cause instanceof Error ? `: ${e.cause.message}` : '';
+  const cause = e instanceof Error && e.cause instanceof Error ? `: ${e.cause.message || /** @type {NodeJS.ErrnoException} */ (e.cause).code}` : '';
   console.error(`${address} could not be checked: ${e instanceof Error ? e.message : e}${cause}`);
   process.exitCode = 2;
 }

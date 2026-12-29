@@ -93,10 +93,11 @@ test("the runner keeps off annai's own ports, and asks for the app's address", a
   }
 });
 
-test('wrangler.toml: one SQLite-backed Durable Object class per subscription, the rate limit, the route, no key; index.js exports both', async () => {
+test('wrangler.toml: one SQLite-backed Durable Object class per subscription, the rate limit, no address and no key; index.js exports both', async () => {
   const toml = await readFile(new URL('../../relay/wrangler.toml', import.meta.url), 'utf8');
   for (const line of ['main = "src/index.js"', 'name = "RELAY"', 'class_name = "PushRelay"', 'new_sqlite_classes = ["PushRelay"]', 'name = "LIMIT"',
-    'simple = { limit = 60, period = 60 }', 'pattern = "push.annai.guide"', 'custom_domain = true', 'ORIGINS = "https://annai.guide"']) assert.ok(toml.includes(line), line);
+    'simple = { limit = 60, period = 60 }', 'workers_dev = false', 'preview_urls = false', 'send_metrics = false', 'ORIGINS = "https://annai.guide"']) assert.ok(toml.includes(line), line);
+  assert.doesNotMatch(toml, /^\s*(?:route|custom_domain)/m, 'an address of ours is one nobody else can deploy to');
   assert.doesNotMatch(toml, /VAPID_KEY\s*=/, 'the private key is a secret, never in the file');
   const readme = await readFile(new URL('../../relay/README.md', import.meta.url), 'utf8');
   assert.match(readme, /100,000/, 'the Free plan\'s daily caps, in plain words');

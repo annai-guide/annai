@@ -1,4 +1,6 @@
+import http from 'node:http';
 import { makeRelay, ownLimiter, subscriptionName } from '../../relay/src/relay.js';
+import { startRelay } from '../../relay/serve.mjs';
 import { memoryNamespace } from '../../relay/memory.js';
 import { newVapidJwk, readVapidKey } from '../../relay/src/vapid.js';
 import { toB64u } from '../../relay/src/b64.js';
@@ -83,4 +85,53 @@ export async function relayKit({ limit = 300, statuses = [], send, extraPushOrig
       return (await object(endpoint))?.storage.alarm ?? null;
     },
   };
+}
+
+/**
+ * A port of this machine that was opened and closed, so a connection to it is refused. (Not a low one such as 9: fetch refuses that port
+ * by itself, as a "bad port", and never connects.)
+ */
+export async function closedPort() {
+  const server = http.createServer();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(undefined)));
+  const { port } = /** @type {import('node:net').AddressInfo} */ (server.address());
+  await new Promise((resolve) => server.close(resolve));
+  return port;
+}
+
+/** Gives the made-up name two.invalid two addresses, as a name can have: for Node's --import, before a script that asks it. */
+export const TWO_ADDRESSES = `data:text/javascript,${encodeURIComponent(`import dns from 'node:dns';
+const real = dns.lookup;
+dns.lookup = (name, options, done) => (name === 'two.invalid' ? done(null, [{ address: '127.0.0.1', family: 4 }, { address: '127.0.0.2', family: 4 }]) : real(name, options, done));`)}`;
+
+/**
+ * The Node relay (relay/serve.mjs) behind a proxy, as push.annai.guide is: each request goes on to it and its answer comes back, but for
+ * one the test answers instead. sent: what the relay sent, which is nothing in a check.
+ * @param {import('node:test').TestContext} t
+ */
+export async function relayBehind(t) {
+  /** @type {string[]} */
+  const sent = [];
+  const relay = await startRelay({ jwk: await newVapidJwk(), limit: 1000, send: async (url) => { sent.push(url); return new Response(null, { status: 201 }); } });
+  const site = {
+    address: '', key: relay.key, env: relay.env, sent, asked: /** @type {string[]} */ ([]),
+    instead: /** @type {(line: string) => { status: number, body?: string } | null} */ (() => null),
+    /** Takes the relay away: a connection to its address is refused from then on. */
+    async close() { server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); },
+  };
+  const server = http.createServer(async (req, res) => {
+    const line = `${req.method} ${req.url}`;
+    site.asked.push(line);
+    /** @type {Buffer[]} */
+    const parts = [];
+    for await (const part of req) parts.push(part);
+    const own = site.instead(line);
+    if (own) { res.writeHead(own.status).end(own.body); return; }
+    const answer = await fetch(relay.origin + req.url, { method: req.method, headers: { Authorization: req.headers.authorization ?? '' }, ...(parts.length ? { body: Buffer.concat(parts) } : {}) });
+    res.writeHead(answer.status).end(Buffer.from(await answer.arrayBuffer()));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(undefined)));
+  t.after(async () => { server.closeAllConnections(); server.close(); await relay.close(); });
+  site.address = `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`;
+  return site;
 }

@@ -1,11 +1,13 @@
 # The annai push relay (spec §11.6): a Cloudflare Worker with one Durable Object per push
 # subscription. How to deploy it: README.md in this folder. The VAPID private key is the secret
-# VAPID_KEY, never in this file.
+# VAPID_KEY, never in this file. No address is named here either: it is set by hand, once, and an
+# upload leaves it as it is.
 name = "annai-push"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
 workers_dev = false
-routes = [{ pattern = "push.annai.guide", custom_domain = true }]
+preview_urls = false
+send_metrics = false
 
 [vars]
 # The address annai is served from; more than one, comma-separated.

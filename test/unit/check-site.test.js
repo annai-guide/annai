@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseHeaders, headersFor } from '../../scripts/headers.mjs';
+import { closedPort, TWO_ADDRESSES } from './relay-kit.js';
 
 const repo = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -170,12 +171,19 @@ test("the files are asked several at once, and what differs is still named in th
 
 test('an address that does not answer is no difference: the check says it could not look', async (t) => {
   const { dir } = await release(t);
-  // Port 9 (discard): nothing listens there.
-  const { code, out, err } = await check(dir, 'http://127.0.0.1:9');
+  // A port that was opened and closed, so a connection is refused. (fetch refuses a low one such as 9 by itself, and never connects.)
+  const port = await closedPort();
+  const address = `127.0.0.1:${port}`;
+  const { code, out, err } = await check(dir, `http://${address}`);
   assert.equal(code, 2);
   assert.equal(out, '');
-  assert.match(err, /^http:\/\/127\.0\.0\.1:9 could not be checked: /);
-  assert.match((await check(dir, '127.0.0.1:9')).err, /^https:\/\/127\.0\.0\.1:9 could not be checked: /, 'an address typed without its scheme is an https one');
+  assert.equal(err, `http://${address} could not be checked: fetch failed: connect ECONNREFUSED ${address}\n`);
+  // Refused at both addresses of a name, Node gives one error with no message of its own: its code says why.
+  const two = await new Promise((resolve) => {
+    execFile(process.execPath, ['--import', TWO_ADDRESSES, join(dir, 'scripts/check-site.mjs'), `http://two.invalid:${port}`], (_, out2, err2) => resolve(err2));
+  });
+  assert.equal(two, `http://two.invalid:${port} could not be checked: fetch failed: ECONNREFUSED\n`);
+  assert.ok((await check(dir, address)).err.startsWith(`https://${address} could not be checked: `), 'an address typed without its scheme is an https one');
   assert.equal((await check(dir)).code, 2, 'no address');
 });
 
