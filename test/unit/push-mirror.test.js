@@ -2,7 +2,7 @@ import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { browserSource } from '../../src/ui/push.js';
 import { pushKit, relayRig, RELAY, at, iso, LA } from './push-kit.js';
-import { moves, plan, GRACE_MS, MAX_WAITING, PAD, FILE, TOKENS, MOVE_MS, NEAR_MS, CALM_MS, LONG_SENT_MS } from '../../src/core/push/mirror.js';
+import { moves, plan, GRACE_MS, MAX_WAITING, PAD, FILE, TOKENS, MOVE_MS, NEAR_MS, CALM_MS, LONG_SENT_MS, TEST_IN_MS } from '../../src/core/push/mirror.js';
 import { relayAddress, relayClient, RelayError } from '../../src/core/push/relay-client.js';
 import { SYS_DEVICE, ME } from '../../src/core/scopes.js';
 import { toBase64Url } from '../../src/core/bytes.js';
@@ -483,7 +483,10 @@ test('the test notification reaches the push service 15 s later', async () => {
   try {
     await k.mirror.turnOn(RELAY);
     await k.flush();
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('16:00') }, fallback: 'Tea time.' }); // the mirror hasn't looked at it yet
+    const from = k.net.calls.length;
     await k.mirror.test();
+    assert.equal(k.net.calls.length, from + 1, 'one request, the test: no new subscription, so no sync after it');
     await k.deliver(k.clock.now() + 15_000);
     assert.match(k.pushed().at(-1).body, /^A test/);
   } finally {
@@ -505,6 +508,102 @@ test("a test notification after the relay's key changed: annai subscribes with t
     assert.deepEqual(k.pushed().slice(-2).map((p) => p.body.slice(0, 6)), ['Notifi', 'A test']);
     await k.flush();
     assert.equal((await k.waiting()).filter((x) => x.endpoint === k.source.sub.endpoint).length, 1, 'the reminder waits with the new key');
+  } finally {
+    await k.stop();
+  }
+});
+
+test('a test notification that needs a new subscription (a new key at the relay, or none on the phone): the test goes first, and what waited is at the relay again when the button answers', async () => {
+  for (const why of ['key', 'none']) {
+    const k = await pushKit({ live: false });
+    try {
+      await k.mirror.turnOn(RELAY);
+      for (const hhmm of ['16:00', '17:00']) await k.live.setWatch(k.trip, { when: { type: 'time', at: iso(hhmm) }, fallback: `At ${hhmm}.` });
+      await k.flush();
+      if (why === 'key') k.env.VAPID_KEY = await newVapidJwk();
+      else await k.source.unsubscribe();
+      /** @type {number[]} how far ahead each reminder sent is */
+      const sent = [];
+      const through = k.mirror.fetch;
+      k.mirror.fetch = async (url, init) => {
+        if (init?.method === 'POST') sent.push(JSON.parse(String(init.body)).sendAt - k.clock.now());
+        return through(url, init);
+      };
+      await k.mirror.test(); // and nothing after it: a phone locked now freezes the page
+      const [tea, supper] = ['16:00', '17:00'].map((hhmm) => at(hhmm) + GRACE_MS);
+      assert.deepEqual(sent.slice(-4), [0, TEST_IN_MS, tea - k.clock.now(), supper - k.clock.now()], `${why}: "on again", the test, then what waited`);
+      const mine = (await k.waiting()).filter((x) => x.endpoint === k.source.sub.endpoint).map((x) => x.sendAt).sort();
+      assert.deepEqual(mine, [k.clock.now() + TEST_IN_MS, tea, supper], why);
+      assert.equal((await k.mirror.status()).waiting, 2, why);
+      await k.deliver(k.clock.now() + TEST_IN_MS);
+      assert.match(k.pushed().at(-1).body, /^A test/, why);
+    } finally {
+      await k.stop();
+    }
+  }
+});
+
+test('"Notifications are on again" is written down before it is sent: a phone too full to write is not greeted at each sync, one that can write is greeted once, and a greeting that did not get there comes at the next sync', async () => {
+  const k = await pushKit({ live: false });
+  try {
+    await k.mirror.turnOn(RELAY);
+    await k.flush();
+    const again = () => k.pushed().filter((p) => /on again/.test(p.body)).length;
+    // A new subscription while nothing waits: the file says no greeting yet, and no problem.
+    k.source.sub = null;
+    await k.mirror.sync();
+    const { hello, problem } = await k.ws.readJSON(SYS_DEVICE, FILE);
+    assert.deepEqual([hello, problem], [null, null]);
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('16:00') }, fallback: 'Tea time.' });
+    const write = k.ws.write.bind(k.ws);
+    k.ws.write = /** @type {any} */ (async (/** @type {any[]} */ ...a) => {
+      if (a[1] === FILE) throw new StorageFullError();
+      return /** @type {any} */ (write)(...a);
+    });
+    for (let i = 0; i < 3; i++) await assert.rejects(k.mirror.sync(), StorageFullError);
+    assert.equal(again(), 0, 'no notification while it cannot be written down');
+    k.ws.write = write;
+    // It can write now, and the greeting doesn't get to the relay: the next sync has it.
+    const through = k.mirror.fetch;
+    k.mirror.fetch = async (url, init) => {
+      if (init?.method === 'POST') throw new TypeError('Failed to fetch');
+      return through(url, init);
+    };
+    await k.mirror.sync();
+    k.mirror.fetch = through;
+    await k.mirror.sync();
+    assert.equal(again(), 1);
+    await k.mirror.sync();
+    assert.equal(again(), 1);
+    assert.equal((await k.waiting()).filter((x) => x.endpoint === k.source.sub.endpoint).length, 1);
+  } finally {
+    await k.stop();
+  }
+});
+
+test('annai closed after "on again" is written down and before it is sent: the relay asks for a first notification, and it comes with the reminders', async () => {
+  const k = await pushKit({ live: false });
+  try {
+    await k.mirror.turnOn(RELAY);
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('16:00') }, fallback: 'Tea time.' });
+    await k.flush();
+    // The phone's subscription is gone; the new one's greeting gets no answer, and annai is closed on it.
+    const through = k.mirror.fetch;
+    /** @type {(v?: unknown) => void} */
+    let asked = () => {};
+    const sending = new Promise((resolve) => { asked = resolve; });
+    k.mirror.fetch = async (url, init) => {
+      if (init?.method !== 'POST') return through(url, init);
+      asked();
+      return new Promise(() => {});
+    };
+    k.source.sub = null;
+    await Promise.race([sending, k.mirror.sync()]);
+    assert.equal((await k.ws.readJSON(SYS_DEVICE, FILE)).hello?.endpoint, k.source.sub.endpoint, 'written down before it is sent');
+    await k.reopen();
+    await k.flush(2 * MIN);
+    assert.equal(k.pushed().filter((p) => /on again/.test(p.body)).length, 1);
+    assert.equal((await k.waiting()).filter((x) => x.endpoint === k.source.sub.endpoint).length, 1);
   } finally {
     await k.stop();
   }
@@ -859,6 +958,30 @@ test('the push service not reached after the relay got a new key: one card, trie
     assert.equal(reach(await k.waiting()), 3);
   } finally {
     await k.stop();
+  }
+});
+
+test("after the relay's new key the old subscription is ended and none is made (the push service not reached, or the phone refusing): nothing is said to wait, and all is sent again once one is made", async () => {
+  for (const name of ['AbortError', 'NotAllowedError']) {
+    const { k, reach } = await halfway();
+    try {
+      const real = k.source.subscribe;
+      k.source.subscribe = async () => { throw new DOMException('no', name); };
+      k.env.VAPID_KEY = await newVapidJwk();
+      await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('18:00') }, fallback: 'Bed.' });
+      const from = k.net.calls.length;
+      await k.mirror.sync();
+      assert.equal((await k.mirror.status()).waiting, 0, `${name}: at once`);
+      k.source.subscribe = real;
+      if (name === 'NotAllowedError') await k.mirror.sync(); // no retry of its own: the next time annai looks
+      await k.flush(2 * MIN);
+      const waiting = await k.waiting();
+      assert.deepEqual([reach(waiting), waiting.length, (await k.mirror.status()).waiting], [3, 3, 3], name);
+      const deletes = k.net.calls.slice(from).filter((c) => c.method === 'DELETE').map((c) => c.url);
+      assert.deepEqual([deletes.length, new Set(deletes).size], [3, 3], `${name}: each called off once`);
+    } finally {
+      await k.stop();
+    }
   }
 });
 
