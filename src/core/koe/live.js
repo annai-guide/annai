@@ -913,8 +913,9 @@ export class LiveKoe {
    */
   tap() {
     this.tapping = null;
-    const slept = this.#closing === 'sleep'; // her sleep, waiting for her last sentence to be said, no longer ends the session: the user is about to talk in it
-    if (slept) this.#closing = null;
+    const slept = this.#closing === 'sleep';
+    // Her sleep, waiting for her last sentence to be said, no longer ends the session: the user is about to talk in it. Nor does voice turned off, where it is on again (this tap can turn it on).
+    if (slept || this.c.voice?.on) this.#closing = null;
     this.#exchanged();
     this.#poke();
     if (this.#otherVoice()) this.c.release(); // a reminder annai is saying stops, whatever the tap does to the session

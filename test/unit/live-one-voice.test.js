@@ -376,6 +376,28 @@ for (const [when, playMs] of /** @type {[string, number][]} */ ([['is being said
   });
 }
 
+test('voice goes off while she speaks and is on again, and they tap her within that sentence: she stops and listens, and their question is answered in the same session', async () => {
+  const k = await liveKit([{ said: LIGHTHOUSE, audio: tone(6) }, { heard: 'Where can we eat?', said: 'There is a diner by the bridge.', audio: tone(0.3) }], { pace: 1 });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.send('Tell me about the lighthouse');
+    await until(() => k.agent.live.view.name === 'speaking', 5000);
+    for (const mode of /** @type {const} */ (['off', 'on'])) {
+      await updateAppSettings(k.ws, { voice: { mode } });
+      await k.voice.refresh();
+      await wait(100);
+    }
+    assert.equal(k.agent.tap(), 'cut');
+    await until(() => k.agent.live.listening, 2000);
+    await say(k, 'where-eat');
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => /diner/.test(e.data.text)), 10_000);
+    assert.equal((await lives(k, 'open')).length, 1);
+  } finally {
+    await k.done();
+  }
+});
+
 // The other close that waits for her sentence: a drive's end turning voice off. With voice off Halves hands a live session nothing, so only voice turned on again meets it.
 test("a drive's end lets her sentence end, voice is turned on again meanwhile, and an urgent note comes: she says it in a session of its own", async () => {
   const k = await liveKit([{ said: LIGHTHOUSE, audio: tone(3) }, { said: LEAVE, audio: tone(0.3) }], { pace: 1 });
