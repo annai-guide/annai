@@ -320,10 +320,12 @@ export class Halves {
     const serial = (/** @type {() => Promise<any>} */ fn) => this.#serial(fn);
     const ready = () => this.#ready;
     const page = newId('p'); // one page's mark on what both halves hold (Agent.hold)
+    // The recap card's Try again, from either half: routed as the first tap was, and aloud again where a closed live session had taken that off (inMode).
+    const askAgain = (/** @type {Wake} */ w) => this.wake({ ...w, aloud: true });
     this.kokoro = new Agent({
       ...c,
       half: {
-        name: 'kokoro', tag: TALK_TAG, role: 'main', registryTools: true, logVoice: true, housekeeping: true, serial, page,
+        name: 'kokoro', tag: TALK_TAG, role: 'main', registryTools: true, logVoice: true, housekeeping: true, serial, page, askAgain,
         ready: (queue) => Promise.all([this.#ready, queue.some(hers) && this.live.written()]), // what a live Koe said last is written
         voice: () => !this.#works(),
         rules: () => (this.#split ? 'kokoro' : 'one'),
@@ -365,7 +367,7 @@ export class Halves {
     this.koe = new Agent({
       ...c,
       half: {
-        name: 'koe', tag: KOE_TAG, role: KOE_CLASSIC, registryTools: false, logVoice: false, housekeeping: false, listenLast: true, nonce: this.nonce, serial, ready, page,
+        name: 'koe', tag: KOE_TAG, role: KOE_CLASSIC, registryTools: false, logVoice: false, housekeeping: false, listenLast: true, nonce: this.nonce, serial, ready, page, askAgain,
         voice: () => this.koeState === 'text',
         // annai's card, Kokoro's, with Koe on a chat model: who speaks into Koe's microphone, and when each line began; and each line, first.
         speech: (on, line) => {
@@ -1048,6 +1050,7 @@ export class Halves {
     this.#ownCued = false;
     if (trip !== this.kokoro.target) {
       this.#stopMark++; // a tap made before it ends with what it was made in
+      this.#emit('clear', `silent:${this.kokoro.target}:recap`); // its Try again would show nothing here, the ask waiting in the trip left; the recap's own page asks again
       this.live.close('switch', { forget: true });
       this.#leftUnsaid(this.koe.takeOwed()); // Koe · Classic's, shown in the conversation left before Kokoro's moves, as Start fresh does
       this.#retell = [];
@@ -1146,7 +1149,13 @@ export class Halves {
     const scope = w.scope ?? this.kokoro.target ?? ME;
     if (scope !== (this.kokoro.target ?? ME)) return this.kokoro.wake(w);
     w = { ...w, scope };
-    if (w.aloud) this.#bothTold = false; // asked for by a tap: a card says why nobody can tell it, as for a line they send
+    // Asked for by a tap: a card says why nobody can tell it, as for a line they send, even one shown just now (#notice). The card that said she didn't answer
+    // the ask before is over, whoever tells the recap now and however that ends (a Stop, another conversation, a live Koe).
+    if (w.aloud) {
+      this.#bothTold = false;
+      this.#lastCard = { key: '', at: 0 };
+      this.#emit('clear', `silent:${scope}:recap`);
+    }
     // Its reminders are held as it first comes (Agent.wake), before the route, which may wait behind a conversation being opened: a page killed
     // meanwhile leaves them to the next open. Whoever takes it settles that copy: the session's reminder.told, an entry, or her turn's wake record.
     /** @type {Promise<void>} */

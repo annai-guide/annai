@@ -115,7 +115,7 @@ import { safeHref } from '../markdown.js';
  *   rate: while her turn's call waits out a provider's per-minute limit at its list's end, the wait it stated, in ms (callRole's wait events; the sign says the seconds).
  *   detail, sending and rate say her work whatever her look, as long as work is there
  * @typedef {{ tone: 'warn' | 'info', title: string, body: string, actions?: { label: string, primary?: boolean, run: () => void | Promise<void> }[], folds?: boolean, key?: string, toast?: boolean, error?: unknown, said?: string }} Notice
- *   folds: it folds with its kind though it has actions (notices.js); key: names a card a later turn takes down (the clear event, when that turn works): model, or silent:<its conversation>, the recap's with :recap after it; error: what stopped it, when a screen has words of its
+ *   folds: it folds with its kind though it has actions (notices.js); key: names a card taken down later (the clear event): model, or silent:<its conversation>, when a later turn works; the recap's, with :recap after it, when it is told (#steps) or asked for again (Halves.wake), or another conversation opens (Halves.open); error: what stopped it, when a screen has words of its
  *   own for that (the storage card for a full device: main.js shows it in place of this card); said: what that card says first, if not the title
  * @typedef {{ stepsPerWake?: number, spendPerDay?: number, wakesPerHour?: number, quietHours?: { from: string, to: string } }} Budgets
  * @typedef {{ personality: string, cacheTtl: '5m' | '1h', askBeforeTuning: boolean, budgets: Budgets, compaction: { threshold: number } }} AgentSettings
@@ -141,6 +141,7 @@ import { safeHref } from '../markdown.js';
  * @property {(call: { id: string, name: string, input: any, wake: string }) => Promise<import('./tools.js').ToolOutput | null>} [gate] a call not run, and its result
  * @property {(why: import('../llm/fallback.js').Why, e: unknown, recaps: Wake[]) => boolean | import('../llm/fallback.js').Why} [failed] true: the other half tells the user (or nobody waited), so no card;
  *   a why: the card says that instead (both halves down); recaps: asked for in the turn that failed, untold
+ * @property {(recap: Wake) => unknown} [askAgain] the Try again of the recap's card asks as a first tap does (Halves.wake); without it, this half takes it
  * @property {() => boolean} [kokoroDown] Koe's: Kokoro's last call failed and no turn of hers has worked since
  * @property {(context?: { from: number, to: number }) => void} [calling] a model call starts, with what its request holds
  * @property {(queue: Wake[]) => Promise<unknown>} [ready] waited for before each look at whether a turn starts on what is queued (#gatherNow): its rules are known, and the other half's answer to it is written
@@ -605,7 +606,7 @@ export class Agent {
   /**
    * What the running turn did (Half.ended). until: when the window after she spoke ends (#say sets it from her last sound; a line heard in that window
    * carries it in, Wake.window), else 0: no later turn's wait runs on to it (#listenFor). answeredAt: how often she had reached the user when they last answered her question, or typed into her wait or
-   * the listening after her line; that line is owed a reply while she hasn't reached them since (#answerAsk, #answer). toldAt: how many of its wakes it had taken as it last told the other half (untold).
+   * the listening after her line; that line is owed a reply while she hasn't reached them since (#answerAsk, #answer). toldAt: how many of its wakes it had taken as it last told the other half (untold, and the recap's answer).
    */
   #facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: false, until: 0, wrote: false, answeredAt: /** @type {number | null} */ (null), kinds: /** @type {string[]} */ ([]), toldAt: 0 };
   /** The user stopped the running turn (a tap, or the sign's Stop), not annai opening another conversation. */
@@ -1094,7 +1095,8 @@ export class Agent {
     const elsewhere = this.#queue.filter(which);
     for (const s of new Set(elsewhere.map((w) => /** @type {string} */ (w.scope)))) {
       const those = elsewhere.filter((w) => w.scope === s);
-      await this.#keepIn(s, those, true);
+      // A recap in a record of its own: Koe's of it has no mark (#keptIn), and what waited beside it, a file say, keeps hers.
+      for (const recap of [false, true]) await this.#keepIn(s, those.filter((w) => (w.kind === 'recap') === recap), true);
       this.#queue = this.#queue.filter((w) => !those.includes(w));
     }
   }
@@ -2850,11 +2852,10 @@ export class Agent {
       this.#by = null;
       await this.#afterTurn(ok, wakeId, by).catch((e) => this.#notSaved(e)); // the chatter heard and the words written down: the user's lines
       // A turn that worked takes down the cards about a model failing; a turn of the user's that spoke to them, the card about
-      // her saying nothing in its conversation (not a reminder's turn, nor another conversation's); one that told the recap, the recap's own card.
+      // her saying nothing in its conversation (not a reminder's turn, nor another conversation's). The recap's own card goes as it is told (#steps).
       if (ok) {
         this.#emit('clear', 'model');
         if (this.#facts.spoke && wakes.some(isTheirs)) this.#emit('clear', `silent:${this.scope}`);
-        if (this.#facts.spoke && wakes.some((w) => w.kind === 'recap')) this.#emit('clear', `silent:${this.scope}:recap`);
       }
       this.#turning = this.#addOn = false;
       try {
@@ -2947,6 +2948,7 @@ export class Agent {
     /** She reached the user: what was owed before is settled. Checked before more wakes join, and at the end. */
     const settle = () => {
       if (this.#reached !== reached) {
+        if (recaps.length) this.#emit('clear', `silent:${this.scope}:recap`); // told, whether it began the turn or joined it
         owed = [];
         theirs = passed = false;
         recaps = [];
@@ -2996,8 +2998,8 @@ export class Agent {
      * has made reached them since (unless the turn told the other half), or what they wrote in Koe's wait.
      */
     const wordless = () => wrote || (((direct() ? passed : theirs) || this.#facts.answeredAt === this.#reached) && !this.#facts.told);
-    /** Those, or the recap they asked to hear. */
-    const unanswered = () => wordless() || (recaps.length > 0 && !this.#facts.told);
+    /** Those, or the recap they asked to hear, the other half told nothing since it came (toldAt): what was passed on before says nothing of it. */
+    const unanswered = () => wordless() || (recaps.length > 0 && this.#facts.toldAt <= this.#facts.kinds.lastIndexOf('recap'));
     /**
      * Wakes joining the turn (first: those that began it): what they owe; not a note a reply that reached the user had read already (a
      * wake can trail its note). A hand-over the turn takes up here (one that joins it, or one still owed that the user's words take up) is
@@ -3417,7 +3419,7 @@ export class Agent {
       const again = wordless() ? undefined : recaps[0];
       // Two such cards from two conversations must tell apart: each names its own.
       const whose = scope === ME ? scopeTitle({ id: ME, title: '' }) : (await this.store.tx(['scopes'], 'readonly', (tx) => tx.getScope(scope)).catch(() => null))?.title;
-      if (!waits) await this.#notice({ tone: 'warn', title: t`Shiori didn't answer`, body: whose ? t`${whose}: ${body}` : body, key: `silent:${scope}${again ? ':recap' : ''}`, actions: [{ label: t`Try again`, primary: true, run: () => { if (again) this.wake(again); else this.tryAgain(scope); } }] });
+      if (!waits) await this.#notice({ tone: 'warn', title: t`Shiori didn't answer`, body: whose ? t`${whose}: ${body}` : body, key: `silent:${scope}${again ? ':recap' : ''}`, actions: [{ label: t`Try again`, primary: true, run: () => { if (again) (this.#half.askAgain ?? this.wake.bind(this))(again); else this.tryAgain(scope); } }] });
       // The Conversation makes its line from the kind; the log keeps annai's English.
       await this.#log({ type: 'error', actor: 'system', data: { kind: 'silent', wake: wakeId, message: /* en */ 'Her model finished without saying anything to you.', ...(waits || again ? { quiet: true } : {}) } });
     }
@@ -3811,7 +3813,7 @@ export class Agent {
     // A tell_koe that came back as an error told no one, whatever the error (refused: Koe can't speak; no text; the tool off): the user is
     // still owed an answer, so [tell_koe, sleep] does not end the turn on it (nudge() asks Kokoro once more; forcing is capped by FORCED_STEPS).
     if (c.name === 'tell_koe' && output.isError) this.#facts.told = toldBefore;
-    else if (c.name === 'tell_koe' || gated?.told) this.#facts.toldAt = this.#facts.kinds.length;
+    else if (!output.isError && (c.name === 'tell_koe' || c.name === 'tell_kokoro' || gated?.told)) this.#facts.toldAt = this.#facts.kinds.length;
     /** @type {{ hash?: string, bytes?: Uint8Array, type: string }[]} */
     const blobs = [];
     const media = async (/** @type {any} */ m) => {
