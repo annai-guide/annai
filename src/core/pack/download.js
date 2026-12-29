@@ -20,9 +20,9 @@ import { AHEAD_DIR } from '../voice/ahead.js';
  * traveller's other editions' part is the page the guide's page links to), then what is quick and sure, the further stops' lists and every list in the
  * places' own editions, which no guide is found by, then OpenStreetMap's parts (Overpass answers one in 35 to 54 s), then the second stages: what a
  * small request brings comes before what takes a minute and may fail, and another edition's summary of an article that is there comes last. One rule
- * changes that order: a slow part (OpenStreetMap's, a second stage) that a run waited on for 55 s without getting it is asked after the others, until
- * one has come (`tried`), so that one the servers can't give that day doesn't keep the others out. Parts the plan no longer needs go. Each part is a
- * file in the trip, so a download that stops keeps what it got and the next goes on.
+ * changes that order: a slow part (OpenStreetMap's, a second stage) that a run waited on for 55 s without getting it is asked after the others by the
+ * runs that follow, until one has come (`tried`), so that one the servers can't give that day doesn't keep the others out. Parts the plan no longer
+ * needs go. Each part is a file in the trip, so a download that stops keeps what it got and the next goes on.
  * Positions go only to OpenStreetMap and Wikipedia (§11.7), and to VK's Overpass server while its switch is on; Wikidata is sent Wikidata item
  * ids, and Wikivoyage place names, as the guide tool sends it.
  * @typedef {import('../workspace.js').Workspace} Workspace
@@ -65,8 +65,8 @@ import { AHEAD_DIR } from '../voice/ahead.js';
  *   order (the keeper decides the guides again when the traveller's non-English guide editions differ from it: one added, moved or taken off); a pass
  *   that didn't run to its end keeps the old one, cut to the editions read, and, when it published guides of its own, to those its lookups checked for
  *   them (read as English alone for a pack written before Wikivoyage's editions, or before `editionOnly`, which kept no guide only an edition has); tried: the paths of the slow parts
- *   (OpenStreetMap's, second stages) that a run waited on for 55 s in vain, which are asked after the others; emptied when a slow part comes, or when it
- *   names every slow part left; stopped: it was stopped, or gave up; places and summaries: each once, though the parts' areas overlap. A pack written before the size limit went may say `full`, which nothing reads.
+ *   (OpenStreetMap's, second stages) that a run waited on for 55 s in vain, the longest ago first, which are asked after the others and in that order;
+ *   emptied when a slow part comes; stopped: it was stopped, or gave up; places and summaries: each once, though the parts' areas overlap. A pack written before the size limit went may say `full`, which nothing reads.
  * @typedef {{ done: number, total: number, label: string }} Progress  label: what it is downloading, in the screens' words
  * @typedef {(url: string, init: RequestInit, where: string) => Promise<any>} Ask
  */
@@ -91,8 +91,8 @@ export const BUSY_MS = 30_000;
 /**
  * A slow part (OpenStreetMap's, a second stage) that a run waited on this long without getting it is marked (`tried`). Above the slowest answer seen on a
  * busy day (Overpass answered a part in 35 to 54 s), so a part that its server is answering comes before it is marked (one that a 429's pause or a first
- * server's failure delays may be marked, and is held back only until a part has come). The price: where annai is open too briefly to wait this long after
- * what comes before the part (the guides' names are looked up again at every run), nothing is marked.
+ * server's failure delays may be marked, and is then asked last until a run begins after a part has come). The price: where annai is open too
+ * briefly to wait this long after what comes before the part (the guides' names are looked up again at every run), nothing is marked.
  */
 const TRIED_MS = 55_000;
 /** A way's part holds at most this many places, and a stop's this many past its first kilometer. A part with this many or more says it was cut. */
@@ -365,25 +365,21 @@ async function fetchPack(o) {
   // What this run takes as it is: the files kept above, and the guides still fresh (kept when they are reached). Read once, before anything is asked, so that a
   // file this run downloads again is never named with when it came before.
   const named = old.files.filter((f) => files.has(f.path) || (f.kind === 'wikivoyage' && fresh(f.path)));
-  let running = old; // pack.json as this run last wrote it
   /**
    * Writes pack.json for a run that goes: with no `at`, whatever the pack was before, so one the page's end cuts off is known for that and goes on at the next
    * look (keeper.js); and with the guides found beside the pack's, as a guide's file doesn't say the names that led to it, and none leaves before the run's end,
    * as no file does. It names only those files: each other says itself what it is and when it came (readManifest), so what comes is the pack's as it is written.
    * @param {Guide[]} found @param {string[]} [asked] the editions it has looked for them in: one whose lookup failed isn't said to have been
    */
-  const going = (found, asked = old.voyage) => {
-    running = { ...old, voyage: old.voyage.filter((e) => asked.includes(e)), files: named, guides: [...found, ...old.guides.filter((g) => !found.some((x) => x.path === g.path))],
-      key: plan.key, at: '', failed: [], stopped: true };
-    return ws.write(scope, MANIFEST, stored(running), { author: 'system' });
-  };
+  const going = (found, asked = old.voyage) => ws.write(scope, MANIFEST, stored({ ...old, voyage: old.voyage.filter((e) => asked.includes(e)), files: named, guides: [...found, ...old.guides.filter((g) => !found.some((x) => x.path === g.path))],
+    key: plan.key, at: '', failed: [], stopped: true }), { author: 'system' });
   // Before anything is asked: a tap on Download is kept however soon the page goes.
   await going([]);
   const todo = want.filter((w) => !files.has(w.path));
   /** The slow parts left, in the plan's order: the stops' maps, the way's, the second stages. */
   const slow = todo.filter((w) => w.edition === null);
-  /** The manifest's `tried`; with every slow part left in it, it starts anew. */
-  let tried = slow.every((w) => old.tried.includes(w.path)) ? [] : old.tried;
+  /** The manifest's `tried`. */
+  let tried = old.tried;
   /** @type {Map<string, Failure>} what each file this run didn't get failed with */
   const lost = new Map();
   let total = todo.length + 1; // and finding the guides
@@ -416,20 +412,20 @@ async function fetchPack(o) {
       }
       progress(part);
       // Marked while it is still asked, as a page that goes writes nothing more. One that fails sooner took little from the others.
-      const waiting = w.edition === null && !tried.includes(w.path) ? setTimeout(() => {
-        tried = [...tried, w.path];
+      const waiting = w.edition === null ? setTimeout(() => {
+        tried = [...tried.filter((path) => path !== w.path), w.path];
         // A failed write is ignored, because only the order would be lost, and a full phone is said by the run's next write.
-        ws.write(scope, MANIFEST, stored({ ...running, tried }), { author: 'system' }).catch(() => {});
+        ws.patch(scope, MANIFEST, { tried }, { author: 'system' }).catch(() => {});
       }, TRIED_MS) : undefined;
       try {
         // The Overpass servers by the switch as it is now, part by part: turned off, VK's server is asked nothing more.
         const got = p.kind === 'osm' ? await osm(p, ask, () => pause(o.busyMs ?? BUSY_MS, signal), overpassServers(await readAppSettings(ws)), hosts)
           : w.editions ? await more(p, editionsAt(o.editions, p.at), (path) => ws.readJSON(scope, path), ask, headers, (host) => fails.set(host, { n: 0 })) : await wikipedia(p, w.edition ?? 'en', ask, headers);
         await save({ id: p.id, kind: w.editions ? 'wikipedia-editions' : p.kind, path: w.path, items: got.count, ...(w.edition ? { edition: w.edition } : {}) }, got.content);
-        // A slow part has come: none is held back any longer, in pack.json too, as the page may go at any time.
+        // A slow part has come: the next run holds none back. In pack.json at once, as the page may go at any time.
         if (w.edition === null && tried.length) {
           tried = [];
-          await ws.write(scope, MANIFEST, stored({ ...running, tried }), { author: 'system' });
+          await ws.patch(scope, MANIFEST, { tried }, { author: 'system' });
         }
         // A second stage's requests start each host's count over as they answer (more); a failure of one counts under that host's own key.
         if (!w.editions) fails.set(source, { n: 0 });
@@ -629,9 +625,9 @@ async function fetchPack(o) {
       guides.push({ ...g, also: g.also.filter((a) => read(a.edition)) });
     }
   }
-  // The rest of the order above: the lists the guides weren't found by, then the slow parts, those in `tried` after the others.
+  // The rest of the order above: the lists the guides weren't found by, then the slow parts, those in `tried` after the others (-1) and in its order.
   await fetchParts(todo.filter((w) => w.edition !== null && !leads.includes(w)));
-  await fetchParts([...slow.filter((w) => !tried.includes(w.path)), ...slow.filter((w) => tried.includes(w.path))]);
+  await fetchParts([...slow].sort((a, b) => tried.indexOf(a.path) - tried.indexOf(b.path)));
   /** @type {Manifest} */
   const manifest = {
     format: 1, key: plan.key, at: new Date(now()).toISOString(), files: [...files.values()], guides: [...guides.filter((g) => !g.edition), ...guides.filter((g) => g.edition)],

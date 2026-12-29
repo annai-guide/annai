@@ -2407,7 +2407,7 @@ const mapParts = async (ws, trip) => (await planFor(ws, trip)).parts.filter((p) 
 /** What pack.json lists as waited on in vain. @param {{ ws: any, trip: string }} t */
 const tried = async ({ ws, trip }) => (await readManifest(ws, trip))?.tried;
 
-test('one map part that never comes keeps none of the others out, whichever it is: with annai open for a minute and a half at a time, the others are all in the pack after two openings', async () => {
+test('one map part that never comes keeps none of the others out, whichever it is: with annai open for a minute and a half at a time and the others answered at once, they are all in the pack after two openings', async () => {
   for (let k = 0; k < 5; k++) {
     const t = await packTrip(farStops(3));
     const maps = await mapParts(t.ws, t.trip);
@@ -2490,13 +2490,33 @@ test("a day when everything comes asks and writes as before: each map part once,
   assert.deepEqual(requests.filter((u) => !u.includes('wikivoyage')), [], 'and nothing that came is asked for again');
 });
 
-test('after a day when nothing came, with every part left listed, the list starts anew: a part that never comes is marked again and keeps no other out', async () => {
+test('after a day when nothing came, the part waited on longest ago is asked first, and goes to the end if it still never comes: it keeps no other out, also with one beside it that the servers refuse at once each time', async () => {
+  for (const refused of [[], [4]]) {
+    const t = await packTrip(farStops(3));
+    const maps = await mapParts(t.ws, t.trip);
+    const as = (/** @type {(k: number) => number | 'late'} */ day) => (/** @type {string} */ id) => {
+      const k = maps.findIndex((p) => p.id === id);
+      return refused.includes(k) ? 'refused' : day(k);
+    };
+    const named = maps.filter((_, k) => !refused.includes(k)).map((p) => pathOf(p));
+    for (let v = 0; v < named.length; v++) await visit(t, { seconds: 90, takes: as(() => 'late') });
+    assert.deepEqual(await tried(t), named);
+    const next = { seconds: 90, takes: as((k) => (k === 0 ? 'late' : 2)) };
+    assert.deepEqual(await visit(t, next), [...refused, 0].map((k) => maps[k].id));
+    await visit(t, next);
+    assert.deepEqual(await mapsLacking(t.ws, t.trip), [0, ...refused].map((k) => maps[k].id));
+  }
+});
+
+test("a list that comes forgets nothing: with a stop added, its list comes first, and the part that never comes stays last", async () => {
   const t = await packTrip(farStops(3));
   const maps = await mapParts(t.ws, t.trip);
-  for (let v = 0; v < 5; v++) await visit(t, { seconds: 90, takes: () => 'late' });
-  assert.deepEqual(await tried(t), maps.map((p) => pathOf(p)));
-  for (let v = 0; v < 2; v++) await visit(t, { seconds: 90, takes: (id) => (id === maps[0].id ? 'late' : 2) });
-  assert.deepEqual(await mapsLacking(t.ws, t.trip), [maps[0].id]);
+  const takes = (/** @type {string} */ id) => (id === maps[0].id ? 'late' : 2);
+  await visit(t, { seconds: 90, takes });
+  assert.deepEqual(await tried(t), [pathOf(maps[0])]);
+  await t.ws.write(t.trip, '/plan/s9.json', yufuinStop('Stop 9', { lat: INLAND.lat + 1.5, lng: INLAND.lng }, 9), { author: 'user' });
+  const asked = await visit(t, { seconds: 90, takes });
+  assert.equal(asked.at(-1), maps[0].id);
 });
 
 test('a part the servers refuse takes little time and is not marked, and one marked already stays listed once, at the end of a run too', async () => {
@@ -2511,6 +2531,57 @@ test('a part the servers refuse takes little time and is not marked, and one mar
   const m = await readManifest(t.ws, t.trip);
   assert.ok(m?.at, 'the run ended');
   assert.deepEqual(m.tried, [pathOf(maps[0])]);
+});
+
+test('a part that comes only after it was marked leaves nothing marked', async () => {
+  const t = await packTrip(farStops(2));
+  const maps = await mapParts(t.ws, t.trip);
+  await visit(t, { seconds: 100, takes: (/** @type {string} */ id) => (id === maps[0].id ? 58 : 40) });
+  assert.deepEqual(await mapsLacking(t.ws, t.trip), [maps[1].id, maps[2].id]);
+  assert.deepEqual(await tried(t), []);
+});
+
+test('a run that ends keeps in pack.json what it marked', async () => {
+  const t = await packTrip(farStops(2));
+  const maps = await mapParts(t.ws, t.trip);
+  // The way's part, asked last, runs out of time on every server, and the run goes to its end.
+  await visit(t, { seconds: 3600, takes: (/** @type {string} */ id) => (id === maps[2].id ? 'late' : 2) });
+  const m = await readManifest(t.ws, t.trip);
+  assert.ok(m?.at, 'the run ended');
+  assert.deepEqual(m.tried, [pathOf(maps[2])]);
+});
+
+test('a part waited on for as long as the slowest answer seen, 54 s, is not marked', async () => {
+  const t = await packTrip(farStops(2));
+  // The first opening brings the lists; the second asks the first part after the guides' lookup of 2 s, and the page goes 54 s later.
+  await visit(t, { seconds: 20, takes: () => 60 });
+  await visit(t, { seconds: 56, takes: () => 60 });
+  assert.deepEqual(await tried(t), []);
+});
+
+test("the traveller's Stop while a part is waited on leaves no clock running: pack.json stays as the run ended", async () => {
+  const t = await packTrip(farStops(2));
+  const stop = new AbortController();
+  const net = services({ overpass: noOsm, wikipedia: farWikipedia });
+  let asked = () => {};
+  const waiting = new Promise((resolve) => { asked = () => resolve(undefined); });
+  const fetch = (/** @type {string} */ url, /** @type {any} */ init) => (url.endsWith('/api/interpreter')
+    ? (asked(), new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason))))
+    : net.fetch(url, init));
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const run = downloadPack({ ws: t.ws, scope: t.trip, fetch, version: V, editions: EN, gapMs: 0, signal: stop.signal });
+    await waiting;
+    mock.timers.tick(10_000);
+    stop.abort();
+    const ended = await run;
+    mock.timers.tick(120_000);
+    await t.ws.update(t.trip, MANIFEST, (/** @type {any} */ m) => JSON.stringify(m), { author: 'system' });
+    const m = await readManifest(t.ws, t.trip);
+    assert.deepEqual([m?.at, m?.tried], [ended.at, []]);
+  } finally {
+    mock.timers.reset();
+  }
 });
 
 test('a pack.json from before the list, or with an odd one, reads whole, as naming none', async () => {
