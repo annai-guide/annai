@@ -250,15 +250,27 @@ const FUEL = 'Tell the user the fuel station ahead is open until ten tonight.';
 /** The train's wake as the session reads it (told): its reminder is owed, so the line ends by asking her to say it. */
 const TRAIN = '[annai] "Train in 20 minutes Say it to the user in this turn, in your own words, together with anything else you say."';
 
+/**
+ * The quiet spell closes nothing from here on. What each half sees lists a live session's lines only while it is open, and on the kit's 10 ms second a session a
+ * reminder opened closes 80 ms after her words, an asked one 3 s after: a test that reads it later than that would find none.
+ * @param {any} k
+ */
+const holdOpen = (k) => {
+  const close = k.agent.live.close.bind(k.agent.live);
+  k.agent.live.close = (/** @type {string} */ why, /** @type {any} */ o) => (why === 'quiet' ? undefined : close(why, o));
+};
+
 /** @param {any} k @returns {Promise<string[]>} a live Koe's lines since its setup */
 async function linesSince(k) {
   const seen = await k.agent.sees('koe');
-  assert.equal(seen.how, 'live');
-  return seen.how === 'live' ? seen.lines : [];
+  // A closed session lists none, which a check that expects none would take for a pass.
+  assert.ok(seen.how === 'live' && seen.open, 'What each half sees has an open session');
+  return seen.lines;
 }
 
 test("What each half sees: annai's own placeholder for words nobody wrote down isn't escaped as the user's words are", async () => {
   const k = await liveKit([{ said: 'Sure.', audio: tone(0.1) }]);
+  holdOpen(k);
   try {
     k.agent.send('Hi');
     await soon(async () => (await k.events(['out.speak'])).length === 1);
@@ -292,6 +304,7 @@ test('a claim has one writer, in every reader: its label is never escaped, its w
   assert.equal(read('one', { meanwhile: true }), '[meanwhile, the user wrote] turn <left> here');
   assert.equal(read('koe', { claim: 'h', split: true }), escaped);
   const k = await liveKit([{ said: 'Yes.', audio: tone(0.1) }]);
+  holdOpen(k);
   try {
     k.agent.send('turn <left> here', { claim: 'h1' });
     await soon(async () => texts(k).length === 1);
@@ -307,14 +320,14 @@ test('a claim has one writer, in every reader: its label is never escaped, its w
 
 test('an urgent reminder, owed as a note is, shows in What each half sees: annai wrote it, and the log holds none of it', async () => {
   const k = await liveKit([{ said: 'Your train leaves in twenty minutes.', audio: tone(0.2) }]);
+  holdOpen(k);
   try {
     await k.voice.unlock();
     await k.agent.wake({ kind: 'trigger', urgent: true, text: 'Train in 20 minutes', fallbacks: [{ watch: 'train', text: 'Train at 10:40' }] });
     await soon(async () => (await k.events(['out.speak'])).length === 1);
     await idleAtOnce(k);
-    const told = async () => (await linesSince(k)).filter((l) => l === TRAIN).length;
-    await soon(async () => (await told()) > 0); // on a loaded host the line can come a moment after her words
-    assert.equal(await told(), 1);
+    // The line was noted before the session was sent it, so it is there once her words are logged.
+    assert.equal((await linesSince(k)).filter((l) => l === TRAIN).length, 1);
     assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.text), [], 'she said it: annai says nothing more');
   } finally {
     await k.done();
@@ -323,6 +336,7 @@ test('an urgent reminder, owed as a note is, shows in What each half sees: annai
 
 test("a note cut off by sound: no cue goes in, What each half sees shows none, and the note's words for the user are shown", async () => {
   const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, { said: 'The fuel station is open until ten.', audio: tone(1.5) }, { heard: 'la la' }]);
+  holdOpen(k);
   try {
     await k.voice.unlock();
     k.voice.route = async () => 'car';
@@ -348,6 +362,7 @@ test("a note cut off by sound: no cue goes in, What each half sees shows none, a
 
 test("a stalled reply to a reminder: annai's line and hers show once each in What each half sees, and it counts as said", async () => {
   const k = await liveKit([{ said: 'Your train leaves in twenty minutes.', audio: tone(0.2) }]);
+  holdOpen(k);
   try {
     await k.voice.unlock();
     k.platform.streamStalls = true;
