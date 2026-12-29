@@ -42,6 +42,41 @@ test("an iPhone where notifications can be turned on says Driving Focus silences
   }
 });
 
+test('while a test notification is on its way the status line says what happens, and once it has ended, however it did, how things stand', async ({ page }) => {
+  const kit = await pushKit();
+  try {
+    await fakeSubscription(page, kit.sub);
+    await openApp(page, '#/notifications');
+    await waitForServiceWorker(page);
+    await notificationsOn(page, kit.relay.origin);
+    const line = (/** @type {RegExp} */ words) => page.getByRole('status').filter({ hasText: words });
+    const button = page.getByRole('button', { name: 'Send a test notification' });
+    // The relay holds the test's request back until the line has been read.
+    const get = kit.relay.env.RELAY.get;
+    /** @type {(v?: unknown) => void} */
+    let release = () => {};
+    const held = new Promise((resolve) => { release = resolve; });
+    kit.relay.env.RELAY.get = (/** @type {any} */ id) => ({ fetch: async (/** @type {Request} */ req) => { await held; return get(id).fetch(req); } });
+    await button.click();
+    await expect(line(/^Sending what waits first, then the test…$/)).toBeVisible();
+    release();
+    await expect(page.locator('.toast', { hasText: 'in about 15 seconds' })).toBeVisible();
+    await expect(line(/^On · /)).toBeVisible();
+    // One that fails says how things stand too, beside its error.
+    kit.relay.env.RELAY.get = () => ({ fetch: async () => new Response('{}', { status: 503 }) });
+    await button.click();
+    await expect(page.getByRole('alert')).toContainText('answered 503');
+    await expect(line(/^On · /)).toBeVisible();
+    // The next tap takes the old error away.
+    kit.relay.env.RELAY.get = get;
+    await button.click();
+    await expect(page.getByRole('alert')).toBeHidden();
+    await expect(line(/^On · /)).toBeVisible();
+  } finally {
+    await kit.stop();
+  }
+});
+
 test('Settings → Notifications: what the relay learns, the address, on, a test, and off', async ({ page }) => {
   const kit = await pushKit();
   try {
