@@ -253,11 +253,28 @@ something else, the release lists what differs, goes on (the upload puts the sit
 its last line: if no release of yours explains it, make a new token and see who can sign in at Cloudflare.
 With no answer, after a second look 5 seconds later, it says that this wasn't checked and goes on.
 
-With an upload, the release ends by asking annai.guide itself for every file, and when all is right says so:
+After an upload, the release asks annai.guide itself for every file, and when all is right says so:
 `annai.guide now serves <commit>, checked`. While an answer differs or isn't Cloudflare's, it looks again,
 waiting a minute in all, since for some seconds after an upload one of Cloudflare's locations can still serve
 the release before. It then names what is still not right, with the command to look again, and ends with exit
 code 3: Cloudflare and home both have the release, and nothing is undone by itself.
+
+Last, every release asks the push relay at push.annai.guide, wherever that address leads: that it gives its
+key, keeps a made-up reminder and calls it off again, with nothing sent. A relay that isn't right at a second
+look 5 seconds later is named, with what was found and the command to look again, and the release ends with
+exit code 3 as well; only after a wrong answer does it say to release again, or to go back.
+
+The relay can also run on a small server that `ssh` reaches without a password, and then goes there with every
+release, changed or not. What that server needs is in [relay/README.md](relay/README.md); this names it:
+
+```bash
+git config annai.relayHost <ssh destination>
+```
+
+Once home has the release, its `relay/` and `package.json` are copied there beside the ones that run, and one
+command switches to them and restarts the relay. A server that can't be reached holds up nothing else: the
+release says whether that server keeps the relay it had or may run either, and ends with exit code 3. Release
+again to try again.
 
 The copy at home is the way back: with annai.guide's DNS record pointed there, it serves the same release
 (while the name points to Cloudflare, home's own certificate for it can't renew by itself, so check the
@@ -269,8 +286,8 @@ a brotli form of each text file annai fetches written beside that file
 (`node scripts/build-release.mjs <dir>`), served by `node scripts/serve.mjs --port <port>` (which sends
 `x.br` when the browser takes brotli, and applies the `_headers` rules as Cloudflare does: a header two rules
 set is joined, and `! Name` detaches one) behind an HTTPS reverse proxy, and a `current` link is switched to
-each release. The push relay runs there too, as [relay/README.md](relay/README.md) describes, until it moves
-to Cloudflare as well.
+each release. The push relay runs there too, as [relay/README.md](relay/README.md) describes. A release restarts
+the two services, `annai-relay` and then `annai-site`, but leaves one that is disabled as it is, and says so.
 
 To set up the upload, first make the Worker `annai` by hand, in Cloudflare's dashboard: making a Worker takes
 a wider permission than uploading to one. Then make the token: an account-owned API token (made under the
@@ -282,8 +299,8 @@ holds the token and nothing else, and name that file by its full path:
 git config annai.cloudflareTokenFile <path>
 ```
 
-Without it a release is home's alone: it says so, and Cloudflare keeps what it has, which is what annai.guide
-serves while it points there. To release that way on purpose, run
+Without it the site is released at home alone: the release says so, and Cloudflare keeps what it has, which is what
+annai.guide serves while it points there. To release that way on purpose, run
 `git config --unset annai.cloudflareTokenFile`, and name the file again afterwards. An upload that fails stops
 the release with home as it was, though Cloudflare may already have the new one: release it again, or release
 the one home serves to put both back. If wrangler says it can't find the account, set `CLOUDFLARE_ACCOUNT_ID`
@@ -291,7 +308,8 @@ for the release command.
 
 To go back to an earlier release, release it again: it goes to both places. Where that release has no
 `relay/way-back.mjs`, the script first stops the relay at home and puts the reminders waiting there back where
-that release reads them; if that fails, nothing is switched, and it prints the two commands to run. Past a
+that release reads them; if that fails, nothing is switched, and it prints the two commands to run. The relay on
+a small server it leaves as it is, and says so: such a release can't read what waits there. Past a
 release that raised the database version, though, go back only to a release that already opens a newer
 database as it is (`openDatabase`, src/core/store-idb.js): an older one can't start on a phone that opened
 the newer. A release from before annai kept the values of a provider's Extra headers with its key sends them
@@ -300,7 +318,8 @@ until it is typed again there.
 
 `node scripts/check-site.mjs <address> <release folder>` says whether an address serves exactly that release
 (every file annai fetches, its headers, and the two redirect rules), and who answered; with no folder named,
-the release is the folder the script stands in. To try this checkout on Cloudflare's own
+the release is the folder the script stands in. `node scripts/check-relay.mjs <address>` says whether a push
+relay works, by the check above. To try this checkout on Cloudflare's own
 runtime, with no account, run `npm ci --ignore-scripts` in `scripts/wrangler`, then
 `scripts/wrangler/node_modules/.bin/wrangler dev` here: it serves the checkout as it stands, not a release.
 
