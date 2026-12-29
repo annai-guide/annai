@@ -80,8 +80,8 @@ const offByPhone = () => new RelayError({ code: 'refused', why: 'off', message: 
 
 /**
  * What a subscribe that failed means. Only NotAllowedError says the phone refuses (an iPhone that wants a tap says it too); anything else
- * passes and is tried again. The browser's own (a DOMException, as AbortError) is its push service not reached; an Error is annai's, for an
- * offline service that isn't running yet (src/ui/push.js). @param {any} e
+ * passes and is tried again. The browser's own (a DOMException, as AbortError) is its push service not reached; an Error is annai's own
+ * (src/ui/push.js), in practice for an offline service that isn't running yet. @param {any} e
  */
 const subscribeFailed = (e) => e?.name === 'NotAllowedError' ? offByPhone()
   : new RelayError({ code: 'offline', why: e instanceof DOMException ? 'push' : 'service', message: /* en */ `The phone's push subscription couldn't be made: ${thrownWords(e)}` });
@@ -311,7 +311,7 @@ export class PushMirror {
   turnOn(relay) {
     return this.#run(async () => {
       const { on } = await this.#read();
-      await this.#turnOn(relay).catch((e) => { throw on ? e : turnOnError(e); }); // while on, nothing stayed off: the relay's words alone
+      await this.#turnOn(relay).catch((e) => { throw on ? e : turnOnError(e); }); // while on, nothing stayed off: its own words alone
     }).then(() => this.sync().catch((e) => console.warn(/* en */ 'push: a sync failed', e)));
   }
 
