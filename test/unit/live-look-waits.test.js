@@ -515,8 +515,8 @@ test('it closes while they still speak: the session is told no end of a turn it 
 for (const noisy of [false, true]) test(`sound that never stops as she looks something up${noisy ? ', in a noisy place' : ''}: her answer does not wait for its end`, () => looking([LOOKS, FOUND, { heard: 'la la' }], async (k) => {
   k.platform.mic.feed(cat(noisy ? knocks() : quiet(0.6), hum(15.6)), RATE); // a turn run to the cap, and the next going on
   await soon(async () => (await ended(k)) === 2, 5000);
-  assert.equal(k.agent.live.view.name, 'hearing');
   await until(() => k.agent.live.view.name === 'speaking', 10_000);
+  assert.equal(await ended(k), 2); // it goes on: no end of it has come (what she shows as the second turn ends is no measure, a slow machine looks when she has begun)
   await soon(async () => (await words(k)).length === 2, 5000);
   assert.deepEqual(await words(k), DONE.slice(0, 2));
 }));
