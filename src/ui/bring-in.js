@@ -9,7 +9,7 @@ import { validZone, deviceZone } from '../core/time.js';
  * Files kept in a scope (spec §7.3): under /files/ (photos through ingest), and in a trip, calendar files made into plan items (§8).
  * Shiori isn't told: the caller does that (bringIn, or a hand-over from the type box). A file that can't be kept stops the rest
  * (addFiles): the calendars kept before it are read all the same, and `failed` says why, for the caller to tell.
- * @param {any} ctx @param {string} scope @param {(Blob & { name?: string })[]} files @param {(done: number, total: number) => void} [progress]
+ * @param {any} ctx @param {string} scope @param {(Blob & { name?: string })[]} files @param {Parameters<typeof addFiles>[3]} [progress]
  * @returns {Promise<{ paths: string[], kept: number, types: Record<string, string>, notes: string[], problems: string[], planned: string[], plannedBy: Record<string, number>, failed?: unknown }>}
  *   paths, kept, types, notes: as addFiles gives them; problems: calendar files that couldn't be read; plannedBy: how many plan items each calendar file made;
  *   failed: why the file after those kept wasn't kept (addFiles)
@@ -55,17 +55,23 @@ export function addedWords(items) {
  * Files the user adds to a trip (spec §7.3): kept (keepFiles), and Shiori woken once to look for bookings among them. She isn't
  * woken when no model is set up, so adding photos never brings up a "no model" card. One that can't be kept stops the rest: she is
  * woken for those kept before it, and `failed` says why, so an add again takes only the rest and nothing is read or told twice.
+ * Each file is held in the log as it is kept, under one id the wake then has (Halves.holdLine), so a page closed partway leaves those kept to the next.
  * @param {any} ctx @param {string} scope @param {(Blob & { name?: string })[]} files @param {(done: number, total: number) => void} [progress]
+ * @param {boolean} [inbox] they are in annai's share inbox, which brings them back: not held, or she would be told of them twice
  * @returns {Promise<{ paths: string[], kept: number, types: Record<string, string>, notes: string[], problems: string[], planned: string[], failed?: unknown }>}
  *   kept, types, notes, problems, planned: as keepFiles gives them (the wake names each kept path's type)
  */
-export async function bringIn(ctx, scope, files, progress) {
-  const kept = await keepFiles(ctx, scope, files, progress);
-  const { paths, types, planned } = kept;
+export async function bringIn(ctx, scope, files, progress, inbox = false) {
   const main = (await ctx.llm?.config().catch(() => null))?.roles?.main?.models ?? [];
+  /** @type {any} */ let held;
+  const kept = await keepFiles(ctx, scope, files, (done, total, paths, types) => {
+    if (!inbox && main.length && paths.length) held = ctx.agent?.holdLine?.(newFilesText(paths.map((p) => ({ path: p, type: types[p] })), []), { scope, line: held?.line, files: [...paths] });
+    progress?.(done, total);
+  });
+  const { paths, types, planned } = kept;
   if (paths.length && main.length && ctx.agent) {
     // For a trip that isn't open, the wake is written into its conversation: wait, so it's there when the trip opens.
-    await ctx.agent.wake({ kind: 'file', scope, files: paths, text: newFilesText(paths.map((p) => ({ path: p, type: types[p] })), planned) });
+    await ctx.agent.wake({ ...held, kind: 'file', scope, files: paths, text: newFilesText(paths.map((p) => ({ path: p, type: types[p] })), planned) });
   }
   return kept;
 }

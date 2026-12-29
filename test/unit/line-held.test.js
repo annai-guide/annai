@@ -15,6 +15,8 @@ import { updateAppSettings } from '../../src/core/settings.js';
 import { isoInZone, dueWords } from '../../src/core/time.js';
 import { lineKind } from '../../src/ui/line-kind.js';
 import { handOver } from '../../src/ui/composer.js';
+import { bringIn } from '../../src/ui/bring-in.js';
+import { addLeft } from '../../src/ui/screens/import.js';
 import { undoable, filesToRead } from '../../src/core/handover.js';
 import { moveFile } from '../../src/core/waiting.js';
 import { useClock } from './clock.js';
@@ -51,10 +53,12 @@ async function kit(setup, { hang = () => false, reply = () => null, kit: more = 
   k.at = { hang, reply };
   /** What each request of hers held, in order. @type {any[]} */
   k.asked = [];
+  /** And Koe's. @type {any[]} */
+  k.koeAsked = [];
   k.llm.types().get('scripted').run = async function* (/** @type {any} */ { model, request, signal }) {
     const half = model.providerId === 'model-koe' ? 'koe' : 'kokoro';
     const has = holds(request);
-    if (half === 'kokoro') k.asked.push(has);
+    (half === 'kokoro' ? k.asked : k.koeAsked).push(has);
     if (await k.at.hang(half, has)) await new Promise((_, no) => { signal?.addEventListener('abort', () => no(signal.reason), { once: true }); });
     const own = k.at.reply(half, has);
     if (own?.error) throw new ProviderError(own.error, 'Scripted failure.', own.status ? { status: own.status } : {});
@@ -1928,6 +1932,9 @@ for (const when of ['once it is open', 'as it opens']) {
     await k.agent.open(k.trip);
     await idleAtOnce(k, 1e6);
     assert.deepEqual(await counts(k, 2), ONCE);
+    // Koe's running turn wrote it, not its queue: she is told of the switch all the same.
+    assert.match(k.asked[0].heard, /Another conversation was opened before you answered/);
+    assert.doesNotMatch(k.asked[0].heard, /annai restarted/);
   });
 }
 
@@ -2100,6 +2107,8 @@ test('two halves: a line typed while the conversation is tidied up before her fi
 // Its `wake` record is written where a turn takes it, as before, and lets the held copy go.
 const FERRY = '/files/ferry.pdf';
 const HOTEL = '/files/hotel.pdf';
+/** How often the chat draws "Shiori woke to look at…" for a file: once for each wake that isn't Kokoro's (talk.js). @param {any} k @param {string} [scope] */
+const drawn = async (k, scope) => (await eventsIn(k, ['wake'], scope)).filter((e) => e.data.half !== 'kokoro' && e.data.reasons.some((/** @type {any} */ r) => r.kind === 'file')).length;
 /** They add a file to the open conversation, as bring-in.js does. @param {any} k @param {string} [path] */
 const addFile = async (k, path = FERRY) => {
   await k.ws.write(k.trip, path, new TextEncoder().encode('%PDF'), { author: 'user', type: 'application/pdf' });
@@ -2237,12 +2246,126 @@ test('a file added while she works, then another conversation opened: it is writ
     await k.agent.open(kyoto);
     await idleAtOnce(k, 1e6);
     assert.deepEqual([await wokeFor(k), await heldIn(k), await filesToRead(k.store, k.trip), (await eventsIn(k, ['msg.held'], kyoto)).length], [[[FERRY]], [], [FERRY], 0], setup);
+    assert.equal(await drawn(k), 1, setup);
     await nextPage(k);
     assert.deepEqual([await wokeFor(k), await filesToRead(k.store, k.trip)], [[[FERRY]], []], setup);
     await nextPage(k);
     assert.equal(k.asked.length, 0, setup);
   }
 });
+
+// A line still in Koe's queue as a conversation is left is written into it by Koe's half: annai did not restart, whoever wrote it.
+for (const setup of [TWO, ALOUD]) {
+  test(`a line Koe still held as another conversation is opened: coming back, she is told of that, not that annai restarted (${setup})`, async (t) => {
+    useClock(t);
+    const k = await kit(setup);
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+    k.at.hang = (half) => half === 'koe';
+    k.agent.send('Q1 a?', { typed: true });
+    await until(() => k.koeAsked.length === 1, 5000);
+    k.agent.send('Q2 b?', { typed: true });
+    await pause(200);
+    k.at.hang = () => false;
+    await k.agent.open(kyoto);
+    await idleAtOnce(k, 1e6);
+    k.asked.length = 0;
+    await k.agent.open(k.trip);
+    await idleAtOnce(k, 1e6);
+    assert.match(k.asked[0].heard, /Another conversation was opened before you answered/);
+    assert.doesNotMatch(k.asked[0].heard, /annai restarted/);
+  });
+}
+
+// Coming back, Koe stands down while Kokoro takes up what she owes: why the conversation was left is kept for Koe's own line, taken up at a later return.
+for (const setup of [TWO, ALOUD]) {
+  test(`a line Koe takes up only at a second return to its conversation is told of the switch, not that annai restarted (${setup})`, async (t) => {
+    useClock(t);
+    const k = await kit(setup, { hang: () => true });
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+    k.agent.send('Q1 a?', { typed: true });
+    await until(() => k.koeAsked.length === 1 && k.asked.length === 1, 5000);
+    await pause(100);
+    k.at.hang = () => false;
+    k.at.reply = (/** @type {string} */ half) => (half === 'kokoro' ? { calls: [S] } : null); // she says nothing of it, so Koe still owes it
+    for (let n = 0; n < 2; n++) {
+      await k.agent.open(kyoto);
+      await idleAtOnce(k, 1e6);
+      k.koeAsked.length = 0;
+      await k.agent.open(k.trip);
+      await idleAtOnce(k, 1e6);
+      assert.equal(k.koeAsked.length, n, 'Koe takes nothing at the first return');
+    }
+    assert.match(k.koeAsked[0].woke, /^Another conversation was opened before you answered/);
+  });
+}
+
+// With two halves a file added while Koe is busy waits in its queue, and in Kokoro's too while she is busy (not read by then). A conversation left writes each half's copy into it, marked as one written in its turn is.
+for (const setup of [TWO, ALOUD]) for (const read of [true, false]) {
+  test(`a file added while Koe is busy, the conversation then left: she is told of it once, and it is in what Koe reads (${read ? 'read by her before' : 'not read by then'}; ${setup})`, async (t) => {
+    useClock(t);
+    const k = await kit(setup, { hang: (half) => half === 'koe' || !read });
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+    k.agent.send('Q1 a?');
+    await until(() => k.koeAsked.length === 1, 5000);
+    if (!read) await until(() => k.asked.length === 1, 5000).then(() => pause(200)); // her turn has begun too, so the file waits in both queues
+    await addFile(k);
+    await pause(200);
+    k.at.hang = () => false;
+    await k.agent.open(kyoto);
+    await idleAtOnce(k, 1e6);
+    assert.deepEqual(await filesToRead(k.store, k.trip), read ? [] : [FERRY]);
+    k.asked.length = k.koeAsked.length = 0;
+    await k.agent.open(k.trip);
+    await idleAtOnce(k, 1e6);
+    assert.deepEqual([k.asked.map((/** @type {any} */ x) => x.heard.split(FERRY).length - 1), await filesToRead(k.store, k.trip)], [read ? [] : [1], []]);
+    // Koe owes nothing for the file, which she doesn't read: with voice off she is not woken. With voice on she takes up the line of theirs that was cut, or says Kokoro's note.
+    const koeWoke = setup === TWO ? [] : [read ? 'Another conversation was opened before you answered' : 'a note from Kokoro'];
+    assert.deepEqual(k.koeAsked.map((/** @type {any} */ x) => x.woke.split('.')[0]), koeWoke);
+    assert.equal(await drawn(k), 1);
+    const koes = (await Transcript.load(k.store, k.trip, { half: 'koe' })).messages;
+    assert.match(linesOf(koes).join('\n'), /added a file: \/trip\/files\/ferry\.pdf/);
+  });
+}
+
+for (const setup of [ONE, TWO, ALOUD]) {
+  test(`a file added to a trip that isn't open: its line stands in that trip's chat (${setup})`, async (t) => {
+    useClock(t);
+    const k = await kit(setup);
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+    await k.ws.write(kyoto, FERRY, new TextEncoder().encode('%PDF'), { author: 'user', type: 'application/pdf' });
+    await k.agent.wake({ kind: 'file', scope: kyoto, files: [FERRY], text: `The user added a file: /trip${FERRY}` });
+    await idleAtOnce(k, 1e6);
+    assert.equal(await drawn(k, kyoto), 1);
+  });
+}
+
+// A recap asked aloud is Koe's alone (Halves.wake): written into a conversation that was left, it keeps no mark, so Kokoro takes it from there.
+for (const setup of [TWO, ALOUD]) {
+  test(`the recap asked aloud while both are busy, the conversation then left: back, it is told, once (${setup})`, async (t) => {
+    useClock(t);
+    const k = await kit(setup, { hang: () => true });
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+    k.agent.send('Q1 a?');
+    await until(() => k.koeAsked.length === 1, 5000);
+    await pause(200);
+    k.agent.wake({ kind: 'recap', aloud: true, text: 'TELLRECAP' });
+    await pause(200);
+    k.at.hang = () => false;
+    await k.agent.open(kyoto);
+    await idleAtOnce(k, 1e6);
+    k.asked.length = k.koeAsked.length = 0;
+    await k.agent.open(k.trip);
+    await idleAtOnce(k, 1e6);
+    const has = (/** @type {any} */ x) => x.heard.includes('TELLRECAP');
+    assert.deepEqual([k.asked.filter(has).length, k.koeAsked.filter(has).length], [1, 0]);
+    await k.agent.open(kyoto);
+    await idleAtOnce(k, 1e6);
+    k.asked.length = k.koeAsked.length = 0;
+    await k.agent.open(k.trip);
+    await idleAtOnce(k, 1e6);
+    assert.deepEqual([k.asked.length, k.koeAsked.length], [0, 0]);
+  });
+}
 
 test('a file no turn has taken, in what a tidy-up covers, is read on the next page', async (t) => {
   useClock(t);
@@ -2340,4 +2463,87 @@ test("with Koe · Live a file added while Kokoro works is held, and the next pag
   assert.ok(await opened() > 0, 'she is told of it');
   assert.deepEqual([await wokeFor(k), await filesToRead(k.store, k.trip)], [[[FERRY]], []]);
   assert.deepEqual([await opened(), (await wokeFor(k)).length, asked.length], [0, 1, 0], 'once');
+});
+
+// Several files added at once are each held as they are kept, under one id that the wake then has: annai closed partway leaves those already kept to the next page.
+/** A file of an add; `stuck`: its bytes never come, as when the page is closed while it is kept. @param {string} name @param {{ stuck?: boolean }} [o] */
+const picked = (name, { stuck = false } = {}) => {
+  const file = new File(['%PDF'], name, { type: 'application/pdf' });
+  return stuck ? Object.assign(file, { arrayBuffer: () => new Promise(() => {}) }) : file;
+};
+/** What an add is given in the app. @param {any} k @param {any} [llm] */
+const adding = (k, llm = k.llm) => ({ ws: k.ws, store: k.store, agent: k.agent, llm });
+
+for (const setup of [ONE, TWO]) {
+  for (const when of ['while the third is kept', 'once both are kept, before she is woken']) {
+    test(`files added at once, annai closed ${when}: Files says the two kept wait, and the next page's one turn reads both, once (${setup})`, async (t) => {
+      useClock(t);
+      const k = await kit(setup);
+      const three = when === 'while the third is kept';
+      const ctx = three ? adding(k) : { ...adding(k), agent: { holdLine: k.agent.holdLine.bind(k.agent), wake: () => new Promise(() => {}) } };
+      void bringIn(ctx, k.trip, [picked('ferry.pdf'), picked('hotel.pdf'), ...(three ? [picked('bus.pdf', { stuck: true })] : [])]);
+      await pause(200);
+      assert.deepEqual([await filesToRead(k.store, k.trip), await wokeFor(k), k.asked.length], [[FERRY, HOTEL], [], 0], 'not woken yet, and Files says they wait');
+      await nextPage(k);
+      assert.deepEqual([naming(k, FERRY, HOTEL)[0], await wokeFor(k), await filesToRead(k.store, k.trip)], [0, [[FERRY, HOTEL]], []]);
+      await nextPage(k);
+      assert.equal(k.asked.length, 0);
+    });
+  }
+
+  test(`annai closed while the first of the files is kept: nothing is held, and nobody wakes (${setup})`, async (t) => {
+    useClock(t);
+    const k = await kit(setup);
+    void bringIn(adding(k), k.trip, [picked('ferry.pdf', { stuck: true })]);
+    await pause(200);
+    assert.deepEqual([(await eventsIn(k, ['msg.held'])).length, await filesToRead(k.store, k.trip)], [0, []]);
+    await nextPage(k);
+    assert.equal(k.asked.length, 0);
+  });
+
+  test(`a saved mail with a photo, annai closed as the photo is kept: Files says the mail and its document wait, and the next page's one turn reads both, once (${setup})`, async (t) => {
+    useClock(t);
+    const k = await kit(setup);
+    const attached = (/** @type {string} */ name, /** @type {string} */ type, /** @type {string} */ bytes) => [
+      '--xx', `Content-Type: ${type}; name="${name}"`, `Content-Disposition: attachment; filename="${name}"`, 'Content-Transfer-Encoding: base64', '', btoa(bytes)];
+    const mail = ['From: Hotel <desk@example.com>', 'Subject: Booking', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary="xx"', '', '--xx', 'Content-Type: text/plain', '', 'Your booking',
+      ...attached('voucher.pdf', 'application/pdf', '%PDF'), ...attached('map.jpg', 'image/jpeg', '\xff\xd8\xff\xe0'), '--xx--', ''].join('\r\n');
+    // The page is closed as the photo is kept: its write never ends.
+    const ws = new Proxy(k.ws, { get: (/** @type {any} */ w, p) => (p === 'write' ? (/** @type {any[]} */ ...a) => (String(a[3]?.type).startsWith('image/') ? new Promise(() => {}) : w.write(...a)) : typeof w[p] === 'function' ? w[p].bind(w) : w[p]) });
+    void bringIn({ ...adding(k), ws }, k.trip, [new File([mail], 'booking.eml', { type: 'message/rfc822' })]);
+    await pause(200);
+    const both = ['/files/booking.eml', '/files/voucher.pdf'];
+    assert.deepEqual([await filesToRead(k.store, k.trip), k.asked.length], [both, 0]);
+    await nextPage(k);
+    assert.deepEqual([naming(k, ...both)[0], await wokeFor(k), await filesToRead(k.store, k.trip)], [0, [both], []]);
+    await nextPage(k);
+    assert.equal(k.asked.length, 0);
+  });
+
+  test(`several files added on a page that stays open: she is woken once for all, and no held copy is left to the next page (${setup})`, async (t) => {
+    useClock(t);
+    const k = await kit(setup);
+    await bringIn(adding(k), k.trip, [picked('ferry.pdf'), picked('hotel.pdf')]);
+    await idleAtOnce(k, 1e6);
+    assert.deepEqual([k.asked.length, naming(k, FERRY, HOTEL), await wokeFor(k), await heldIn(k), await filesToRead(k.store, k.trip)], [1, [0], [[FERRY, HOTEL]], [], []]);
+    assert.equal(new Set((await eventsIn(k, ['msg.held'])).map((e) => e.data.line)).size, 1, 'one id for all its copies');
+    await nextPage(k);
+    assert.equal(k.asked.length, 0);
+  });
+}
+
+test("a drop's add cut off is held as Files' is; a share's is not, as its inbox brings its files back; nor is anything with no model set", async (t) => {
+  useClock(t);
+  const had = globalThis.caches;
+  t.after(() => { globalThis.caches = had; });
+  globalThis.caches = /** @type {any} */ ({ open: async () => ({ delete: async () => true }) });
+  const noModel = { config: async () => ({ roles: { main: { models: [] } } }) };
+  for (const [what, key, llm, waits] of /** @type {[string, string | null, any, string[]][]} */ ([
+    ['dropped', null, undefined, [FERRY]], ['shared', '/inbox/ferry.pdf', undefined, []], ['dropped, with no model set', null, noModel, []],
+  ])) {
+    const k = await kit(ONE);
+    void addLeft(adding(k, llm), k.trip, [{ key: /** @type {any} */ (key), file: picked('ferry.pdf') }, { key: /** @type {any} */ (key), file: picked('hotel.pdf', { stuck: true }) }]);
+    await pause(200);
+    assert.deepEqual([await filesToRead(k.store, k.trip), (await eventsIn(k, ['msg.held'])).length > 0], [waits, waits.length > 0], what);
+  }
 });
