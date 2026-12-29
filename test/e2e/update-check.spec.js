@@ -3,7 +3,7 @@ import http from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startServer } from './helpers.js';
+import { startServer, FIRST_DRAW } from './helpers.js';
 
 // What an update check costs when nothing is new (the user, 2026-10-24, asked that a check cost about 1 KB, not the 8 KB of sw.js).
 // sw.js is sent with an ETag (scripts/serve.mjs), and both browsers' checks ask with it: a 304, headers only. A browser profile of
@@ -33,7 +33,7 @@ test('an update check with nothing new is a 304 with no body, in both browsers',
   try {
     const page = context.pages()[0] ?? await context.newPage();
     await page.goto(`${origin}/#/trips`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible(FIRST_DRAW);
     await page.waitForFunction(() => navigator.serviceWorker?.controller != null, null, { timeout: 30_000 });
     expect(checks[0]?.status).toBe(200);
     await page.waitForTimeout(2000); // the checks annai makes as it starts
@@ -45,7 +45,7 @@ test('an update check with nothing new is a 304 with no body, in both browsers',
     }
     await page.goto('about:blank');
     await page.goto(`${origin}/#/trips`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible(FIRST_DRAW);
     await page.waitForTimeout(2000);
     console.log(`${browserName}: update checks with nothing new: ${JSON.stringify(checks)}`);
     expect(checks.length).toBeGreaterThanOrEqual(2);

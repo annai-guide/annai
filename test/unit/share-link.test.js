@@ -13,6 +13,7 @@ import { StorageFullError } from '../../src/core/errors.js';
 import { sendMs } from '../../src/core/llm/uploads.js';
 import { linkOf, linkAddress, hasLink, hasToken, saveToken, sendLink, takeBack, TOKEN, TOKEN_PAGE, TEXT_MAX } from '../../src/core/share-link.js';
 import { parseHash } from '../../src/ui/router.js';
+import { LOOKUPS } from '../../src/core/pack/download.js';
 
 // A link to a trip (spec §12.2), against a stand-in made from GitHub's documentation (test/fakes/gists.js), asked as a browser asks.
 
@@ -394,7 +395,11 @@ test("what goes: a link leaves out the offline pack, by its files and through Hi
     assert.deepEqual(link.party, [], 'nobody is named as travelling');
   }
   assert.ok(!(await holds({ ...PRESETS.share, photos: false }, { places: true })).files.includes('/files/ticket.png'), "the rule of the images Files lists is a link's alone");
+  // What the pack was told of names speaks of a stop taken off, and of the articles around it, until the first run after a month: a Backup's alone.
+  await ws.write(trip, `${LOOKUPS}n1.json`, JSON.stringify({ ask: 'q', titles: ['Secret Clinic'], query: { pages: [] }, got: Date.now() }), { author: 'system' });
+  for (const places of [true, false]) assert.ok(!(await holds(PRESETS.share, { places })).text.includes('Secret Clinic'), `places ${places}`);
   const backup = await holds(PRESETS.backup);
+  assert.ok(backup.text.includes('Secret Clinic'));
   assert.ok(backup.files.includes('/offline/osm/o0.json') && backup.text.includes('Old Quay Toilets'), 'a Backup keeps the pack, as before');
 });
 

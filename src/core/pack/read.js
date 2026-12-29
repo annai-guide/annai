@@ -184,7 +184,7 @@ export class Pack {
   /**
    * Its one guide for a name, by the first kind of match that finds any: an English guide's English title, then a name that led to a guide (what the
    * download asked the wikis, English first, as the tool asks online): only a name the online rule was run on, so the pack answers it as the tool did
-   * then. It differs from the tool where the answers changed since the download: a page English gains later (until the next download); a guide
+   * then. It differs from the tool where the answers changed since the download: a page English gains later (until its name is looked up again, a month after); a guide
    * edition added, moved or taken off (until the keeper's run, which decides the guides again: by itself for one added (its Wikipedia files and second
    * stages are missing) or one taken off with another still read (its second stages, whose names change); by itself too for a move, or a take-off
    * leaving English alone, unless a failure annai can't use stands and no other trigger holds (a stopped run, a source down, a file missing that

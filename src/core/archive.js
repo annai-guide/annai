@@ -16,7 +16,7 @@ import { WATCH_DIR } from './live/watches.js';
 import { BREAKS } from './tsv.js';
 import { MAIL, readMail } from './mail.js';
 import { AHEAD_DIR } from './voice/ahead.js';
-import { DIR as PACK_DIR } from './pack/download.js';
+import { DIR as PACK_DIR, LOOKUPS } from './pack/download.js';
 import { keyAddresses, keyOwner, originsIn } from './key-addresses.js';
 import { OFFICIAL_IDS } from './official-names.js';
 import { forgetWith } from './forget.js';
@@ -222,8 +222,9 @@ async function buildArchive(store, opts) {
     scope,
     // Her voice kept for the plan's pieces (plan ahead, part 5) is made again by each device's own run: never in a Backup, an export or a Share.
     // Its files have no log entries (voice/ahead.js keepClip), so the history needs no filter. A link leaves out the whole offline pack (§11.5),
-    // which would take a third of its room: the friend can download a pack of their own.
-    files: (await t.listFiles(scope.id, '/')).filter((f) => !f.path.startsWith(opts.share?.link ? '/offline/' : AHEAD_DIR)),
+    // which would take a third of its room: the friend can download a pack of their own. A Share leaves out what the pack was told of names: a stop taken off
+    // stands there, and the articles around it, until the first run after a month.
+    files: (await t.listFiles(scope.id, '/')).filter((f) => !f.path.startsWith(opts.share?.link ? '/offline/' : AHEAD_DIR) && !(opts.share && f.path.startsWith(LOOKUPS))),
     last: include.history ? await t.lastSeq(scope.id) : 0,
   }))));
   if (!scopes.length) throw new ArchiveError(/* en */ `There is nothing to export.`, { said: { code: 'nothing' } });

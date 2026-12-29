@@ -22,7 +22,8 @@ import { AHEAD_DIR } from '../voice/ahead.js';
  * small request brings comes before what takes a minute and may fail, and another edition's summary of an article that is there comes last. One rule
  * changes that order: a slow part (OpenStreetMap's, a second stage) that a run waited on for 55 s without getting it is asked after the others by the
  * runs that follow, until one has come (`tried`), so that one the servers can't give that day doesn't keep the others out. Parts the plan no longer
- * needs go. Each part is a file in the trip, so a download that stops keeps what it got and the next goes on.
+ * needs go. Each part is a file in the trip, so a download that stops keeps what it got and the next goes on; so is each answer Wikivoyage gave about
+ * the guides' names and links (LOOKUPS), so a run asks only for the names no answer under a month old speaks of.
  * Positions go only to OpenStreetMap and Wikipedia (§11.7), and to VK's Overpass server while its switch is on; Wikidata is sent Wikidata item
  * ids, and Wikivoyage place names, as the guide tool sends it.
  * @typedef {import('../workspace.js').Workspace} Workspace
@@ -69,10 +70,19 @@ import { AHEAD_DIR } from '../voice/ahead.js';
  *   emptied when a slow part comes; stopped: it was stopped, or gave up; places and summaries: each once, though the parts' areas overlap. A pack written before the size limit went may say `full`, which nothing reads.
  * @typedef {{ done: number, total: number, label: string }} Progress  label: what it is downloading, in the screens' words
  * @typedef {(url: string, init: RequestInit, where: string) => Promise<any>} Ask
+ * @typedef {{ path: string, ask: string, titles: string[], query: any }} Lookup  one answer of Wikivoyage's about titles, and its file: ask, the request
+ *   without its titles; titles, those it was asked for; query, what it said, less the pages it lacks (a title with no page in it has none)
+ * @typedef {(edition: string, question: string, titles: string[]) => Promise<Lookup[]>} Look
  */
 
 export const DIR = '/offline/';
 export const MANIFEST = '/offline/pack.json';
+/**
+ * Where the lookups' answers are kept, a file each: one file for all of them would be written again at every lookup (248 times for 100 stops in three
+ * languages), and pack.json tells the keeper to read the pack again. They are no part of the pack's count (`files`), and an older annai's download removes them.
+ * A Share leaves them out (archive.js).
+ */
+export const LOOKUPS = `${DIR}names/`;
 /** A second between requests: no service is asked twice at once (their usage policies). */
 export const GAP_MS = 1000;
 /** A part older than this is downloaded again. */
@@ -92,7 +102,7 @@ export const BUSY_MS = 30_000;
  * A slow part (OpenStreetMap's, a second stage) that a run waited on this long without getting it is marked (`tried`). Above the slowest answer seen on a
  * busy day (Overpass answered a part in 35 to 54 s), so a part that its server is answering comes before it is marked (one that a 429's pause or a first
  * server's failure delays may be marked, and is then asked last until a run begins after a part has come). The price: where annai is open too
- * briefly to wait this long after what comes before the part (the guides' names are looked up again at every run), nothing is marked.
+ * briefly to wait this long after what comes before the part, nothing is marked.
  */
 const TRIED_MS = 55_000;
 /** A way's part holds at most this many places, and a stop's this many past its first kilometer. A part with this many or more says it was cut. */
@@ -289,6 +299,13 @@ async function fetchPack(o) {
   /** When a file the pack has came. @param {string} path */
   const cameAt = (path) => prev.get(path)?.at || have.get(path)?.modified || 0;
   const fresh = (/** @type {string} */ path) => have.has(path) && now() - cameAt(path) <= STALE_MS;
+  /** @type {Lookup[]} the lookups' answers under a month old, and each this run gets */
+  const looked = [];
+  for (const path of have.keys()) {
+    if (!path.startsWith(LOOKUPS)) continue;
+    const v = await ws.readJSON(scope, path).catch(() => null);
+    if (Array.isArray(v?.titles) && now() - v.got <= STALE_MS) looked.push({ ...v, path });
+  }
   /** @type {Map<string, PackFile>} */
   const files = new Map();
   /** @type {Failure[]} */
@@ -464,6 +481,31 @@ async function fetchPack(o) {
   const read = (e) => e === 'en' || others.includes(e);
   /** Where a guide's text comes from, as a source that can be given up: English Wikivoyage, or another edition's host. @param {string} edition */
   const textSource = (edition) => (edition === 'en' ? 'wikivoyage' : `${edition}.wikivoyage.org`);
+  /**
+   * What an edition's Wikivoyage says of titles: the answers the pack has, and for the titles none of them speaks of a request for each TITLES_PER_ASK,
+   * kept as it comes. By title, not by request: a stop added puts its names among the others', and only they are asked. A failure keeps nothing. @type {Look}
+   */
+  const look = async (edition, question, titles) => {
+    const where = voyageWhere(edition);
+    /* en */ const about = `${voyageApi(edition)}?action=query&format=json&formatversion=2&origin=*&${question}`;
+    const told = new Set(looked.flatMap((l) => (l.ask === about ? l.titles : [])));
+    const rest = titles.filter((x) => !told.has(x));
+    for (let i = 0; i < rest.length; i += TITLES_PER_ASK) {
+      const batch = rest.slice(i, i + TITLES_PER_ASK);
+      const url = `${about}&titles=${encodeURIComponent(batch.join('|'))}`;
+      const r = await ask(url, { headers }, where);
+      const info = wikiSaid(r);
+      if (info) throw fault(/* en */ `${where} said: ${info}.`, { code: 'said', where, info });
+      fails.set(textSource(edition), { n: 0 });
+      const pages = r?.query?.pages;
+      const said = { ask: about, titles: batch, query: { ...r?.query, pages: Array.isArray(pages) ? pages.filter((p) => !p?.missing) : [] } };
+      const path = `${LOOKUPS}n${hashId(url)}.json`;
+      looked.push({ path, ...said });
+      // One with no pages says nothing of them: asked again by the next run, not a month on.
+      if (Array.isArray(pages)) await ws.write(scope, path, JSON.stringify({ ...said, got: now() }), { author: 'system' });
+    }
+    return looked.filter((l) => l.ask === about);
+  };
   // English Wikivoyage gave up, or the download was stopped.
   const guidesStuck = () => signal.aborted || gaveUp('wikivoyage');
   /**
@@ -496,7 +538,7 @@ async function fetchPack(o) {
     progress({ source: 'wikivoyage' });
     try {
       const names = await namesFor(ws, scope, plan, files, guideEditions(o.editions));
-      const first = await findGuides(names.all, 'en', ask, headers);
+      const first = await findGuides(names.all, 'en', look);
       /** @type {{ title: string, asked: string[], edition?: string }[]} each guide's page (edition: its edition, none for English's), with the names that led to it */
       const found = first.guides.map((g) => ({ title: g.title, asked: g.asked }));
       done++;
@@ -529,8 +571,7 @@ async function fetchPack(o) {
         if (next.length) {
           if (guidesStuck()) break;
           try {
-            const { guides: pages } = await findGuides(next, e, ask, headers);
-            fails.set(textSource(e), { n: 0 });
+            const { guides: pages } = await findGuides(next, e, look);
             for (const g of pages) {
               // Another edition's page for a title of a list that isn't its own may be another place's (白山市: Hakusan in Japan, Baishan in Jilin in
               // Chinese Wikivoyage): settled, and no guide's; online reads it by the tool's rule.
@@ -550,7 +591,7 @@ async function fetchPack(o) {
         named.add(e);
       }
       // English's own page for each title they link to (redirects followed, a disambiguation page left out).
-      if (translated.size) for (const g of (await findGuides([...translated.keys()], 'en', ask, headers)).guides) join(g.title, g.asked.flatMap((t) => translated.get(t) ?? []));
+      if (translated.size) for (const g of (await findGuides([...translated.keys()], 'en', look)).guides) join(g.title, g.asked.flatMap((t) => translated.get(t) ?? []));
       if (rest.length && named.size < others.length) {
         for (const g of old.guides) if (!g.edition || others.includes(g.edition)) join(g.title, g.asked.filter((n) => rest.includes(n)), g.edition);
       }
@@ -573,8 +614,7 @@ async function fetchPack(o) {
             continue;
           }
           try {
-            into.set(e, await linksIn(titles, a, e, ask, headers));
-            fails.set(textSource(a), { n: 0 });
+            into.set(e, await linksIn(titles, a, e, look));
           } catch (err) {
             if (signal.aborted) throw err;
             failure({ source: 'wikivoyage' }, textSource(a), err);
@@ -635,7 +675,7 @@ async function fetchPack(o) {
     // published here (checked by this pass's lookups alone), of those this pass asked.
     voyage: guidesDone ? voyage : old.voyage.filter((e) => read(e) && (!published || voyage.includes(e))), failed, tried, stopped: signal.aborted || [...fails.keys()].some(gaveUp), bytes, ...(await counted(ws, scope, [...files.values()])),
   };
-  const gone = [...have.keys()].filter((path) => path !== MANIFEST && !files.has(path));
+  const gone = [...have.keys()].filter((path) => path !== MANIFEST && !files.has(path) && !looked.some((l) => l.path === path));
   await ws.writeMany(scope, [...gone.map((path) => ({ path, content: null })), { path: MANIFEST, content: stored(manifest) }], { author: 'system' });
   return manifest;
 }
@@ -800,12 +840,12 @@ async function more(p, editions, read, ask, headers, up) {
  * Wikipedia's (Japanese Wikivoyage would find almost none); `own`, the editions whose list holds each of those titles (in two lists, the own of both).
  * The lists read are the plan's lead ones alone, in its order (the stops', then the way's; the same at every run): those a pack with a list every
  * WIKI_APART_KM holds, so the names are the same, a list that didn't come among them. Each further stop has a list of its own, and all of them would
- * ask about hundreds of titles in a city, at every download, where one refused or lost request leaves the pack without guides (made-up days in Tokyo,
+ * ask about hundreds of titles in a city, where one refused or lost request leaves the pack without guides until the next run (made-up days in Tokyo,
  * 2026-12-28: 345 English names against 40, and 1,868 against 170 for three languages).
  * No bound on the titles besides: a part holds 20 at most an edition, so 240 lists are 96 requests an edition to English, about two minutes against hours of
  * Overpass (an edition's titles go to English, then to the editions in the reading order up to the last whose list holds the title: a 105-part trip
  * with two editions besides English and about 1,600 titles each asks about 160 requests more than main does today (192 in all), 3.7 minutes more
- * at 1.4 s a request, at every download; the worst case, 210 more (252 in all), needs no two parts sharing a title and no title in two lists:
+ * at 1.4 s a request, once a month; the worst case, 210 more (252 in all), needs no two parts sharing a title and no title in two lists:
  * the design's estimate of 2026-12-15); and they reach guides
  * the names don't (2026-11-20, five made-up stops at real hotels and lodges, 10 km: one lodge's titles lead to a region's guide, one hotel's to a
  * city's, the stops' own names to none; 2026-12-15: at 中津市, みどり市 and 杵築市 the town's Japanese-only guide was among the nearest 20 Japanese titles).
@@ -843,11 +883,10 @@ const voyageWhere = (edition) => (edition === 'en' ? 'Wikivoyage' : `${edition}.
  * Which names have a guide in an edition of Wikivoyage, in their order (redirects followed, variants converted, disambiguation pages left out), and
  * which have no page at all (a disambiguation page is not none: the edition lists the name as several places). In another edition each guide has
  * `en` too, English's page it links to. Only names are sent.
- * @param {string[]} names @param {string} edition @param {Ask} ask @param {Record<string, string>} headers
+ * @param {string[]} names @param {string} edition @param {Look} look
  * @returns {Promise<{ guides: { title: string, asked: string[], en?: string }[], missing: Set<string> }>}
  */
-async function findGuides(names, edition, ask, headers) {
-  const where = voyageWhere(edition);
+async function findGuides(names, edition, look) {
   const candidates = [...new Set(names.flatMap(guideTitles))];
   /** @type {Map<string, string | null>} what each candidate leads to */
   const resolved = new Map();
@@ -857,12 +896,8 @@ async function findGuides(names, edition, ask, headers) {
   const english = new Map();
   // Another edition's pages come with their link to English (one at most, so an answer is never continued, as linksIn's).
   const props = edition === 'en' ? 'pageprops' : `pageprops%7Clanglinks&lllang=en&lllimit=${TITLES_PER_ASK}`;
-  for (let i = 0; i < candidates.length; i += TITLES_PER_ASK) {
-    const batch = candidates.slice(i, i + TITLES_PER_ASK);
-    /* en */ const r = await ask(`${voyageApi(edition)}?action=query&format=json&formatversion=2&origin=*&redirects=1&converttitles=1&prop=${props}&ppprop=disambiguation&titles=${encodeURIComponent(batch.join('|'))}`, { headers }, where);
-    const info = wikiSaid(r);
-    if (info) throw fault(/* en */ `${where} said: ${info}.`, { code: 'said', where, info });
-    const q = r?.query ?? {};
+  for (const { titles, query } of await look(edition, `redirects=1&converttitles=1&prop=${props}&ppprop=disambiguation`, candidates)) {
+    const q = query ?? {};
     const steps = new Map([...(Array.isArray(q.normalized) ? q.normalized : []), ...(Array.isArray(q.converted) ? q.converted : []), ...(Array.isArray(q.redirects) ? q.redirects : [])]
       .filter((x) => typeof x?.from === 'string' && typeof x?.to === 'string').map((x) => [x.from, x.to]));
     const pages = (Array.isArray(q.pages) ? q.pages : []).filter((p) => typeof p?.title === 'string' && !p.missing && !p.invalid);
@@ -872,7 +907,7 @@ async function findGuides(names, edition, ask, headers) {
       const link = (Array.isArray(p.langlinks) ? p.langlinks : []).find((/** @type {any} */ l) => l?.lang === 'en' && typeof l.title === 'string' && l.title);
       if (link) english.set(p.title, link.title);
     }
-    for (const c of batch) {
+    for (const c of titles) {
       let t = c;
       for (let k = 0; k < 3 && steps.has(t); k++) t = /** @type {string} */ (steps.get(t));
       resolved.set(c, ok.has(t) ? t : null);
@@ -897,23 +932,18 @@ async function findGuides(names, edition, ask, headers) {
 
 /**
  * The titles an edition's guides have in another edition, by their links, asked of the guides' own Wikivoyage (English's, or the edition's whose
- * page a guide only it has is; only titles are sent): a guide with none there is not in the map. A request for each TITLES_PER_ASK titles; a page
- * has one link at most in an edition, so an answer holds TITLES_PER_ASK at most and is never continued.
- * @param {string[]} titles the guides' own @param {string} from their edition @param {string} edition @param {Ask} ask @param {Record<string, string>} headers
+ * page a guide only it has is; only titles are sent): a guide with none there is not in the map. A page has one link at most in an edition, so an
+ * answer about TITLES_PER_ASK of them holds as many links at most and is never continued.
+ * @param {string[]} titles the guides' own @param {string} from their edition @param {string} edition @param {Look} look
  * @returns {Promise<Map<string, string>>}
  */
-async function linksIn(titles, from, edition, ask, headers) {
-  const where = voyageWhere(from);
+async function linksIn(titles, from, edition, look) {
   /** @type {Map<string, string>} */
   const out = new Map();
-  for (let i = 0; i < titles.length; i += TITLES_PER_ASK) {
-    const batch = titles.slice(i, i + TITLES_PER_ASK);
-    /* en */ const r = await ask(`${voyageApi(from)}?action=query&format=json&formatversion=2&origin=*&prop=langlinks&lllang=${edition}&lllimit=${TITLES_PER_ASK}&titles=${encodeURIComponent(batch.join('|'))}`, { headers }, where);
-    const info = wikiSaid(r);
-    if (info) throw fault(/* en */ `${where} said: ${info}.`, { code: 'said', where, info });
-    for (const p of Array.isArray(r?.query?.pages) ? r.query.pages : []) {
+  for (const { query } of await look(from, `prop=langlinks&lllang=${edition}&lllimit=${TITLES_PER_ASK}`, titles)) {
+    for (const p of Array.isArray(query?.pages) ? query.pages : []) {
       const link = (Array.isArray(p?.langlinks) ? p.langlinks : []).find((/** @type {any} */ l) => l?.lang === edition && typeof l.title === 'string' && l.title);
-      if (typeof p?.title === 'string' && link) out.set(p.title, link.title);
+      if (titles.includes(p?.title) && link) out.set(p.title, link.title); // an answer kept may speak of a guide the pack no longer has
     }
   }
   return out;
