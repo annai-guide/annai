@@ -262,6 +262,8 @@ test('a Try again cut off over a pack whose files are all new has no end: it say
   const t = await packTrip();
   await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0 });
   await t.ws.patch(t.trip, MANIFEST, { failed: [{ label: 'OpenStreetMap around Nepenthe', why: 'overpass-api.de answered 504.' }] }, { author: 'system' });
+  // As the last release left it, with no answer about the guides' names, so that this run asks for something and can be cut.
+  for (const f of await t.ws.list(t.trip, '/offline/names/')) await t.ws.delete(t.trip, f.path, { author: 'system' });
   await cutAt(t, () => true, 1);
   const next = page(t, {}, { connection: 'cellular' });
   try {

@@ -85,7 +85,10 @@ test("two downloads that change the pack's parts leave none of its older version
   for (const f of older) assert.equal(await stored(store, f.hash), false, `${f.path}'s older version is freed`);
   // The pack is whole: its manifest, and every file it names, readable.
   assert.deepEqual(await readManifest(ws, trip), m);
-  assert.deepEqual(current.map((f) => f.path).sort(), [...m.files.map((f) => f.path), MANIFEST].sort());
+  // Beside them, the answer about the guides' names, asked again too.
+  const names = current.filter((f) => f.path.startsWith(`${DIR}names/`));
+  assert.equal(names.length, 1);
+  assert.deepEqual(current.map((f) => f.path).sort(), [...m.files.map((f) => f.path), ...names.map((f) => f.path), MANIFEST].sort());
   for (const f of current) assert.equal(await stored(store, f.hash), true);
   const pack = await loadPack(ws, trip);
   assert.ok(pack?.places({ lat: 36.3, lng: -121.85 }, 1000, ['sights']).some((r) => r[0] === 'New Vista'), 'the newer places');
@@ -107,7 +110,7 @@ test("a Backup made after them carries the pack's files and no older version of 
   assert.deepEqual(manifest.blobs.map((b) => b.hash).sort(), [...theirs].sort());
   assert.ok(older.every((f) => !manifest.blobs.some((b) => b.hash === f.hash)));
   const packed = manifest.files.filter((f) => f.path.startsWith(DIR));
-  assert.equal(packed.length, m.files.length + 1, 'with its manifest');
+  assert.equal(packed.length, m.files.length + 2, "with its manifest and the answer about the guides' names");
   assert.ok(packed.some((f) => f.path === MANIFEST));
 });
 
@@ -165,7 +168,7 @@ test('a download that is stopped, or fails as the phone fills up, forgets too: w
   assert.equal(m.stopped, true);
   assert.deepEqual(await packHistory(store, trip), []);
   const written = [...(await ws.list(trip, DIR))].filter((f) => first.get(f.path) !== f.hash).map((f) => f.path).sort();
-  assert.equal(written.length, 6, 'the two lists, the two guides, its first part, and the manifest saying it stopped');
+  assert.equal(written.length, 7, "the two lists, the answer about the guides' names, the two guides, its first part, and the manifest saying it stopped");
   for (const p of written) assert.equal(await stored(store, /** @type {string} */ (first.get(p))), false, `${p}'s older version is freed`);
   // The phone full at its second OpenStreetMap part (the Wikipedia parts and the guides come first): the first is the new version, the second the old
   // one, and nothing else names the old version of any file that came.
@@ -180,7 +183,7 @@ test('a download that is stopped, or fails as the phone fills up, forgets too: w
   anyWs.write = write;
   const after = new Map((await ws.list(trip, DIR)).map((f) => [f.path, f.hash]));
   const changed = [...after].filter(([p, h]) => before.get(p) !== h).map(([p]) => p);
-  assert.deepEqual([changed.length, changed.filter((p) => isOsm({ path: p })).length, changed.includes(MANIFEST)], [6, 1, true], 'the lists, the guides, its first part, and pack.json, which says the run had begun');
+  assert.deepEqual([changed.length, changed.filter((p) => isOsm({ path: p })).length, changed.includes(MANIFEST)], [7, 1, true], "the lists, the answer about the guides' names, the guides, its first part, and pack.json, which says the run had begun");
   assert.deepEqual(await packHistory(store, trip), []);
   for (const p of changed) assert.equal(await stored(store, /** @type {string} */ (before.get(p))), false, `${p}'s older version is freed`);
 });
