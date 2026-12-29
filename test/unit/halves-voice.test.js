@@ -896,6 +896,128 @@ test('a typed line and the recap answered with nothing in one turn: the card is 
   assert.deepEqual(k.said, ['It is noon.']);
 });
 
+/** The "Shiori didn't answer" cards shown. @param {any} k */
+const silentCards = (k) => k.notices.filter((/** @type {any} */ n) => n.title === "Shiori didn't answer");
+/** The keys of the "didn't answer" cards taken down, from now on. @param {any} k */
+function silentCleared(k) {
+  /** @type {string[]} */
+  const keys = [];
+  k.agent.on('clear', (/** @type {string} */ key) => { if (key.startsWith('silent:')) keys.push(key); });
+  return keys;
+}
+const COAST = 'We drove the coast, and the fog lifted at ten.';
+/** "Hear Shiori tell it", tapped. @param {any} k */
+const hearRecap = async (k) => k.agent.wake({ kind: 'recap', aloud: true, text: (await import('../../src/core/after/recap.js')).TELL_RECAP });
+
+// The recap card's Try again goes the way the first tap went (Halves.wake): to whichever half talks by now, with the voice, and with both down it says so again.
+test('"Hear Shiori tell it": the card shown while Koe was down, then Koe back with voice on: its Try again is said aloud, once, by Koe', async (t) => {
+  useClock(t);
+  const k = await agentKit([[sleep]], { koe: { type: [{ error: 'auth', message: 'bad key' }, calls(['speak', { text: COAST }])] }, voice: { mode: 'off', speechIn: ['m-hear'] } });
+  await hearRecap(k);
+  await idleAtOnce(k);
+  assert.deepEqual([k.agent.koeState, k.sent['model-0'].length, silentCards(k).length, k.said], ['down', 2, 1, []]);
+  await updateAppSettings(k.ws, { voice: { mode: 'on' } });
+  for (const x of ['m-koe', 'koe-classic']) k.llm.bench.clear(x); // Koe's rest is over
+  silentCards(k)[0].actions[0].run();
+  await idleAtOnce(k);
+  assert.deepEqual([k.said, k.sent['model-0'].length, silentCards(k).length], [[COAST], 2, 1]);
+});
+
+test('"Hear Shiori tell it": its card still up when both halves can\'t reach a model: its Try again brings the card that says so, never nothing', async (t) => {
+  useClock(t);
+  const bad = { error: 'auth', message: 'bad key' };
+  const k = await agentKit([[sleep, sleep, bad]], { koe: { type: [bad] }, voice: { mode: 'off', speechIn: ['m-hear'] } });
+  const down = () => k.notices.filter((/** @type {any} */ n) => n.title === "Shiori can't reach her model").length;
+  await hearRecap(k);
+  await idleAtOnce(k, 1e6);
+  k.agent.send('What time is it?');
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual([silentCards(k).length, down()], [1, 1]);
+  await new Promise((r) => setTimeout(r, 6000)); // the same card twice within 5 s shows once (Halves #notice)
+  silentCards(k)[0].actions[0].run();
+  await idleAtOnce(k, 1e6);
+  assert.equal(down(), 2);
+});
+
+// A recap that a closed live session handed on has lost its mark for the voice (halves.js, inMode): asked again from its card, it is asked as the first tap asked.
+test('"Hear Shiori tell it" with voice off, handed on by a closed live session and answered with nothing: its card\'s Try again tells it aloud', async (t) => {
+  useClock(t);
+  const { TELL_RECAP } = await import('../../src/core/after/recap.js');
+  const k = await agentKit([[sleep]], { koe: { type: [sleep, sleep, calls(['speak', { text: COAST }])] }, voice: { mode: 'off', speechIn: ['m-hear'] } });
+  assert.equal(await k.agent.split(), true);
+  k.agent.koe.enqueue({ kind: 'recap', aloud: false, text: TELL_RECAP, scope: k.trip });
+  await idleAtOnce(k);
+  assert.deepEqual([silentCards(k).length, k.said], [1, []]);
+  silentCards(k)[0].actions[0].run();
+  await idleAtOnce(k);
+  assert.deepEqual(k.said, [COAST]);
+});
+
+// Told something before the recap joined is no word on the recap.
+test('"Hear Shiori tell it" joins a turn in which Koe has passed their line on to Kokoro, and she only sleeps: asked once more, then the recap\'s card', async (t) => {
+  useClock(t);
+  /** @type {any} */
+  let k = null;
+  let out = 0;
+  k = await agentKit([[sleep]], {
+    koe: { type: [{ toolCalls: [{ name: 'tell_kokoro', input: { text: 'What time is it?' } }] }, sleep] }, voice: { mode: 'on', speechIn: ['m-hear'] },
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId !== 'model-koe' || ++out !== 1) return;
+      await hearRecap(k);
+      await new Promise((r) => setTimeout(r, 5)); // the route it takes to her
+    },
+  });
+  k.agent.send('What time is it?');
+  await idleAtOnce(k);
+  assert.deepEqual([k.sent['model-koe'].length, silentCards(k).map((/** @type {any} */ n) => n.key.endsWith(':recap'))], [3, [true]]);
+});
+
+// The card goes when the recap is told, in a turn it joined too.
+test('"Hear Shiori tell it" tapped again while another turn runs, which then tells it: the card from before goes', async (t) => {
+  useClock(t);
+  /** @type {any} */
+  let k = null;
+  let out = 0;
+  k = await agentKit([[sleep]], {
+    koe: { type: [sleep, sleep, { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, calls(['speak', { text: COAST }])] }, voice: { mode: 'on', speechIn: ['m-hear'] },
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId !== 'model-koe' || ++out !== 3) return;
+      await hearRecap(k);
+      await new Promise((r) => setTimeout(r, 5)); // the route it takes to her
+    },
+  });
+  const cleared = silentCleared(k);
+  await hearRecap(k);
+  await idleAtOnce(k);
+  assert.deepEqual([silentCards(k).length, cleared], [1, []]);
+  k.agent.send('What time is it?');
+  await idleAtOnce(k);
+  assert.deepEqual([silentCards(k).length, k.said, cleared.includes(silentCards(k)[0].key)], [1, [COAST], true]);
+});
+
+// And not by what the turn said before the recap joined it.
+test('a turn that spoke before "Hear Shiori tell it" joined it, and then gave nothing for it: the card it shows stays up', async (t) => {
+  useClock(t);
+  /** @type {any} */
+  let k = null;
+  let out = 0;
+  k = await agentKit([[sleep]], {
+    // A card, which unlike a speak doesn't listen and so doesn't end her turn.
+    koe: { type: [{ toolCalls: [{ name: 'show', input: { card: { title: 'Noon', text: 'It is noon.' } } }] }, sleep] }, voice: { mode: 'on', speechIn: ['m-hear'] },
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId !== 'model-koe' || ++out !== 1) return;
+      await hearRecap(k);
+      await new Promise((r) => setTimeout(r, 5)); // the route it takes to her
+    },
+  });
+  const cleared = silentCleared(k);
+  k.agent.send('What time is it?');
+  await idleAtOnce(k);
+  const joined = (await k.events(['wake'])).filter((/** @type {any} */ e) => e.data.reasons.some((/** @type {any} */ r) => r.kind === 'recap')).map((/** @type {any} */ e) => e.data.meanwhile);
+  assert.deepEqual([joined, (await k.events(['out.show'])).length, silentCards(k).map((/** @type {any} */ n) => n.key.endsWith(':recap'))], [[true], 1, [true]]);
+  assert.equal(cleared.includes(silentCards(k)[0].key), false);
+});
+
 for (const what of ['has told it', 'is stopped on it']) test(`"Hear Shiori tell it", and Koe ${what} before her model fails: Kokoro isn't handed it`, async (t) => {
   useClock(t);
   const { TELL_RECAP } = await import('../../src/core/after/recap.js');

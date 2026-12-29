@@ -320,10 +320,12 @@ export class Halves {
     const serial = (/** @type {() => Promise<any>} */ fn) => this.#serial(fn);
     const ready = () => this.#ready;
     const page = newId('p'); // one page's mark on what both halves hold (Agent.hold)
+    // The recap card's Try again, from either half: routed as the first tap was, and aloud again where a closed live session had taken that off (inMode).
+    const askAgain = (/** @type {Wake} */ w) => this.wake({ ...w, aloud: true });
     this.kokoro = new Agent({
       ...c,
       half: {
-        name: 'kokoro', tag: TALK_TAG, role: 'main', registryTools: true, logVoice: true, housekeeping: true, serial, page,
+        name: 'kokoro', tag: TALK_TAG, role: 'main', registryTools: true, logVoice: true, housekeeping: true, serial, page, askAgain,
         ready: (queue) => Promise.all([this.#ready, queue.some(hers) && this.live.written()]), // what a live Koe said last is written
         voice: () => !this.#works(),
         rules: () => (this.#split ? 'kokoro' : 'one'),
@@ -365,7 +367,7 @@ export class Halves {
     this.koe = new Agent({
       ...c,
       half: {
-        name: 'koe', tag: KOE_TAG, role: KOE_CLASSIC, registryTools: false, logVoice: false, housekeeping: false, listenLast: true, nonce: this.nonce, serial, ready, page,
+        name: 'koe', tag: KOE_TAG, role: KOE_CLASSIC, registryTools: false, logVoice: false, housekeeping: false, listenLast: true, nonce: this.nonce, serial, ready, page, askAgain,
         voice: () => this.koeState === 'text',
         // annai's card, Kokoro's, with Koe on a chat model: who speaks into Koe's microphone, and when each line began; and each line, first.
         speech: (on, line) => {
