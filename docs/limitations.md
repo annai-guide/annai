@@ -2791,7 +2791,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller finds it bothersome; then going out of view ends the reminder in her turn, as a Stop does.
 - **Approved:** 2026-12-27, chief's decision C1613 (not the user's words), Q-JO option (a); undo: "going out of view ends the reminder in her turn, as a Stop does". The fuller words here and in the three entries that name C1641: 2026-12-27, chief's decision C1641 (not the user's words), Q-JQ option (a); undo: "C1613's words as they are".
 
-### What you said while she works goes with the Stop
+### What you say while she works is dropped with the Stop
 - **Kind:** known limitation.
 - **What the traveller sees:** with Koe and Kokoro, they ask something, say a second thing while Shiori works on the first ("One moment."), and tap Stop. Neither is answered. The conversation shows the Stop ("Stopped here. If something gets no answer, ask again."). A line they typed that she had not begun is still answered, and so is one said after such a typed line. With one Shiori, a said line she had not begun is answered too.
 - **Why:** what they say reaches Kokoro only by Koe's note, and a note doesn't say which of their lines it is about. Kept over the Stop, it can start again what they stopped. Saying it again takes seconds.

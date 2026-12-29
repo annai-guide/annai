@@ -1,5 +1,5 @@
 {
-  "build": "5ef850f2685a",
+  "build": "ed10873ec29e",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -311,7 +311,7 @@
     "/src/ui/wake-lock.js": "c49243d54495",
     "/src/ui/welcome.js": "80a43482358a",
     "/l10n/ja.json": "beeba5cf7cef",
-    "/l10n/zh-Hans.json": "7ddef010fcd6",
-    "/l10n/zh-Hant.json": "52f89e1e3f37"
+    "/l10n/zh-Hans.json": "a5cbdcd8ab7a",
+    "/l10n/zh-Hant.json": "9101ccb7a8fa"
   }
 }
