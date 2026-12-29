@@ -2,6 +2,11 @@
 
 The entries of docs/progress.md's "Waiting for the user" that are decided by chief, answered by the user, withdrawn, or told to the user, moved here word for word on 2026-12-19 (the user, 2026-12-19: "cleanup / archive their progress file so they don't explode their context"). Newest first, as they stood. Open questions stay in docs/progress.md; open work an entry left has its own row there.
 
+- **Q-KG, asked anew, answered by the user (U906;** their pick in chief's dialog, Mon 2026-12-28, 21:24 PST): **"Yes, move them when the test has passed (Recommended)",** whose text read: "Once a test notification from [their small server] has rung on your iPhone, annai moves the reminders there without asking again." The question as it stood:
+  - **Q-KG, for the user (a go-live; asked anew for the server they picked): may the reminders move there once a test notification from it has rung on their iPhone?** (2026-12-28, part 4 of "Hosting on Cloudflare".) What waits on it: only the move, in January; the build and the set-up go on. Their yes of 2026-12-28 (U905, "Yes, after the test passes (Recommended)") was for Cloudflare.
+    - (a) **Yes, move them when the test has passed (recommended).**
+    - (b) **Ask me again after the test.**
+    - The test takes about 2 minutes in annai's Settings → Notifications; its steps come when the server is ready. Nothing to do before then.
 - **Q-KH decided by chief (C1766, chief's decision, not the user's words; Mon 2026-12-28): option (a),** the three texts as written; in docs/limitations.md. Undo words: "the map part stays deferred, with a next step named". The question as it stood:
   - **Q-KH, for chief: a map part the servers can't give, as a known limitation; and a sentence in two approved entries** (2026-12-28, rows 23 and 25). What waits on it: only `docs/limitations.md`, whose three texts are no longer true with these rows. No words of the user's are dropped.
     - (a) **As written here (recommended).** What was planned for the deferred entry is built; what is left is the servers' own refusal, and more code would trade a stop's places against the way's (tried in four forms).

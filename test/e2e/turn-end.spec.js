@@ -571,7 +571,7 @@ test('drawn from the log: while she is two halves, Kokoro\'s turns place the Und
     const handed = [{ path: '/trip/files/flight.pdf', type: 'application/pdf', name: 'flight.pdf', new: true }];
     /** @param {string} trip @param {string} type @param {any} data @param {string} [text] */
     const put = (trip, type, data, text) => record(store, trip, { type, actor: type === 'msg.user' ? 'user' : type.startsWith('out.') || type.endsWith('.moved') ? 'shiori' : 'system', data, ...(text ? { texts: [['text', text]] } : {}) });
-    /** A Stop's record (quiet, no line of its own) settles all before it, so that opening the conversation takes nothing up. @param {string} trip */
+    /** A Stop's record (a quiet line, "Stopped here…", which moves no Undo line) settles all before it, so that opening the conversation takes nothing up. @param {string} trip */
     const stopped = (trip) => put(trip, 'error', { kind: 'stopped', wake: 'stop', message: 'Stopped.', quiet: true });
     const a = await createTrip(ws, { title: 'Big Sur' });
     await put(a, 'wake', { id: 'w1', half: 'koe', reasons: [{ kind: 'user', text: 'typed', handover: 'h-1' }], handover: 'h-1' });
@@ -901,8 +901,8 @@ test('a long conversation draws its newest 400 lines, whatever wakes and turn en
   });
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
   await expect(page.locator('.convo').getByText('Filing it.', { exact: true })).toBeVisible(FIRST_DRAW);
-  // The newest 400 lines: the hand-over's two and 199 exchanges before them; the wakes and turn ends, read beside them, take no places.
-  await expect(page.locator('.convo > li:not(.undo-line)')).toHaveCount(400, { timeout: 30_000 });
+  // The newest 400 lines: the hand-over's two and 199 exchanges before them; the wakes and turn ends, read beside them, take no places, nor does the Stop's line.
+  await expect(page.locator('.convo > li:not(.undo-line)')).toHaveCount(401, { timeout: 30_000 });
   await expect(page.getByRole('button', { name: 'Undo what Shiori did with these files' })).toBeVisible();
   expect(await above(page)).toBe('Filing it.');
 });
