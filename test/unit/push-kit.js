@@ -30,9 +30,10 @@ export function fakeSource(service) {
     /** @param {string} key */
     subscribe: async (key) => {
       if (s.allowed !== 'granted') throw new DOMException('Permission denied.', 'NotAllowedError');
-      // As a browser gives it: the bytes, not the text it was given; and one made with another key is refused while the old one lives.
+      // As a browser gives it: the bytes, not the text it was given; while one lives, the same key gets that one again, and another is refused.
       const made = toBase64Url(/** @type {Uint8Array} */ (fromBase64Url(key)));
       if (s.sub && s.sub.key !== made) throw new DOMException('A subscription with a different application server key already exists.', 'InvalidStateError');
+      if (s.sub) return s.sub;
       s.sub = { ...await service.subscribe(key), key: made };
       s.made++;
       return s.sub;

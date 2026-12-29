@@ -79,11 +79,12 @@ const NO_CONNECTION = { code: 'offline', why: 'connection' };
 const offByPhone = () => new RelayError({ code: 'refused', why: 'off', message: /* en */ "The phone's notifications for annai are off." });
 
 /**
- * What a subscribe that failed means. Only NotAllowedError says the phone refuses (an iPhone that wants a tap says it too); anything else,
- * as a push service that wasn't reached (AbortError), passes and is tried again. A RelayError of ours stays as it is. @param {any} e
+ * What a subscribe that failed means. Only NotAllowedError says the phone refuses (an iPhone that wants a tap says it too); anything else
+ * passes and is tried again. The browser's own (a DOMException, as AbortError) is its push service not reached; an Error is annai's, for an
+ * offline service that isn't running yet (src/ui/push.js). @param {any} e
  */
-const subscribeFailed = (e) => e instanceof RelayError ? e : e?.name === 'NotAllowedError' ? offByPhone()
-  : new RelayError({ ...NO_CONNECTION, message: /* en */ `The phone's push service wasn't reached: ${thrownWords(e)}` });
+const subscribeFailed = (e) => e?.name === 'NotAllowedError' ? offByPhone()
+  : new RelayError({ code: 'offline', why: e instanceof DOMException ? 'push' : 'service', message: /* en */ `The phone's push subscription couldn't be made: ${thrownWords(e)}` });
 
 /** Whether the browser says this subscription was made with another key than the one kept, padding aside. @param {Sub} sub @param {State} st */
 const otherKey = (sub, st) => {
@@ -259,12 +260,19 @@ export class PushMirror {
     await this.source.unsubscribe();
   }
 
-  /** A new subscription, none once everything is being erased: one asked for just before is let go as it comes. @param {string} key */
+  /**
+   * A new subscription, none once everything is being erased: one asked for just before is let go as it comes. What fails here is a
+   * RelayError, named here and nowhere else. @param {string} key
+   */
   async #subscribe(key) {
     if (!this.#erased) {
-      const sub = await this.source.subscribe(key);
-      if (!this.#erased) return sub;
-      await this.source.unsubscribe();
+      try {
+        const sub = await this.source.subscribe(key);
+        if (!this.#erased) return sub;
+        await this.source.unsubscribe();
+      } catch (e) {
+        throw subscribeFailed(e);
+      }
     }
     throw offByPhone();
   }
@@ -374,10 +382,13 @@ export class PushMirror {
     });
   }
 
-  /** A test notification, TEST_IN_MS from now. A relay with a new key gets a new subscription first, as with a reminder; what waits follows the test. */
+  /**
+   * A test notification, TEST_IN_MS from now. A relay with a new key, or a phone with no subscription, gets a new one first, as with a
+   * reminder; what waits follows the test.
+   */
   test() {
     return this.#run(() => this.#test().catch(async (e) => {
-      if (!(e instanceof RelayError) || e.code !== 'key') throw e;
+      if (!(e instanceof RelayError) || (e.code !== 'key' && e.code !== 'gone')) throw e;
       await this.#turnOn();
       await this.#test();
     }));
@@ -387,7 +398,8 @@ export class PushMirror {
     const st = await this.#read();
     if (!st.on || !st.key) throw new Error(t`Turn notifications on first.`);
     const sub = await this.source.get();
-    if (!sub) throw offByPhone();
+    // None is no word from the phone: test() makes one, and only a refusal of that says notifications are off.
+    if (!sub) throw new RelayError({ code: 'gone', message: /* en */ 'The phone has no push subscription.' });
     const rand = random(16);
     const payload = await encryptPush(sub, utf8(JSON.stringify({ v: 1, key: `test|${rand}`, title: /* en */ 'annai', body: t`A test: reminders reach this phone through the relay.`, test: true })), { pad: PAD });
     await this.#client(st.relay).schedule({ endpoint: sub.endpoint, key: st.key, id: rand, token: random(32), sendAt: this.clock.now() + TEST_IN_MS, ttl: 600, payload });
@@ -554,7 +566,7 @@ export class PushMirror {
         this.#renewed(st, again);
         return again;
       } catch (e) {
-        failed = subscribeFailed(e);
+        failed = /** @type {RelayError} */ (e);
       }
     }
     this.#moveAll(st);
@@ -780,7 +792,7 @@ export class PushMirror {
         this.#soon();
         return;
       } catch (again) {
-        e = subscribeFailed(again);
+        e = /** @type {RelayError} */ (again);
       }
     }
     // The "notifications are on" never arrived (the relay forgot this phone): another, next time.

@@ -216,8 +216,8 @@ A release never starts a relay that is disabled, at home or on the server: disab
 
 At its next reminder a phone finds the new key, subscribes again by itself (one more notification that they are on), and hands
 the new relay every reminder. Why step 2 waits for a moment with nothing waiting: a reminder that is only called off after the
-change, before the phone has set another, still comes from the old one; and a phone whose annai is closed in the second it
-subscribes again has its reminders at neither relay until annai is opened.
+change, before the phone has set another, still comes from the old one; and a phone whose annai is closed before it has
+subscribed again has its reminders at neither relay until annai is opened.
 
 ### Going back to an older release
 

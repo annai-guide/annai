@@ -8,10 +8,10 @@ import { t, plural } from '../l10n.js';
  * failure is a RelayError, never a TypeError or SyntaxError: its words are the screens', made from
  * its code and data (relayWords), and its English, with what the relay said, is the log's.
  * @typedef {'offline' | 'rate' | 'full' | 'unconfirmed' | 'key' | 'gone' | 'refused' | 'relay'} Code
- * @typedef {{ code: Code, host?: string, status?: number, why?: 'none' | 'bad-key' | 'service' | 'connection' | 'off' | 'old', count?: number }} Said
+ * @typedef {{ code: Code, host?: string, status?: number, why?: 'none' | 'bad-key' | 'service' | 'push' | 'connection' | 'off' | 'old', count?: number }} Said
  *   what a failure was, as data: why tells apart the failures of one code (no relay at the address, a key annai can't use,
- *   the phone's subscription not readable yet, no connection, notifications turned off, count reminders an old relay hasn't
- *   called off yet)
+ *   annai's offline service not running yet, the phone's push service not reached, no connection, notifications turned off,
+ *   count reminders an old relay hasn't called off yet)
  */
 
 export const DEFAULT_RELAY = 'https://push.annai.guide';
@@ -25,6 +25,7 @@ export function relayWords({ code, host = '', status = 0, why, count = 1 }) {
   if (code === 'offline') {
     if (why === 'connection') return t`This phone has no connection: annai sends its reminders to the relay once it's back.`;
     if (why === 'service') return t`annai's offline service isn't running yet. Try again in a moment.`;
+    if (why === 'push') return t`The phone's push service couldn't be reached.`;
     return t`annai couldn't reach the relay at ${host}. Is the phone offline?`;
   }
   if (code === 'unconfirmed') return t`The relay is waiting for this phone's first notification.`;
