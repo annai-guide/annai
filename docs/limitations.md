@@ -1381,6 +1381,18 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** it is seen in use.
 - **Approved:** 2026-12-24, chief's decision C1203 (not the user's words), Q-IA option (a); undo: "distances for everyone, also from the air". The reminders on board such a ride: 2026-12-26, chief's decision C1487 (not the user's words); undo: "no Leave soon while a ride is under way".
 
+### A test notification says it comes though the phone's push service has dropped annai
+- **Kind:** deferred.
+- **What the traveller sees:** the push service (Apple's, Google's) has ended annai's subscription while the phone still holds it. "Send a test notification" says one comes in about 15 seconds, and none does; the reminders waiting at the relay don't come either. The next new reminder mends it, and so does Turn off, then Turn on notifications.
+- **Why:** the relay hears of it only as it sends, 15 seconds later for a test, and nobody tells annai. Older than the version it was found in (2026-12-29, tried with annai's own relay and a made-up phone). Whether an iPhone gets into this state isn't known.
+- **Revisit when:** the next change to the relay: it keeps for a while that a phone's subscription is gone and says so at its next request, and the test button then subscribes anew, as it does for a phone that has none.
+
+### After a refused test notification the button it names shows only once the screen is opened again
+- **Kind:** deferred.
+- **What the traveller sees:** Settings → Notifications says On, but the phone has no subscription and refuses a new one. "Send a test notification" says to tap Turn on notifications, and the screen shows that button only after leaving it and coming back.
+- **Why:** the screen isn't drawn again when the state of notifications changes under it.
+- **Revisit when:** the next change to that screen: after such a refusal it waits for the next look at the relay and draws itself again (`src/ui/screens/notifications.js`, a line or two, and a browser test).
+
 ### With another app in front, annai only sends its time reminders, as notifications
 - **Kind:** known limitation.
 - **What the traveller sees:** with another app in front of annai (a navigation app while driving) or the phone locked, annai doesn't follow the phone's position, give place reminders ("arrived", "nearby", "running late") or listen until it is back on screen, and then catches up. Koe · Live stops talking too; one Shiori or Koe · Chat finishes what she is saying, and can still answer a line said just before (with phone dictation, only the words written down by then) or say a reminder that comes due, where the phone lets annai play sound. Otherwise only its time reminders reach the traveller, as notifications through the relay: Shiori's reminders for a time, and the itinerary's "coming up" and "leave soon" ("leave soon" counted from where annai last saw the traveller). With Driving Focus on, iOS silences those too (it has no list of allowed apps): they come with no sound or banner until it ends. Driving Focus can be set to turn on by itself or only by hand (Settings → Focus → Driving). On an iPhone, annai's Settings → Notifications says that it silences them (src/ui/screens/notifications.js), and no more: whether it turns on by itself is the traveller's choice.

@@ -918,32 +918,33 @@ masbkh	ok	A skill with this id is installed already. Remove it first.	已安装�
 1863007	ok	It is being removed.	正在移除。	src/core/plugins.js:482	
 12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	保存的是 MCP 服务器，而不是设置。要移除服务器，请前往该服务器的页面。	src/core/plugins.js:651	
 1k8fwg2#other	ok	It didn't finish within # seconds.	# 秒内未完成。	src/core/plugins.js:874	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
-u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知已开启。annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:74	
-1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知已重新开启：annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:75	
-dcq7bh	ok	annai has a reminder for you. Open annai to see it.	你有一条提醒，打开 annai 即可查看。	src/core/push/mirror.js:82	Note: a notification for a reminder the phone couldn't read.
-105rlv8	ok	Started {0} min ago: {1}.	{0} 分钟前已开始：{1}。	src/core/push/mirror.js:83	{0} = '{0}'; {1} = '{1}'; Note: a notification; the service worker puts the minutes for {0} and the plan item for {1}.
-xjrph	ok	Now: {0}.	现在：{0}。	src/core/push/mirror.js:83	{0} = '{1}'; Note: a notification; the service worker puts the plan item for {0}.
-j6onej	ok	annai tries again by itself.	稍后会自动重试。	src/core/push/mirror.js:89	
-bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知未能开启。问题解决后，请再轻点一次“开启通知”。	src/core/push/mirror.js:141	Note: the button's own words, Turn on notifications.
-luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知未能开启。请检查网络连接，然后再轻点一次“开启通知”。	src/core/push/mirror.js:141	Note: the button's own words, Turn on notifications.
-1sqfmh1	ok	Turn notifications on first.	请先开启通知。	src/core/push/mirror.js:363	
-1hoeukd	ok	A test: reminders reach this phone through the relay.	测试：提醒会通过中继送达这部手机。	src/core/push/mirror.js:367	
-1gmsel8	ok	Notifications are off	通知已关闭	src/core/push/mirror.js:537	
+u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知已开启。annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:75	
+1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知已重新开启：annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:76	
+dcq7bh	ok	annai has a reminder for you. Open annai to see it.	你有一条提醒，打开 annai 即可查看。	src/core/push/mirror.js:97	Note: a notification for a reminder the phone couldn't read.
+105rlv8	ok	Started {0} min ago: {1}.	{0} 分钟前已开始：{1}。	src/core/push/mirror.js:98	{0} = '{0}'; {1} = '{1}'; Note: a notification; the service worker puts the minutes for {0} and the plan item for {1}.
+xjrph	ok	Now: {0}.	现在：{0}。	src/core/push/mirror.js:98	{0} = '{1}'; Note: a notification; the service worker puts the plan item for {0}.
+j6onej	ok	annai tries again by itself.	稍后会自动重试。	src/core/push/mirror.js:104	
+bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知未能开启。问题解决后，请再轻点一次“开启通知”。	src/core/push/mirror.js:156	Note: the button's own words, Turn on notifications.
+luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知未能开启。请检查网络连接，然后再轻点一次“开启通知”。	src/core/push/mirror.js:156	Note: the button's own words, Turn on notifications.
+1sqfmh1	ok	Turn notifications on first.	请先开启通知。	src/core/push/mirror.js:399	
+1hoeukd	ok	A test: reminders reach this phone through the relay.	测试：提醒会通过中继送达这部手机。	src/core/push/mirror.js:404	
+1gmsel8	ok	Notifications are off	通知已关闭	src/core/push/mirror.js:578	
 4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中继地址必须以 https:// 开头（http:// 仅限测试用的 localhost）。	src/core/push/relay-client.js:18	
 1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	手机当前没有网络连接。恢复联网后，annai 会把提醒发送到中继。	src/core/push/relay-client.js:26	
 z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annai 的离线服务尚未启动，请稍后再试。	src/core/push/relay-client.js:27	
-bu0i4z	ok	annai couldn't reach the relay at {0}. Is the phone offline?	无法连接中继 {0}。手机是否已离线？	src/core/push/relay-client.js:28	{0} = host
-1dl1svy	ok	The relay is waiting for this phone's first notification.	中继正在等待这部手机的第一条通知。	src/core/push/relay-client.js:30	
-f5w28p	ok	The relay at {0} is busy.	中继 {0} 正忙。	src/core/push/relay-client.js:31	{0} = host
-1fsoa06	ok	The relay at {0} keeps no more of this phone's reminders for now. More can wait once some are sent.	中继 {0} 暂时存不下这部手机的更多提醒，待部分提醒发出后才能继续存放。	src/core/push/relay-client.js:32	{0} = host; Note: The old draft said "can go on waiting", which hid that the relay is full.
-1di80c2	ok	The relay's key changed.	中继的密钥已更改。	src/core/push/relay-client.js:33	
-ido0tg	ok	The phone's push service says this subscription no longer exists.	手机的推送服务表示此订阅已不存在。	src/core/push/relay-client.js:34	
-1tirqj9#other	ok	# reminders at the old relay, {0}, couldn't be called off yet. annai keeps trying until their times have passed; the new relay works meanwhile.	旧中继 {0} 上还有 # 条提醒未能取消。annai 会持续重试，直到提醒时间过去；在此期间，新中继照常工作。	src/core/push/relay-client.js:36	plural; # = count; {0} = host; English: "A reminder at the old relay, {0}, couldn't be called off yet. annai keeps trying until its time has passed; the new relay works meanwhile." (one), "# reminders at the old relay, {0}, couldn't be called off yet. annai keeps trying until their times have passed; the new relay works meanwhile." (other)
-3d2k3u	ok	The relay at {0} answered {1}.	中继 {0} 返回了 {1}。	src/core/push/relay-client.js:39	{0} = host; {1} = status
-4nwp6a	ok	The phone turned annai's notifications off, or they were turned off in its settings, so reminders don't reach a closed annai. In Settings → Notifications, tap Turn on notifications.	手机已关闭 annai 的通知（或在手机设置中关闭了通知），因此 annai 关闭时收不到提醒。请在 annai 的设置 → 通知中轻点“开启通知”。	src/core/push/relay-client.js:40	Note: Settings → Notifications is annai's own screen, and the button's own words, Turn on notifications.
-1eeb6fm	ok	There's no annai push relay at {0} (it answered 404). Check the relay address.	{0} 上没有 annai 推送中继（返回 404）。请检查中继地址。	src/core/push/relay-client.js:41	{0} = host
-12gfn9	ok	The relay at {0} sent a key annai can't use. Is this the address of an annai push relay?	中继 {0} 发来了 annai 无法使用的密钥。这是 annai 推送中继的地址吗？	src/core/push/relay-client.js:42	{0} = host
-n5y19n	ok	The relay at {0} refused it ({1}).	中继 {0} 拒绝了请求（{1}）。	src/core/push/relay-client.js:43	{0} = host; {1} = status
+ny7n66	ok	The phone's push service couldn't be reached.	无法连接手机的推送服务。	src/core/push/relay-client.js:28	
+bu0i4z	ok	annai couldn't reach the relay at {0}. Is the phone offline?	无法连接中继 {0}。手机是否已离线？	src/core/push/relay-client.js:29	{0} = host
+1dl1svy	ok	The relay is waiting for this phone's first notification.	中继正在等待这部手机的第一条通知。	src/core/push/relay-client.js:31	
+f5w28p	ok	The relay at {0} is busy.	中继 {0} 正忙。	src/core/push/relay-client.js:32	{0} = host
+1fsoa06	ok	The relay at {0} keeps no more of this phone's reminders for now. More can wait once some are sent.	中继 {0} 暂时存不下这部手机的更多提醒，待部分提醒发出后才能继续存放。	src/core/push/relay-client.js:33	{0} = host; Note: The old draft said "can go on waiting", which hid that the relay is full.
+1di80c2	ok	The relay's key changed.	中继的密钥已更改。	src/core/push/relay-client.js:34	
+ido0tg	ok	The phone's push service says this subscription no longer exists.	手机的推送服务表示此订阅已不存在。	src/core/push/relay-client.js:35	
+1tirqj9#other	ok	# reminders at the old relay, {0}, couldn't be called off yet. annai keeps trying until their times have passed; the new relay works meanwhile.	旧中继 {0} 上还有 # 条提醒未能取消。annai 会持续重试，直到提醒时间过去；在此期间，新中继照常工作。	src/core/push/relay-client.js:37	plural; # = count; {0} = host; English: "A reminder at the old relay, {0}, couldn't be called off yet. annai keeps trying until its time has passed; the new relay works meanwhile." (one), "# reminders at the old relay, {0}, couldn't be called off yet. annai keeps trying until their times have passed; the new relay works meanwhile." (other)
+3d2k3u	ok	The relay at {0} answered {1}.	中继 {0} 返回了 {1}。	src/core/push/relay-client.js:40	{0} = host; {1} = status
+4nwp6a	ok	The phone turned annai's notifications off, or they were turned off in its settings, so reminders don't reach a closed annai. In Settings → Notifications, tap Turn on notifications.	手机已关闭 annai 的通知（或在手机设置中关闭了通知），因此 annai 关闭时收不到提醒。请在 annai 的设置 → 通知中轻点“开启通知”。	src/core/push/relay-client.js:41	Note: Settings → Notifications is annai's own screen, and the button's own words, Turn on notifications.
+1eeb6fm	ok	There's no annai push relay at {0} (it answered 404). Check the relay address.	{0} 上没有 annai 推送中继（返回 404）。请检查中继地址。	src/core/push/relay-client.js:42	{0} = host
+12gfn9	ok	The relay at {0} sent a key annai can't use. Is this the address of an annai push relay?	中继 {0} 发来了 annai 无法使用的密钥。这是 annai 推送中继的地址吗？	src/core/push/relay-client.js:43	{0} = host
+n5y19n	ok	The relay at {0} refused it ({1}).	中继 {0} 拒绝了请求（{1}）。	src/core/push/relay-client.js:44	{0} = host; {1} = status
 3hb2ch	ok	The key works.	密钥有效。	src/core/realtime/open.js:460	
 r6odk7	ok	annai can open a live session at this address from the browser.	浏览器可以在此地址开启实时会话。	src/core/realtime/open.js:460	
 4u7tr8	ok	It answered aloud: {0}	它用语音回答了：“{0}”	src/core/realtime/open.js:491	{0} = words; Note: the stop after the quote is the screens' own (asSentence), left off here so a "?" or "!" the model ended with is not followed by a second one.
@@ -1606,7 +1607,7 @@ jvtji4	ok	Its speech in and speech out models went behind the free entries.	它�
 1llun41	ok	The provider	提供商	src/ui/provider-setup.js:264	Note: "The provider" stands where a provider's name is unknown.
 1c4feqt	ok	This browser can't run annai's offline service, which shows notifications.	此浏览器无法运行 annai 用来显示通知的离线服务。	src/ui/push.js:19	
 1vug986	ok	The phone's push subscription has no keys. Turn notifications off and on again.	手机的推送订阅没有密钥。请关闭通知后再重新开启。	src/ui/push.js:33	
-17sbtk9	ok	The relay's key isn't one annai can use.	annai 无法使用中继的密钥。	src/ui/push.js:85	
+17sbtk9	ok	The relay's key isn't one annai can use.	annai 无法使用中继的密钥。	src/ui/push.js:87	
 xp81tw	ok	annai {0}	annai {0}	src/ui/screens/about.js:39	{0} = v
 cx3u06	ok	annai {0} · build not known yet: annai's offline service is still starting	annai {0} · 构建版本暂时未知（离线服务仍在启动）	src/ui/screens/about.js:41	{0} = v
 kgnamw	ok	annai {0} · build {1}	annai {0} · 构建 {1}	src/ui/screens/about.js:41	{0} = v; {1} = build

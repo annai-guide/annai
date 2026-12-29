@@ -1,6 +1,6 @@
 import { SYS_DEVICE, ensureDeviceScope, ME } from '../scopes.js';
 import { logEvent } from '../events.js';
-import { utf8, toBase64Url, hex, ownBuffer } from '../bytes.js';
+import { utf8, toBase64Url, fromBase64Url, hex, ownBuffer } from '../bytes.js';
 import { encryptPush } from './webpush.js';
 import { relayClient, relayAddress, relayWords, RelayError, DEFAULT_RELAY, ADDRESS } from './relay-client.js';
 import { tracedFetch, withoutSecrets } from '../agent/net.js';
@@ -19,7 +19,8 @@ import { thrownWords } from '../errors.js';
  * @typedef {import('../types.js').Store} Store
  * @typedef {import('../workspace.js').Workspace} Workspace
  * @typedef {import('../live/live.js').Mirrored} Mirrored
- * @typedef {{ endpoint: string, p256dh: Uint8Array, auth: Uint8Array }} Sub  the phone's push subscription
+ * @typedef {{ endpoint: string, p256dh: Uint8Array, auth: Uint8Array, key?: string }} Sub  the phone's push subscription; key: the relay's
+ *   key it was made with, unpadded base64url, where the browser says
  * @typedef {{ supported: () => 'yes' | 'install' | 'no', permission: () => string, ask: () => Promise<string>,
  *   get: () => Promise<Sub | null>, subscribe: (key: string) => Promise<Sub>, unsubscribe: () => Promise<void>,
  *   show: (title: string, o: { body: string, tag: string, data: any }) => Promise<void> }} Source
@@ -77,6 +78,20 @@ const helloAgain = () => t`Notifications are on again: reminders come like this 
 const NO_CONNECTION = { code: 'offline', why: 'connection' };
 const offByPhone = () => new RelayError({ code: 'refused', why: 'off', message: /* en */ "The phone's notifications for annai are off." });
 
+/**
+ * What a subscribe that failed means. Only NotAllowedError says the phone refuses (an iPhone that wants a tap says it too); anything else
+ * passes and is tried again. The browser's own (a DOMException, as AbortError) is its push service not reached; an Error is annai's own
+ * (src/ui/push.js), in practice for an offline service that isn't running yet. @param {any} e
+ */
+const subscribeFailed = (e) => e?.name === 'NotAllowedError' ? offByPhone()
+  : new RelayError({ code: 'offline', why: e instanceof DOMException ? 'push' : 'service', message: /* en */ `The phone's push subscription couldn't be made: ${thrownWords(e)}` });
+
+/** Whether the browser says this subscription was made with another key than the one kept, padding aside. @param {Sub} sub @param {State} st */
+const otherKey = (sub, st) => {
+  const kept = st.key && fromBase64Url(st.key);
+  return !!sub.key && !!kept && sub.key !== toBase64Url(kept);
+};
+
 /** The words sw.js needs, in the screens' language; {0} and {1} stay for it to fill. @returns {Words} */
 export const pushWords = () => ({
   lang: lang(), fallback: t`annai has a reminder for you. Open annai to see it.`,
@@ -133,7 +148,7 @@ export async function subscriptionName(endpoint) {
 }
 
 /**
- * What a failed turn-on says: what happened, that nothing was turned on, and what to do.
+ * What a failed turn-on says, with notifications off before it: what happened, that nothing was turned on, and what to do.
  * @param {unknown} e
  */
 function turnOnError(e) {
@@ -245,12 +260,19 @@ export class PushMirror {
     await this.source.unsubscribe();
   }
 
-  /** A new subscription, none once everything is being erased: one asked for just before is let go as it comes. @param {string} key */
+  /**
+   * A new subscription, none once everything is being erased: one asked for just before is let go as it comes. What fails here is a
+   * RelayError, named here and nowhere else. @param {string} key
+   */
   async #subscribe(key) {
     if (!this.#erased) {
-      const sub = await this.source.subscribe(key);
-      if (!this.#erased) return sub;
-      await this.source.unsubscribe();
+      try {
+        const sub = await this.source.subscribe(key);
+        if (!this.#erased) return sub;
+        await this.source.unsubscribe();
+      } catch (e) {
+        throw subscribeFailed(e);
+      }
     }
     throw offByPhone();
   }
@@ -287,7 +309,10 @@ export class PushMirror {
    * notification at once, then sends every reminder. @param {string} [relay] its address; the one kept if not given
    */
   turnOn(relay) {
-    return this.#run(() => this.#turnOn(relay).catch((e) => { throw turnOnError(e); })).then(() => this.sync().catch((e) => console.warn(/* en */ 'push: a sync failed', e)));
+    return this.#run(async () => {
+      const { on } = await this.#read();
+      await this.#turnOn(relay).catch((e) => { throw on ? e : turnOnError(e); }); // while on, nothing stayed off: its own words alone
+    }).then(() => this.sync().catch((e) => console.warn(/* en */ 'push: a sync failed', e)));
   }
 
   /** @param {string} [relay] */
@@ -304,6 +329,7 @@ export class PushMirror {
     if (had && had.endpoint === st.endpoint && st.key === key && st.on) {
       sub = had;
     } else {
+      this.#soon(); // a sync follows whatever fails from here on: what the ended subscription had is sent again
       if (had) await this.source.unsubscribe().catch(() => {});
       this.#moveAll(st);
       sub = await this.#subscribe(key);
@@ -356,17 +382,27 @@ export class PushMirror {
     });
   }
 
-  /** A test notification, TEST_IN_MS from now. */
+  /**
+   * A test notification, TEST_IN_MS from now. A relay with a new key, or a phone with no subscription, gets a new one first, as with a
+   * reminder; what waits follows the test.
+   */
   test() {
-    return this.#run(async () => {
-      const st = await this.#read();
-      if (!st.on || !st.key) throw new Error(t`Turn notifications on first.`);
-      const sub = await this.source.get();
-      if (!sub) throw offByPhone();
-      const rand = random(16);
-      const payload = await encryptPush(sub, utf8(JSON.stringify({ v: 1, key: `test|${rand}`, title: /* en */ 'annai', body: t`A test: reminders reach this phone through the relay.`, test: true })), { pad: PAD });
-      await this.#client(st.relay).schedule({ endpoint: sub.endpoint, key: st.key, id: rand, token: random(32), sendAt: this.clock.now() + TEST_IN_MS, ttl: 600, payload });
-    });
+    return this.#run(() => this.#test().catch(async (e) => {
+      if (!(e instanceof RelayError) || (e.code !== 'key' && e.code !== 'gone')) throw e;
+      await this.#turnOn();
+      await this.#test();
+    }));
+  }
+
+  async #test() {
+    const st = await this.#read();
+    if (!st.on || !st.key) throw new Error(t`Turn notifications on first.`);
+    const sub = await this.source.get();
+    // None is no word from the phone: test() makes one, and only a refusal of that says notifications are off.
+    if (!sub) throw new RelayError({ code: 'gone', message: /* en */ 'The phone has no push subscription.' });
+    const rand = random(16);
+    const payload = await encryptPush(sub, utf8(JSON.stringify({ v: 1, key: `test|${rand}`, title: /* en */ 'annai', body: t`A test: reminders reach this phone through the relay.`, test: true })), { pad: PAD });
+    await this.#client(st.relay).schedule({ endpoint: sub.endpoint, key: st.key, id: rand, token: random(32), sendAt: this.clock.now() + TEST_IN_MS, ttl: 600, payload });
   }
 
   /**
@@ -505,7 +541,7 @@ export class PushMirror {
     if (this.#dirty) this.#soon('prompt');
   }
 
-  /** The phone's subscription, renewed by itself when it is gone and permission stays. @param {State} st */
+  /** The phone's subscription, renewed by itself when it is gone, or was made with another key, and permission stays. @param {State} st */
   async #subscription(st) {
     /** @type {Sub | null} */
     let sub;
@@ -515,21 +551,26 @@ export class PushMirror {
       // It can't be asked yet (annai's offline service starting): later, not "off".
       throw new RelayError({ code: 'offline', why: 'service', message: /* en */ `The phone's push subscription can't be read yet: ${thrownWords(e)}` });
     }
-    if (sub) {
+    if (sub && !otherKey(sub, st)) {
       if (sub.endpoint !== st.endpoint) this.#renewed(st, sub);
       return sub;
     }
     if (this.#erased) return null; // ended on purpose: no card says so
+    // Made with another key, as after a Save that failed: nothing the kept relay sends would reach it, so it is ended and made anew.
+    if (sub) await this.source.unsubscribe().catch(() => {});
+    /** @type {RelayError | null} */
+    let failed = null;
     if (this.source.permission() === 'granted' && st.key) {
       try {
         const again = await this.#subscribe(st.key);
         this.#renewed(st, again);
         return again;
-      } catch {
-        // falls through: the user is asked
+      } catch (e) {
+        failed = /** @type {RelayError} */ (e);
       }
     }
     this.#moveAll(st);
+    if (failed?.passing) throw failed; // tried again by itself, with no card: nothing says they are off
     const off = offByPhone();
     st.problem = { message: off.message, said: off.said, at: this.clock.now(), needsYou: true };
     if (!this.#warned) {
@@ -678,7 +719,10 @@ export class PushMirror {
    * @param {State} st @param {Record<string, string>} tokens @param {Sub} sub @param {Want[]} list
    */
   async #send(st, tokens, sub, list) {
-    if (!greeted(st, sub)) await this.#hello(st, sub, helloAgain());
+    if (!greeted(st, sub)) {
+      await this.#save(st, tokens); // a phone that can't write says nothing: else each try would greet it again
+      await this.#hello(st, sub, helloAgain());
+    }
     const name = await subscriptionName(sub.endpoint);
     for (const w of list) {
       if (w.reuse) continue;
@@ -742,13 +786,13 @@ export class PushMirror {
         if (!key) throw e;
         this.#renewedAt = now;
         await this.source.unsubscribe().catch(() => {});
+        st.key = key; // the old one is of no use now: a try after a subscribe that failed subscribes with this one
         const sub = await this.#subscribe(key);
-        st.key = key;
         this.#renewed(st, sub);
         this.#soon();
         return;
       } catch (again) {
-        e = again instanceof RelayError ? again : offByPhone();
+        e = /** @type {RelayError} */ (again);
       }
     }
     // The "notifications are on" never arrived (the relay forgot this phone): another, next time.

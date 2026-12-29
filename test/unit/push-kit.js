@@ -6,6 +6,7 @@ import { startPushService } from '../fakes/push-service.js';
 import { PushMirror } from '../../src/core/push/mirror.js';
 import { tracedFetch } from '../../src/core/agent/net.js';
 import { SYS_DEVICE } from '../../src/core/scopes.js';
+import { toBase64Url, fromBase64Url } from '../../src/core/bytes.js';
 
 export { at, iso, LA };
 export const RELAY = 'https://push.annai.guide';
@@ -28,8 +29,12 @@ export function fakeSource(service) {
     get: async () => s.sub,
     /** @param {string} key */
     subscribe: async (key) => {
-      if (s.allowed !== 'granted') throw new Error('not allowed');
-      s.sub = await service.subscribe(key);
+      if (s.allowed !== 'granted') throw new DOMException('Permission denied.', 'NotAllowedError');
+      // As a browser gives it: the bytes, not the text it was given; while one lives, the same key gets that one again, and another is refused.
+      const made = toBase64Url(/** @type {Uint8Array} */ (fromBase64Url(key)));
+      if (s.sub && s.sub.key !== made) throw new DOMException('A subscription with a different application server key already exists.', 'InvalidStateError');
+      if (s.sub) return s.sub;
+      s.sub = { ...await service.subscribe(key), key: made };
       s.made++;
       return s.sub;
     },
@@ -45,10 +50,11 @@ export function fakeSource(service) {
  * The relay's own code in memory on a clock of the test's, sending to the stand-in push service over
  * HTTP, and a fetch to it the test can break: offline, a host down, DELETEs failing, a gate.
  * @param {() => number} now
+ * @param {Awaited<ReturnType<typeof startPushService>>} [push] the push service of another rig, for a second relay with a key of its own
  */
-export async function relayRig(now) {
+export async function relayRig(now, push) {
   const jwk = await newVapidJwk();
-  const service = await startPushService({ now });
+  const service = push ?? await startPushService({ now });
   const { worker, PushRelay } = makeRelay({ now, send: (url, init) => fetch(url, init) });
   /** @type {any} */
   const env = { VAPID_KEY: jwk, ORIGINS: '', EXTRA_PUSH_ORIGINS: service.origin };
