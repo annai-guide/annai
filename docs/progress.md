@@ -117,7 +117,7 @@ Chosen from the Deferred entries, two at most side by side, on branches.
 
 | Row | State | What it is |
 |---|---|---|
-| **26. A test notification after the relay got a new key** | built 2026-12-29 (relay-test-next), first review in, fix round 1 at work; goes out with the next release, before the user's test | "Send a test notification" said "The relay's key changed." and nothing came until the next reminder was set. annai subscribes again first, as it does with a reminder, and the test comes (seen in a real Firefox with Mozilla's push service). With it, an older fault its review found: a connection lost just after a new relay address was saved left the phone's reminders waiting nowhere. Found by the look at the relay's move (part 4 of "Hosting on Cloudflare", below) |
+| **26. A test notification after the relay got a new key** | merged 2026-12-29 (5a8d6daa4; an Opus 5.6 builder, four reviews by Opus 5.6 and Sonnet 5.6, three fix rounds); one small addition at work, a card when the phone's push service can't be reached (push-card-next); goes out with the next release, before the user's test | "Send a test notification" said "The relay's key changed." and nothing came until the next reminder was set. annai subscribes again first, as it does with a reminder, and the test comes (seen in a real Firefox with Mozilla's push service). With it, an older fault its review found: a connection lost just after a new relay address was saved left the phone's reminders waiting nowhere; now a Save that fails changes nothing, as annai asks the browser which relay its subscription belongs to. Found by the look at the relay's move (part 4 of "Hosting on Cloudflare", below) |
 
 ### Found by the scope audit (2026-11-14)
 
