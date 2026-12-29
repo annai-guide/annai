@@ -1065,36 +1065,20 @@ test('"Hear Shiori tell it", and Koe passes it on with no words, then sleeps: as
   assert.deepEqual([k.sent['model-koe'].length, (k.sent['model-0'] ?? []).length, up().length], [2, 0, 1]);
 });
 
-test('"Hear Shiori tell it": its card\'s Try again with another trip open opens the recap\'s trip and tells it there', async (t) => {
+// Its Try again would ask in the trip that is open.
+test('the card of a recap nobody told goes as another trip is opened, and stays for one opened again', async (t) => {
   useClock(t);
   const { createTrip: create } = await import('../../src/core/scopes.js');
-  const k = await agentKit([[sleep]], { koe: { type: [sleep, sleep, calls(['speak', { text: COAST }])] }, voice: { mode: 'off', speechIn: ['m-hear'] } });
+  const k = await agentKit([[sleep]], { koe: { type: [sleep] }, voice: { mode: 'off', speechIn: ['m-hear'] } });
   const up = silentUp(k);
   await hearRecap(k);
   await idleAtOnce(k);
+  await k.agent.open(k.trip);
+  await idleAtOnce(k);
+  assert.equal(up().length, 1, 'the same trip opened again');
   await k.agent.open(await create(k.ws, { title: 'Elsewhere' }));
   await idleAtOnce(k);
-  up()[0].actions[0].run();
-  await new Promise((r) => setTimeout(r, 5)); // the trip opens first, which idle() doesn't wait for
-  await idleAtOnce(k);
-  // k.events reads the recap's trip.
-  assert.deepEqual([k.agent.target, k.said, (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text), up()], [k.trip, [COAST], [COAST], []]);
-});
-
-test('"Hear Shiori tell it": its card\'s Try again for a trip removed since opens nothing', async (t) => {
-  useClock(t);
-  const { createTrip: create, removeTrip } = await import('../../src/core/scopes.js');
-  const k = await agentKit([[sleep]], { koe: { type: [sleep, sleep, calls(['speak', { text: COAST }])] }, voice: { mode: 'off', speechIn: ['m-hear'] } });
-  await hearRecap(k);
-  await idleAtOnce(k);
-  const elsewhere = await create(k.ws, { title: 'Elsewhere' });
-  await k.agent.open(elsewhere);
-  await idleAtOnce(k);
-  await removeTrip(k.store, k.trip);
-  silentCards(k)[0].actions[0].run();
-  await new Promise((r) => setTimeout(r, 5));
-  await idleAtOnce(k);
-  assert.deepEqual([k.agent.target, k.said], [elsewhere, []]);
+  assert.deepEqual(up(), []);
 });
 
 // And not by what the turn said before the recap joined it.

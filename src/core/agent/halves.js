@@ -320,12 +320,8 @@ export class Halves {
     const serial = (/** @type {() => Promise<any>} */ fn) => this.#serial(fn);
     const ready = () => this.#ready;
     const page = newId('p'); // one page's mark on what both halves hold (Agent.hold)
-    // The recap card's Try again, from either half: its trip opened first (not one removed since: the card outlives it) and then routed, both as the first tap did
-    // (ui/screens/recap.js), and aloud again where a closed live session had taken that off (inMode).
-    const askAgain = async (/** @type {Wake} */ w) => {
-      if (w.scope !== this.kokoro.target && await this.store.tx(['scopes'], 'readonly', (tx) => tx.getScope(/** @type {string} */ (w.scope)))) await this.open(/** @type {string} */ (w.scope));
-      return this.wake({ ...w, aloud: true });
-    };
+    // The recap card's Try again, from either half: routed as the first tap was, and aloud again where a closed live session had taken that off (inMode).
+    const askAgain = (/** @type {Wake} */ w) => this.wake({ ...w, aloud: true });
     this.kokoro = new Agent({
       ...c,
       half: {
@@ -1054,6 +1050,7 @@ export class Halves {
     this.#ownCued = false;
     if (trip !== this.kokoro.target) {
       this.#stopMark++; // a tap made before it ends with what it was made in
+      this.#emit('clear', `silent:${this.kokoro.target}:recap`); // its Try again would ask here; the recap's own page asks again
       this.live.close('switch', { forget: true });
       this.#leftUnsaid(this.koe.takeOwed()); // Koe · Classic's, shown in the conversation left before Kokoro's moves, as Start fresh does
       this.#retell = [];

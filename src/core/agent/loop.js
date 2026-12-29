@@ -115,7 +115,7 @@ import { safeHref } from '../markdown.js';
  *   rate: while her turn's call waits out a provider's per-minute limit at its list's end, the wait it stated, in ms (callRole's wait events; the sign says the seconds).
  *   detail, sending and rate say her work whatever her look, as long as work is there
  * @typedef {{ tone: 'warn' | 'info', title: string, body: string, actions?: { label: string, primary?: boolean, run: () => void | Promise<void> }[], folds?: boolean, key?: string, toast?: boolean, error?: unknown, said?: string }} Notice
- *   folds: it folds with its kind though it has actions (notices.js); key: names a card taken down later (the clear event): model, or silent:<its conversation>, when a later turn works; the recap's, with :recap after it, when it is told (#steps) or asked for again (Halves.wake); error: what stopped it, when a screen has words of its
+ *   folds: it folds with its kind though it has actions (notices.js); key: names a card taken down later (the clear event): model, or silent:<its conversation>, when a later turn works; the recap's, with :recap after it, when it is told (#steps) or asked for again (Halves.wake), or another conversation opens (Halves.open); error: what stopped it, when a screen has words of its
  *   own for that (the storage card for a full device: main.js shows it in place of this card); said: what that card says first, if not the title
  * @typedef {{ stepsPerWake?: number, spendPerDay?: number, wakesPerHour?: number, quietHours?: { from: string, to: string } }} Budgets
  * @typedef {{ personality: string, cacheTtl: '5m' | '1h', askBeforeTuning: boolean, budgets: Budgets, compaction: { threshold: number } }} AgentSettings
