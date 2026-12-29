@@ -1092,36 +1092,22 @@ for (const how of /** @type {const} */ (["the phone not ending it (the relay's k
   });
 }
 
-test('the same one handed back after the phone said it had none (WebKit on a database error): nothing is called off, and each rings once, annai closed at any request in between', async () => {
-  for (let place = 1; ; place++) {
-    const { k } = await halfway();
-    try {
-      const get = k.source.get;
-      k.source.get = async () => { k.source.get = get; return null; };
-      const from = k.net.calls.length;
-      const through = k.mirror.fetch;
-      let asked = 0;
-      /** @type {(v?: unknown) => void} */
-      let close = () => {};
-      const closed = new Promise((resolve) => { close = resolve; });
-      k.mirror.fetch = async (url, init) => {
-        const res = await through(url, init);
-        if (++asked !== place) return res;
-        close();
-        return new Promise(() => {}); // the relay did it, and annai was closed before it heard
-      };
-      await Promise.race([closed, k.mirror.sync()]);
-      const cut = asked >= place;
-      if (cut) await k.reopen();
-      await k.flush();
-      await ringOnce(k, TWO);
-      if (!cut) {
-        assert.equal(calledOff(k, from), 0, 'nothing called off');
-        break;
-      }
-    } finally {
-      await k.stop();
-    }
+test('the same one handed back after the phone said it had none (WebKit on a database error): the relay is asked nothing, each rings once, and the next reminder brings no second greeting', async () => {
+  const { k } = await halfway();
+  try {
+    const get = k.source.get;
+    k.source.get = async () => { k.source.get = get; return null; };
+    const from = k.net.calls.length;
+    await k.mirror.sync();
+    assert.equal(k.net.calls.length, from, 'nothing asked of the relay');
+    const before = greetings(k);
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('18:00') }, fallback: 'Bed.' });
+    await k.flush();
+    assert.equal(greetings(k), before);
+    assert.equal((await k.waiting()).length, 3);
+    await ringOnce(k, [...TWO, ['18:00', 'Bed.']]);
+  } finally {
+    await k.stop();
   }
 });
 
@@ -1348,6 +1334,18 @@ async function twentyNotSent() {
   for (let i = 0; i < 20; i++) await k.live.setWatch(k.trip, { when: { type: 'time', at: new Date(at('16:00') + i * 10 * MIN).toISOString().replace('.000Z', 'Z') }, fallback: `No. ${i}.` });
   return k;
 }
+
+test('a test notification with 20 not sent yet, and the relay answering 503 to one of them: the button says so', async () => {
+  const k = await twentyNotSent();
+  try {
+    let posts = 0;
+    const through = k.mirror.fetch;
+    k.mirror.fetch = async (url, init) => (init?.method === 'POST' && ++posts === 5 ? new Response('{}', { status: 503 }) : through(url, init));
+    await assert.rejects(k.mirror.test(), says(/answered 503/));
+  } finally {
+    await k.stop();
+  }
+});
 
 for (const [why, requests] of /** @type {const} */ ([['20 not sent yet', 21], ['20 not sent yet and no subscription on the phone', 22], ["20 not sent yet and a new key at the relay", 24]])) {
   test(`a test notification with ${why}, one request lost, at each place: all 20 are at the relay, or the button says an error`, async () => {
