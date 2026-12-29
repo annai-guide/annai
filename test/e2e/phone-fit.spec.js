@@ -97,6 +97,7 @@ test("a plugin with a long word in its description, its name and keyword, and fr
     expect(await over(), hash).toBe(0);
   }
   await page.getByLabel('Search the catalog').fill('kkkk');
+  await expect(page.locator('.found .card')).toHaveCount(1); // the search has narrowed the list: with more than one card the next line fails at once
   await expect(page.locator('.found .card')).toContainText(`Also for: ${'k'.repeat(40)}`);
   expect(await over(), 'a long keyword').toBe(0);
 });
