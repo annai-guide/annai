@@ -2621,47 +2621,48 @@ yexh35	ok	Heard, she didn't answer: {0}	聽到的話（她沒有回答）：{0}	
 glbwh5	ok	This conversation so far: {0}	這次對話累計花費：{0}	src/ui/screens/talk.js:415	{0} = formatCost(c.total)
 45z4a3	ok	This was for Shiori	這是對 Shiori 說的	src/ui/screens/talk.js:447	
 td8u17	ok	A photo you sent	你傳送的照片	src/ui/screens/talk.js:462	
-9e5yo5	ok	(a photo)	（照片）	src/ui/screens/talk.js:517	
-1sjvjoo	ok	From {0}	來自「{0}」	src/ui/screens/talk.js:528	context: a conversation; {0} = scopeTitle(src); Note: under a line the user said in another conversation, copied here when Shiori took them here; a link to that conversation.
-n8s7gz	ok	Tap to answer	點一下按鈕回答	src/ui/screens/talk.js:593	Note: a small line under the buttons of annai's own card (Allow, Always for my trips, Not now; Open, Not now) while it waits: only a tap on a button answers it, not a spoken or typed yes. Built as "Tap to talk" is.
-fv3xhc	ok	Kokoro to Koe:	Kokoro 對 Koe 說：	src/ui/screens/talk.js:604	Note: a note from Kokoro to Koe; its words follow.
-upsxi0	ok	Koe to Kokoro:	Koe 對 Kokoro 說：	src/ui/screens/talk.js:604	Note: a note from Koe to Kokoro; its words follow.
-16ol023	ok	Shiori read {0}	Shiori 查看了「{0}」	src/ui/screens/talk.js:633	{0} = scopeTitle({ id: String(d.trip), title: String(d.title ?? '') })
-1rr2lio	ok	This came in a file. Shiori starts fresh here.	以上來自匯入的檔案，Shiori 從這裡重新開始	src/ui/screens/talk.js:637	Note: the divider in a conversation that came in a file someone else made: the lines above it are the file's.
-e34nbi	ok	Started fresh	已重新開始	src/ui/screens/talk.js:637	Note: the divider where a fresh start began.
-5x85ju	ok	Earlier conversation summed up. Every line stays here, and she can still look them up.	之前的對話已總結。每句話都還留在這裡，她也隨時能查到。	src/ui/screens/talk.js:639	
-1o41up	ok	A budget ended her turn	達到上限，她的這一輪結束了	src/ui/screens/talk.js:649	
-1p4yyw7	ok	Her turn ended	她的這一輪結束了	src/ui/screens/talk.js:649	
-1m7l4ua	ok	Nothing yet. Tap Shiori or Type below to talk.	還沒有內容。點一下下方的 Shiori 或「輸入」開始對話。	src/ui/screens/talk.js:665	Note: "Type" is the dock's button: its words must match it.
-9n0jbs	ok	Earlier lines	顯示更早的內容	src/ui/screens/talk.js:757	Note: a button at the top of the conversation: it brings the 400 lines before those on show. 內容, not 對話, which is annai's word for a whole conversation.
-1pm5i13	ok	Back to Trips	返回「旅行」	src/ui/screens/talk.js:762	Note: The Trips screen, quoted so it reads apart from 返回旅行 (Back to trip).
-16zeyyr	ok	Next: {0} {1}	接下來：{0} {1}	src/ui/screens/talk.js:815	{0} = r.time; {1} = name
-puj2r7	ok	Next: {0} {1} {2}	接下來：{0} {1} {2}	src/ui/screens/talk.js:815	{0} = day(r.day, true); {1} = r.time; {2} = name
-1frlw7l	ok	Undo the dates Shiori set	復原 Shiori 設定的日期	src/ui/screens/talk.js:873	
-1l3merh	ok	Shiori set the dates	Shiori 設定了日期	src/ui/screens/talk.js:892	
-159f82q	ok	Undone	已復原	src/ui/screens/talk.js:894	
-1v37fcy	ok	Undo what Shiori did with these files	復原 Shiori 對這些檔案的操作	src/ui/screens/talk.js:987	Note: Taiwan wording: 復原 as Undo, 檔案.
-1nl0tpx	ok	Conversation menu	對話選單	src/ui/screens/talk.js:1051	
-7flpxf	ok	Summarizing…	正在總結…	src/ui/screens/talk.js:1118	
-12707g	ok	She couldn't summarize it. A card says why.	她沒能完成總結，原因請見卡片。	src/ui/screens/talk.js:1120	
-u82uid	ok	Shiori is working. Try again in a moment.	Shiori 正在忙，請稍後再試。	src/ui/screens/talk.js:1120	
-va2k72	ok	There is not enough yet to summarize.	內容還太少，無法總結。	src/ui/screens/talk.js:1120	
-mienoe	ok	Summarize now	立即總結	src/ui/screens/talk.js:1123	
-10sfmur	ok	Starting fresh…	正在重新開始…	src/ui/screens/talk.js:1125	
-va77q0	ok	Start fresh?	要重新開始嗎？	src/ui/screens/talk.js:1138	
-19x7ues	ok	Shiori will start over from here, without the earlier lines in mind. They all stay in the conversation, for you to read, and she can still look them up: nothing is deleted. A live voice session restarts too.	Shiori 會從這裡重新開始，不再記著之前的內容。之前的每句話都會留在對話裡，你可以隨時查看，她也仍能查到。不會刪除任何內容。即時語音連線也會重新開始。	src/ui/screens/talk.js:1139	
-czdqlz	ok	Start fresh	重新開始	src/ui/screens/talk.js:1140	
-1h9wwbn	ok	She couldn't start fresh: {0}	她沒能重新開始：{0}	src/ui/screens/talk.js:1150	{0} = messageOf(e)
-1thzla3	ok	Already fresh: nothing has been said since.	已經重新開始過了，之後還沒有新的對話。	src/ui/screens/talk.js:1153	
-3fntk0	ok	Started fresh.	已重新開始。	src/ui/screens/talk.js:1153	
-mg70bg	ok	The conversation is still opening. Try again in a moment.	對話還在載入，請稍後再試。	src/ui/screens/talk.js:1153	
-p5pj7b	ok	There is nothing to start fresh from yet.	還沒有可以重新開始的內容。	src/ui/screens/talk.js:1153	
-1ggbtyi	ok	Summarize now: Shiori sums up the earlier conversation now, to keep it short. Every line stays here, and she can still look them up.	立即總結：Shiori 現在就把之前的對話總結一下，讓對話保持精簡。每句話都還留在這裡，她也隨時能查到。	src/ui/screens/talk.js:1177	
-18xqtne	ok	Start fresh: Shiori puts the earlier lines out of mind and starts over from here. Every line stays here, above a divider.	重新開始：Shiori 不再記著之前的內容，從這裡重新開始。之前的每句話都會留在分隔線上方。	src/ui/screens/talk.js:1178	
-15ve7m7	ok	What each half sees	Koe 和 Kokoro 各自看到的內容	src/ui/screens/talk.js:1179	
-1u5l4hx	ok	Details: the trip's name and dates, Export, Archive and Remove.	詳細資料：旅行的名稱和日期、匯出、封存和移除。	src/ui/screens/talk.js:1190	
-o7tevg	ok	Details: the chat's name and dates, Export, Archive and Remove.	詳細資料：對話的名稱和日期、匯出、封存和移除。	src/ui/screens/talk.js:1190	
-16pl3gf	ok	Undone. Her old personality applies at her next wake.	已復原。下次喚醒時，她會恢復原來的性格。	src/ui/screens/talk.js:1206	
+9e5yo5	ok	(a photo)	（照片）	src/ui/screens/talk.js:522	
+1sjvjoo	ok	From {0}	來自「{0}」	src/ui/screens/talk.js:533	context: a conversation; {0} = scopeTitle(src); Note: under a line the user said in another conversation, copied here when Shiori took them here; a link to that conversation.
+n8s7gz	ok	Tap to answer	點一下按鈕回答	src/ui/screens/talk.js:598	Note: a small line under the buttons of annai's own card (Allow, Always for my trips, Not now; Open, Not now) while it waits: only a tap on a button answers it, not a spoken or typed yes. Built as "Tap to talk" is.
+fv3xhc	ok	Kokoro to Koe:	Kokoro 對 Koe 說：	src/ui/screens/talk.js:609	Note: a note from Kokoro to Koe; its words follow.
+upsxi0	ok	Koe to Kokoro:	Koe 對 Kokoro 說：	src/ui/screens/talk.js:609	Note: a note from Koe to Kokoro; its words follow.
+16ol023	ok	Shiori read {0}	Shiori 查看了「{0}」	src/ui/screens/talk.js:638	{0} = scopeTitle({ id: String(d.trip), title: String(d.title ?? '') })
+1rr2lio	ok	This came in a file. Shiori starts fresh here.	以上來自匯入的檔案，Shiori 從這裡重新開始	src/ui/screens/talk.js:642	Note: the divider in a conversation that came in a file someone else made: the lines above it are the file's.
+e34nbi	ok	Started fresh	已重新開始	src/ui/screens/talk.js:642	Note: the divider where a fresh start began.
+5x85ju	ok	Earlier conversation summed up. Every line stays here, and she can still look them up.	之前的對話已總結。每句話都還留在這裡，她也隨時能查到。	src/ui/screens/talk.js:644	
+ar2yhs	ok	Stopped here. If something gets no answer, ask again.	Shiori 已停下。有哪句沒等到回覆，再說一次就好。	src/ui/screens/talk.js:649	Note: a small line in the conversation where the user stopped Shiori (停下, as "Stop Shiori"; named, as 已在這裡停下 alone reads as the traveller having stopped at this place). 說 is said aloud or typed, a question or a request, where 問 is a question alone.
+1o41up	ok	A budget ended her turn	達到上限，她的這一輪結束了	src/ui/screens/talk.js:660	
+1p4yyw7	ok	Her turn ended	她的這一輪結束了	src/ui/screens/talk.js:660	
+1m7l4ua	ok	Nothing yet. Tap Shiori or Type below to talk.	還沒有內容。點一下下方的 Shiori 或「輸入」開始對話。	src/ui/screens/talk.js:676	Note: "Type" is the dock's button: its words must match it.
+9n0jbs	ok	Earlier lines	顯示更早的內容	src/ui/screens/talk.js:768	Note: a button at the top of the conversation: it brings the 400 lines before those on show. 內容, not 對話, which is annai's word for a whole conversation.
+1pm5i13	ok	Back to Trips	返回「旅行」	src/ui/screens/talk.js:773	Note: The Trips screen, quoted so it reads apart from 返回旅行 (Back to trip).
+16zeyyr	ok	Next: {0} {1}	接下來：{0} {1}	src/ui/screens/talk.js:826	{0} = r.time; {1} = name
+puj2r7	ok	Next: {0} {1} {2}	接下來：{0} {1} {2}	src/ui/screens/talk.js:826	{0} = day(r.day, true); {1} = r.time; {2} = name
+1frlw7l	ok	Undo the dates Shiori set	復原 Shiori 設定的日期	src/ui/screens/talk.js:884	
+1l3merh	ok	Shiori set the dates	Shiori 設定了日期	src/ui/screens/talk.js:903	
+159f82q	ok	Undone	已復原	src/ui/screens/talk.js:905	
+1v37fcy	ok	Undo what Shiori did with these files	復原 Shiori 對這些檔案的操作	src/ui/screens/talk.js:998	Note: Taiwan wording: 復原 as Undo, 檔案.
+1nl0tpx	ok	Conversation menu	對話選單	src/ui/screens/talk.js:1062	
+7flpxf	ok	Summarizing…	正在總結…	src/ui/screens/talk.js:1129	
+12707g	ok	She couldn't summarize it. A card says why.	她沒能完成總結，原因請見卡片。	src/ui/screens/talk.js:1131	
+u82uid	ok	Shiori is working. Try again in a moment.	Shiori 正在忙，請稍後再試。	src/ui/screens/talk.js:1131	
+va2k72	ok	There is not enough yet to summarize.	內容還太少，無法總結。	src/ui/screens/talk.js:1131	
+mienoe	ok	Summarize now	立即總結	src/ui/screens/talk.js:1134	
+10sfmur	ok	Starting fresh…	正在重新開始…	src/ui/screens/talk.js:1136	
+va77q0	ok	Start fresh?	要重新開始嗎？	src/ui/screens/talk.js:1149	
+19x7ues	ok	Shiori will start over from here, without the earlier lines in mind. They all stay in the conversation, for you to read, and she can still look them up: nothing is deleted. A live voice session restarts too.	Shiori 會從這裡重新開始，不再記著之前的內容。之前的每句話都會留在對話裡，你可以隨時查看，她也仍能查到。不會刪除任何內容。即時語音連線也會重新開始。	src/ui/screens/talk.js:1150	
+czdqlz	ok	Start fresh	重新開始	src/ui/screens/talk.js:1151	
+1h9wwbn	ok	She couldn't start fresh: {0}	她沒能重新開始：{0}	src/ui/screens/talk.js:1161	{0} = messageOf(e)
+1thzla3	ok	Already fresh: nothing has been said since.	已經重新開始過了，之後還沒有新的對話。	src/ui/screens/talk.js:1164	
+3fntk0	ok	Started fresh.	已重新開始。	src/ui/screens/talk.js:1164	
+mg70bg	ok	The conversation is still opening. Try again in a moment.	對話還在載入，請稍後再試。	src/ui/screens/talk.js:1164	
+p5pj7b	ok	There is nothing to start fresh from yet.	還沒有可以重新開始的內容。	src/ui/screens/talk.js:1164	
+1ggbtyi	ok	Summarize now: Shiori sums up the earlier conversation now, to keep it short. Every line stays here, and she can still look them up.	立即總結：Shiori 現在就把之前的對話總結一下，讓對話保持精簡。每句話都還留在這裡，她也隨時能查到。	src/ui/screens/talk.js:1188	
+18xqtne	ok	Start fresh: Shiori puts the earlier lines out of mind and starts over from here. Every line stays here, above a divider.	重新開始：Shiori 不再記著之前的內容，從這裡重新開始。之前的每句話都會留在分隔線上方。	src/ui/screens/talk.js:1189	
+15ve7m7	ok	What each half sees	Koe 和 Kokoro 各自看到的內容	src/ui/screens/talk.js:1190	
+1u5l4hx	ok	Details: the trip's name and dates, Export, Archive and Remove.	詳細資料：旅行的名稱和日期、匯出、封存和移除。	src/ui/screens/talk.js:1201	
+o7tevg	ok	Details: the chat's name and dates, Export, Archive and Remove.	詳細資料：對話的名稱和日期、匯出、封存和移除。	src/ui/screens/talk.js:1201	
+16pl3gf	ok	Undone. Her old personality applies at her next wake.	已復原。下次喚醒時，她會恢復原來的性格。	src/ui/screens/talk.js:1217	
 11gkctr	ok	Places	地點	src/ui/screens/tools.js:12	context: tool group
 13mxqrp	ok	Talk	對話	src/ui/screens/tools.js:12	context: tool group; Note: the tools Shiori talks with (speak, show, ask).
 16crtql	ok	Go	交通	src/ui/screens/tools.js:12	context: tool group; Note: the tools for getting somewhere (routes, maps).

@@ -265,7 +265,7 @@ test('a finger held on the handle, then moved, still drags: nothing is selected 
 // "when all models error out, I cannot see it unless I goto the trace screen?" and "maybe we shall also mark which model is responding in
 // the conversation tab as well?" (IMG_3017)
 const ATTEMPTS = [{ name: 'Gemini 3.5 Flash Lite', outcome: 'timeout', error: 'No output started in time.', said: { code: 'late' } }, { name: 'Claude Opus 5.5', outcome: 'auth', error: 'The key was rejected.' }];
-test('a turn or a tidy-up every model failed is a line in the Conversation, Kokoro\'s too; one the user stopped is not (item 6)', async ({ page }) => {
+test('a turn or a tidy-up every model failed is a line in the Conversation, Kokoro\'s too (item 6); one the user stopped is a quiet line, not one of these (the user, 2026-12-28)', async ({ page }) => {
   await openApp(page);
   const trip = await startTrip(page, 'Alaska');
   await writeEvent(page, trip, { type: 'msg.user', data: { text: 'Read these files again?' } });
@@ -281,6 +281,7 @@ test('a turn or a tidy-up every model failed is a line in the Conversation, Koko
   await expect(lines.nth(1).locator('strong')).toHaveText("Shiori couldn't tidy up the conversation");
   // Set aside, it offers no Try again: Koe is the one who talks.
   await expect(lines.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  await expect(page.locator('.convo li.system-line')).toHaveText(['Stopped here. If something gets no answer, ask again.']);
 });
 
 test("each of Shiori's lines names the model that wrote it, as written with it: the first model alone, another and that the first didn't answer or answered in its place; Koe's and Kokoro's notes too (item 12, and its second review)", async ({ page }) => {
