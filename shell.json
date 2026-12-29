@@ -1,5 +1,5 @@
 {
-  "build": "c2483b5deb39",
+  "build": "e6375b293ffc",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -60,7 +60,7 @@
     "/src/core/address-ends.js": "ec3ddd9e7d00",
     "/src/core/address.js": "d677ad7a10ba",
     "/src/core/answer.js": "dee96d19247f",
-    "/src/core/archive.js": "66c1b6764afe",
+    "/src/core/archive.js": "6e80fef7571c",
     "/src/core/backup.js": "fedafe2b871b",
     "/src/core/backup-auto.js": "3413efe132cd",
     "/src/core/backup-targets.js": "8e4494d30cd3",
@@ -130,7 +130,7 @@
     "/src/core/package-updates.js": "cdd4718b511a",
     "/src/core/packages.js": "088445f66bbd",
     "/src/core/requires.js": "12b6e9b6a981",
-    "/src/core/pack/download.js": "ec9dbcb03529",
+    "/src/core/pack/download.js": "7ea81ecad9ce",
     "/src/core/pack/keeper.js": "fa9629628b28",
     "/src/core/pack/osm.js": "af7937b69f32",
     "/src/core/pack/plan.js": "c67654eb53fe",

@@ -80,8 +80,9 @@ export const MANIFEST = '/offline/pack.json';
 /**
  * Where the lookups' answers are kept, a file each: one file for all of them would be written again at every lookup (248 times for 100 stops in three
  * languages), and pack.json tells the keeper to read the pack again. They are no part of the pack's count (`files`), and an older annai's download removes them.
+ * A Share leaves them out (archive.js).
  */
-const LOOKUPS = `${DIR}names/`;
+export const LOOKUPS = `${DIR}names/`;
 /** A second between requests: no service is asked twice at once (their usage policies). */
 export const GAP_MS = 1000;
 /** A part older than this is downloaded again. */
@@ -487,8 +488,7 @@ async function fetchPack(o) {
   const look = async (edition, question, titles) => {
     const where = voyageWhere(edition);
     /* en */ const about = `${voyageApi(edition)}?action=query&format=json&formatversion=2&origin=*&${question}`;
-    const known = looked.filter((l) => l.ask === about);
-    const told = new Set(known.flatMap((l) => l.titles));
+    const told = new Set(looked.flatMap((l) => (l.ask === about ? l.titles : [])));
     const rest = titles.filter((x) => !told.has(x));
     for (let i = 0; i < rest.length; i += TITLES_PER_ASK) {
       const batch = rest.slice(i, i + TITLES_PER_ASK);
@@ -500,12 +500,11 @@ async function fetchPack(o) {
       const pages = r?.query?.pages;
       const said = { ask: about, titles: batch, query: { ...r?.query, pages: Array.isArray(pages) ? pages.filter((p) => !p?.missing) : [] } };
       const path = `${LOOKUPS}n${hashId(url)}.json`;
-      known.push({ path, ...said });
-      if (!Array.isArray(pages)) continue; // it says nothing of them: asked again by the next run, not a month on
-      await ws.write(scope, path, JSON.stringify({ ...said, got: now() }), { author: 'system' });
       looked.push({ path, ...said });
+      // One with no pages says nothing of them: asked again by the next run, not a month on.
+      if (Array.isArray(pages)) await ws.write(scope, path, JSON.stringify({ ...said, got: now() }), { author: 'system' });
     }
-    return known;
+    return looked.filter((l) => l.ask === about);
   };
   // English Wikivoyage gave up, or the download was stopped.
   const guidesStuck = () => signal.aborted || gaveUp('wikivoyage');
@@ -841,7 +840,7 @@ async function more(p, editions, read, ask, headers, up) {
  * Wikipedia's (Japanese Wikivoyage would find almost none); `own`, the editions whose list holds each of those titles (in two lists, the own of both).
  * The lists read are the plan's lead ones alone, in its order (the stops', then the way's; the same at every run): those a pack with a list every
  * WIKI_APART_KM holds, so the names are the same, a list that didn't come among them. Each further stop has a list of its own, and all of them would
- * ask about hundreds of titles in a city, where one refused or lost request leaves the pack without guides (made-up days in Tokyo,
+ * ask about hundreds of titles in a city, where one refused or lost request leaves the pack without guides until the next run (made-up days in Tokyo,
  * 2026-12-28: 345 English names against 40, and 1,868 against 170 for three languages).
  * No bound on the titles besides: a part holds 20 at most an edition, so 240 lists are 96 requests an edition to English, about two minutes against hours of
  * Overpass (an edition's titles go to English, then to the editions in the reading order up to the last whose list holds the title: a 105-part trip

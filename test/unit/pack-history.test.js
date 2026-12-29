@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { downloadPack, readManifest, DIR, MANIFEST, STALE_MS } from '../../src/core/pack/download.js';
+import { downloadPack, readManifest, DIR, MANIFEST, LOOKUPS, STALE_MS } from '../../src/core/pack/download.js';
 import { loadPack } from '../../src/core/pack/read.js';
 import { exportArchive, peekArchive, importArchive, PRESETS } from '../../src/core/archive.js';
 import { StorageFullError } from '../../src/core/errors.js';
@@ -285,7 +285,8 @@ test("a Backup or Share that overlaps the end of a download is one moment: the p
     assert.ok([...listed.keys()].some((p) => !final.has(p)), 'and removed others');
     if (how === link) assert.equal(packedHashes(manifest).size, 0);
     else {
-      assert.deepEqual(packedHashes(manifest), final);
+      // A Share holds the pack without what it was told of names.
+      assert.deepEqual(packedHashes(manifest), new Map([...final].filter(([p]) => how !== share || !p.startsWith(LOOKUPS))));
       await restoredPack(blob, ws, trip);
     }
   }

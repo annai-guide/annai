@@ -2662,8 +2662,8 @@ test('a trip of 34 stops in three languages is whole after openings of two minut
   assert.deepEqual(wanted(await planFor(t.ws, t.trip), THREE).filter((w) => !there.has(w.path)), [], 'every part is there');
   assert.equal(names.length, new Set(names).size, 'no name asked for twice');
   assert.ok(names.length > 34 * 60, `${names.length} names`);
-  // 203 lists and 34 stages, 67 maps and the lookups, at 2 s each here: about 13 minutes of requests.
-  assert.ok(openings <= 9, `${openings} openings`);
+  // 102 lists, 34 stages, 67 maps and the lookups, at 2 s each here: about 11 minutes of requests, 6 openings; what an opening's end cuts off is asked again.
+  assert.ok(openings <= 7, `${openings} openings`);
 });
 
 test('a run after a whole one asks for no name again; with a stop added, for its names and its lists’ titles alone; with a language added, only for what that language is asked', async () => {
