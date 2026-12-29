@@ -96,8 +96,9 @@ each Worker instance rather than at each Cloudflare location: it never runs with
 ### Changing the key
 
 Put a new one with step 4. Phones subscribed with the old key are told so the next time annai
-sends them a reminder (409 "key"), and subscribe again by themselves. Nothing else is needed, so
-there is no need to keep a copy of the key.
+sends them a reminder (409 "key"), and subscribe again by themselves. What already waits at the
+relay comes again only at the phone's next new reminder or test. Nothing else is needed, so there
+is no need to keep a copy of the key.
 
 ### Costs
 

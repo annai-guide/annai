@@ -1387,6 +1387,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** the relay hears of it only as it sends, 15 seconds later for a test, and nobody tells annai. Older than the version it was found in (2026-12-29, tried with annai's own relay and a made-up phone). Whether an iPhone gets into this state isn't known.
 - **Revisit when:** the next change to the relay: it keeps for a while that a phone's subscription is gone and says so at its next request, and the test button then subscribes anew, as it does for a phone that has none.
 
+### Reminders waiting at a relay whose key was changed don't come until annai next sends it something
+- **Kind:** deferred.
+- **What the traveller sees:** whoever runs the relay gave it another key. The reminders already waiting there don't come, though Settings → Notifications says they wait. The next new reminder sends them all anew, and so does "Send a test notification".
+- **Why:** annai hears of a new key only as it sends something. A move to another machine isn't this: the old relay keeps its key and sends what it has.
+- **Revisit when:** the next change to the relay, or a relay in use gets a new key in place. annai would then ask for the key once as it starts.
+
 ### After a refused test notification the button it names shows only once the screen is opened again
 - **Kind:** deferred.
 - **What the traveller sees:** Settings → Notifications says On, but the phone has no subscription and refuses a new one. "Send a test notification" says to tap Turn on notifications, and the screen shows that button only after leaving it and coming back.
