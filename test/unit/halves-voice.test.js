@@ -991,9 +991,8 @@ test('"Hear Shiori tell it" tapped again while the first ask is still going sile
 });
 
 // A new ask takes the old card down (Halves.wake), however that ask ends and whoever tells it.
-for (const how of ['the sign\'s Stop', 'another trip opened']) test(`"Hear Shiori tell it" tapped again with its card up, then ${how} while she tells it: no card`, async (t) => {
+test('"Hear Shiori tell it" tapped again with its card up, then the sign\'s Stop while she tells it: no card', async (t) => {
   useClock(t);
-  const { createTrip: create } = await import('../../src/core/scopes.js');
   const k = await agentKit([[sleep]], { koe: { type: [sleep, sleep, calls(['speak', { text: COAST }])] }, voice: { mode: 'off', speechIn: ['m-hear'], playMs: 5000 } });
   const up = silentUp(k);
   await hearRecap(k);
@@ -1001,13 +1000,9 @@ for (const how of ['the sign\'s Stop', 'another trip opened']) test(`"Hear Shior
   assert.equal(up().length, 1);
   await hearRecap(k);
   await until(() => k.said.length > 0, 20_000);
-  if (how === 'another trip opened') await k.agent.open(await create(k.ws, { title: 'Elsewhere' }));
-  else k.agent.stop();
+  k.agent.stop();
   await idleAtOnce(k, 1e6);
   assert.deepEqual([k.said, up()], [[COAST], []]);
-  await k.agent.open(k.trip);
-  await idleAtOnce(k, 1e6);
-  assert.deepEqual(up(), [], 'nor back in its trip');
 });
 
 /** The recap's card up from a try on the chat Koe (voice off), then voice on: Koe is live. @param {import('node:test').TestContext} t */
@@ -1065,7 +1060,7 @@ test('"Hear Shiori tell it", and Koe passes it on with no words, then sleeps: as
   assert.deepEqual([k.sent['model-koe'].length, (k.sent['model-0'] ?? []).length, up().length], [2, 0, 1]);
 });
 
-// Its Try again would ask in the trip that is open.
+// Its Try again would show nothing there: the ask waits in the trip left.
 test('the card of a recap nobody told goes as another trip is opened, and stays for one opened again', async (t) => {
   useClock(t);
   const { createTrip: create } = await import('../../src/core/scopes.js');

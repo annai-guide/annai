@@ -1050,7 +1050,7 @@ export class Halves {
     this.#ownCued = false;
     if (trip !== this.kokoro.target) {
       this.#stopMark++; // a tap made before it ends with what it was made in
-      this.#emit('clear', `silent:${this.kokoro.target}:recap`); // its Try again would ask here; the recap's own page asks again
+      this.#emit('clear', `silent:${this.kokoro.target}:recap`); // its Try again would show nothing here, the ask waiting in the trip left; the recap's own page asks again
       this.live.close('switch', { forget: true });
       this.#leftUnsaid(this.koe.takeOwed()); // Koe · Classic's, shown in the conversation left before Kokoro's moves, as Start fresh does
       this.#retell = [];
