@@ -349,6 +349,55 @@ test("her goodbye is being said, a note of Kokoro's waits, and his urgent one re
   }
 });
 
+// A note of Kokoro's opens a microphone for their answer (LiveKoe #go), but not in a session about to close.
+for (const [when, playMs] of /** @type {[string, number][]} */ ([['is being said', 0], ["waits behind a piece of annai's", 800]])) {
+  test(`her goodbye ${when}, and a note of Kokoro's comes: no microphone opens, and annai says the note once the session has closed`, async () => {
+    const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, { ...NIGHT, audio: tone(1) }], { pace: 1, voice: { playMs: playMs || 100 } });
+    try {
+      await k.voice.unlock();
+      k.agent.send('Hi');
+      await soon(async () => (await k.events(['out.speak'])).length === 1);
+      await idleAtOnce(k);
+      k.platform.streamSpeed = 1;
+      let opened = 0;
+      const { open } = k.platform.mic;
+      k.platform.mic.open = (/** @type {any[]} */ ...a) => { opened++; return open.apply(k.platform.mic, a); };
+      if (playMs) void k.voice.say(PIECE);
+      k.agent.send('Good night');
+      await until(() => got(k, 'toolResponse').length > 0, 5000);
+      await k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'append', 'tool', undefined, undefined, FOR_USER);
+      await saidAndClosed(k);
+      await soon(async () => (await shown(k)).length === 1, 5000);
+      assert.deepEqual(await shown(k), [[FOR_USER, true]]);
+      assert.equal(opened, 0, 'they have said good night');
+    } finally {
+      await k.done();
+    }
+  });
+}
+
+test('voice goes off while she speaks and is on again, and they tap her within that sentence: she stops and listens, and their question is answered in the same session', async () => {
+  const k = await liveKit([{ said: LIGHTHOUSE, audio: tone(6) }, { heard: 'Where can we eat?', said: 'There is a diner by the bridge.', audio: tone(0.3) }], { pace: 1 });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.send('Tell me about the lighthouse');
+    await until(() => k.agent.live.view.name === 'speaking', 5000);
+    for (const mode of /** @type {const} */ (['off', 'on'])) {
+      await updateAppSettings(k.ws, { voice: { mode } });
+      await k.voice.refresh();
+      await wait(100);
+    }
+    assert.equal(k.agent.tap(), 'cut');
+    await until(() => k.agent.live.listening, 2000);
+    await say(k, 'where-eat');
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => /diner/.test(e.data.text)), 10_000);
+    assert.equal((await lives(k, 'open')).length, 1);
+  } finally {
+    await k.done();
+  }
+});
+
 // The other close that waits for her sentence: a drive's end turning voice off. With voice off Halves hands a live session nothing, so only voice turned on again meets it.
 test("a drive's end lets her sentence end, voice is turned on again meanwhile, and an urgent note comes: she says it in a session of its own", async () => {
   const k = await liveKit([{ said: LIGHTHOUSE, audio: tone(3) }, { said: LEAVE, audio: tone(0.3) }], { pace: 1 });

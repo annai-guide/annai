@@ -1081,3 +1081,12 @@ test('the recap they asked to hear is read back at an open: all told before it, 
   await log({ type: 'recap.asked', actor: 'user', data: {} });
   assert.equal(await told(), false);
 });
+
+test('Koe owes nothing for a wake of files alone, which it does not read, and still owes any other, a file beside it or not', () => {
+  const owes = (/** @type {string[]} */ ...kinds) => {
+    const koe = new Transcript({ half: 'koe' });
+    koe.apply(/** @type {any} */ ({ type: 'wake', seq: 1, ts: 1, scope: SCOPE, actor: 'system', data: { id: 'w1', half: 'koe', reasons: kinds.map((kind) => ({ kind, text: `a ${kind}` })) } }), { texts: {}, images: [] });
+    return koe.unanswered;
+  };
+  assert.deepEqual([owes('file'), owes('trigger'), owes('file', 'trigger')], [false, true, true]);
+});

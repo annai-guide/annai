@@ -690,8 +690,8 @@ export class LiveKoe {
     if (this.#input || !(this.#s || (tap && this.state === 'open')) || !p || !v.on || !this.c.visible()) return;
     const { pauseMs } = await v.settings();
     await this.c.voiceOut?.(); // a reminder finishes first; a tap has stopped it
-    // A close may have come meanwhile.
-    if (this.#input || !(this.#s || tap) || this.state !== 'open' || !this.c.visible()) return;
+    // A close may have come meanwhile, or wait for her last words (closeSoon): none opens for as long as those last.
+    if (this.#input || this.#closing || !(this.#s || tap) || this.state !== 'open' || !this.c.visible()) return;
     this.unmute();
     this.c.release();
     this.#duplex = false; // half-duplex until the microphone in use says otherwise
@@ -913,8 +913,9 @@ export class LiveKoe {
    */
   tap() {
     this.tapping = null;
-    const slept = this.#closing === 'sleep'; // her sleep, waiting for her last sentence to be said, no longer ends the session: the user is about to talk in it
-    if (slept) this.#closing = null;
+    const slept = this.#closing === 'sleep';
+    // Her sleep, waiting for her last sentence to be said, no longer ends the session: the user is about to talk in it. Nor does voice turned off, where it is on again (this tap can turn it on).
+    if (slept || this.c.voice?.on) this.#closing = null;
     this.#exchanged();
     this.#poke();
     if (this.#otherVoice()) this.c.release(); // a reminder annai is saying stops, whatever the tap does to the session

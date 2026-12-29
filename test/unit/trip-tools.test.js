@@ -724,6 +724,7 @@ for (const file of [true, false]) {
     assert.ok(moved >= 0 && moved < read.indexOf(words), "their words below the move's line");
     assert.equal(read.some((x) => x.includes('/trip/files/ticket.pdf')), file);
     assert.match(/** @type {string} */ (read.at(-1)), /last message above was sent/);
+    assert.match(/** @type {string} */ (read.at(-1)), /Another conversation was opened before you answered/, 'annai did not restart');
     assert.equal(await undoable(k.store, k.trip, 'h-1'), file);
     assert.deepEqual([await opened(k.kyoto), await opened(k.trip)], [0, 0], 'and nobody wakes at the next opening');
   });
@@ -1060,6 +1061,21 @@ test("the user's last line is what they said last: a heard line counts, one set 
   await idleAtOnce(k);
   assert.deepEqual(await eventsIn(k, nara, ['msg.user']), []);
   assert.ok((await eventsIn(k, nara, ['wake'])).some((/** @type {any} */ e) => e.data.reasons.some((/** @type {any} */ r) => r.recap === RECAP)));
+});
+
+// lastLine reads back 50 records at a time: a long drive's set-aside lines can fill more than that while the card waits.
+test("lines set aside while the card waits, more than a page of them: Open still takes their last line, not their tap on Open", async (t) => {
+  useClock(t);
+  const k = await chatKit();
+  k.agent.send('Is it far?');
+  await idleAtOnce(k);
+  const out = run(k, 'open_trip', { trip: k.kyoto, recap: RECAP });
+  await until(() => k.asks.length === 1);
+  for (let i = 0; i < 105; i++) await record(k.store, k.trip, { type: 'heard', actor: 'user', data: { id: `h${i}`, text: `aside ${i}`, dismissed: true } });
+  k.agent.answer(k.asks[0].data.tap, 'Open');
+  await out;
+  await idleAtOnce(k);
+  assert.deepEqual((await eventsIn(k, k.kyoto, ['msg.user'])).map((/** @type {any} */ e) => e.data.text), ['Is it far?']);
 });
 
 test("a hand-over and a line after it, then the move: the hand-over's message with its files, then the last line, in order", async (t) => {

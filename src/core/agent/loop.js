@@ -137,6 +137,7 @@ import { safeHref } from '../markdown.js';
  * @property {(type: string) => Record<string, any>} [mark] what it adds to an event of a type it writes
  * @property {<T>(fn: () => Promise<T>) => Promise<T>} [serial] both halves' writes, one at a time
  * @property {(e: any, r: Resolved) => Promise<void> | void} [logged] an event it wrote, for the other half
+ * @property {(scope: string) => void} [kept] it wrote wakes into a conversation that isn't open (leftClosed), for the other half
  * @property {(call: { id: string, name: string, input: any, wake: string }) => Promise<import('./tools.js').ToolOutput | null>} [gate] a call not run, and its result
  * @property {(why: import('../llm/fallback.js').Why, e: unknown, recaps: Wake[]) => boolean | import('../llm/fallback.js').Why} [failed] true: the other half tells the user (or nobody waited), so no card;
  *   a why: the card says that instead (both halves down); recaps: asked for in the turn that failed, untold
@@ -1048,8 +1049,9 @@ export class Agent {
     this.#lastPrompt = transcript.lastCall?.prompt ?? 0;
     this.#clearTimer();
     this.owed = owed;
+    // Why it was left is kept until an open takes something up: Koe, standing down for Kokoro, may take up its own line at a later one.
     const left = this.#leftOwing.get(scope);
-    this.#leftOwing.delete(scope);
+    if (owed) this.#leftOwing.delete(scope);
     if (owed) {
       // When the user's line she takes up was sent, once that is long ago: "in 20 minutes" counts from then.
       const when = this.#whenSent(transcript.sentAt, scope);
@@ -1092,7 +1094,7 @@ export class Agent {
     const elsewhere = this.#queue.filter(which);
     for (const s of new Set(elsewhere.map((w) => /** @type {string} */ (w.scope)))) {
       const those = elsewhere.filter((w) => w.scope === s);
-      await this.#keepIn(s, those);
+      await this.#keepIn(s, those, true);
       this.#queue = this.#queue.filter((w) => !those.includes(w));
     }
   }
@@ -1100,26 +1102,36 @@ export class Agent {
   /**
    * Writes wakes into a conversation that isn't open (#keepWakes, #keepFor). A reminder among them is shown now, as one firing for a conversation that
    * isn't open is (live.js), taken off its wake first, which says so; its entry settles what was held. A fleeting wake is let go. Never rejects for a write.
-   * @param {string} scope @param {Wake[]} wakes
+   * @param {string} scope @param {Wake[]} wakes @param {boolean} [queued] they waited in this half's queue, so they are marked as its turn would have marked them (#keptIn)
    */
-  async #keepIn(scope, wakes) {
+  async #keepIn(scope, wakes, queued = false) {
     const owed = wakes.flatMap((w) => w.fallbacks ?? []);
     for (const w of wakes) if (w.fallbacks?.length) Object.assign(w, { fallbacks: [], shown: true });
     if (owed.length) await this.remind(owed, scope);
     wakes = wakes.filter((w) => !w.fleeting);
     if (!wakes.length) return;
-    await this.#logWakes(wakes, newId('w'), false, { log: this.#keptIn(scope), trip: scope === ME ? null : scope }).then(() => this.#leftClosed(scope), (e) => this.#notSaved(e));
+    await this.#logWakes(wakes, newId('w'), false, { log: this.#keptIn(scope, queued), trip: scope === ME ? null : scope }).then(() => this.leftClosed(scope), (e) => this.#notSaved(e));
   }
 
-  /** A wake was written into a conversation that isn't open: unless an open cut its turn (that is said), it came while it was closed. @param {string} scope */
-  #leftClosed(scope) {
+  /**
+   * A wake was written into a conversation that isn't open: unless an open cut its turn (that is said), it came while it was closed. Koe's half says so to
+   * Kokoro's too (Half.kept): else she is told annai restarted, of a line Koe still held. @param {string} scope
+   */
+  leftClosed(scope) {
     if (!this.#leftOwing.has(scope)) this.#leftOwing.set(scope, 'closed');
+    this.#half.kept?.(scope);
   }
 
-  /** A writer for a conversation that isn't open, whose lines are heard like the open one's. @param {string} scope */
-  #keptIn(scope) {
+  /**
+   * A writer for a conversation that isn't open, whose lines are heard like the open one's. Wake records keep their half's mark, as one written in its turn
+   * does: unmarked, Kokoro reads Koe's as hers, and the chat draws hers beside Koe's. What comes for Kokoro with the conversation closed has none, as Koe never
+   * got it; nor has Koe's of a recap: asked aloud, it was given to Koe alone (Halves.wake), so Kokoro can take it from there. @param {string} scope @param {boolean} queued
+   */
+  #keptIn(scope, queued) {
     return async (/** @type {any} */ ev) => {
-      const stored = await record(this.store, scope, { now: this.#stamp(scope), ...ev });
+      const marked = ev.type === 'wake' && (this.#half.name === 'koe' ? !ev.data.reasons.some((/** @type {any} */ r) => r.kind === 'recap') : queued);
+      const mark = marked ? this.#mark(ev.type) : {};
+      const stored = await record(this.store, scope, { now: this.#stamp(scope), ...ev, data: { ...ev.data, ...mark } });
       this.#emit('event', stored);
       return stored;
     };

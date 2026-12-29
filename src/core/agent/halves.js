@@ -390,6 +390,7 @@ export class Halves {
         // A call that saw "Kokoro was stopped": what Koe asks from now on, it asks knowing.
         calling: (context) => { if (context && context.to >= this.#stopped.seq) this.#stopped.on = false; },
         hold: () => 0, // Koe answers at once (GATHER)
+        kept: (scope) => this.kokoro.leftClosed(scope),
         // Koe waits for no note where Kokoro tells the user herself. A wait for nothing passed on goes on as ever.
         gate: async ({ name }) => (name === 'wait' && this.#direct() && !annais(this.koe.kinds) && (this.#asked || this.kokoro.toldAll) ? { content: /* en */ 'Kokoro tells the user itself.', endTurn: true } : null),
         paused: () => !this.#kokoroCut,
@@ -1121,11 +1122,12 @@ export class Halves {
    * Words held before the files they go with are kept (composer.js handOver), under the id their message then takes (send, wake); send's own held copy has the
    * files too. coming: how many files, for a page that dies before they are kept: the next one says so; with them alone, `text` is what a message with no words says
    * (PHOTO_ONLY, FILES_ONLY). handed, handover: the files kept already, which go with the words should the new ones never come. With no text, the copy is let go.
-   * @param {string} text @param {{ scope: string, typed?: boolean, coming?: number, line?: string, handed?: import('../handover.js').HandedFile[], handover?: string }} o
+   * @param {string} text @param {{ scope: string, typed?: boolean, coming?: number, line?: string, handed?: import('../handover.js').HandedFile[], handover?: string, files?: string[] }} o
+   *   files: added to Files by hand (bring-in.js), held as their `file` wake is
    * @returns {{ line: string, sent: number }} its id and when they sent it, for send
    */
   holdLine(text, o) {
-    return this.kokoro.holdLine({ text: text.trim(), ...(o.typed ? { typed: true } : {}), ...(o.coming ? { coming: o.coming } : {}), ...(o.line ? { line: o.line } : {}), ...(o.handed?.length ? { handed: o.handed, handover: o.handover } : {}) }, o.scope);
+    return this.kokoro.holdLine({ text: text.trim(), ...(o.typed ? { typed: true } : {}), ...(o.coming ? { coming: o.coming } : {}), ...(o.line ? { line: o.line } : {}), ...(o.handed?.length ? { handed: o.handed, handover: o.handover } : {}), ...(o.files ? { kind: 'file', files: o.files } : {}) }, o.scope);
   }
 
   /** annai's own question for one of Kokoro's tools (Agent.confirm). @param {Parameters<Agent['confirm']>} a */
@@ -1710,10 +1712,10 @@ export class Halves {
     if (e.type === 'tool.result' && e.data?.name === 'tell_kokoro') this.#asking = false;
     const answered = (out && !(this.#owed = this.#asking)) || failed;
     // A hand-over typed to Koe is Kokoro's to file: its turn carries it, so what it does can be undone.
-    // A line written as another conversation opens wakes no turn there: she takes it up when they come back. While her turn in its own still ends, it waits in her queue, so that
+    // A line written as another conversation opens wakes no turn there: she takes it up when they come back, told of that (leftClosed). While her turn in its own still ends, it waits in her queue, so that
     // turn's record leaves it owed (loop.js #marked).
     const left = e.scope !== (this.kokoro.target ?? ME) && !(this.kokoro.turning && this.kokoro.scope === e.scope);
-    if (typed && left) return;
+    if (typed && left) return void this.kokoro.leftClosed(e.scope);
     if (typed) this.#wakeKokoro({ kind: 'user', from: 'koe', seq: e.seq, scope: e.scope, text: String(r.texts.text ?? e.data.text ?? ''), logged: true, ...(e.data.handover ? { handover: e.data.handover } : {}) });
     else if (answered) this.#wakeKokoro({ kind: 'cue', text: ANSWERED, logged: true, input: true });
     else if (e.type === 'heard') this.#cue ||= !e.data?.dismissed;
