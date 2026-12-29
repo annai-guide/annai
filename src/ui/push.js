@@ -1,4 +1,4 @@
-import { fromBase64Url, ownBuffer } from '../core/bytes.js';
+import { fromBase64Url, toBase64Url, ownBuffer } from '../core/bytes.js';
 import { platform, isStandalone } from './platform.js';
 import { t } from './dom.js';
 
@@ -31,7 +31,9 @@ function subOf(s) {
   const p256dh = s.getKey('p256dh');
   const auth = s.getKey('auth');
   if (!p256dh || !auth) throw new Error(t`The phone's push subscription has no keys. Turn notifications off and on again.`);
-  return { endpoint: s.endpoint, p256dh: new Uint8Array(p256dh), auth: new Uint8Array(auth) };
+  // What it was made with: WebKit (since iOS 16.4), Chromium and Firefox say; a browser that says nothing leaves it out.
+  const made = s.options?.applicationServerKey;
+  return { endpoint: s.endpoint, p256dh: new Uint8Array(p256dh), auth: new Uint8Array(auth), ...(made ? { key: toBase64Url(new Uint8Array(made)) } : {}) };
 }
 
 /** The stand-in subscription, when a test set one. @returns {Sub | null} */

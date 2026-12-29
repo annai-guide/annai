@@ -6,6 +6,7 @@ import { startPushService } from '../fakes/push-service.js';
 import { PushMirror } from '../../src/core/push/mirror.js';
 import { tracedFetch } from '../../src/core/agent/net.js';
 import { SYS_DEVICE } from '../../src/core/scopes.js';
+import { toBase64Url, fromBase64Url } from '../../src/core/bytes.js';
 
 export { at, iso, LA };
 export const RELAY = 'https://push.annai.guide';
@@ -28,8 +29,11 @@ export function fakeSource(service) {
     get: async () => s.sub,
     /** @param {string} key */
     subscribe: async (key) => {
-      if (s.allowed !== 'granted') throw new Error('not allowed');
-      s.sub = await service.subscribe(key);
+      if (s.allowed !== 'granted') throw new DOMException('Permission denied.', 'NotAllowedError');
+      // As a browser gives it: the bytes, not the text it was given; and one made with another key is refused while the old one lives.
+      const made = toBase64Url(/** @type {Uint8Array} */ (fromBase64Url(key)));
+      if (s.sub && s.sub.key !== made) throw new DOMException('A subscription with a different application server key already exists.', 'InvalidStateError');
+      s.sub = { ...await service.subscribe(key), key: made };
       s.made++;
       return s.sub;
     },

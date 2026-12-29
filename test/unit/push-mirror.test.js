@@ -1,5 +1,6 @@
-import { test } from 'node:test';
+import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { browserSource } from '../../src/ui/push.js';
 import { pushKit, relayRig, RELAY, at, iso, LA } from './push-kit.js';
 import { moves, plan, GRACE_MS, MAX_WAITING, PAD, FILE, TOKENS, MOVE_MS, NEAR_MS, CALM_MS, LONG_SENT_MS } from '../../src/core/push/mirror.js';
 import { relayAddress, relayClient, RelayError } from '../../src/core/push/relay-client.js';
@@ -572,14 +573,28 @@ test("a test notification after the relay's key changed, the relay lost before t
   }
 });
 
-test('Save address, the new relay lost before its first notification: no "tap Turn on notifications again" while they are on, and the reminders reach it by themselves', async () => {
+/**
+ * The reminders wait at the old relay again, for the subscription the phone has now, made with the key that relay signs with (the push
+ * service takes nothing else), and nothing for one that ended.
+ * @param {Awaited<ReturnType<typeof halfway>>['k']} k @param {(list: any[]) => number} reach
+ */
+async function backAtHome(k, reach) {
+  assert.equal((await k.mirror.status()).relay, RELAY, 'the old address is the saved one');
+  assert.equal(k.source.sub.serverKey, await k.key());
+  const waiting = await k.waiting();
+  assert.deepEqual([reach(waiting), waiting.length], [2, 2]);
+}
+
+test('Save address, the new relay lost after its key: the error, the old address stays saved and the reminders are back at its relay by themselves; saved again once it answers, they move', async () => {
   const { k, other, reach, lose } = await halfway();
   try {
     lose();
     await assert.rejects(k.mirror.setRelay(OTHER), (/** @type {any} */ e) => /couldn't reach the relay at relay\.example/.test(e.shown) && !/Nothing was turned on|Turn on notifications/.test(e.shown));
     await k.flush(MIN);
+    await backAtHome(k, reach);
     other.net.down.clear();
-    await k.flush(10 * MIN);
+    await k.mirror.setRelay(OTHER);
+    await k.flush();
     assert.equal(reach(await other.env.RELAY.waiting()), 2);
     assert.equal((await k.waiting()).length, 0, 'the old relay has them called off');
   } finally {
@@ -587,19 +602,192 @@ test('Save address, the new relay lost before its first notification: no "tap Tu
   }
 });
 
-test('Save address, the new relay lost before its first notification, then the old address saved again: the reminders are all back at the old one', async () => {
-  const { k, reach, lose } = await halfway();
+test('Save address on a phone too full to write: the error, the old address stays saved, and nothing is said over and over; with room again the reminders are back at its relay by themselves', async () => {
+  const { k, reach } = await halfway();
   try {
-    lose();
-    await assert.rejects(k.mirror.setRelay(OTHER));
-    await k.flush(MIN);
-    await k.mirror.setRelay(RELAY);
-    await k.flush();
-    assert.equal(reach(await k.waiting()), 2);
-    assert.equal(k.source.sub.serverKey, await k.key(), 'with its own key, so the push service takes what it sends');
-    assert.equal((await k.waiting()).length, 2, 'and nothing for the subscription that ended');
+    const write = k.ws.write.bind(k.ws);
+    k.ws.write = /** @type {any} */ (async (/** @type {any[]} */ ...a) => {
+      if (a[1] === FILE) throw new StorageFullError();
+      return /** @type {any} */ (write)(...a);
+    });
+    await assert.rejects(k.mirror.setRelay(OTHER), StorageFullError);
+    const shown = k.pushed().length; // the new relay's "Notifications are on" came before the write
+    await k.flush(10 * MIN);
+    assert.equal(k.pushed().length, shown, 'no notification while it cannot be written down');
+    assert.equal(k.source.made, 3, 'and one new subscription with the old key, no more');
+    k.ws.write = write;
+    await k.flush(2 * MIN);
+    await backAtHome(k, reach);
   } finally {
     await k.stop();
+  }
+});
+
+test('Save address, annai closed after the new subscription and before it is written down: opened again, the reminders are back at the old relay by themselves', async () => {
+  const { k, reach } = await halfway();
+  try {
+    // The new relay's first notification gets no answer, and annai is closed on it.
+    const through = k.mirror.fetch;
+    /** @type {(v?: unknown) => void} */
+    let asked = () => {};
+    const sending = new Promise((resolve) => { asked = resolve; });
+    k.mirror.fetch = async (url, init) => {
+      if (url.startsWith(OTHER) && init?.method === 'POST') {
+        asked();
+        return new Promise(() => {});
+      }
+      return through(url, init);
+    };
+    await Promise.race([sending, k.mirror.setRelay(OTHER)]); // a Save that fails before it gets that far fails the row
+    await k.reopen();
+    await k.flush();
+    await backAtHome(k, reach);
+  } finally {
+    await k.stop();
+  }
+});
+
+test('Save address, a new address with the same key, lost before its first notification: the old one stays saved and keeps the reminders', async () => {
+  const { k, other, reach, lose } = await halfway();
+  try {
+    other.env.VAPID_KEY = k.env.VAPID_KEY;
+    lose();
+    await assert.rejects(k.mirror.setRelay(OTHER));
+    await k.mirror.sync(); // the next one, whatever brings it
+    await k.flush();
+    await backAtHome(k, reach);
+    assert.equal(k.source.made, 1, 'the same subscription all along');
+  } finally {
+    await k.stop();
+  }
+});
+
+/** The phone's next subscribe fails once, as a browser's does when its push service can't be reached. @param {Awaited<ReturnType<typeof halfway>>['k']} k */
+function unreachedOnce(k) {
+  const real = k.source.subscribe;
+  k.source.subscribe = async () => {
+    k.source.subscribe = real;
+    throw new DOMException('Registration failed - push service error', 'AbortError');
+  };
+}
+
+test('Save address, the push service not reached for the new subscription: the old address stays, and the reminders are back at its relay by themselves', async () => {
+  const { k, reach } = await halfway();
+  try {
+    unreachedOnce(k);
+    await assert.rejects(k.mirror.setRelay(OTHER), { name: 'AbortError' });
+    await k.flush();
+    await backAtHome(k, reach);
+    assert.equal(k.notices.length, 0, 'and no card');
+  } finally {
+    await k.stop();
+  }
+});
+
+test('the phone refuses the new subscription: the card says the phone turned notifications off, after Save and after a new key', async () => {
+  const { k } = await halfway();
+  try {
+    const real = k.source.subscribe;
+    k.source.subscribe = async () => { throw new DOMException('Permission denied.', 'NotAllowedError'); };
+    await assert.rejects(k.mirror.setRelay(OTHER), { name: 'NotAllowedError' });
+    await k.flush();
+    assert.equal(k.notices.length, 1, 'the card comes by itself');
+    assert.match(k.notices[0].body, /tap Turn on notifications/);
+    assert.equal((await k.mirror.status()).problem?.needsYou, true);
+    // A new key, and the phone refuses the subscription made for it.
+    k.source.subscribe = real;
+    await k.mirror.turnOn();
+    await k.flush();
+    k.env.VAPID_KEY = await newVapidJwk();
+    k.source.subscribe = async () => { throw new DOMException('Permission denied.', 'NotAllowedError'); };
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('18:00') }, fallback: 'Bed.' });
+    await k.flush();
+    const { problem } = await k.mirror.status();
+    assert.equal(problem?.needsYou, true);
+    assert.match(String(problem?.message), /tap Turn on notifications/);
+  } finally {
+    await k.stop();
+  }
+});
+
+test('the push service not reached in a sync: no card, tried again by itself, and the reminders wait again', async () => {
+  const { k, reach } = await halfway();
+  try {
+    unreachedOnce(k);
+    k.source.sub = null; // the phone lost its subscription
+    await k.mirror.sync();
+    assert.equal(k.notices.length, 0);
+    const st = await k.mirror.status();
+    assert.equal(st.problem?.needsYou, false);
+    assert.match(String(st.problem?.message), /no connection.*annai tries again by itself\.$/);
+    assert.equal(st.waiting, 0, 'nothing waits for a phone with no subscription');
+    await k.flush(2 * MIN);
+    await backAtHome(k, reach);
+    assert.equal((await k.mirror.status()).problem, null);
+  } finally {
+    await k.stop();
+  }
+});
+
+test('the push service not reached after the relay got a new key: no card, tried again by itself with that key, and the reminders wait again', async () => {
+  const { k, reach } = await halfway();
+  try {
+    k.env.VAPID_KEY = await newVapidJwk();
+    unreachedOnce(k);
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('18:00') }, fallback: 'Bed.' });
+    await k.mirror.sync(); // the relay says the key is wrong, and the new subscription isn't made
+    const { problem } = await k.mirror.status();
+    assert.equal(problem?.needsYou, false);
+    assert.match(String(problem?.message), /annai tries again by itself\.$/);
+    assert.equal(k.notices.length, 0);
+    await k.flush(2 * MIN);
+    assert.equal(k.source.made, 2, 'one new subscription, with the new key');
+    assert.equal(k.source.sub.serverKey, await k.key());
+    assert.equal(reach(await k.waiting()), 3);
+  } finally {
+    await k.stop();
+  }
+});
+
+test('a relay that writes its key with padding keeps the subscription made with it: none is made anew', async () => {
+  const k = await pushKit({ live: false });
+  try {
+    const through = k.mirror.fetch;
+    k.mirror.fetch = async (url, init) => {
+      if (url.endsWith('/v1/vapid')) return new Response(JSON.stringify({ key: `${await k.key()}=` }));
+      const body = init?.body ? JSON.parse(String(init.body)) : null;
+      return through(url, body ? { ...init, body: JSON.stringify({ ...body, key: body.key.replace(/=$/, '') }) } : init);
+    };
+    await k.mirror.turnOn(RELAY);
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('16:00') }, fallback: 'Tea time.' });
+    await k.flush();
+    await k.mirror.sync();
+    assert.equal(k.source.made, 1);
+    assert.equal((await k.waiting()).length, 1);
+  } finally {
+    await k.stop();
+  }
+});
+
+test("the phone's subscription says which key it was made with, as unpadded base64url, and nothing where the browser gives none", async () => {
+  mock.timers.enable({ apis: ['setTimeout'] }); // the 10 s wait for the service worker
+  const had = Object.getOwnPropertyDescriptor(globalThis.navigator, 'serviceWorker');
+  const bytes = crypto.getRandomValues(new Uint8Array(65));
+  /** @type {any} */
+  let options = { applicationServerKey: bytes.buffer };
+  const sub = () => ({ endpoint: 'https://push.example/1', getKey: () => new ArrayBuffer(16), options });
+  const ready = Promise.resolve({ pushManager: { getSubscription: async () => sub() } });
+  Object.defineProperty(globalThis.navigator, 'serviceWorker', { configurable: true, value: { ready } });
+  try {
+    assert.equal((await browserSource().get())?.key, toBase64Url(bytes));
+    options = { applicationServerKey: null };
+    assert.equal((await browserSource().get())?.key, undefined);
+    options = undefined;
+    assert.equal((await browserSource().get())?.key, undefined);
+  } finally {
+    if (had) Object.defineProperty(globalThis.navigator, 'serviceWorker', had);
+    else delete (/** @type {any} */ (globalThis.navigator)).serviceWorker;
+    mock.timers.reset();
   }
 });
 

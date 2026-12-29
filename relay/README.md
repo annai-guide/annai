@@ -209,8 +209,8 @@ A release never starts a relay that is disabled, at home or on the server: disab
 1. Start the new relay with a key of its own (it makes one at its first start), and check it at an address of its own
    (`node scripts/check-relay.mjs <address>`).
 2. When nothing waits at the old one, point the relay's name at the new one. Nothing waits when, as root,
-   `grep -l '"m:' /var/lib/private/annai-relay/relay.json.d/*.json` names no file (a phone's file itself stays for up to 60 days
-   after its last notification).
+   `grep -l '"m:' /var/lib/private/annai-relay/relay.json.d/*.json` names no file (that path is the one of the unit above; a phone's
+   file itself stays for up to 60 days after its last notification).
 3. Leave the old one on for 30 days, the furthest ahead a reminder can be. The way back is the name again; leave the new one on
    too, as it sends what it was given.
 
