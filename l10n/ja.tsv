@@ -628,22 +628,22 @@ iy9qtd	ok	Something on this device changed while exporting, so nothing was expor
 13a6l3r	ok	There is nothing to export.	エクスポートするものがありません。	src/core/archive.js:83	
 am2v0c	ok	API keys can only be included in an encrypted backup of everything.	APIキーを含められるのは、すべてを含む暗号化バックアップだけです。	src/core/archive.js:83	Note: "a backup of everything" is the kind (everything, not one trip); すべてを暗号化した read as "encrypted everything".
 4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	このファイルは暗号化されています。開くにはパスフレーズを入力してください。	src/core/archive.js:103	
-1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	このファイルは新しいバージョンのannaiで作られています。annaiをアップデートしてから、もう一度開いてください。	src/core/archive.js:528	
-q7ee2s	ok	This file is damaged: {0}	このファイルは壊れています：{0}	src/core/archive.js:532	{0} = errors; Note: {0} is a developer's detail, in English.
-4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	このファイルには安全でないファイルパス（{0}）が含まれているため、開けません。	src/core/archive.js:535	{0} = path
-1p3jxm7	ok	This link has a key, but the file there isn't encrypted, so it isn't the one the link was made for. Ask whoever sent it for a new link.	このリンクにはキーが付いていますが、リンク先のファイルは暗号化されていないため、本来のファイルではありません。送った人に新しいリンクをもらってください。	src/core/archive.js:555	
-hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	このファイルはannaiのファイルではないか、壊れています（{0}）。	src/core/archive.js:563	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	このzipはannaiのファイルではありません（annai-archive.jsonがありません）。	src/core/archive.js:565	
-j0v5kk	ok	This file is damaged: its manifest is not readable.	このファイルは壊れています：マニフェストを読み取れません。	src/core/archive.js:572	
-lfeohr#other	ok	This file is damaged: {0} are missing.	このファイルは壊れています：{0}がありません。	src/core/archive.js:578	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
-1ujco5p	ok	This file is damaged: its keys are not readable.	このファイルは壊れています：キーを読み取れません。	src/core/archive.js:594	
-1aqa7w5	ok	This file is damaged ({0}).	このファイルは壊れています（{0}）。	src/core/archive.js:606	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1txsojx	ok	This file is damaged: {0} was changed.	このファイルは壊れています：{0}が変更されています。	src/core/archive.js:611	{0} = name
-21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	このファイルは壊れています：{1}の{0}行目を読み取れません。	src/core/archive.js:637	{0} = i + 1; {1} = name
-1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	このファイルは壊れています：{1}の{0}行目：{2}	src/core/archive.js:641	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
-syvqmc	ok	This file is damaged: its plugin list is not readable.	このファイルは壊れています：プラグインの一覧を読み取れません。	src/core/archive.js:946	
-qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	読み込み中にこのファイルの内容の一部がこの端末から削除されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:994	
-cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	読み込み中に、置き換え対象のデータがこの端末で変更されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:995	
+1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	このファイルは新しいバージョンのannaiで作られています。annaiをアップデートしてから、もう一度開いてください。	src/core/archive.js:529	
+q7ee2s	ok	This file is damaged: {0}	このファイルは壊れています：{0}	src/core/archive.js:533	{0} = errors; Note: {0} is a developer's detail, in English.
+4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	このファイルには安全でないファイルパス（{0}）が含まれているため、開けません。	src/core/archive.js:536	{0} = path
+1p3jxm7	ok	This link has a key, but the file there isn't encrypted, so it isn't the one the link was made for. Ask whoever sent it for a new link.	このリンクにはキーが付いていますが、リンク先のファイルは暗号化されていないため、本来のファイルではありません。送った人に新しいリンクをもらってください。	src/core/archive.js:556	
+hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	このファイルはannaiのファイルではないか、壊れています（{0}）。	src/core/archive.js:564	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	このzipはannaiのファイルではありません（annai-archive.jsonがありません）。	src/core/archive.js:566	
+j0v5kk	ok	This file is damaged: its manifest is not readable.	このファイルは壊れています：マニフェストを読み取れません。	src/core/archive.js:573	
+lfeohr#other	ok	This file is damaged: {0} are missing.	このファイルは壊れています：{0}がありません。	src/core/archive.js:579	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
+1ujco5p	ok	This file is damaged: its keys are not readable.	このファイルは壊れています：キーを読み取れません。	src/core/archive.js:595	
+1aqa7w5	ok	This file is damaged ({0}).	このファイルは壊れています（{0}）。	src/core/archive.js:607	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1txsojx	ok	This file is damaged: {0} was changed.	このファイルは壊れています：{0}が変更されています。	src/core/archive.js:612	{0} = name
+21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	このファイルは壊れています：{1}の{0}行目を読み取れません。	src/core/archive.js:638	{0} = i + 1; {1} = name
+1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	このファイルは壊れています：{1}の{0}行目：{2}	src/core/archive.js:642	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
+syvqmc	ok	This file is damaged: its plugin list is not readable.	このファイルは壊れています：プラグインの一覧を読み取れません。	src/core/archive.js:947	
+qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	読み込み中にこのファイルの内容の一部がこの端末から削除されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:995	
+cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	読み込み中に、置き換え対象のデータがこの端末で変更されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:996	
 e0756x	ok	annai tries again later.	あとで自動的に再試行します。	src/core/backup.js:45	
 pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0}のプラグインが動いていません。「設定 → バックアップ」でこのバックアップ先を開き、オンにしてください。	src/core/backup.js:47	{0} = name
 al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	{0}の暗号化バックアップ用のパスフレーズを入力して、保存してください。	src/core/backup.js:48	{0} = name
@@ -851,19 +851,19 @@ xzxdhp	ok	The plugin didn't provide a model provider.	このプラグインは�
 2spuok	ok	Its plugin isn't annai's own. Install it again from where it came from.	そのプラグインはannai公式のものではありません。入手元からもう一度インストールしてください。	src/core/llm/service.js:434	
 1k9wkd0	ok	The plugin it names doesn't provide models, so it wasn't installed.	指定されているプラグインはモデルを提供していないため、インストールされませんでした。	src/core/llm/service.js:453	Note: said after the provider's name ("OpenRouter: …"); the plugin its record names.
 ubg3u	ok	It isn't in annai's catalog.	annaiのカタログにありません。	src/core/llm/service.js:472	
-3ds0qg	ok	Wikivoyage: {0}	Wikivoyage：{0}	src/core/pack/download.js:115	{0} = p.title
-1rb0o7n	ok	OpenStreetMap around {0}	{0}周辺のOpenStreetMap	src/core/pack/download.js:117	{0} = a; Note: a part of the offline pack: places from OpenStreetMap around a stop.
-hdsgog	ok	OpenStreetMap between {0} and {1}	{0}と{1}の間のOpenStreetMap	src/core/pack/download.js:117	{0} = a; {1} = b
-1e7u0sz	ok	Wikipedia's other editions between {0} and {1}	{0}と{1}の間のWikipedia（ほかの言語版）	src/core/pack/download.js:118	{0} = a; {1} = b
-1vz4hht	ok	Wikipedia's other editions near {0}	{0}付近のWikipedia（ほかの言語版）	src/core/pack/download.js:118	{0} = a; Note: a part of the offline pack: each language's Wikipedia summaries near a stop that its own list lacked, found through Wikidata.
-1ff3ec8	ok	Wikipedia near {0}	{0}付近のWikipedia	src/core/pack/download.js:119	{0} = a
-i9ok5g	ok	Wikipedia between {0} and {1}	{0}と{1}の間のWikipedia	src/core/pack/download.js:119	{0} = a; {1} = b
-1qn6l15	ok	{0} didn't answer in time.	{0}から時間内に応答がありませんでした。	src/core/pack/download.js:125	{0} = s.where
-16rip5y	ok	{0} stopped early: {1}.	{0}が途中で止まりました：{1}。	src/core/pack/download.js:126	{0} = s.where; {1} = s.remark; Note: {1} is the server's own words, in English.
-1ga0uyz	draft	all its servers had already failed in this download	今回のダウンロードでは、すべてのサーバーへの問い合わせを打ち切りました	src/core/pack/download.js:128	
-cvcpkl	ok	OpenStreetMap didn't answer ({0}).	OpenStreetMapから応答がありませんでした（{0}）。	src/core/pack/download.js:129	{0} = why.replace(/[.。]$/u, '')
-rhruvr	ok	{0} said: {1}.	{0}の応答：{1}。	src/core/pack/download.js:131	{0} = s.where; {1} = s.info; Note: {1} is the service's own words, in English.
-nejb7z	ok	{0} sent no text for {1}.	{0}から{1}の本文が届きませんでした。	src/core/pack/download.js:134	{0} = where; {1} = s.title
+3ds0qg	ok	Wikivoyage: {0}	Wikivoyage：{0}	src/core/pack/download.js:125	{0} = p.title
+1rb0o7n	ok	OpenStreetMap around {0}	{0}周辺のOpenStreetMap	src/core/pack/download.js:127	{0} = a; Note: a part of the offline pack: places from OpenStreetMap around a stop.
+hdsgog	ok	OpenStreetMap between {0} and {1}	{0}と{1}の間のOpenStreetMap	src/core/pack/download.js:127	{0} = a; {1} = b
+1e7u0sz	ok	Wikipedia's other editions between {0} and {1}	{0}と{1}の間のWikipedia（ほかの言語版）	src/core/pack/download.js:128	{0} = a; {1} = b
+1vz4hht	ok	Wikipedia's other editions near {0}	{0}付近のWikipedia（ほかの言語版）	src/core/pack/download.js:128	{0} = a; Note: a part of the offline pack: each language's Wikipedia summaries near a stop that its own list lacked, found through Wikidata.
+1ff3ec8	ok	Wikipedia near {0}	{0}付近のWikipedia	src/core/pack/download.js:129	{0} = a
+i9ok5g	ok	Wikipedia between {0} and {1}	{0}と{1}の間のWikipedia	src/core/pack/download.js:129	{0} = a; {1} = b
+1qn6l15	ok	{0} didn't answer in time.	{0}から時間内に応答がありませんでした。	src/core/pack/download.js:135	{0} = s.where
+16rip5y	ok	{0} stopped early: {1}.	{0}が途中で止まりました：{1}。	src/core/pack/download.js:136	{0} = s.where; {1} = s.remark; Note: {1} is the server's own words, in English.
+1ga0uyz	draft	all its servers had already failed in this download	今回のダウンロードでは、すべてのサーバーへの問い合わせを打ち切りました	src/core/pack/download.js:138	
+cvcpkl	ok	OpenStreetMap didn't answer ({0}).	OpenStreetMapから応答がありませんでした（{0}）。	src/core/pack/download.js:139	{0} = why.replace(/[.。]$/u, '')
+rhruvr	ok	{0} said: {1}.	{0}の応答：{1}。	src/core/pack/download.js:141	{0} = s.where; {1} = s.info; Note: {1} is the service's own words, in English.
+nejb7z	ok	{0} sent no text for {1}.	{0}から{1}の本文が届きませんでした。	src/core/pack/download.js:144	{0} = where; {1} = s.title
 aaicx8	ok	{0} couldn't be checked: {1}	{0}を確認できませんでした：{1}	src/core/package-updates.js:41	{0} = s.name ?? id; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
 trd90h	ok	It wasn't installed from an address, so annai has nowhere to look for an update.	アドレスからインストールしたものではないため、更新を確認できません。	src/core/package-updates.js:68	
 2olq9a	ok	The address now holds another package ({0}), so it wasn't updated. Remove this one and install that one if you want it.	そのアドレスのパッケージが別のもの（{0}）に変わっているため、アップデートしませんでした。そちらを使う場合は、これを削除してからインストールしてください。	src/core/package-updates.js:72	{0} = pkg.id
