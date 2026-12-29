@@ -2107,8 +2107,8 @@ test('two halves: a line typed while the conversation is tidied up before her fi
 // Its `wake` record is written where a turn takes it, as before, and lets the held copy go.
 const FERRY = '/files/ferry.pdf';
 const HOTEL = '/files/hotel.pdf';
-/** How often the chat draws "Shiori woke to look at…" for a file: once for each wake that isn't Kokoro's (talk.js). @param {any} k */
-const drawn = async (k) => (await eventsIn(k, ['wake'])).filter((e) => e.data.half !== 'kokoro' && e.data.reasons.some((/** @type {any} */ r) => r.kind === 'file')).length;
+/** How often the chat draws "Shiori woke to look at…" for a file: once for each wake that isn't Kokoro's (talk.js). @param {any} k @param {string} [scope] */
+const drawn = async (k, scope) => (await eventsIn(k, ['wake'], scope)).filter((e) => e.data.half !== 'kokoro' && e.data.reasons.some((/** @type {any} */ r) => r.kind === 'file')).length;
 /** They add a file to the open conversation, as bring-in.js does. @param {any} k @param {string} [path] */
 const addFile = async (k, path = FERRY) => {
   await k.ws.write(k.trip, path, new TextEncoder().encode('%PDF'), { author: 'user', type: 'application/pdf' });
@@ -2324,6 +2324,18 @@ for (const setup of [TWO, ALOUD]) for (const read of [true, false]) {
     assert.equal(await drawn(k), 1);
     const koes = (await Transcript.load(k.store, k.trip, { half: 'koe' })).messages;
     assert.match(linesOf(koes).join('\n'), /added a file: \/trip\/files\/ferry\.pdf/);
+  });
+}
+
+for (const setup of [ONE, TWO, ALOUD]) {
+  test(`a file added to a trip that isn't open: its line stands in that trip's chat (${setup})`, async (t) => {
+    useClock(t);
+    const k = await kit(setup);
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+    await k.ws.write(kyoto, FERRY, new TextEncoder().encode('%PDF'), { author: 'user', type: 'application/pdf' });
+    await k.agent.wake({ kind: 'file', scope: kyoto, files: [FERRY], text: `The user added a file: /trip${FERRY}` });
+    await idleAtOnce(k, 1e6);
+    assert.equal(await drawn(k, kyoto), 1);
   });
 }
 

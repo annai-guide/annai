@@ -1102,7 +1102,7 @@ export class Agent {
   /**
    * Writes wakes into a conversation that isn't open (#keepWakes, #keepFor). A reminder among them is shown now, as one firing for a conversation that
    * isn't open is (live.js), taken off its wake first, which says so; its entry settles what was held. A fleeting wake is let go. Never rejects for a write.
-   * @param {string} scope @param {Wake[]} wakes @param {boolean} [queued] they waited in this half's queue, so the other half has a copy of its own (#keptIn)
+   * @param {string} scope @param {Wake[]} wakes @param {boolean} [queued] they waited in this half's queue, so they are marked as its turn would have marked them (#keptIn)
    */
   async #keepIn(scope, wakes, queued = false) {
     const owed = wakes.flatMap((w) => w.fallbacks ?? []);
