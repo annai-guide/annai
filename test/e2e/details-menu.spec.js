@@ -606,6 +606,7 @@ test("the menu's every-frame measuring runs while it is open, and stops when it 
   };
   /** Frames keep coming: more than 5, where one is the most a stopped loop can still have pending. Waited for, as a loaded machine draws none for a while. */
   const running = async (/** @type {string} */ when) => {
+    await thirtyFrames(page); // a loop that ends after a few frames has ended by then
     const before = await frames();
     await expect.poll(async () => (await frames()) - before, when).toBeGreaterThan(5);
   };

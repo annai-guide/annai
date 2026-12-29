@@ -2299,7 +2299,7 @@ for (const setup of [TWO, ALOUD]) {
   });
 }
 
-// With two halves a file added while both are busy waits in both queues. A conversation left writes each half's copy into it, marked as one written in its turn is.
+// With two halves a file added while Koe is busy waits in its queue, and in Kokoro's too while she is busy (not read by then). A conversation left writes each half's copy into it, marked as one written in its turn is.
 for (const setup of [TWO, ALOUD]) for (const read of [true, false]) {
   test(`a file added while Koe is busy, the conversation then left: she is told of it once, and it is in what Koe reads (${read ? 'read by her before' : 'not read by then'}; ${setup})`, async (t) => {
     useClock(t);
