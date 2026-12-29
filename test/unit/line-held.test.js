@@ -2107,6 +2107,8 @@ test('two halves: a line typed while the conversation is tidied up before her fi
 // Its `wake` record is written where a turn takes it, as before, and lets the held copy go.
 const FERRY = '/files/ferry.pdf';
 const HOTEL = '/files/hotel.pdf';
+/** How often the chat draws "Shiori woke to look at…" for a file: once for each wake that isn't Kokoro's (talk.js). @param {any} k */
+const drawn = async (k) => (await eventsIn(k, ['wake'])).filter((e) => e.data.half !== 'kokoro' && e.data.reasons.some((/** @type {any} */ r) => r.kind === 'file')).length;
 /** They add a file to the open conversation, as bring-in.js does. @param {any} k @param {string} [path] */
 const addFile = async (k, path = FERRY) => {
   await k.ws.write(k.trip, path, new TextEncoder().encode('%PDF'), { author: 'user', type: 'application/pdf' });
@@ -2244,8 +2246,7 @@ test('a file added while she works, then another conversation opened: it is writ
     await k.agent.open(kyoto);
     await idleAtOnce(k, 1e6);
     assert.deepEqual([await wokeFor(k), await heldIn(k), await filesToRead(k.store, k.trip), (await eventsIn(k, ['msg.held'], kyoto)).length], [[[FERRY]], [], [FERRY], 0], setup);
-    const hers = (await eventsIn(k, ['wake'])).filter((e) => e.data.half !== 'koe' && e.data.reasons.some((/** @type {any} */ r) => r.kind === 'file'));
-    if (setup === ONE) assert.deepEqual(hers.map((e) => 'half' in e.data), [false], `${setup}: hers has no mark, so the chat shows its line`);
+    assert.equal(await drawn(k), 1, setup);
     await nextPage(k);
     assert.deepEqual([await wokeFor(k), await filesToRead(k.store, k.trip)], [[[FERRY]], []], setup);
     await nextPage(k);
@@ -2298,7 +2299,7 @@ for (const setup of [TWO, ALOUD]) {
   });
 }
 
-// With two halves a file added while Koe is busy waits in both queues. A conversation left writes Koe's copy into it, marked Koe's as one written in its turn is.
+// With two halves a file added while both are busy waits in both queues. A conversation left writes each half's copy into it, marked as one written in its turn is.
 for (const setup of [TWO, ALOUD]) for (const read of [true, false]) {
   test(`a file added while Koe is busy, the conversation then left: she is told of it once, and it is in what Koe reads (${read ? 'read by her before' : 'not read by then'}; ${setup})`, async (t) => {
     useClock(t);
@@ -2306,6 +2307,7 @@ for (const setup of [TWO, ALOUD]) for (const read of [true, false]) {
     const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
     k.agent.send('Q1 a?');
     await until(() => k.koeAsked.length === 1, 5000);
+    if (!read) await until(() => k.asked.length === 1, 5000).then(() => pause(200)); // her turn has begun too, so the file waits in both queues
     await addFile(k);
     await pause(200);
     k.at.hang = () => false;
@@ -2319,6 +2321,7 @@ for (const setup of [TWO, ALOUD]) for (const read of [true, false]) {
     // Koe owes nothing for the file, which she doesn't read: with voice off she is not woken. With voice on she takes up the line of theirs that was cut, or says Kokoro's note.
     const koeWoke = setup === TWO ? [] : [read ? 'Another conversation was opened before you answered' : 'a note from Kokoro'];
     assert.deepEqual(k.koeAsked.map((/** @type {any} */ x) => x.woke.split('.')[0]), koeWoke);
+    assert.equal(await drawn(k), 1);
     const koes = (await Transcript.load(k.store, k.trip, { half: 'koe' })).messages;
     assert.match(linesOf(koes).join('\n'), /added a file: \/trip\/files\/ferry\.pdf/);
   });

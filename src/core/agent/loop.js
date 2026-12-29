@@ -1094,7 +1094,7 @@ export class Agent {
     const elsewhere = this.#queue.filter(which);
     for (const s of new Set(elsewhere.map((w) => /** @type {string} */ (w.scope)))) {
       const those = elsewhere.filter((w) => w.scope === s);
-      await this.#keepIn(s, those);
+      await this.#keepIn(s, those, true);
       this.#queue = this.#queue.filter((w) => !those.includes(w));
     }
   }
@@ -1102,15 +1102,15 @@ export class Agent {
   /**
    * Writes wakes into a conversation that isn't open (#keepWakes, #keepFor). A reminder among them is shown now, as one firing for a conversation that
    * isn't open is (live.js), taken off its wake first, which says so; its entry settles what was held. A fleeting wake is let go. Never rejects for a write.
-   * @param {string} scope @param {Wake[]} wakes
+   * @param {string} scope @param {Wake[]} wakes @param {boolean} [queued] they waited in this half's queue, so the other half has a copy of its own (#keptIn)
    */
-  async #keepIn(scope, wakes) {
+  async #keepIn(scope, wakes, queued = false) {
     const owed = wakes.flatMap((w) => w.fallbacks ?? []);
     for (const w of wakes) if (w.fallbacks?.length) Object.assign(w, { fallbacks: [], shown: true });
     if (owed.length) await this.remind(owed, scope);
     wakes = wakes.filter((w) => !w.fleeting);
     if (!wakes.length) return;
-    await this.#logWakes(wakes, newId('w'), false, { log: this.#keptIn(scope), trip: scope === ME ? null : scope }).then(() => this.leftClosed(scope), (e) => this.#notSaved(e));
+    await this.#logWakes(wakes, newId('w'), false, { log: this.#keptIn(scope, queued), trip: scope === ME ? null : scope }).then(() => this.leftClosed(scope), (e) => this.#notSaved(e));
   }
 
   /**
@@ -1123,13 +1123,14 @@ export class Agent {
   }
 
   /**
-   * A writer for a conversation that isn't open, whose lines are heard like the open one's. Koe's wake records keep its mark: unmarked, Kokoro reads them as hers. A
-   * recap's keeps none: asked aloud, it was given to Koe alone (Halves.wake), so Kokoro can take it from there. @param {string} scope
+   * A writer for a conversation that isn't open, whose lines are heard like the open one's. Wake records keep their half's mark, as one written in its turn
+   * does: unmarked, Kokoro reads Koe's as hers, and the chat draws hers beside Koe's. What comes for Kokoro with the conversation closed has none, as Koe never
+   * got it; nor has Koe's of a recap: asked aloud, it was given to Koe alone (Halves.wake), so Kokoro can take it from there. @param {string} scope @param {boolean} queued
    */
-  #keptIn(scope) {
+  #keptIn(scope, queued) {
     return async (/** @type {any} */ ev) => {
-      const koes = ev.type === 'wake' && this.#half.name === 'koe' && !ev.data.reasons.some((/** @type {any} */ r) => r.kind === 'recap');
-      const mark = koes ? this.#mark(ev.type) : {};
+      const marked = ev.type === 'wake' && (this.#half.name === 'koe' ? !ev.data.reasons.some((/** @type {any} */ r) => r.kind === 'recap') : queued);
+      const mark = marked ? this.#mark(ev.type) : {};
       const stored = await record(this.store, scope, { now: this.#stamp(scope), ...ev, data: { ...ev.data, ...mark } });
       this.#emit('event', stored);
       return stored;
