@@ -377,10 +377,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Only the trip in play reminds
 - **Kind:** known limitation.
-- **What the user sees:** with two trips happening at once, the other's itinerary and location reminders wait until the user talks in it; opening it isn't enough. An itinerary reminder whose moment passes meanwhile doesn't come later. "Tell me when I get to (or leave) a place" is told then, however late, if they are still there (or still away). Time watches fire for both, and copies already at the relay still push. A stop changed meanwhile loses its copy, and has no reminder until they talk in that trip.
+- **What the user sees:** with two trips happening at once, the other's itinerary and location reminders wait until the user talks in it; opening it isn't enough. An itinerary reminder whose moment passes meanwhile doesn't come later. "Tell me when I get to (or leave) a place" is told then, however late, if they are still there (or still away). Time watches fire for both, and copies already at the relay still push. A stop changed meanwhile loses its copy, and has no reminder until they talk in that trip. When the phone has to subscribe anew, those copies are gone too, until they talk in that trip.
 - **Why:** one plan is followed at a time.
 - **Revisit when:** someone misses one.
-- **Approved:** 2026-11-05, the user picked "Only the one in play (Recommended)". The wider wording: 2026-11-06, the user picked "Yes, widen it (Recommended)". Until they talk in it, not until it's opened: 2026-11-06, the user picked "Talking moves it". A changed stop's copy goes: 2026-11-06, the user picked "Call it off (Recommended)". Wider words 2026-12-25: chief's decision C1399 (not the user's words).
+- **Approved:** 2026-11-05, the user picked "Only the one in play (Recommended)". The wider wording: 2026-11-06, the user picked "Yes, widen it (Recommended)". Until they talk in it, not until it's opened: 2026-11-06, the user picked "Talking moves it". A changed stop's copy goes: 2026-11-06, the user picked "Call it off (Recommended)". Wider words 2026-12-25: chief's decision C1399 (not the user's words). The copies a new subscription takes: 2026-12-29, chief's decision C1820 (not the user's words), Q-KI option (a); undo: "the mirror keeps the words of such a copy on the phone, to send it anew".
 
 ### A turn cut by a failed open doesn't resume on its own
 - **Kind:** known limitation.
