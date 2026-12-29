@@ -10,10 +10,11 @@ import { headersFor, parseHeaders } from '../../scripts/headers.mjs';
 import { relayBehind } from './relay-kit.js';
 
 // scripts/release.sh, run on a repository and a deploy folder of the test's own, with stand-ins for systemctl, sync, sleep, npm, wrangler,
-// ssh and rsync that write down their call, one for annai.guide that serves what was uploaded last, and one for push.annai.guide that is
-// the Node relay. Never the real ones: the script's lines for its folders, the relay's state folder, the site and the relay are replaced,
-// and the test stops if any path of the machine it is deployed on or of the small server, or an address of the real site or relay, is
-// left, or if ssh, rsync or systemctl would be the machine's own.
+// ssh and rsync that write down their call (rsync's then runs the real rsync, into the test's folder for the small server), one for
+// annai.guide that serves what was uploaded last, and one for push.annai.guide that is the Node relay. Never the real ones: the script's
+// lines for its folders, the relay's state folder, the site and the relay are replaced, and the test stops if any path of the machine it
+// is deployed on or of the small server, or an address of the real site or relay, is left, or if ssh, rsync or systemctl would be the
+// machine's own.
 
 const RELEASE = await readFile(new URL('../../scripts/release.sh', import.meta.url), 'utf8');
 const TOKEN = 'the-token-in-the-file';
@@ -23,6 +24,8 @@ const CHECK = ['check-site.mjs', 'build-release.mjs', 'headers.mjs', 'check-rela
 
 /** A stand-in's script: it writes its name and arguments, and what else it is told to, to the log. @param {string} name @param {string} [more] */
 const standIn = (name, more = '') => `#!/bin/sh\necho "${name} $*" >> "$LOG"\n${more}`;
+/** The same, each argument in brackets of its own: for the two whose arguments must reach them as the release wrote them. @param {string} name @param {string} more */
+const standInApart = (name, more) => `#!/bin/sh\n{ printf '${name}'; printf ' [%s]' "$@"; echo; } >> "$LOG"\n${more}`;
 /**
  * systemctl's: it knows of each unit whether it runs and whether it is enabled, as the real one does, in the folder units. is-enabled says
  * enabled, or disabled with exit code 1, and for a unit it can't be asked of, says only why, on stderr; a unit with a file <unit>.broken
@@ -46,29 +49,59 @@ for unit in "$@"; do
 done
 [ "$did" != stop ] || [ -z "$SIGNAL_AT_STOP" ] || kill -"$SIGNAL_AT_STOP" "$PPID"
 `);
-/** The small server's address. Its folder for the relay is a folder of the test's own, and what ssh is told runs in it. */
+/** The small server's address. Its folder for the relay is a folder of the test's own, and what ssh is told runs beside it. */
 const HOST = 'small.example';
+/**
+ * The small server's systemctl: it knows of the relay's unit whether it is enabled, disabled or not there at all, and answers each as the
+ * real one does. Told "no start" with SERVER, the unit fails to restart.
+ */
+const THERE_SYSTEMCTL = standIn('there: systemctl', `is=$(cat "$DIR/unit-there")
+case $1 in
+  is-enabled)
+    case $is in
+      enabled) echo enabled ;;
+      disabled) echo disabled; exit 1 ;;
+      *) echo "Failed to get unit file state for $2.service: No such file or directory" >&2; exit 1 ;;
+    esac ;;
+  restart)
+    [ "$is" != "not there" ] || { echo "Failed to restart $2.service: Unit $2.service not found." >&2; exit 5; }
+    [ "$SERVER" != "no start" ] || { echo "Job for $2.service failed." >&2; exit 1; } ;;
+esac
+`);
 /** What ssh says of a server that can't be reached. */
 const NO_ROUTE = `ssh: connect to host ${HOST} port 22: Connection timed out`;
 /**
- * rsync's, copying into the test's folder for the small server. Told with SERVER that it is gone, it says what ssh does; told that it is
- * cut, half a file has arrived when the connection ends.
+ * rsync's: the machine's own rsync, told everything the release told it but reaching the test's folder for the small server through a
+ * shell of this machine (OVER) in ssh's place. Told with SERVER that the server is gone, it says what ssh does.
  */
-const RSYNC = standIn('rsync', `for to; do :; done
-to=\${to#*:}
-[ "$SERVER" != gone ] || { echo "${NO_ROUTE}" >&2; exit 255; }
-[ -d "$to" ] || mkdir "$to"
-[ "$SERVER" != cut ] || { mkdir -p "$to/relay"; echo half > "$to/relay/way-back.mjs"; echo "rsync error: error in rsync protocol data stream (code 12)" >&2; exit 12; }
-while [ $# -gt 1 ]; do
-  case $1 in "$R"/*) cp -R "$1" "$to" ;; esac
+const rsyncStandIn = (/** @type {string} */ real) => standInApart('rsync', `[ "$SERVER" != gone ] || { echo "${NO_ROUTE}" >&2; exit 255; }
+left=$# was=
+while [ "$left" -gt 0 ]; do
+  arg=$1
   shift
+  if [ "$was" = -e ]; then set -- "$@" "$DIR/over"; else set -- "$@" "$arg"; fi
+  was=$arg
+  left=$((left - 1))
 done
+exec '${real}' "$@"
 `);
+/**
+ * What rsync reaches the small server by: it runs the far end of the copy here, with the machine's own rsync. Told with CUT, the
+ * connection stalls once that many bytes have gone there and ends a second later, as a lost one does: the far end has had the second to
+ * write what reached it (ended at once, the near end's death could end the far one first).
+ * @param {{ rsync: string, sleep: string }} real
+ */
+const over = (real) => `#!/bin/bash
+while [ "$1" != ${HOST} ]; do shift; done
+shift 2
+[ -n "$CUT" ] || exec '${real.rsync}' "$@"
+exec '${real.rsync}' "$@" < <(dd iflag=count_bytes count="$CUT" bs=4096 status=none; exec '${real.sleep}' 1)
+`;
 /**
  * ssh's: it runs the command there, in a shell whose sync and systemctl are the small server's own stand-ins. Told that the server is lost,
  * it can't be reached any more once the copy is made.
  */
-const SSH = standIn('ssh', `for command; do :; done
+const SSH = standInApart('ssh', `for command; do :; done
 [ "$SERVER" != lost ] || { echo "${NO_ROUTE}" >&2; exit 255; }
 PATH="$DIR/there:$PATH" exec sh -c "$command"
 `);
@@ -169,10 +202,15 @@ async function standInMachine(t) {
   }, 'now');
 
   for (const name of ['sync', 'sleep']) await writeFile(join(bin, name), standIn(name), { mode: 0o755 });
-  for (const [name, text] of Object.entries({ systemctl: SYSTEMCTL, rsync: RSYNC, ssh: SSH })) await writeFile(join(bin, name), text, { mode: 0o755 });
-  // On the small server a unit restarts, or fails to when SERVER says so.
+  // The machine's own programs that stand-ins hand on to: on PATH as it is before theirs go in front.
+  const [rsync, sleep] = execFileSync('sh', ['-c', 'command -v rsync; command -v sleep'], { env: clean }).toString().trim().split('\n');
+  for (const [name, text] of Object.entries({ systemctl: SYSTEMCTL, rsync: rsyncStandIn(rsync), ssh: SSH })) await writeFile(join(bin, name), text, { mode: 0o755 });
+  await writeFile(join(dir, 'over'), over({ rsync, sleep }), { mode: 0o755 });
   await writeFile(join(there, 'sync'), standIn('there: sync'), { mode: 0o755 });
-  await writeFile(join(there, 'systemctl'), standIn('there: systemctl', '[ "$SERVER" != "no start" ] || { echo "Job for $2.service failed." >&2; exit 1; }\n'), { mode: 0o755 });
+  await writeFile(join(there, 'systemctl'), THERE_SYSTEMCTL, { mode: 0o755 });
+  /** What the small server's systemctl knows of the relay's unit. @param {'enabled' | 'disabled' | 'not there'} is */
+  const setThere = (is) => writeFile(join(dir, 'unit-there'), `${is}\n`);
+  await setThere('enabled');
   // npm ci puts wrangler there, and its own copy of the lockfile last.
   await writeFile(join(dir, 'wrangler'), WRANGLER, { mode: 0o755 });
   await writeFile(join(bin, 'npm'), standIn('npm', 'mkdir -p node_modules/.bin && cp -p "$DIR/wrangler" node_modules/.bin/wrangler && touch node_modules/.package-lock.json\n'), { mode: 0o755 });
@@ -207,7 +245,7 @@ async function standInMachine(t) {
   };
   const tokenFile = join(dir, 'token');
   return {
-    older, mute, now, commit, release, git, dir, repo, deploy, state, server, log, installed, tokenFile, site, relay, setUnit, folder:(/** @type {string} */ c) => join(deploy, 'releases', c),
+    older, mute, now, commit, release, git, dir, repo, deploy, state, server, log, installed, tokenFile, site, relay, setUnit, setThere, folder:(/** @type {string} */ c) => join(deploy, 'releases', c),
     printed: () => printed,
     /** Makes a unit one that fails to start. @param {string} name */
     breakUnit: (name) => writeFile(join(units, `${name}.broken`), ''),
@@ -699,17 +737,32 @@ test('with no token and nobody at the relay\'s address, the release ends with co
 });
 
 /** The calls that bring a relay to the small server, there and here; ssh's without the command it is told. @param {string[]} calls */
-const serverCalls = (calls) => calls.filter((c) => /^(?:rsync|ssh|there:) /.test(c)).map((c) => (c.startsWith('ssh ') ? c.slice(0, c.indexOf(' cd ')) : c));
-const OPTIONS = '-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ControlPath=none';
+const serverCalls = (calls) => calls.filter((c) => /^(?:rsync|ssh|there:) /.test(c)).map((c) => (c.startsWith('ssh ') ? c.slice(0, c.indexOf(' [sync ')) : c));
+const OPTIONS = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', '-o', 'ServerAliveInterval=10', '-o', 'ControlPath=none'];
+/** A program and its arguments as standInApart logs them. @param {string} name @param {string[]} args */
+const apart = (name, ...args) => `${name} ${args.map((a) => `[${a}]`).join(' ')}`;
 /** What they are for a release that gets there. @param {{ folder: (c: string) => string, server: string }} m @param {string} c */
 const brought = (m, c) => [
-  `rsync -a --delete --timeout=20 -e ssh ${OPTIONS} ${m.folder(c)}/relay ${m.folder(c)}/package.json ${HOST}:${m.server}/next/`,
-  `ssh ${OPTIONS} -n ${HOST}`, 'there: sync ', 'there: systemctl restart annai-relay',
+  apart('rsync', '-a', '--delete-after', '--delay-updates', '--timeout=20', '-e', ['ssh', ...OPTIONS].join(' '), `${m.folder(c)}/relay`, `${m.folder(c)}/package.json`, `${HOST}:${m.server}/`),
+  apart('ssh', ...OPTIONS, '-n', HOST), 'there: sync ', 'there: systemctl is-enabled annai-relay', 'there: systemctl restart annai-relay',
 ];
-/** The relay's program in a folder of the small server's. @param {{ server: string }} m @param {string} [folder] */
-const program = (m, folder = 'current') => readFile(join(m.server, folder, 'relay/serve.mjs'), 'utf8');
+const DISABLED_THERE = 'annai-relay is disabled there: not restarted\n';
+/** The relay's program on the small server. @param {{ server: string }} m */
+const program = (m) => readFile(join(m.server, 'relay/serve.mjs'), 'utf8');
+/** The names and bytes of a folder's files, but for what a cut rsync keeps aside. @param {string} folder */
+async function files(folder) {
+  /** @type {Record<string, string>} */
+  const found = {};
+  for (const e of await readdir(folder, { recursive: true, withFileTypes: true })) {
+    const path = join(e.parentPath, e.name).slice(folder.length + 1);
+    if (e.isFile() && !path.split('/').includes('.~tmp~')) found[path] = await readFile(join(folder, path), 'utf8');
+  }
+  return found;
+}
+/** What a release brings the small server: its relay and package.json. @param {{ folder: (c: string) => string }} m @param {string} c */
+const sent = async (m, c) => Object.fromEntries(Object.entries(await files(m.folder(c))).filter(([path]) => path.startsWith('relay/') || path === 'package.json'));
 
-test('with a small server named, the relay goes there whole once home has the release, one command switches to it and restarts it, and only then do the looks begin', async (t) => {
+test('with a small server named, the relay goes there once home has the release and is restarted, a file the release no longer has goes, and only then do the looks begin', async (t) => {
   const m = await standInMachine(t);
   await m.nameToken();
   m.git('config', 'annai.relayHost', HOST);
@@ -719,18 +772,57 @@ test('with a small server named, the relay goes there whole once home has the re
   m.site.by = () => { before[0] ??= soFar(); return 'cloudflare'; };
   m.relay.instead = () => { before[1] ??= soFar(); return null; };
   const r = await m.release(m.now);
-  assert.deepEqual([r.code, r.stderr, r.stdout, r.current], [0, '', `The relay on ${HOST} is restarted with ${m.now}'s\n${served(m, m.now)}`, `releases/${m.now}`]);
+  assert.deepEqual([r.code, r.stderr, r.stdout, r.current], [0, '', `The relay on ${HOST} now has ${m.now}'s\n${served(m, m.now)}`, `releases/${m.now}`]);
   assert.deepEqual(r.calls.filter((c) => !/^(?:ssh|there:) /.test(c)), ['sync ', 'sync ', ...upload(m, m.now, 'before'), 'sync ', ...RESTARTS, brought(m, m.now)[0]]);
   assert.deepEqual(before, [brought(m, m.now), brought(m, m.now)]);
-  assert.deepEqual(await readdir(m.server), ['current']);
-  assert.deepEqual((await readdir(join(m.server, 'current'))).sort(), ['package.json', 'relay']);
-  assert.deepEqual((await readdir(join(m.server, 'current/relay'))).sort(), ['serve.mjs', 'way-back.mjs']);
-  // The next release over it, and the one after: the folder set aside is the release before, once.
+  assert.deepEqual([(await readdir(m.server)).sort(), await files(m.server)], [['package.json', 'relay'], await sent(m, m.now)]);
+  const extra = await m.commit({ 'relay/gone.mjs': '// here for one release' }, 'a file for one release');
+  assert.equal((await m.release(extra)).code, 0);
+  assert.deepEqual(await files(m.server), await sent(m, extra));
+  m.git('rm', '-q', 'relay/gone.mjs');
   const next = await m.commit({ 'relay/serve.mjs': '// the next relay' }, 'the next');
-  for (const [was, is] of [['// the relay', '// the next relay'], ['// the next relay', '// the next relay']]) {
-    assert.equal((await m.release(next)).code, 0);
-    assert.deepEqual([(await readdir(m.server)).sort(), await program(m, 'last'), await program(m)], [['current', 'last'], was, is]);
-  }
+  assert.equal((await m.release(next)).code, 0);
+  assert.deepEqual([await files(m.server), await program(m)], [await sent(m, next), '// the next relay']);
+});
+
+test('a copy cut short leaves every old file on the small server, and the same release again brings it whole', async (t) => {
+  const m = await standInMachine(t);
+  m.git('config', 'annai.relayHost', HOST);
+  // Files large enough that the connection ends between them: the cut comes after the first has arrived whole, in the second.
+  const old = await m.commit({ 'relay/a.mjs': 'a'.repeat(100_000), 'relay/b.mjs': 'a'.repeat(100_000), 'relay/gone.mjs': '// dropped by the next' }, 'large files');
+  assert.equal((await m.release(old)).code, 0);
+  const held = await files(m.server);
+  assert.deepEqual(held, await sent(m, old));
+  m.git('rm', '-q', 'relay/gone.mjs');
+  // Another size as well as other bytes: rsync passes over a file whose size and time are the same.
+  const next = await m.commit({ 'relay/a.mjs': 'b'.repeat(100_001), 'relay/b.mjs': 'b'.repeat(100_001) }, 'larger files');
+  const r = await m.release(next, { CUT: '130000' });
+  assert.deepEqual([r.code, r.calls.some((c) => c.startsWith('ssh '))], [3, false], r.stderr);
+  assert.match(r.stderr, new RegExp(`^rsync[^]*\\nThe relay was not copied whole to ${HOST}, and was not restarted there\\. To try again, release ${next} again\\.\\n$`));
+  assert.deepEqual(await files(m.server), held);
+  const again = await m.release(next);
+  assert.equal(again.code, 0, again.stderr);
+  assert.deepEqual([await files(m.server), await readdir(join(m.server, 'relay'))], [await sent(m, next), Object.keys(await sent(m, next)).filter((p) => p.startsWith('relay/')).map((p) => p.slice(6)).sort()]);
+});
+
+test('a relay that is disabled on the small server gets the release\'s files and is not restarted, the release says so, and ends with code 0', async (t) => {
+  const m = await standInMachine(t);
+  m.git('config', 'annai.relayHost', HOST);
+  await m.setThere('disabled');
+  const r = await m.release(m.now);
+  assert.deepEqual([r.code, r.stderr, serverCalls(r.calls), await files(m.server)], [0, '', brought(m, m.now).slice(0, 4), await sent(m, m.now)]);
+  assert.equal(r.stdout, `Not uploaded to Cloudflare: this machine names no token for it (README, Deploying)\n${DISABLED_THERE}The relay on ${HOST} now has ${m.now}'s\n`
+    + `Home now serves ${m.now}. annai.guide keeps what Cloudflare has, as long as it points there.\n${works(m)}`);
+});
+
+test('a small server with no unit for the relay is not passed over: the restart fails, the release says so and ends with code 3', async (t) => {
+  const m = await standInMachine(t);
+  m.git('config', 'annai.relayHost', HOST);
+  await m.setThere('not there');
+  const r = await m.release(m.now);
+  assert.deepEqual([r.code, serverCalls(r.calls)], [3, brought(m, m.now)]);
+  assert.equal(r.stderr, `Failed to get unit file state for annai-relay.service: No such file or directory\nFailed to restart annai-relay.service: Unit annai-relay.service not found.\n`
+    + `The relay was copied to ${HOST}, but not seen to restart there: it may run ${m.now}'s, the one it had, or not run at all. Look: ssh ${HOST} systemctl status annai-relay. To try again, release ${m.now} again.\n`);
 });
 
 test('with no token named, the relay goes to the small server all the same, and home\'s disabled one is left alone', async (t) => {
@@ -739,39 +831,38 @@ test('with no token named, the relay goes to the small server all the same, and 
   await m.setUnit('annai-relay', 'stopped', 'no');
   const r = await m.release(m.now);
   assert.deepEqual([r.code, r.stderr, await m.unit('annai-relay'), serverCalls(r.calls)], [0, '', 'stopped', brought(m, m.now)]);
-  assert.equal(r.stdout, `Not uploaded to Cloudflare: this machine names no token for it (README, Deploying)\n${LEFT}The relay on ${HOST} is restarted with ${m.now}'s\n`
+  assert.equal(r.stdout, `Not uploaded to Cloudflare: this machine names no token for it (README, Deploying)\n${LEFT}The relay on ${HOST} now has ${m.now}'s\n`
     + `Home now serves ${m.now}. annai.guide keeps what Cloudflare has, as long as it points there.\n${works(m)}`);
 });
 
-test('a small server that can\'t be reached, a copy cut short, a connection lost before the switch, a relay that won\'t start: the site is out all the same and looked at, the release says what the server may run, and ends with code 3', async (t) => {
+test('a small server that can\'t be reached, a connection lost before the restart, a relay that won\'t start: the site is out all the same and looked at, the release says what the server may run, and ends with code 3', async (t) => {
   const m = await standInMachine(t);
   await m.nameToken();
   m.git('config', 'annai.relayHost', HOST);
-  const notCopied = (/** @type {string} */ c) => `The relay was not copied to ${HOST}, which keeps the one it had. To try again, release ${c} again.\n`;
-  const notSeen = (/** @type {string} */ c) => `The relay was copied to ${HOST}, but not seen to restart there: it may run ${c}'s or the one it had. To try again, release ${c} again.\n`;
+  const notCopied = (/** @type {string} */ c) => `The relay was not copied whole to ${HOST}, and was not restarted there. To try again, release ${c} again.\n`;
+  const notSeen = (/** @type {string} */ c) => `The relay was copied to ${HOST}, but not seen to restart there: it may run ${c}'s, the one it had, or not run at all. Look: ssh ${HOST} systemctl status annai-relay. To try again, release ${c} again.\n`;
   const next = await m.commit({ 'relay/serve.mjs': '// the next relay' }, 'the next');
-  /** @type {[string, (c: string) => string, number, string][]} */
+  /** @type {[string, (c: string) => string, number, string][]} What SERVER says, the release's words, how many calls were made, the program in the folder after. */
   const cases = [
     ['gone', (c) => `${NO_ROUTE}\n${notCopied(c)}`, 1, '// the relay'],
-    ['cut', (c) => `rsync error: error in rsync protocol data stream (code 12)\n${notCopied(c)}`, 1, '// the relay'],
-    ['lost', (c) => `${NO_ROUTE}\n${notSeen(c)}`, 2, '// the relay'],
-    ['no start', (c) => `Job for annai-relay.service failed.\n${notSeen(c)}`, 4, '// the next relay'],
+    ['lost', (c) => `${NO_ROUTE}\n${notSeen(c)}`, 2, '// the next relay'],
+    ['no start', (c) => `Job for annai-relay.service failed.\n${notSeen(c)}`, 5, '// the next relay'],
   ];
-  for (const [what, words, calls, runs] of cases) {
+  for (const [what, words, calls, there] of cases) {
     assert.equal((await m.release(m.now)).code, 0, what);
     const r = await m.release(next, { SERVER: what });
     assert.deepEqual([r.code, r.stderr, r.stdout, r.current], [3, words(next), served(m, next), `releases/${next}`], what);
-    assert.deepEqual([serverCalls(r.calls), await program(m)], [brought(m, next).slice(0, calls), runs], what);
+    assert.deepEqual([serverCalls(r.calls), await program(m)], [brought(m, next).slice(0, calls), there], what);
     // The same release again brings it whole, whatever the failed one left there.
     const again = await m.release(next);
-    assert.deepEqual([again.code, await program(m), await readFile(join(m.server, 'current/relay/way-back.mjs'), 'utf8')], [0, '// the next relay', await readFile(join(m.folder(next), 'relay/way-back.mjs'), 'utf8')], what);
+    assert.deepEqual([again.code, await files(m.server)], [0, await sent(m, next)], what);
   }
   // With the site and the relay's address wrong too, each is said, in the order it was found, and there is one exit code.
   m.site.late = Infinity;
   m.relay.instead = () => ({ status: 502 });
   const all = await m.release(next, { SERVER: 'gone' });
   assert.deepEqual([all.code, all.stdout], [3, asking(next)]);
-  assert.match(all.stderr, /\nssh: [^\n]*\nThe relay was not copied to [^]*\nannai\.guide still differs from [^]* did not pass its check, /);
+  assert.match(all.stderr, /\nssh: [^\n]*\nThe relay was not copied whole to [^]*\nannai\.guide still differs from[^]* did not pass its check, /);
 });
 
 test('a release with no relay/way-back.mjs leaves the small server\'s relay as it is, and says so', async (t) => {

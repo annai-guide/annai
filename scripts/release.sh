@@ -10,7 +10,8 @@
 # from the same folder, once annai.guide was asked whether it still serves the release before, and after it annai.guide is asked for every
 # file of the release. With no token file named (git config
 # annai.cloudflareTokenFile; README, "Deploying") the release is home's alone, and says so.
-# With a small server named (git config annai.relayHost), the relay goes there too once home has the release, and is restarted there.
+# With a small server named (git config annai.relayHost), the relay goes there too once home has the release, and is restarted there
+# unless it is disabled there.
 # Last, push.annai.guide is asked whether its relay works, wherever that is.
 # Exits 0 when all that is done; 3 when the release is out but annai.guide wasn't seen to serve it, that server's relay not seen to restart
 # with it, or push.annai.guide's not seen to work; with any other code it stopped before it was done, and says why (2 is tar's own, for a
@@ -23,7 +24,7 @@ R=/mnt/klein/deploy/annai
 STATE=/var/lib/annai-relay
 SITE=https://annai.guide
 RELAY=https://push.annai.guide
-# The relay's folder on the small server: its unit runs current/relay/serve.mjs there (relay/README.md).
+# The relay's folder on the small server: its unit runs relay/serve.mjs there (relay/README.md).
 RELAY_DIR=/srv/annai-relay
 c=$(git -C "$REPO" rev-parse --short "${1:-main}")
 if [ ! -d "$R/releases/$c" ]; then
@@ -52,8 +53,10 @@ if [ -f "$R/releases/$c/scripts/catalog-versions.mjs" ] && [ -f "$R/current/cata
   node "$R/releases/$c/scripts/catalog-versions.mjs" "$R/current/catalog/plugins.json" "$R/releases/$c/catalog/plugins.json" \
     || { echo "Nothing was switched: give those plugins new versions, then release again" >&2; exit 1; }
 fi
-# Whether one of home's units is left alone: only a disabled one, and then it is said. Any other answer of systemctl's, an error among
-# them, goes on to restart or start it, which fails aloud if it can't.
+# A release never starts a relay that is disabled, at home or on the small server (below): whoever disabled it may have taken what
+# waits to another machine, and two relays would send each reminder twice. So: whether one of home's units is left alone, the site's
+# too: only a disabled one, and then it is said. Any other answer of systemctl's, an error among them, goes on to restart or start it,
+# which fails aloud if it can't.
 left_alone() { [ "$(systemctl is-enabled "$1")" = disabled ] && echo "$1 is disabled at home: not restarted"; }
 # A release with no relay/way-back.mjs reads only relay.json and would start with no reminder waiting: the release being left, if
 # it has a way back, writes them there first, with the relay stopped.
@@ -151,22 +154,24 @@ ls -1t "$R/releases" | tail -n +6 | while read -r d; do
   [ "$d" = "$c" ] || rm -rf -- "${R:?}/releases/${d:?}"
 done
 end=0
-# The small server's relay, whether it changed or not, so nothing has to be compared. The copy goes beside the one that runs, and one command
-# switches to it, so a copy cut short changes nothing there. A release without the way back can't read the reminders kept there.
+# The small server's relay, whether it changed or not, so nothing has to be compared. rsync puts the new files in place only once all
+# have arrived, and deletes only after that, so a copy cut short changes nothing that runs there. A release without the way back can't
+# read the reminders kept there.
 if [ -n "$relay_host" ] && [ ! -f "$R/releases/$c/relay/way-back.mjs" ]; then
   echo "$c has no relay/way-back.mjs: the relay on $relay_host stays as it is"
 elif [ -n "$relay_host" ]; then
   # ssh asks nothing, and gives up a server that doesn't answer within 10 s, or once connected to three questions 10 s apart. It opens a
   # connection of its own: one that another ssh shares can hold this one's output open after its end.
   via="ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ControlPath=none"
-  if ! rsync -a --delete --timeout=20 -e "$via" "$R/releases/$c/relay" "$R/releases/$c/package.json" "$relay_host:$RELAY_DIR/next/"; then
+  if ! rsync -a --delete-after --delay-updates --timeout=20 -e "$via" "$R/releases/$c/relay" "$R/releases/$c/package.json" "$relay_host:$RELAY_DIR/"; then
     end=3
-    echo "The relay was not copied to $relay_host, which keeps the one it had. To try again, release $c again." >&2
-  elif ! $via -n "$relay_host" "cd $RELAY_DIR && sync && rm -rf last && { [ ! -e current ] || mv -T current last; } && mv -T next current && systemctl restart annai-relay"; then
+    echo "The relay was not copied whole to $relay_host, and was not restarted there. To try again, release $c again." >&2
+  # A disabled relay is left alone there as at home (left_alone, above). Anything else is restarted, so a unit that isn't there fails aloud.
+  elif ! $via -n "$relay_host" "sync && if [ \"\$(systemctl is-enabled annai-relay)\" = disabled ]; then echo 'annai-relay is disabled there: not restarted'; else systemctl restart annai-relay; fi"; then
     end=3
-    echo "The relay was copied to $relay_host, but not seen to restart there: it may run $c's or the one it had. To try again, release $c again." >&2
+    echo "The relay was copied to $relay_host, but not seen to restart there: it may run $c's, the one it had, or not run at all. Look: ssh $relay_host systemctl status annai-relay. To try again, release $c again." >&2
   else
-    echo "The relay on $relay_host is restarted with $c's"
+    echo "The relay on $relay_host now has $c's"
   fi
 fi
 if [ -z "$token_file" ]; then

@@ -196,22 +196,23 @@ WantedBy=multi-user.target
 names that server as `ssh` reaches it (a host of your ssh settings, or `root@server.example`). The server needs:
 
 - Node 22 or later, `rsync`, and an ssh key of the releasing machine's that lets it in without a question, as root;
-- the folder `/srv/annai-relay`, empty at first. A release copies `relay/` and `package.json` to `next` in it, sets the
-  running ones aside as `last` and names the new ones `current`;
-- the unit above, named `annai-relay` and enabled, which starts `/srv/annai-relay/current/relay/serve.mjs`. A release restarts it.
+- the folder `/srv/annai-relay`, empty at first. A release copies `relay/` and `package.json` into it, and puts the new
+  files in place only once all of them have arrived;
+- the unit above, named `annai-relay`, which starts `/srv/annai-relay/relay/serve.mjs`. Once the first release has brought
+  the code, `systemctl enable --now annai-relay`; each later release restarts it.
+
+A release never starts a relay that is disabled, at home or on the server: disabling one is enough to keep it off.
 
 **Moving what waits from one machine to another.** Only one relay may have the reminders, or a phone gets them twice:
 
-1. stop and disable the relay that has them, and stop the one that gets them;
-2. copy its whole folder, with `vapid.json` (the phones are subscribed with that key), over the other's: as root,
-   `rsync -a --checksum --numeric-ids --delete`, from and to `/var/lib/private/annai-relay/`, where `DynamicUser` keeps it.
-   Everything must arrive with one owner, the folder itself too. systemd looks only at the folder's owner, and gives
-   everything in it to the relay's user when that is another; a file of someone else's in a folder that is already the
-   relay's stays closed to it, and is set aside as `.unreadable`;
-3. start the other one, and check it (`node scripts/check-relay.mjs <address>`).
-
-A release leaves a relay that is disabled at home alone, but restarts the one on the server that `annai.relayHost` names.
-So before the reminders leave that server, take the setting away: `git config --unset annai.relayHost`.
+1. stop and disable both relays (`systemctl disable --now annai-relay` on each machine);
+2. copy the whole folder of the one that has the reminders, with `vapid.json` (the phones are subscribed with that key),
+   over the other's: as root, `rsync -a --checksum --numeric-ids --delete`, from and to `/var/lib/private/annai-relay/`,
+   where `DynamicUser` keeps it. Everything must arrive with one owner, the folder itself too. systemd looks only at the
+   folder's owner, and gives everything in it to the relay's user when that is another; a file of someone else's in a
+   folder that is already the relay's stays closed to it, and is set aside as `.unreadable`;
+3. enable and start the one that got them (`systemctl enable --now annai-relay`), and check it
+   (`node scripts/check-relay.mjs <address>`).
 
 ### Going back to an older release
 
