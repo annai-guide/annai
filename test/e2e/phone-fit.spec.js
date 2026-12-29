@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, pickFile, zipOf, writeRecords, startTrip, happeningTrip } from './helpers.js';
+import { openApp, waitForServiceWorker, pickFile, zipOf, writeRecords, startTrip, happeningTrip, FIRST_DRAW } from './helpers.js';
 
 // In headless WebKit no tap unlocks sound, so every tap starts the silent clip again; and a page that goes away while one
 // starts can wedge WebKit's process on Linux (the Erase hang, 2026-10-18). A test that ended right after a tap (a swipe
@@ -93,11 +93,12 @@ test("a plugin with a long word in its description, its name and keyword, and fr
   await page.reload();
   for (const hash of ['#/plugins', '#/add', '#/add?kind=providers&from=models']) {
     await page.goto(`/${hash}`);
-    await expect(page.locator('.found .card', { hasText: /^Long/ })).toBeVisible();
+    // Its own chip first: the screen before has the same cards, and is up until this one is drawn.
+    if (hash.includes('kind=')) await expect(page.getByRole('button', { name: 'Model providers', pressed: true })).toBeVisible();
+    await expect(page.locator('.found .card', { hasText: /^Long/ })).toBeVisible(FIRST_DRAW);
     expect(await over(), hash).toBe(0);
   }
   await page.getByLabel('Search the catalog').fill('kkkk');
-  await expect(page.locator('.found .card')).toHaveCount(1); // the search has narrowed the list: with more than one card the next line fails at once
   await expect(page.locator('.found .card')).toContainText(`Also for: ${'k'.repeat(40)}`);
   expect(await over(), 'a long keyword').toBe(0);
 });
