@@ -1,5 +1,5 @@
 {
-  "build": "4842e72da8eb",
+  "build": "8210a54559f4",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -146,7 +146,7 @@
     "/src/core/place-editions.js": "7e22ea8b959a",
     "/src/core/plan.js": "8637b942d074",
     "/src/core/plugins.js": "2fae70c71295",
-    "/src/core/push/mirror.js": "8ef9bfd58221",
+    "/src/core/push/mirror.js": "aa06278b8535",
     "/src/core/push/relay-client.js": "1f0c943e28f0",
     "/src/core/push/webpush.js": "7273918284c6",
     "/src/core/reach.js": "e3fd793512a4",
@@ -310,8 +310,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "c49243d54495",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "de0bf606555c",
-    "/l10n/zh-Hans.json": "f502d2c82fa9",
-    "/l10n/zh-Hant.json": "dc891fbbbfe8"
+    "/l10n/ja.json": "25147ef28bec",
+    "/l10n/zh-Hans.json": "48fb4498fd70",
+    "/l10n/zh-Hant.json": "e4bfff9182fb"
   }
 }

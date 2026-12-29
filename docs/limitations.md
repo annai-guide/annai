@@ -1393,6 +1393,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** the screen isn't drawn again when the state of notifications changes under it.
 - **Revisit when:** the next change to that screen: after such a refusal it waits for the next look at the relay and draws itself again (`src/ui/screens/notifications.js`, a line or two, and a browser test).
 
+### The card "Notifications are off" stays after annai has mended it
+- **Kind:** deferred.
+- **What the traveller sees:** the card stays until it is dismissed, although annai has a subscription again. With reminders waiting, the notification "Notifications are on again" follows; with none, only Settings → Notifications says On. And if the subscription is lost a second time in the same run of annai, no second card comes: only the line on Settings → Notifications.
+- **Why:** annai never takes its card down, and shows each kind of it once a run.
+- **Revisit when:** the next change to that screen or its cards: the mirror takes its card down once it has a subscription again (`shell.notices.card` gives the take-down), and forgets which kinds it has shown.
+
 ### With another app in front, annai only sends its time reminders, as notifications
 - **Kind:** known limitation.
 - **What the traveller sees:** with another app in front of annai (a navigation app while driving) or the phone locked, annai doesn't follow the phone's position, give place reminders ("arrived", "nearby", "running late") or listen until it is back on screen, and then catches up. Koe · Live stops talking too; one Shiori or Koe · Chat finishes what she is saying, and can still answer a line said just before (with phone dictation, only the words written down by then) or say a reminder that comes due, where the phone lets annai play sound. Otherwise only its time reminders reach the traveller, as notifications through the relay: Shiori's reminders for a time, and the itinerary's "coming up" and "leave soon" ("leave soon" counted from where annai last saw the traveller). With Driving Focus on, iOS silences those too (it has no list of allowed apps): they come with no sound or banner until it ends. Driving Focus can be set to turn on by itself or only by hand (Settings → Focus → Driving). On an iPhone, annai's Settings → Notifications says that it silences them (src/ui/screens/notifications.js), and no more: whether it turns on by itself is the traveller's choice.

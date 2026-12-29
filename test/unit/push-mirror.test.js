@@ -682,8 +682,9 @@ function unreached(k) {
   return push;
 }
 
-/** The card for a push service that isn't reached: the Notifications screen's words. */
-const UNREACHED_CARD = { title: 'Notifications are off', body: "The phone's push service couldn't be reached. annai tries again by itself." };
+/** What the Notifications screen says of a push service that isn't reached, and its card: the same words, then what closing annai costs. */
+const UNREACHED_WORDS = "The phone's push service couldn't be reached. annai tries again by itself.";
+const UNREACHED_CARD = { title: 'Notifications are off', body: `${UNREACHED_WORDS} Until then, reminders reach you only while annai is open.` };
 
 /** The screens' words of a failure hold these. @param {RegExp} words */
 const says = (words) => (/** @type {any} */ e) => words.test(e.shown);
@@ -766,6 +767,7 @@ test('the phone refuses the new subscription: after Save a card says it turned n
     k.source.subscribe = real;
     await k.mirror.turnOn();
     await k.flush();
+    await k.reopen(); // a run of its own, as each kind of card comes once a run
     k.env.VAPID_KEY = await newVapidJwk();
     k.source.subscribe = async () => { throw new DOMException('Permission denied.', 'NotAllowedError'); };
     await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('18:00') }, fallback: 'Bed.' });
@@ -773,6 +775,8 @@ test('the phone refuses the new subscription: after Save a card says it turned n
     const { problem } = await k.mirror.status();
     assert.equal(problem?.needsYou, true);
     assert.match(String(problem?.message), /tap Turn on notifications/);
+    assert.equal(k.notices.length, 2, 'and its card, in that pass');
+    assert.match(k.notices[1].body, /tap Turn on notifications/);
   } finally {
     await k.stop();
   }
@@ -787,7 +791,7 @@ test('the push service not reached in a sync: one card at once and no more over 
     assert.deepEqual(k.notices, [UNREACHED_CARD], 'at once');
     const st = await k.mirror.status();
     assert.equal(st.problem?.needsYou, false);
-    assert.equal(st.problem?.message, UNREACHED_CARD.body);
+    assert.equal(st.problem?.message, UNREACHED_WORDS);
     assert.equal(st.waiting, 0, 'nothing waits for a phone with no subscription');
     await k.flush(10 * MIN); // tried again after 1, 2 and 4 minutes
     assert.equal(push.tries, 4);
@@ -798,6 +802,22 @@ test('the push service not reached in a sync: one card at once and no more over 
     assert.equal((await k.mirror.status()).problem, null);
   } finally {
     await k.stop();
+  }
+});
+
+test('after a Save or a test button that could not subscribe, the push service still not reached: the card comes from the sync that follows', async () => {
+  for (const how of ['Save', 'test']) {
+    const { k } = await halfway();
+    try {
+      unreached(k);
+      if (how === 'test') k.source.sub = null; // the phone lost its subscription
+      await assert.rejects(how === 'Save' ? k.mirror.setRelay(OTHER) : k.mirror.test(), says(UNREACHED), how);
+      assert.deepEqual(k.notices, [], `${how}: the screen says it first`);
+      await k.flush();
+      assert.deepEqual(k.notices, [UNREACHED_CARD], how);
+    } finally {
+      await k.stop();
+    }
   }
 });
 

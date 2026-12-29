@@ -577,9 +577,9 @@ export class PushMirror {
     return null;
   }
 
-  /** A card that says notifications are off: the phone's refusal and an unreached push service don't hide each other. @param {'off' | 'push'} why @param {string} body */
+  /** A card that says notifications are off: the phone's refusal and an unreached push service don't hide each other; none as everything is erased. @param {'off' | 'push'} why @param {string} body */
   #warn(why, body) {
-    if (this.#warned.has(why)) return;
+    if (this.#erased || this.#warned.has(why)) return;
     this.#warned.add(why);
     this.notice({ title: t`Notifications are off`, body });
   }
@@ -806,7 +806,7 @@ export class PushMirror {
       // In the background, there is nothing for the user to do; one at an old relay says it keeps trying itself.
       st.problem = { message, said: e.said, at: now, needsYou: false, ...(e.said.why === 'old' ? {} : { again: true }) };
       // With the push service not reached the phone has no subscription, so nothing reaches a closed annai: whoever closes it now has to know.
-      if (e.said.why === 'push') this.#warn('push', problemWords(st.problem));
+      if (e.said.why === 'push') this.#warn('push', sentences(problemWords(st.problem), t`Until then, reminders reach you only while annai is open.`));
       // A Retry-After is whole seconds: under one, it is read as one.
       const wait = e.retryAfter ? Math.max(1, e.retryAfter) * 1000 : Math.min(30 * MIN, MIN * 2 ** this.#retries);
       this.#retries++;
@@ -820,6 +820,7 @@ export class PushMirror {
       return;
     }
     st.problem = { message, said: e.said, at: now, needsYou: e.code !== 'full' };
+    if (e.said.why === 'off') this.#warn('off', e.shown); // the phone refused the subscription made for a new key: said in this pass
   }
 
   /** @param {string} base */
