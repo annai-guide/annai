@@ -133,7 +133,7 @@ export async function subscriptionName(endpoint) {
 }
 
 /**
- * What a failed turn-on says: what happened, that nothing was turned on, and what to do.
+ * What a failed turn-on says, with notifications off before it: what happened, that nothing was turned on, and what to do.
  * @param {unknown} e
  */
 function turnOnError(e) {
@@ -287,7 +287,10 @@ export class PushMirror {
    * notification at once, then sends every reminder. @param {string} [relay] its address; the one kept if not given
    */
   turnOn(relay) {
-    return this.#run(() => this.#turnOn(relay).catch((e) => { throw turnOnError(e); })).then(() => this.sync().catch((e) => console.warn(/* en */ 'push: a sync failed', e)));
+    return this.#run(async () => {
+      const { on } = await this.#read();
+      await this.#turnOn(relay).catch((e) => { throw on ? e : turnOnError(e); }); // while on, nothing stayed off: the relay's words alone
+    }).then(() => this.sync().catch((e) => console.warn(/* en */ 'push: a sync failed', e)));
   }
 
   /** @param {string} [relay] */
@@ -304,16 +307,20 @@ export class PushMirror {
     if (had && had.endpoint === st.endpoint && st.key === key && st.on) {
       sub = had;
     } else {
+      this.#soon(); // a sync follows whatever fails from here on: what the ended subscription had is sent again
       if (had) await this.source.unsubscribe().catch(() => {});
       this.#moveAll(st);
       sub = await this.#subscribe(key);
       st.hello = null;
     }
+    // A new subscription while on is written down before the hello, which may not get through: that sync then sends to what the phone has now.
+    const replaced = st.on && sub !== had;
     st.on = true;
     st.relay = base;
     st.key = key;
     st.endpoint = sub.endpoint;
     st.problem = null;
+    if (replaced) await this.#save(st, tokens);
     if (!greeted(st, sub)) await this.#hello(st, sub, hello());
     await this.#save(st, tokens);
     this.#tell();
@@ -361,7 +368,6 @@ export class PushMirror {
     return this.#run(() => this.#test().catch(async (e) => {
       if (!(e instanceof RelayError) || e.code !== 'key') throw e;
       await this.#turnOn();
-      this.#soon();
       await this.#test();
     }));
   }

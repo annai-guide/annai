@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pushKit, RELAY, at, iso, LA } from './push-kit.js';
+import { pushKit, relayRig, RELAY, at, iso, LA } from './push-kit.js';
 import { moves, plan, GRACE_MS, MAX_WAITING, PAD, FILE, TOKENS, MOVE_MS, NEAR_MS, CALM_MS, LONG_SENT_MS } from '../../src/core/push/mirror.js';
 import { relayAddress, relayClient, RelayError } from '../../src/core/push/relay-client.js';
 import { SYS_DEVICE, ME } from '../../src/core/scopes.js';
@@ -523,6 +523,102 @@ test("a test notification at a relay that calls each key a changed one: asked tw
     };
     await assert.rejects(k.mirror.test(), (e) => e instanceof RelayError && e.code === 'key');
     assert.equal(refused, 2);
+  } finally {
+    await k.stop();
+  }
+});
+
+const OTHER = 'https://relay.example';
+
+/**
+ * A phone with two reminders waiting at the relay, and a second relay at OTHER with a key of its own. lose(): the connection to the
+ * next relay that gives its key goes just after, so the new subscription's "Notifications are on" never gets there.
+ */
+async function halfway() {
+  const k = await pushKit({ live: false });
+  const other = await relayRig(() => k.clock.now(), k.service);
+  const through = k.mirror.fetch;
+  let losing = false;
+  k.mirror.fetch = async (url, init) => {
+    const there = url.startsWith(OTHER);
+    const res = await (there ? other.relayFetch(url, init) : through(url, init));
+    if (losing && url.endsWith('/v1/vapid')) {
+      losing = false;
+      (there ? other : k).net.down.add(new URL(url).host);
+    }
+    return res;
+  };
+  await k.mirror.turnOn(RELAY);
+  for (const [hhmm, words] of [['16:00', 'Tea time.'], ['17:00', 'Supper.']]) await k.live.setWatch(k.trip, { when: { type: 'time', at: iso(hhmm) }, fallback: words });
+  await k.flush();
+  /** How many of a relay's reminders are for the subscription the phone has now. @param {any[]} list */
+  const reach = (list) => list.filter((x) => x.endpoint === k.source.sub.endpoint).length;
+  return { k, other, reach, lose: () => { losing = true; } };
+}
+
+test("a test notification after the relay's key changed, the relay lost before the new subscription's first notification: what waits is there once it answers, with no tap", async () => {
+  const { k, reach, lose } = await halfway();
+  try {
+    k.env.VAPID_KEY = await newVapidJwk();
+    lose();
+    await assert.rejects(k.mirror.test(), (e) => e instanceof RelayError && e.code === 'offline');
+    await k.flush(MIN);
+    k.net.down.clear();
+    await k.flush(10 * MIN);
+    assert.equal(k.source.sub.serverKey, await k.key());
+    assert.equal(reach(await k.waiting()), 2);
+  } finally {
+    await k.stop();
+  }
+});
+
+test('Save address, the new relay lost before its first notification: no "tap Turn on notifications again" while they are on, and the reminders reach it by themselves', async () => {
+  const { k, other, reach, lose } = await halfway();
+  try {
+    lose();
+    await assert.rejects(k.mirror.setRelay(OTHER), (/** @type {any} */ e) => /couldn't reach the relay at relay\.example/.test(e.shown) && !/Nothing was turned on|Turn on notifications/.test(e.shown));
+    await k.flush(MIN);
+    other.net.down.clear();
+    await k.flush(10 * MIN);
+    assert.equal(reach(await other.env.RELAY.waiting()), 2);
+    assert.equal((await k.waiting()).length, 0, 'the old relay has them called off');
+  } finally {
+    await k.stop();
+  }
+});
+
+test('Save address, the new relay lost before its first notification, then the old address saved again: the reminders are all back at the old one', async () => {
+  const { k, reach, lose } = await halfway();
+  try {
+    lose();
+    await assert.rejects(k.mirror.setRelay(OTHER));
+    await k.flush(MIN);
+    await k.mirror.setRelay(RELAY);
+    await k.flush();
+    assert.equal(reach(await k.waiting()), 2);
+    assert.equal(k.source.sub.serverKey, await k.key(), 'with its own key, so the push service takes what it sends');
+    assert.equal((await k.waiting()).length, 2, 'and nothing for the subscription that ended');
+  } finally {
+    await k.stop();
+  }
+});
+
+test("a first turn-on that fails between the relay's key and the first notification leaves notifications off, and nothing is asked of the relay after it", async () => {
+  const k = await pushKit({ live: false });
+  try {
+    const through = k.mirror.fetch;
+    k.mirror.fetch = async (url, init) => {
+      const res = await through(url, init);
+      if (url.endsWith('/v1/vapid')) k.net.down.add(new URL(url).host);
+      return res;
+    };
+    await assert.rejects(k.mirror.turnOn(RELAY), (/** @type {any} */ e) => /Nothing was turned on/.test(e.shown));
+    assert.equal(k.source.made, 1, 'it failed after subscribing');
+    k.net.down.clear();
+    const asked = k.net.calls.length;
+    await k.flush(10 * MIN);
+    assert.equal(k.net.calls.length, asked);
+    assert.equal((await k.mirror.status()).on, false);
   } finally {
     await k.stop();
   }

@@ -143,7 +143,8 @@ Apple refuses a subject that is neither, and has been seen refusing `mailto:` ad
 
 `serve.mjs` runs the same code in Node, with no dependencies. With `--data relay.json`, what waits for
 each phone is written to a file of its own in the folder `relay.json.d` before each answer, and comes
-back when the relay starts again; the file goes once the relay keeps nothing for that phone. A file
+back when the relay starts again; the file goes once the relay keeps nothing for that phone (it remembers for 60 days that a
+notification got through). A file
 holds each reminder's ciphertext, endpoint, time and cancel token, and only its owner can read it. A phone's file that can't be
 read (a disk error) is renamed with `.unreadable` after it, for you to delete; the log says so, and the other phones' reminders
 go on. (Until December 2026 `relay.json`
@@ -207,8 +208,11 @@ A release never starts a relay that is disabled, at home or on the server: disab
 
 1. Start the new relay with a key of its own (it makes one at its first start), and check it at an address of its own
    (`node scripts/check-relay.mjs <address>`).
-2. When nothing waits at the old one, point the relay's name at the new one.
-3. Leave the old one on for 30 days, the furthest ahead a reminder can be. The way back is the name again, and nothing else.
+2. When nothing waits at the old one, point the relay's name at the new one. Nothing waits when, as root,
+   `grep -l '"m:' /var/lib/private/annai-relay/relay.json.d/*.json` names no file (a phone's file itself stays for up to 60 days
+   after its last notification).
+3. Leave the old one on for 30 days, the furthest ahead a reminder can be. The way back is the name again; leave the new one on
+   too, as it sends what it was given.
 
 At its next reminder a phone finds the new key, subscribes again by itself (one more notification that they are on), and hands
 the new relay every reminder. Why step 2 waits for a moment with nothing waiting: a reminder that is only called off after the
