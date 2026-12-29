@@ -313,6 +313,13 @@ const gapAboveDock = (page) => page.evaluate(() => {
   return Math.round(dock.top - m.bottom);
 });
 
+/** 30 frames drawn, half a second of a phone's: what is right for a frame only shows by then. By frames and not by the clock, as a loaded machine draws none for a while. @param {import('@playwright/test').Page} page */
+const thirtyFrames = (page) => page.evaluate(() => new Promise((resolve) => {
+  let left = 30;
+  const next = () => { if (left--) requestAnimationFrame(next); else resolve(undefined); };
+  next();
+}));
+
 // The menu's height was measured as it opened and on a scroll or a resize, so what moved the ⋯ or the dock with neither left it as it was, under the dock (the review
 // of details-menu, finding 3): (a) a card that lands above a short conversation, at the top of its page, (b) a dock that grows or shrinks (voice on, her words in a
 // bubble, a plugin's dock), (c) a phone turned back upright, where the shell's observer updates the dock's height a frame after the resize.
@@ -406,7 +413,7 @@ test.describe('the open menu is measured again when what is under or above it mo
       dispatchEvent(new Event('resize'));
     });
     await expect.poll(() => gapAboveDock(page)).toBeGreaterThanOrEqual(15);
-    await page.waitForTimeout(300); // and it stays so
+    await thirtyFrames(page); // and it stays so
     expect(await gapAboveDock(page)).toBeGreaterThanOrEqual(15);
   });
 
@@ -419,7 +426,7 @@ test.describe('the open menu is measured again when what is under or above it mo
     expect(await page.evaluate(() => scrollY)).toBe(0);
     await page.setViewportSize({ width: 360, height: 640 });
     await expect.poll(() => gapAboveDock(page)).toBeGreaterThanOrEqual(15);
-    await page.waitForTimeout(500); // and it stays so: not right for a frame only
+    await thirtyFrames(page); // and it stays so: not right for a frame only
     expect(await gapAboveDock(page)).toBeGreaterThanOrEqual(15);
   });
 });
