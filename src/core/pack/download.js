@@ -19,8 +19,10 @@ import { AHEAD_DIR } from '../voice/ahead.js';
  * for a name English lacks; for a name English lacks whose first page in the traveller's editions links no English page, that page; each of the
  * traveller's other editions' part is the page the guide's page links to), then what is quick and sure, the further stops' lists and every list in the
  * places' own editions, which no guide is found by, then OpenStreetMap's parts (Overpass answers one in 35 to 54 s), then the second stages: what a
- * small request brings comes before what takes a minute and may fail, and another edition's summary of an article that is there comes last. Parts the
- * plan no longer needs go. Each part is a file in the trip, so a download that stops keeps what it got and the next goes on.
+ * small request brings comes before what takes a minute and may fail, and another edition's summary of an article that is there comes last. The slow
+ * ones go by steps: the stops' maps, the way's, the second stages; each run that began with one and didn't get it puts it a step further down (`tries`),
+ * so one that the servers can't give that day doesn't keep the others out, however soon the page goes. Parts the plan no longer needs go. Each part is a
+ * file in the trip, so a download that stops keeps what it got and the next goes on.
  * Positions go only to OpenStreetMap and Wikipedia (§11.7), and to VK's Overpass server while its switch is on; Wikidata is sent Wikidata item
  * ids, and Wikivoyage place names, as the guide tool sends it.
  * @typedef {import('../workspace.js').Workspace} Workspace
@@ -55,14 +57,15 @@ import { AHEAD_DIR } from '../voice/ahead.js';
  *   the browser's or a service's own words); path: the plan file the failure is about (a list, a second stage, an OpenStreetMap part), which the
  *   keeper matches a missing file by; none for a guide or the guides' lookup. A failure kept by an older annai has no path; one kept before 2026-10-27 has no part or said either.
  * @typedef {{ format: 1, key: string, at: string, files: PackFile[], guides: Guide[], voyage: string[],
- *   failed: Failure[], stopped: boolean, bytes: number, places: number, summaries: number }} Manifest
+ *   failed: Failure[], tries: Record<string, number>, stopped: boolean, bytes: number, places: number, summaries: number }} Manifest
  *   key: the plan's when its last run began; at: when that run ended, '' while it goes and for good where the page's end cut it off (the keeper goes on with
  *   that one at its next look); guides: English's first, then those only an edition has, which the file keeps apart, in `editionOnly`
  *   (an older annai reads `guides` alone, as English's: it would show an edition's text as English Wikivoyage's), each with its `edition`;
  *   voyage: the Wikivoyage editions the last guides pass that ran to its end asked, by name and by the links of every guide it found, in the reading
  *   order (the keeper decides the guides again when the traveller's non-English guide editions differ from it: one added, moved or taken off); a pass
  *   that didn't run to its end keeps the old one, cut to the editions read, and, when it published guides of its own, to those its lookups checked for
- *   them (read as English alone for a pack written before Wikivoyage's editions, or before `editionOnly`, which kept no guide only an edition has); stopped: it was stopped, or gave up; places and summaries: each once, though the parts' areas overlap. A pack written before the size limit went may say `full`, which nothing reads.
+ *   them (read as English alone for a pack written before Wikivoyage's editions, or before `editionOnly`, which kept no guide only an edition has); tries: by the path of a slow
+ *   part (OpenStreetMap's, a second stage) that hasn't come, how many runs began their slow parts with it; stopped: it was stopped, or gave up; places and summaries: each once, though the parts' areas overlap. A pack written before the size limit went may say `full`, which nothing reads.
  * @typedef {{ done: number, total: number, label: string }} Progress  label: what it is downloading, in the screens' words
  * @typedef {(url: string, init: RequestInit, where: string) => Promise<any>} Ask
  */
@@ -191,7 +194,7 @@ function partOf({ path, size, modified }) {
 }
 
 /** A pack nothing is written of yet. @type {Manifest} */
-const NOTHING = { format: 1, key: '', at: '', files: [], guides: [], voyage: ['en'], failed: [], stopped: true, bytes: 0, places: 0, summaries: 0 };
+const NOTHING = { format: 1, key: '', at: '', files: [], guides: [], voyage: ['en'], failed: [], tries: {}, stopped: true, bytes: 0, places: 0, summaries: 0 };
 /** A manifest as pack.json has it: the guides only an edition has apart, as an older annai reads `guides` alone, as English's (readManifest makes them one list again). @param {Manifest} m */
 const stored = (m) => JSON.stringify({ ...m, guides: m.guides.filter((g) => !g.edition), editionOnly: m.guides.filter((g) => g.edition) });
 
@@ -232,6 +235,7 @@ export async function readManifest(ws, scope) {
     // before editions, so the keeper brings them (English's guides and their parts, fresh, are kept).
     voyage: Array.isArray(m.voyage) && Array.isArray(m.editionOnly) ? m.voyage.filter((/** @type {any} */ e) => typeof e === 'string') : ['en'],
     failed: m.failed.filter((/** @type {any} */ f) => typeof f?.label === 'string').map((/** @type {any} */ f) => ({ label: f.label, why: String(f.why ?? ''), ...('part' in f ? { part: f.part, said: f.said ?? null } : {}), ...(typeof f.path === 'string' ? { path: f.path } : {}) })),
+    tries: Object.fromEntries(Object.entries(m.tries ?? {}).filter(([, n]) => Number(n) > 0)),
     stopped: m.stopped === true, bytes: files.reduce((n, f) => n + f.bytes, 0), places: Number(m.places) || 0, summaries: Number(m.summaries) || 0,
   };
 }
@@ -353,17 +357,24 @@ async function fetchPack(o) {
   // What this run takes as it is: the files kept above, and the guides still fresh (kept when they are reached). Read once, before anything is asked, so that a
   // file this run downloads again is never named with when it came before.
   const named = old.files.filter((f) => files.has(f.path) || (f.kind === 'wikivoyage' && fresh(f.path)));
+  let running = old; // pack.json as this run last wrote it
   /**
    * Writes pack.json for a run that goes: with no `at`, whatever the pack was before, so one the page's end cuts off is known for that and goes on at the next
    * look (keeper.js); and with the guides found beside the pack's, as a guide's file doesn't say the names that led to it, and none leaves before the run's end,
    * as no file does. It names only those files: each other says itself what it is and when it came (readManifest), so what comes is the pack's as it is written.
    * @param {Guide[]} found @param {string[]} [asked] the editions it has looked for them in: one whose lookup failed isn't said to have been
    */
-  const going = (found, asked = old.voyage) => ws.write(scope, MANIFEST, stored({ ...old, voyage: old.voyage.filter((e) => asked.includes(e)), files: named, guides: [...found, ...old.guides.filter((g) => !found.some((x) => x.path === g.path))],
-    key: plan.key, at: '', failed: [], stopped: true }), { author: 'system' });
+  const going = (found, asked = old.voyage) => {
+    running = { ...old, voyage: old.voyage.filter((e) => asked.includes(e)), files: named, guides: [...found, ...old.guides.filter((g) => !found.some((x) => x.path === g.path))],
+      key: plan.key, at: '', failed: [], stopped: true };
+    return ws.write(scope, MANIFEST, stored(running), { author: 'system' });
+  };
   // Before anything is asked: a tap on Download is kept however soon the page goes.
   await going([]);
   const todo = want.filter((w) => !files.has(w.path));
+  /** The manifest's `tries`, of what this run is to bring. @type {Record<string, number>} */
+  const tries = Object.fromEntries(todo.flatMap((w) => (old.tries[w.path] ? [[w.path, old.tries[w.path]]] : [])));
+  let begun = false; // whether this run has asked for a slow part
   /** @type {Map<string, Failure>} what each file this run didn't get failed with */
   const lost = new Map();
   let total = todo.length + 1; // and finding the guides
@@ -396,10 +407,17 @@ async function fetchPack(o) {
       }
       progress(part);
       try {
+        // Written before the first slow part is asked: a page that goes while it waits writes nothing more. The first alone, as it had the whole visit.
+        if (!begun && w.edition === null) {
+          begun = true;
+          tries[w.path] = (tries[w.path] ?? 0) + 1;
+          await ws.write(scope, MANIFEST, stored({ ...running, tries }), { author: 'system' });
+        }
         // The Overpass servers by the switch as it is now, part by part: turned off, VK's server is asked nothing more.
         const got = p.kind === 'osm' ? await osm(p, ask, () => pause(o.busyMs ?? BUSY_MS, signal), overpassServers(await readAppSettings(ws)), hosts)
           : w.editions ? await more(p, editionsAt(o.editions, p.at), (path) => ws.readJSON(scope, path), ask, headers, (host) => fails.set(host, { n: 0 })) : await wikipedia(p, w.edition ?? 'en', ask, headers);
         await save({ id: p.id, kind: w.editions ? 'wikipedia-editions' : p.kind, path: w.path, items: got.count, ...(w.edition ? { edition: w.edition } : {}) }, got.content);
+        delete tries[w.path];
         // A second stage's requests start each host's count over as they answer (more); a failure of one counts under that host's own key.
         if (!w.editions) fails.set(source, { n: 0 });
       } catch (e) {
@@ -596,14 +614,17 @@ async function fetchPack(o) {
       guides.push({ ...g, also: g.also.filter((a) => read(a.edition)) });
     }
   }
-  // The rest of the order above: the lists the guides weren't found by, the map's places, and the second stages.
-  for (const list of [todo.filter((w) => w.edition !== null && !leads.includes(w)), todo.filter((w) => w.part.kind === 'osm'), todo.filter((w) => w.editions)]) await fetchParts(list);
+  // The rest of the order above: the lists the guides weren't found by, then the slow parts by their steps. One step down a run, not to the end at once:
+  // looks at annai too short for a part would soon put every stop behind the way.
+  await fetchParts(todo.filter((w) => w.edition !== null && !leads.includes(w)));
+  const step = (/** @type {Want} */ w) => (w.part.kind !== 'osm' ? 2 : w.part.km ? 1 : 0) + (tries[w.path] ?? 0);
+  await fetchParts(todo.filter((w) => w.edition === null).sort((a, b) => step(a) - step(b)));
   /** @type {Manifest} */
   const manifest = {
     format: 1, key: plan.key, at: new Date(now()).toISOString(), files: [...files.values()], guides: [...guides.filter((g) => !g.edition), ...guides.filter((g) => g.edition)],
     // A pass that didn't finish claims an edition only where every guide it holds was checked: the old voyage, of the editions read, and, with guides
     // published here (checked by this pass's lookups alone), of those this pass asked.
-    voyage: guidesDone ? voyage : old.voyage.filter((e) => read(e) && (!published || voyage.includes(e))), failed, stopped: signal.aborted || [...fails.keys()].some(gaveUp), bytes, ...(await counted(ws, scope, [...files.values()])),
+    voyage: guidesDone ? voyage : old.voyage.filter((e) => read(e) && (!published || voyage.includes(e))), failed, tries, stopped: signal.aborted || [...fails.keys()].some(gaveUp), bytes, ...(await counted(ws, scope, [...files.values()])),
   };
   const gone = [...have.keys()].filter((path) => path !== MANIFEST && !files.has(path));
   await ws.writeMany(scope, [...gone.map((path) => ({ path, content: null })), { path: MANIFEST, content: stored(manifest) }], { author: 'system' });
