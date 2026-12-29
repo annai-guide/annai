@@ -8,6 +8,7 @@ import { SYS_DEVICE, ME } from '../../src/core/scopes.js';
 import { toBase64Url } from '../../src/core/bytes.js';
 import { newVapidJwk } from '../../relay/src/vapid.js';
 import { RETRY_FOR } from '../../relay/src/relay.js';
+import { startRelay } from '../../relay/serve.mjs';
 import { StorageFullError } from '../../src/core/errors.js';
 
 const MIN = 60_000;
@@ -478,16 +479,31 @@ test('a notification shown means its copy left the relay: forgotten without a DE
   }
 });
 
-test('the test notification reaches the push service 15 s later', async () => {
+/** How far ahead of its sending each reminder posted from here on is, in order: "on again" 0, a test TEST_IN_MS. @param {any} k */
+function aheadOfEach(k) {
+  /** @type {number[]} */
+  const ahead = [];
+  const through = k.mirror.fetch;
+  k.mirror.fetch = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
+    if (init?.method === 'POST') ahead.push(JSON.parse(String(init.body)).sendAt - k.clock.now());
+    return through(url, init);
+  };
+  return ahead;
+}
+
+test('the test notification reaches the push service 15 s later; with nothing to send it is the one request, and what waits to be sent goes before it', async () => {
   const k = await pushKit({ live: false });
   try {
     await k.mirror.turnOn(RELAY);
     await k.flush();
-    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('16:00') }, fallback: 'Tea time.' }); // the mirror hasn't looked at it yet
     const from = k.net.calls.length;
     await k.mirror.test();
-    assert.equal(k.net.calls.length, from + 1, 'one request, the test: no new subscription, so no sync after it');
-    await k.deliver(k.clock.now() + 15_000);
+    assert.equal(k.net.calls.length, from + 1, 'nothing to send: one request, the test');
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('16:00') }, fallback: 'Tea time.' }); // the mirror hasn't looked at it yet
+    const ahead = aheadOfEach(k);
+    await k.mirror.test();
+    assert.deepEqual(ahead, [at('16:00') + GRACE_MS - k.clock.now(), TEST_IN_MS]);
+    await k.deliver(k.clock.now() + TEST_IN_MS);
     assert.match(k.pushed().at(-1).body, /^A test/);
   } finally {
     await k.stop();
@@ -513,7 +529,7 @@ test("a test notification after the relay's key changed: annai subscribes with t
   }
 });
 
-test('a test notification that needs a new subscription (a new key at the relay, or none on the phone): the test goes first, and what waited is at the relay again when the button answers', async () => {
+test('a test notification that needs a new subscription (a new key at the relay, or none on the phone): what waited is at the relay again before the test goes', async () => {
   for (const why of ['key', 'none']) {
     const k = await pushKit({ live: false });
     try {
@@ -522,16 +538,10 @@ test('a test notification that needs a new subscription (a new key at the relay,
       await k.flush();
       if (why === 'key') k.env.VAPID_KEY = await newVapidJwk();
       else await k.source.unsubscribe();
-      /** @type {number[]} how far ahead each reminder sent is */
-      const sent = [];
-      const through = k.mirror.fetch;
-      k.mirror.fetch = async (url, init) => {
-        if (init?.method === 'POST') sent.push(JSON.parse(String(init.body)).sendAt - k.clock.now());
-        return through(url, init);
-      };
+      const sent = aheadOfEach(k);
       await k.mirror.test(); // and nothing after it: a phone locked now freezes the page
       const [tea, supper] = ['16:00', '17:00'].map((hhmm) => at(hhmm) + GRACE_MS);
-      assert.deepEqual(sent.slice(-4), [0, TEST_IN_MS, tea - k.clock.now(), supper - k.clock.now()], `${why}: "on again", the test, then what waited`);
+      assert.deepEqual(sent.slice(-4), [0, tea - k.clock.now(), supper - k.clock.now(), TEST_IN_MS], `${why}: "on again", what waited, then the test`);
       const mine = (await k.waiting()).filter((x) => x.endpoint === k.source.sub.endpoint).map((x) => x.sendAt).sort();
       assert.deepEqual(mine, [k.clock.now() + TEST_IN_MS, tea, supper], why);
       assert.equal((await k.mirror.status()).waiting, 2, why);
@@ -824,8 +834,9 @@ test("a test notification after a subscribe that wasn't reached: it says so whil
     await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('18:00') }, fallback: 'Bed.' });
     await k.mirror.sync(); // the relay says the key is wrong: the old subscription ends, and the new one isn't made
     assert.equal(k.source.sub, null);
-    unreachedOnce(k);
+    const push = unreached(k);
     await assert.rejects(k.mirror.test(), says(UNREACHED));
+    push.back();
     await k.mirror.test();
     assert.equal(k.source.sub.serverKey, await k.key());
     await k.deliver(k.clock.now() + 15_000);
@@ -903,14 +914,14 @@ test('the push service not reached in a sync: one card at once and no more over 
   }
 });
 
-test('after a Save or a test button that could not subscribe, the push service still not reached: the card comes from the sync that follows', async () => {
+test('after a Save or a test button that could not subscribe, the push service still not reached: one card; a Save\'s comes from the sync that follows, a test\'s from the sync it makes first', async () => {
   for (const how of ['Save', 'test']) {
     const { k } = await halfway();
     try {
       unreached(k);
       if (how === 'test') k.source.sub = null; // the phone lost its subscription
       await assert.rejects(how === 'Save' ? k.mirror.setRelay(OTHER) : k.mirror.test(), says(UNREACHED), how);
-      assert.deepEqual(k.notices, [], `${how}: the screen says it first`);
+      assert.deepEqual(k.notices, how === 'Save' ? [] : [UNREACHED_CARD], `${how}: the screen says it`);
       await k.flush();
       assert.deepEqual(k.notices, [UNREACHED_CARD], how);
     } finally {
@@ -1031,22 +1042,52 @@ for (const how of /** @type {const} */ (['the test button after a new key at the
   });
 }
 
-for (const how of /** @type {const} */ (["Save address, the old subscription can't be ended", "the test button after a new key, the old subscription can't be ended", 'the browser changes the subscription by itself', "Turn on again, the subscription can't be read just then"])) {
-  test(`${how}: it may live on, so its reminders are called off, and each rings once`, async () => {
-    const { k, other } = await halfway();
+/** What the relay was asked to call off, from the call at from on. @param {any} k @param {number} from */
+const calledOff = (k, from) => k.net.calls.slice(from).filter((/** @type {any} */ c) => c.method === 'DELETE').length;
+
+/** Each reminder's time comes with annai closed: each rings once. @param {Awaited<ReturnType<typeof halfway>>['k']} k @param {[string, string][]} reminders */
+async function ringOnce(k, reminders) {
+  k.sensors.visible(false);
+  await k.settle();
+  for (const [hhmm] of reminders) await k.deliver(at(hhmm) + GRACE_MS);
+  const words = reminders.map(([, w]) => w);
+  assert.deepEqual(k.pushed().map((p) => p.body).filter((b) => words.includes(b)), words);
+}
+
+const TWO = /** @type {[string, string][]} */ ([['16:00', 'Tea time.'], ['17:00', 'Supper.']]);
+
+for (const [how, off] of /** @type {const} */ ([
+  ['a sync hears that there is no subscription', 2],
+  ["Turn on again, unsubscribe resolving without ending it (the relay's key now written with padding)", 2],
+  ['the relay saying the subscription is gone, and unsubscribe resolving without ending it', 3],
+  ["Turn on again, the subscription can't be read just then", 2],
+])) {
+  test(`${how}: the same one is handed back, so it lives on: its reminders are called off, and each rings once`, async () => {
+    const { k } = await halfway();
     try {
       const from = k.net.calls.length;
-      /** The phone lets go of it and its push service doesn't hear of that: what was sent to it would still show. */
-      const cannotEnd = () => { k.source.unsubscribe = async () => { k.source.sub = null; throw new Error('no push service'); }; };
-      if (how === "Save address, the old subscription can't be ended") {
-        cannotEnd();
-        await k.mirror.setRelay(OTHER);
-      } else if (how === "the test button after a new key, the old subscription can't be ended") {
-        cannotEnd();
-        k.env.VAPID_KEY = await newVapidJwk();
-        await k.mirror.test();
-      } else if (how === 'the browser changes the subscription by itself') {
-        k.source.sub = { ...await k.service.subscribe(await k.key()), key: k.source.sub.key };
+      const had = k.source.sub;
+      const through = k.mirror.fetch;
+      if (how === 'a sync hears that there is no subscription') {
+        const get = k.source.get;
+        k.source.get = async () => { k.source.get = get; return null; }; // WebKit on a database error
+        await k.mirror.sync();
+      } else if (how === "Turn on again, unsubscribe resolving without ending it (the relay's key now written with padding)") {
+        k.source.unsubscribe = async () => {}; // WebKit resolves false where the removal fails
+        k.mirror.fetch = async (url, init) => {
+          if (url.endsWith('/v1/vapid')) return new Response(JSON.stringify({ key: `${await k.key()}=` }));
+          const body = init?.body ? JSON.parse(String(init.body)) : null;
+          return through(url, body ? { ...init, body: JSON.stringify({ ...body, key: body.key.replace(/=$/, '') }) } : init);
+        };
+        await k.mirror.turnOn();
+      } else if (how === 'the relay saying the subscription is gone, and unsubscribe resolving without ending it') {
+        k.source.unsubscribe = async () => {};
+        k.mirror.fetch = async (url, init) => {
+          if (init?.method !== 'POST') return through(url, init);
+          k.mirror.fetch = through;
+          return new Response(JSON.stringify({ error: 'gone', message: 'gone' }), { status: 410 });
+        };
+        await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('18:00') }, fallback: 'Bed.' });
         await k.mirror.sync();
       } else {
         const get = k.source.get;
@@ -1054,19 +1095,188 @@ for (const how of /** @type {const} */ (["Save address, the old subscription can
         await k.mirror.turnOn();
       }
       await k.flush();
-      assert.equal(k.net.calls.slice(from).filter((c) => c.method === 'DELETE').length, 2, 'both called off');
-      k.sensors.visible(false);
-      await k.settle();
-      for (const hhmm of ['16:00', '17:00']) {
-        await k.deliver(at(hhmm) + GRACE_MS);
-        await other.env.RELAY.runDue();
-      }
-      assert.deepEqual(k.pushed().filter((p) => p.body === 'Tea time.' || p.body === 'Supper.').map((p) => p.body), ['Tea time.', 'Supper.']);
+      assert.equal(k.source.sub, had, 'the same subscription');
+      assert.equal(calledOff(k, from), off, 'each called off');
+      await ringOnce(k, off === 3 ? [...TWO, ['18:00', 'Bed.']] : TWO);
     } finally {
       await k.stop();
     }
   });
 }
+
+test('the browser changes the subscription by itself: the one before is over, so nothing of it is called off, all is sent anew, and each rings once', async () => {
+  const { k, reach } = await halfway();
+  try {
+    const from = k.net.calls.length;
+    const old = k.source.sub.endpoint;
+    k.source.sub = { ...await k.service.subscribe(await k.key()), key: k.source.sub.key };
+    k.service.drop(old);
+    await k.mirror.sync();
+    await k.flush();
+    assert.equal(calledOff(k, from), 0);
+    assert.equal(reach(await k.waiting()), 2);
+    assert.equal(Object.keys(await k.store.tx(['secrets'], 'readonly', (x) => x.getSecret(TOKENS))).length, 2, 'no token kept for the one before');
+    await ringOnce(k, TWO);
+  } finally {
+    await k.stop();
+  }
+});
+
+test("a new subscription never written down (Turn on again with the phone's gone, its first notification lost): no call-off is asked, and all are back", async () => {
+  const { k, reach } = await halfway();
+  try {
+    k.source.sub = null;
+    const through = k.mirror.fetch;
+    k.mirror.fetch = async (url, init) => {
+      if (init?.method !== 'POST') return through(url, init);
+      k.mirror.fetch = through;
+      throw new TypeError('Failed to fetch');
+    };
+    const from = k.net.calls.length;
+    await assert.rejects(k.mirror.turnOn(), (e) => e instanceof RelayError && e.code === 'offline');
+    await k.flush(); // the sync Turn on asked for
+    assert.equal(calledOff(k, from), 0);
+    assert.equal(reach(await k.waiting()), 2);
+  } finally {
+    await k.stop();
+  }
+});
+
+/**
+ * halfway, with more reminders from 18:00 on, n in all, and the relay's minute past.
+ * @param {number} n
+ */
+async function waitingAtRelay(n) {
+  const h = await halfway();
+  for (let i = 0; i < n - 2; i++) await h.k.live.setWatch(h.k.trip, { when: { type: 'time', at: new Date(at('18:00') + i * 10 * MIN).toISOString().replace('.000Z', 'Z') }, fallback: `No. ${i}.` });
+  await h.k.flush(2 * MIN);
+  return h;
+}
+
+/** How many reminders wait at the relay for the phone's subscription: the test's own copy comes long before them. @param {Awaited<ReturnType<typeof halfway>>['k']} k @param {(list: any[]) => number} reach */
+const reminders = async (k, reach) => reach((await k.waiting()).filter((x) => x.sendAt >= at('16:00')));
+
+for (const why of ['a new key at the relay', '38 of them not sent yet']) {
+  test(`a test notification on a slow link, 1 s a request, with 40 waiting and ${why}: all are at the relay and the test is still to come when the button answers`, async () => {
+    const { k, reach } = await waitingAtRelay(why === 'a new key at the relay' ? 40 : 2);
+    try {
+      if (why === 'a new key at the relay') k.env.VAPID_KEY = await newVapidJwk();
+      else for (let i = 0; i < 38; i++) await k.live.setWatch(k.trip, { when: { type: 'time', at: new Date(at('18:00') + i * 10 * MIN).toISOString().replace('.000Z', 'Z') }, fallback: `No. ${i}.` });
+      let testAt = 0;
+      const through = k.mirror.fetch;
+      k.mirror.fetch = async (url, init) => {
+        const body = init?.method === 'POST' ? JSON.parse(String(init.body)) : null;
+        if (body?.ttl === 600 && body.sendAt > k.clock.now()) testAt = body.sendAt; // "on again" goes at once
+        await k.to(k.clock.now() + 1000);
+        return through(url, init);
+      };
+      await k.mirror.test();
+      assert.ok(testAt > k.clock.now(), `the test rang ${(k.clock.now() - testAt) / 1000} s before the button answered`);
+      assert.equal(await reminders(k, reach), 40);
+    } finally {
+      await k.stop();
+    }
+  });
+}
+
+test('a test notification with the connection lost after the first few reminders: the button says so, and the next tap sends what still waits, all back when it answers', async () => {
+  const { k, reach } = await waitingAtRelay(10);
+  try {
+    k.env.VAPID_KEY = await newVapidJwk();
+    let sent = 0;
+    const through = k.mirror.fetch;
+    k.mirror.fetch = async (url, init) => {
+      const res = await through(url, init);
+      if (init?.method === 'POST' && res.status === 201 && JSON.parse(String(init.body)).ttl !== 600 && ++sent === 3) k.net.offline = true;
+      return res;
+    };
+    await assert.rejects(k.mirror.test(), (e) => e instanceof RelayError && e.code === 'offline');
+    assert.equal(sent, 3);
+    k.net.offline = false;
+    await k.mirror.test(); // and nothing after it: a phone locked now freezes the page
+    assert.equal(await reminders(k, reach), 10);
+  } finally {
+    await k.stop();
+  }
+});
+
+test("a test notification when the sync before it is the one that hears of the relay's new key: what waits is back before the test goes", async () => {
+  const { k, reach } = await halfway();
+  try {
+    k.env.VAPID_KEY = await newVapidJwk();
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('18:00') }, fallback: 'Bed.' }); // not sent yet: the sync meets the new key
+    await k.mirror.test(); // and nothing after it
+    assert.equal(await reminders(k, reach), 3);
+  } finally {
+    await k.stop();
+  }
+});
+
+test('the Node relay with 150 waiting and a new key: all 150 are back when test() resolves', async () => {
+  const k = await pushKit({ live: false });
+  const node = await startRelay({ jwk: await newVapidJwk(), now: () => k.clock.now(), timers: false, extraPushOrigins: [k.service.origin] });
+  try {
+    k.mirror.fetch = (url, init) => fetch(url.replace(RELAY, node.origin), init);
+    await k.mirror.turnOn(RELAY);
+    for (let i = 0; i < MAX_WAITING; i++) await k.live.setWatch(k.trip, { when: { type: 'time', at: new Date(at('16:00') + i * 10 * MIN).toISOString().replace('.000Z', 'Z') }, fallback: `No. ${i}.` });
+    await k.flush(2 * MIN); // past the relay's minute
+    const back = async () => (await node.env.RELAY.waiting()).filter((/** @type {any} */ x) => x.endpoint === k.source.sub.endpoint && x.sendAt >= at('16:00')).length;
+    assert.equal(await back(), MAX_WAITING);
+    node.env.VAPID_KEY = await newVapidJwk();
+    await k.mirror.test(); // and nothing after it
+    assert.equal(await back(), MAX_WAITING);
+  } finally {
+    await k.stop();
+    await node.close();
+  }
+});
+
+test('annai closed between writing the reminders and writing their tokens: none was sent, so each gets a new id and token and is at the relay', async () => {
+  const { k, reach } = await halfway();
+  try {
+    const tx = k.store.tx.bind(k.store);
+    /** @type {(v?: unknown) => void} */
+    let cut = () => {};
+    const closed = new Promise((resolve) => { cut = resolve; });
+    k.store.tx = /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => {
+      if (mode !== 'readwrite' || stores[0] !== 'secrets') return tx(stores, mode, fn);
+      cut();
+      return new Promise(() => {});
+    });
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('18:00') }, fallback: 'Bed.' });
+    await Promise.race([closed, k.mirror.sync()]);
+    k.store.tx = tx;
+    await k.reopen();
+    await k.flush();
+    assert.equal(reach(await k.waiting()), 3);
+    assert.equal((await k.mirror.status()).problem, null);
+  } finally {
+    await k.stop();
+  }
+});
+
+test('"on again" whose write failed is not written down as sent: the next sync sends it, and the reminder with it', async () => {
+  const k = await pushKit({ live: false });
+  try {
+    await k.mirror.turnOn(RELAY);
+    await k.flush();
+    k.source.sub = null;
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('16:00') }, fallback: 'Tea time.' });
+    const write = k.ws.write.bind(k.ws);
+    k.ws.write = /** @type {any} */ (async (/** @type {any[]} */ ...a) => {
+      if (a[1] !== FILE) return /** @type {any} */ (write)(...a);
+      k.ws.write = write; // once: what the sync writes as it ends gets there
+      throw new StorageFullError();
+    });
+    await assert.rejects(k.mirror.sync(), StorageFullError);
+    assert.equal((await k.ws.readJSON(SYS_DEVICE, FILE)).hello, null);
+    await k.mirror.sync();
+    assert.equal(k.pushed().filter((p) => /on again/.test(p.body)).length, 1);
+    assert.equal((await k.waiting()).filter((x) => x.endpoint === k.source.sub.endpoint).length, 1);
+  } finally {
+    await k.stop();
+  }
+});
 
 test("the relay lost between its 409 and its new key: no card, the relay's own words, tried again by itself, and the reminders wait again", async () => {
   const { k, reach } = await halfway();

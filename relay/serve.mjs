@@ -24,6 +24,11 @@ const TAKEN = [8765, 8790, 8791, 8792];
  * 3,000 is a whole list called off and sent anew ten times. Counted in memory: a restart starts it anew.
  */
 export const PER_DAY = 3000;
+/**
+ * Requests a minute from one address, here alone: the most one change of annai's makes, 150 reminders called off and sent anew, goes
+ * through at once, where the phone may be locked a moment later. PER_DAY still bounds it. The Worker keeps 60 (src/relay.js PER_MINUTE).
+ */
+export const PER_MINUTE = 300;
 
 /** The VAPID key in file, made there (readable by its owner alone) the first time (choice 11). @param {string} file */
 export async function keyFile(file) {
@@ -56,7 +61,7 @@ export function clientAddress(req) {
  * @param {{ port?: number, host?: string, origins?: string[], jwk?: string, keys?: string, subject?: string, extraPushOrigins?: string[],
  *   now?: () => number, timers?: boolean, limit?: number, data?: string, send?: (url: string, init: RequestInit) => Promise<Response> }} [o]
  */
-export async function startRelay({ port = 0, host = '127.0.0.1', origins = [], jwk, keys, subject, extraPushOrigins = [], now = () => Date.now(), timers = true, limit = 60, data, send } = {}) {
+export async function startRelay({ port = 0, host = '127.0.0.1', origins = [], jwk, keys, subject, extraPushOrigins = [], now = () => Date.now(), timers = true, limit = PER_MINUTE, data, send } = {}) {
   const secret = jwk ?? (await keyFile(keys ?? join(homedir(), '.config', 'annai-relay', 'vapid.json')));
   const { publicKey } = await readVapidKey(secret);
   const { worker, PushRelay } = makeRelay({ now, ...(send ? { send } : {}) });

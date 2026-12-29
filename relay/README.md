@@ -23,17 +23,17 @@ Limits:
   hour after its time (10 tries), or, until the phone has had one, for 10 minutes (5 tries; annai
   sends another "notifications are on" when a later reminder needs it). A phone its push service says
   is gone is forgotten at once, with all that waits for it;
-- 60 requests a minute from one address (an IPv6 address counts by its /64);
+- requests a minute from one address (an IPv6 address counts by its /64): 60 requests a minute on Cloudflare, which holds what one
+  address gets through to 86,400 a day, under the Free plan's 100,000; 300 requests a minute in Node (`serve.mjs`);
 - a request body of 8 KB, read no further.
 
 Errors are `{ error, message }`.
 
 **What annai asks of it.** annai keeps at most 150 of a phone's reminders here, the nearest. A day of
 travel makes about a dozen requests (annai's sample drive, 9:30 hours with live mode on: 12). The most
-one change makes is 300, when all 150 are called off and sent anew (the language changed, or the
-browser changed the phone's subscription by itself): 5 minutes at 60 a minute. When annai ends a
-subscription itself to make a new one, it calls nothing off, as the push service refuses what is sent to
-the ended one: the 150 are only sent anew.
+one change makes is 300, when all 150 are called off and sent anew (the language changed): at once in
+Node, over 5 minutes at Cloudflare's 60 a minute. For a new subscription annai calls nothing off, as the
+push service refuses what is sent to the one before: the 150 are only sent anew.
 
 **The most it holds.** One of annai's reminders takes 4.8 KB, the largest the relay accepts 8 KB. A
 phone holds at most 200 (1.6 MB) for up to 30 days, and the relay remembers that it received one for
