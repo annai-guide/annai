@@ -274,7 +274,7 @@ git config annai.relayHost <ssh destination>
 Once home has the release, its `relay/` and `package.json` are copied there, the new files put in place only
 once all have arrived, and the relay is restarted, unless it is disabled there. A server that can't be reached
 holds up nothing else: the release says that the copy didn't arrive whole, or that the server may run either
-relay, and ends with exit code 3. Release again to try again.
+relay or none, and ends with exit code 3. Release again to try again.
 
 The copy at home is the way back: with annai.guide's DNS record pointed there, it serves the same release
 (while the name points to Cloudflare, home's own certificate for it can't renew by itself, so check the

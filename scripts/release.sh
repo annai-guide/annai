@@ -9,7 +9,7 @@
 # annai.guide is served by Cloudflare; "current" is the copy at home, the way back. Before the switch the release goes up to Cloudflare
 # from the same folder, once annai.guide was asked whether it still serves the release before, and after it annai.guide is asked for every
 # file of the release. With no token file named (git config
-# annai.cloudflareTokenFile; README, "Deploying") the release is home's alone, and says so.
+# annai.cloudflareTokenFile; README, "Deploying") the site is released at home alone, and the release says so.
 # With a small server named (git config annai.relayHost), the relay goes there too once home has the release, and is restarted there
 # unless it is disabled there.
 # Last, push.annai.guide is asked whether its relay works, wherever that is.
@@ -134,7 +134,7 @@ else
       && CLOUDFLARE_API_TOKEN=$cf_token WRANGLER_WRITE_LOGS=false node_modules/.bin/wrangler deploy --config "$R/releases/$c/wrangler.toml" < /dev/null
   ) || {
     echo "The upload to Cloudflare failed. Home still serves $old; Cloudflare may already have $c: release again, or release $old to put both back." >&2
-    echo "To release at home alone (Cloudflare keeps what it has): git -C $REPO config --unset annai.cloudflareTokenFile" >&2
+    echo "To release without Cloudflare (it keeps what it has): git -C $REPO config --unset annai.cloudflareTokenFile" >&2
     echo "To upload again afterwards: git -C $REPO config annai.cloudflareTokenFile '$token_file'" >&2
     exit 1
   }
