@@ -31,7 +31,9 @@ Errors are `{ error, message }`.
 **What annai asks of it.** annai keeps at most 150 of a phone's reminders here, the nearest. A day of
 travel makes about a dozen requests (annai's sample drive, 9:30 hours with live mode on: 12). The most
 one change makes is 300, when all 150 are called off and sent anew (the language changed, or the
-phone's subscription): 5 minutes at 60 a minute.
+browser changed the phone's subscription by itself): 5 minutes at 60 a minute. When annai ends a
+subscription itself to make a new one, it calls nothing off, as the push service refuses what is sent to
+the ended one: the 150 are only sent anew.
 
 **The most it holds.** One of annai's reminders takes 4.8 KB, the largest the relay accepts 8 KB. A
 phone holds at most 200 (1.6 MB) for up to 30 days, and the relay remembers that it received one for

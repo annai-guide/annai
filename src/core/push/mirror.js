@@ -323,16 +323,16 @@ export class PushMirror {
     const base = relayAddress(relay ?? st.relay);
     if (!base) throw new Error(ADDRESS);
     const key = await this.#client(base).vapid();
-    if (base !== st.relay) this.#moveAll(st); // the old relay's copies are called off there
-    const had = await this.source.get().catch(() => null);
+    if (base !== st.relay) this.#moveAll(st); // the old relay's copies are called off there, unless the subscription is ended below
+    const had = await this.source.get().catch(() => undefined); // undefined: it couldn't be read, which says nothing of it
     /** @type {Sub} */
     let sub;
     if (had && had.endpoint === st.endpoint && st.key === key && st.on) {
       sub = had;
     } else {
       this.#soon(); // a sync follows whatever fails from here on: what the ended subscription had is sent again
-      if (had) await this.source.unsubscribe().catch(() => {});
-      this.#moveAll(st);
+      if (had === undefined) this.#moveAll(st);
+      else await this.#end(st, tokens, had);
       sub = await this.#subscribe(key);
       st.hello = null;
     }
@@ -385,8 +385,8 @@ export class PushMirror {
 
   /**
    * A test notification, TEST_IN_MS from now. A relay with a new key, or a phone with no subscription, gets a new one first, as with a
-   * reminder; what waits follows the test (the relay takes 60 requests a minute) and is sent before this resolves: the phone may be
-   * locked at once, which freezes the page.
+   * reminder; what waits follows the test and is sent before this resolves, as far as the relay's 60 requests a minute go: the phone may
+   * be locked at once, which freezes the page.
    */
   async test() {
     let anew = false;
@@ -512,7 +512,7 @@ export class PushMirror {
       /** @type {Sub | null} */
       let sub = null;
       if (st.on) {
-        sub = await this.#subscription(st);
+        sub = await this.#subscription(st, tokens);
         /** @type {Set<string>} */
         const held = new Set();
         const wanted = sub ? await this.#wanted(held, st.items) : null;
@@ -533,7 +533,7 @@ export class PushMirror {
     } catch (e) {
       if (!(e instanceof RelayError)) throw e;
       error = e;
-      await this.#trouble(st, e);
+      await this.#trouble(st, tokens, e);
     } finally {
       await this.#save(st, tokens);
     }
@@ -546,8 +546,8 @@ export class PushMirror {
     if (this.#dirty) this.#soon('prompt');
   }
 
-  /** The phone's subscription, renewed by itself when it is gone, or was made with another key, and permission stays. @param {State} st */
-  async #subscription(st) {
+  /** The phone's subscription, renewed by itself when it is gone, or was made with another key, and permission stays. @param {State} st @param {Record<string, string>} tokens */
+  async #subscription(st, tokens) {
     /** @type {Sub | null} */
     let sub;
     try {
@@ -561,8 +561,8 @@ export class PushMirror {
       return sub;
     }
     if (this.#erased) return null; // ended on purpose: no card says so
-    // Made with another key, as after a Save that failed: nothing the kept relay sends would reach it, so it is ended and made anew.
-    if (sub) await this.source.unsubscribe().catch(() => {});
+    // None, or one made with another key, as after a Save that failed (nothing the kept relay sends would reach it): it is made anew.
+    await this.#end(st, tokens, sub);
     /** @type {RelayError | null} */
     let failed = null;
     if (this.source.permission() === 'granted' && st.key) {
@@ -574,7 +574,6 @@ export class PushMirror {
         failed = /** @type {RelayError} */ (e);
       }
     }
-    this.#moveAll(st);
     if (failed?.passing) throw failed; // tried again by itself (#trouble): nothing says the phone turned them off
     const off = offByPhone();
     st.problem = { message: off.message, said: off.said, at: this.clock.now(), needsYou: true };
@@ -589,11 +588,34 @@ export class PushMirror {
     this.notice({ title: t`Notifications are off`, body });
   }
 
-  /** A new subscription: what waited for the old one is called off, and all is sent again. @param {State} st @param {Sub} sub */
+  /**
+   * Another subscription than the one written down: what still waits here is called off, and all is sent again. Nothing does right after
+   * #end. Something does when the browser changed it by itself, or when a new one was never written down (the file still has what #end
+   * forgot). @param {State} st @param {Sub} sub
+   */
   #renewed(st, sub) {
     this.#moveAll(st);
     st.endpoint = sub.endpoint;
     st.hello = null;
+  }
+
+  /**
+   * Ends the phone's subscription, so that a new one can be made, and forgets what was there for it: the push service refuses whatever
+   * is sent to an ended one, so none of it can show here, and the relay drops it. Calling each off first would use up the relay's 60
+   * requests a minute before anything is sent anew. A phone has one subscription at a time, so every reminder, call-off and token kept
+   * is for this one or one ended before. One that couldn't be ended may live on: its reminders are called off.
+   * @param {State} st @param {Record<string, string>} tokens @param {unknown} has whether the phone has one to end
+   */
+  async #end(st, tokens, has) {
+    try {
+      if (has) await this.source.unsubscribe();
+    } catch {
+      this.#moveAll(st);
+      return;
+    }
+    st.items = {};
+    st.cancels = [];
+    for (const id of Object.keys(tokens)) delete tokens[id];
   }
 
   /**
@@ -786,9 +808,10 @@ export class PushMirror {
 
   /**
    * What a failure means: a new relay key or a gone subscription, subscribe again, at most once a minute (refused again sooner, it is waited
-   * out as a passing one); passing, try again later with growing waits; otherwise, note it for the user. @param {State} st @param {RelayError} e
+   * out as a passing one); passing, try again later with growing waits; otherwise, note it for the user.
+   * @param {State} st @param {Record<string, string>} tokens @param {RelayError} e
    */
-  async #trouble(st, e) {
+  async #trouble(st, tokens, e) {
     const now = this.clock.now();
     const renew = e.code === 'key' || e.code === 'gone';
     const early = renew && now - this.#renewedAt < MIN;
@@ -797,8 +820,7 @@ export class PushMirror {
         const key = e.code === 'key' ? await this.#client(st.relay).vapid() : st.key;
         if (!key) throw e;
         this.#renewedAt = now;
-        await this.source.unsubscribe().catch(() => {});
-        this.#moveAll(st); // nothing waits for an ended subscription, whether or not a new one is made
+        await this.#end(st, tokens, true); // nothing waits for an ended subscription, whether or not a new one is made
         st.key = key; // the old one is of no use now: a try after a subscribe that failed subscribes with this one
         const sub = await this.#subscribe(key);
         this.#renewed(st, sub);
