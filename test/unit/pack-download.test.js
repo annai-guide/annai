@@ -13,7 +13,12 @@ import { packWords } from '../../src/ui/offline-pack.js';
 const V = '9.9.9';
 /** English alone, as before editions. */
 const EN = ['en'];
-const files = async (/** @type {any} */ ws, /** @type {string} */ trip) => (await ws.list(trip, '/offline/')).map((/** @type {any} */ f) => f.path).sort();
+/** The answers kept about the guides' names, by their paths. */
+const lookups = async (/** @type {any} */ ws, /** @type {string} */ trip) => (await ws.list(trip, '/offline/names/')).map((/** @type {any} */ f) => f.path).sort();
+/** A pack without them, as the last release left it; what is asked of Wikivoyage then is all of it. */
+const forgetLookups = async (/** @type {any} */ ws, /** @type {string} */ trip) => ws.writeMany(trip, (await lookups(ws, trip)).map((/** @type {string} */ path) => ({ path, content: null })), { author: 'system' });
+/** A pack's files but those. */
+const files = async (/** @type {any} */ ws, /** @type {string} */ trip) => (await ws.list(trip, '/offline/')).map((/** @type {any} */ f) => f.path).filter((/** @type {string} */ p) => !p.startsWith('/offline/names/')).sort();
 /** A pack file as it is, without when it came. */
 const saved = async (/** @type {any} */ ws, /** @type {string} */ trip, /** @type {string} */ path) => {
   const { got: _, ...file } = await ws.readJSON(trip, path);
@@ -1272,7 +1277,7 @@ test("an edition whose lookup fails stays out of voyage with a failure, and what
   const n = await downloadPack({ ws, scope: trip, fetch: next.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0, now: later });
   assert.deepEqual(n.failed, []);
   assert.deepEqual(n.voyage, ['en', 'ja', 'zh']);
-  assert.deepEqual(next.asked.filter((a) => new URL(a.url).searchParams.get('prop') === 'langlinks').map((a) => new URL(a.url).searchParams.get('lllang')), ['ja', 'zh']);
+  assert.deepEqual(next.asked.filter((a) => new URL(a.url).searchParams.get('prop') === 'langlinks').map((a) => new URL(a.url).searchParams.get('lllang')), ['ja']);
   assert.deepEqual([...textsAsked(next.asked, 'en'), ...textsAsked(next.asked, 'zh')], []);
   assert.deepEqual(textsAsked(next.asked, 'ja'), ['カンブリア']);
 });
@@ -1436,6 +1441,7 @@ test("in a city the guides are looked up as with one list: by the titles of the 
     return { query: { pages: [{ ns: 0, title: `By ${by}`, coordinates: [{ lat, lon: lng }], pageprops: { wikibase_item: `Q${by.charCodeAt(0)}` }, extract: 'A place.' }] } };
   };
   const run = async (/** @type {(url: string) => any} */ answer) => {
+    await forgetLookups(ws, trip); // so that all its names are asked
     const net = services({ overpass: noOsm, wikipedia: answer });
     await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
     return namesAsked(net.asked, 'en.wikivoyage.org');
@@ -1790,7 +1796,8 @@ test("a names lookup that fails, Chinese's or English's, never brings back a gui
     const { ws, trip } = await placesTrip(['中津市']);
     await downloadPack({ ws, scope: trip, ...services({ wikivoyage: voyageWorld(TOWNS) }), version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
     assert.ok((await files(ws, trip)).includes(guideFile('ja:中津市', 'ja').path));
-    // Japanese taken off.
+    // Japanese taken off, and the names asked again.
+    await forgetLookups(ws, trip);
     const refused = services({ wikivoyage: (url) => (url.includes(host) && names(url) ? new Response('', { status: 503 }) : voyageWorld(TOWNS)(url)) });
     const m = await downloadPack({ ws, scope: trip, fetch: refused.fetch, version: V, editions: ['zh', 'en'], gapMs: 0 });
     assert.deepEqual(m.failed.map((f) => f.why), [why], host);
@@ -1806,6 +1813,7 @@ test("a names lookup English refuses keeps what the pack had of the editions rea
   await downloadPack({ ws, scope: trip, ...services({ wikivoyage: voyageWorld(TOWNS) }), version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
   const had = await files(ws, trip);
   assert.ok(had.includes(guideFile('ja:中津市', 'ja').path) && had.includes(guideFile('ja:みどり市', 'zh').path));
+  await forgetLookups(ws, trip);
   const refused = services({ wikivoyage: (url) => (url.includes('en.wikivoyage.org') && new URL(url).searchParams.get('prop')?.startsWith('pageprops') ? new Response('', { status: 503 }) : voyageWorld(TOWNS)(url)) });
   const m = await downloadPack({ ws, scope: trip, fetch: refused.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
   assert.deepEqual(m.failed.map((f) => f.why), ['Wikivoyage answered 503.']);
@@ -1866,6 +1874,7 @@ test("an unfinished guides pass claims in voyage only the editions its lookups c
 test("a links lookup from a guide's own edition into another edition that fails: the guide keeps its link and its file, the other edition (Chinese) stays out of voyage, the failure names the guide's own edition's Wikivoyage (Japanese's), and the next run brings it", async () => {
   const { ws, trip } = await placesTrip(['みどり市']);
   await downloadPack({ ws, scope: trip, ...services({ wikivoyage: voyageWorld(TOWNS) }), version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+  await forgetLookups(ws, trip);
   const refused = services({ wikivoyage: (url) => (url.includes('ja.wikivoyage.org') && new URL(url).searchParams.get('prop') === 'langlinks' ? new Response('', { status: 503 }) : voyageWorld(TOWNS)(url)) });
   const m = await downloadPack({ ws, scope: trip, fetch: refused.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
   assert.deepEqual(m.failed.map((f) => [f.label, f.why]), [['Wikivoyage', 'ja.wikivoyage.org answered 503.']]);
@@ -1880,7 +1889,7 @@ test("a links lookup from a guide's own edition into another edition that fails:
   assert.deepEqual(kindsOf(n), [['ja', 'みどり市', ['みどり市'], ['zh 綠市']]], 'its link, from the lookup that came this time');
 });
 
-test("a page that gains an English link becomes English's guide at the next download, with its links from English; the edition's own files go", async () => {
+test("a page that gains an English link becomes English's guide once its name is looked up again, a month on, with its links from English; the edition's own files go", async () => {
   const { ws, trip } = await placesTrip(['みどり市']);
   await downloadPack({ ws, scope: trip, ...services({ wikivoyage: voyageWorld(TOWNS) }), version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
   // Made up: English Wikivoyage has no page for Midori (real, 2026-12-15); this one stands for a page it gains later.
@@ -1889,7 +1898,7 @@ test("a page that gains an English link becomes English's guide at the next down
     ja: { みどり市: { en: 'Midori (Gunma)', links: { zh: '綠市' }, text: 'みどり市は群馬県の市。' } },
     zh: TOWNS.zh,
   };
-  const m = await downloadPack({ ws, scope: trip, ...services({ wikivoyage: voyageWorld(linked) }), version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+  const m = await downloadPack({ ws, scope: trip, ...services({ wikivoyage: voyageWorld(linked) }), version: V, editions: ['ja', 'zh', 'en'], gapMs: 0, now: () => Date.now() + STALE_MS + 60_000 });
   assert.deepEqual(m.failed, []);
   assert.deepEqual(kindsOf(m), [[null, 'Midori (Gunma)', ['みどり市'], ['ja みどり市', 'zh 綠市']]]);
   assert.deepEqual(await files(ws, trip), [guideFile('Midori (Gunma)').path, guideFile('Midori (Gunma)', 'ja').path, guideFile('Midori (Gunma)', 'zh').path, MANIFEST].sort());
@@ -1960,6 +1969,7 @@ test("an edition whose names lookup fails ends the turn: its host named, the edi
   assert.deepEqual(guidesOf(first), [['Kyoto', ['京都市'], ['ja 京都市', 'zh 京都']], ['Kinmen', ['金门'], ['zh 金門']], ['みどり市', ['みどり市'], ['zh 綠市']]], 'Japanese settled the first name and the third, Chinese the second');
   assert.equal(first.guides[2].edition, 'ja');
   assert.deepEqual(first.voyage, ['en', 'ja', 'zh']);
+  await forgetLookups(ws, trip);
   // Japanese's names lookup answers 503: Chinese is not asked the names, Kinmen's guide (found by 金门, which Japanese would have passed on) stays.
   const refused = services({ wikivoyage: (url) => (url.includes('ja.wikivoyage.org') && new URL(url).searchParams.get('prop')?.startsWith('pageprops') ? new Response('', { status: 503 }) : voyageWorld(world)(url)) });
   const m = await downloadPack({ ws, scope: trip, fetch: refused.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
@@ -2347,10 +2357,10 @@ test("English's rows from before editions, with no ids to merge by, are asked ag
  * 'refused' (every server says no at once).
  * @param {{ store: any, trip: string }} t
  * @param {{ seconds: number, editions?: string[], takes?: (id: string) => number | 'late' | 'refused', wikipedia?: (url: string) => any,
- *   requests?: string[], onWrite?: () => void }} o  requests: gets each request's address; onWrite: at each change of pack.json
+ *   wikivoyage?: (url: string) => any, requests?: string[], onWrite?: () => void }} o  requests: gets each request's address; onWrite: at each change of pack.json
  * @returns {Promise<string[]>} the map parts and stages asked, each once, in order
  */
-async function visit({ store, trip }, { seconds, editions = EN, takes = () => 2, wikipedia = farWikipedia, requests = [], onWrite }) {
+async function visit({ store, trip }, { seconds, editions = EN, takes = () => 2, wikipedia = farWikipedia, wikivoyage, requests = [], onWrite }) {
   let gone = false;
   let clock = 0;
   let doing = ''; // what the run says it is downloading
@@ -2360,7 +2370,7 @@ async function visit({ store, trip }, { seconds, editions = EN, takes = () => 2,
   const { parts } = await planFor(ws, trip);
   /** @type {string[]} */
   const asked = [];
-  const net = services({ overpass: noOsm, wikipedia, wikidata: wikidataOf() });
+  const net = services({ overpass: noOsm, wikipedia, wikidata: wikidataOf(), wikivoyage });
   /** Time goes by; what a timer wrote meanwhile lands before the page can go, as writes of one file go in turn. */
   const pass = async (/** @type {number} */ s) => {
     mock.timers.tick(s * 1000);
@@ -2417,12 +2427,12 @@ test('one map part that never comes keeps none of the others out, whichever it i
   }
 });
 
-test("looks at annai too short for a part mark nothing, so they and the openings after them ask in the plan's own order: looks of 25 s and then openings of 90 s, and 50 and 90 s by turns", async () => {
+test("looks at annai too short for a part mark nothing, so they and the openings after them ask in the plan's own order: looks of 25 s and then openings of 90 s, and 45 and 90 s by turns", async () => {
   for (const [takes, lengths, want] of /** @type {[number, number[], number[][]][]} */ ([
     // Parts of 40 s on a busy day. Six looks of 25 s each ask the first stop alone; 90 s hold two parts and the start of a third.
     [40, [25, 25, 25, 25, 25, 25, 90, 90], [[0], [0], [0], [0], [0], [0], [0, 1, 2], [2, 3, 4]]],
-    // A part near the slowest answer seen: 50 s don't hold it after the lists' and guides' requests, and are still not long enough to mark it.
-    [50, [50, 90, 50, 90], [[0], [0, 1], [1], [1, 2]]],
+    // A part near the slowest answer seen: 45 s don't hold it, and are still not long enough to mark it.
+    [50, [45, 90, 45, 90], [[0], [0, 1], [1], [1, 2]]],
   ])) {
     const t = await packTrip(farStops(3));
     const ids = (await mapParts(t.ws, t.trip)).map((p) => p.id);
@@ -2440,6 +2450,7 @@ test('what was waited on in vain is kept over a run cut in the guides’ lookup,
   const takes = (/** @type {string} */ id) => (id === s1 ? 'late' : id === s2 ? 2 : 40);
   assert.deepEqual(await visit(t, { seconds: 90, takes }), [s1]);
   assert.deepEqual(await tried(t), [pathOf(maps[0])]);
+  await forgetLookups(t.ws, t.trip);
   assert.deepEqual(await visit(t, { seconds: 1, takes }), [], "cut in the guides' lookup");
   assert.deepEqual(await tried(t), [pathOf(maps[0])]);
   // The next stop comes, and the page goes while the one after it is asked.
@@ -2487,7 +2498,7 @@ test("a day when everything comes asks and writes as before: each map part once,
   assert.deepEqual([m?.failed, m?.tried], [[], []]);
   requests.length = 0;
   await visit(t, opened);
-  assert.deepEqual(requests.filter((u) => !u.includes('wikivoyage')), [], 'and nothing that came is asked for again');
+  assert.deepEqual(requests, [], 'and nothing that came is asked for again, the names no more than the rest');
 });
 
 test('after a day when nothing came, the part waited on longest ago is asked first, and goes to the end if it still never comes: it keeps no other out, also with one beside it that the servers refuse at once each time', async () => {
@@ -2553,9 +2564,9 @@ test('a run that ends keeps in pack.json what it marked', async () => {
 
 test('a part waited on for as long as the slowest answer seen, 54 s, is not marked', async () => {
   const t = await packTrip(farStops(2));
-  // The first opening brings the lists; the second asks the first part after the guides' lookup of 2 s, and the page goes 54 s later.
+  // The first opening brings the lists and the names' answers; the second asks the first part at once, and the page goes 54 s later.
   await visit(t, { seconds: 20, takes: () => 60 });
-  await visit(t, { seconds: 56, takes: () => 60 });
+  await visit(t, { seconds: 54, takes: () => 60 });
   assert.deepEqual(await tried(t), []);
 });
 
@@ -2592,4 +2603,150 @@ test('a pack.json from before the list, or with an odd one, reads whole, as nami
     await ws.write(trip, MANIFEST, { ...m, tried: odd }, { author: 'system' });
     assert.deepEqual((await readManifest(ws, trip))?.tried, want);
   }
+});
+
+const THREE = ['ja', 'zh', 'en'];
+/** A made-up trip of stops 20 km apart, one a minute, each with a list of its own. @param {number} n @param {number} [from] the first one's number */
+const longTrip = (n, from = 0) => Object.fromEntries(Array.from({ length: n }, (_, i) => {
+  const k = from + i;
+  return [`/plan/s${String(k).padStart(3, '0')}.json`, { ...yufuinStop(`Stop ${k}`, { lat: INLAND.lat + k * 0.18, lng: INLAND.lng }, 1), start: { at: new Date(Date.UTC(2026, 11, 1, 0, k)).toISOString(), tz: 'Asia/Tokyo' } }];
+}));
+/** 20 articles in every list, each title in that list alone: the most names a trip can ask for. The second stages find no more. @param {string} url */
+const everyTitleNew = (url) => {
+  const u = new URL(url);
+  const [lat, lng] = String(u.searchParams.get('ggscoord')).split('|').map(Number);
+  const edition = u.hostname.split('.')[0];
+  return { query: { pages: Array.from({ length: 20 }, (_, i) => ({ ns: 0, title: `${edition} article ${lat} n${i}`, coordinates: [{ lat, lon: lng }], pageprops: { wikibase_item: `Q${Math.round(lat * 1e4)}${i}${edition.charCodeAt(0)}` }, extract: 'x' })) } };
+};
+/** Wikivoyage with a guide in English for the first two stops, each linked in Japanese and Chinese, and one Japanese alone has, by a title of its list. */
+const FIRST = `ja article ${INLAND.lat} n0`;
+const twoGuides = voyageWorld({
+  en: Object.fromEntries([0, 1].map((k) => [`Stop ${k}`, { links: { ja: `停${k}`, zh: `站${k}` }, text: 'A guide.' }])),
+  ja: { 停0: { en: 'Stop 0', text: 'A guide.' }, 停1: { en: 'Stop 1', text: 'A guide.' }, [FIRST]: { text: 'A guide.' } },
+  zh: { 站0: { en: 'Stop 0', text: 'A guide.' }, 站1: { en: 'Stop 1', text: 'A guide.' } },
+});
+/** What was asked of Wikivoyage about names and links, a line for each title: its edition, the links' edition, the title. @param {string[]} urls */
+const titlesLookedUp = (urls) => urls.filter((u) => u.includes('wikivoyage') && !u.includes('prop=extracts')).flatMap((u) => {
+  const q = new URL(u).searchParams;
+  const about = `${new URL(u).hostname.split('.')[0]}${q.get('prop') === 'langlinks' ? ` to ${q.get('lllang')}` : ''}`;
+  return String(q.get('titles')).split('|').map((title) => `${about}: ${title}`);
+});
+const longWorld = { wikipedia: everyTitleNew, wikivoyage: twoGuides };
+/** A whole download of a made-up long trip, and what it asked. @param {{ ws: any, trip: string }} t @param {{ editions?: string[], now?: () => number, wikivoyage?: (url: string) => any }} [o] */
+const wholeRun = async ({ ws, trip }, { editions = THREE, now, wikivoyage = twoGuides } = {}) => {
+  const net = services({ overpass: noOsm, ...longWorld, wikivoyage });
+  const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions, gapMs: 0, ...(now ? { now } : {}) });
+  const urls = net.asked.map((a) => a.url);
+  return { m, urls, names: titlesLookedUp(urls) };
+};
+
+test('a trip of 34 stops in three languages is whole after openings of two minutes, each going on where the last one stopped, the guides’ names too', async () => {
+  const t = await packTrip(longTrip(34));
+  let openings = 0;
+  /** @type {string[]} */
+  const names = [];
+  /** @type {import('../../src/core/pack/download.js').Manifest | null} */
+  let m = null;
+  while (!m?.at && openings < 15) {
+    /** @type {string[]} */
+    const requests = [];
+    await visit(t, { seconds: 120, editions: THREE, ...longWorld, requests });
+    m = await readManifest(t.ws, t.trip);
+    openings++;
+    names.push(...titlesLookedUp(m?.at ? requests : requests.slice(0, -1))); // the one the page went during is asked again
+  }
+  assert.ok(m?.at, 'a run ended');
+  assert.deepEqual([m.failed, m.stopped, m.voyage], [[], false, ['en', 'ja', 'zh']]);
+  assert.deepEqual(m.guides.map((g) => [g.edition ?? 'en', g.title, g.also.map((a) => a.edition)]), [['en', 'Stop 0', ['ja', 'zh']], ['en', 'Stop 1', ['ja', 'zh']], ['ja', FIRST, []]]);
+  const there = new Set(await files(t.ws, t.trip));
+  assert.deepEqual(wanted(await planFor(t.ws, t.trip), THREE).filter((w) => !there.has(w.path)), [], 'every part is there');
+  assert.equal(names.length, new Set(names).size, 'no name asked for twice');
+  assert.ok(names.length > 34 * 60, `${names.length} names`);
+  // 203 lists and 34 stages, 67 maps and the lookups, at 2 s each here: about 13 minutes of requests.
+  assert.ok(openings <= 9, `${openings} openings`);
+});
+
+test('a run after a whole one asks for no name again; with a stop added, for its names and its lists’ titles alone; with a language added, only for what that language is asked', async () => {
+  const t = await packTrip(longTrip(6));
+  const first = await wholeRun(t, { editions: ['ja', 'en'] });
+  assert.ok(first.names.length > 6 * 20);
+  assert.deepEqual((await wholeRun(t, { editions: ['ja', 'en'] })).urls, []);
+  const [[path, stop]] = Object.entries(longTrip(1, 6));
+  await t.ws.write(t.trip, path, stop, { author: 'user' });
+  const added = await wholeRun(t, { editions: ['ja', 'en'] });
+  const of = (/** @type {string} */ e) => Array.from({ length: 20 }, (_, i) => `${e} article ${/** @type {any} */ (stop).place.lat.toFixed(4)} n${i}`);
+  assert.deepEqual(added.names.sort(), [...['Stop 6', ...of('en'), ...of('ja')].map((n) => `en: ${n}`), ...['Stop 6', ...of('ja')].map((n) => `ja: ${n}`)].sort());
+  const chinese = await wholeRun(t);
+  assert.ok(chinese.names.length > 7 * 20);
+  assert.ok(chinese.names.every((n) => n.startsWith('zh: ') || / to zh: |: zh article /.test(n)), "Chinese, and the editions before it for its lists' titles");
+  assert.deepEqual(chinese.m.voyage, ['en', 'ja', 'zh']);
+});
+
+test('a month on the names are asked again, all of them, and what was kept of them goes; the pack’s own count holds none of it', async () => {
+  const t = await packTrip(longTrip(6));
+  const first = await wholeRun(t);
+  const kept = await lookups(t.ws, t.trip);
+  assert.ok(kept.length > 0);
+  assert.deepEqual(first.m.files.filter((f) => kept.includes(f.path)), []);
+  const later = () => Date.now() + STALE_MS + 60_000;
+  // One place fewer, so the batches are others than a month ago.
+  await t.ws.delete(t.trip, '/plan/s005.json', { author: 'user' });
+  const again = await wholeRun(t, { now: later });
+  const gone = (/** @type {string} */ n) => n.includes('Stop 5') || n.includes(`article ${(INLAND.lat + 0.9).toFixed(4)} `);
+  assert.deepEqual(again.names.sort(), first.names.filter((n) => !gone(n)).sort());
+  for (const path of await lookups(t.ws, t.trip)) {
+    const file = await t.ws.readJSON(t.trip, path);
+    assert.ok(file.got > Date.now() + STALE_MS, path);
+    assert.deepEqual(file.query.pages.filter((/** @type {any} */ p) => p.missing), [], 'a title with no page takes no more than its place among those asked');
+  }
+  assert.deepEqual((await wholeRun(t, { now: later })).urls, [], 'and kept for a month more');
+});
+
+test('a names lookup that failed is asked again by the next run, and those that came are not; an answer that says nothing of the names is not kept either', async () => {
+  const jaNames = (/** @type {string} */ url) => url.includes('ja.wikivoyage.org') && url.includes('pageprops');
+  const whole = await wholeRun(await packTrip(longTrip(6)));
+  for (const [why, odd] of /** @type {[string[], () => any][]} */ ([[['ja.wikivoyage.org answered 503.'], () => new Response('', { status: 503 })], [[], () => ({ batchcomplete: true })]])) {
+    const t = await packTrip(longTrip(6));
+    // Japanese's second lookup of five.
+    let asked = 0;
+    const first = await wholeRun(t, { wikivoyage: (url) => (jaNames(url) && ++asked === 2 ? odd() : twoGuides(url)) });
+    assert.deepEqual(first.m.failed.map((f) => f.why), why);
+    const lost = titlesLookedUp(first.urls.filter(jaNames).slice(1, 2));
+    assert.equal(lost.length, 50);
+    const second = await wholeRun(t);
+    assert.deepEqual([second.m.failed, second.m.voyage], [[], ['en', 'ja', 'zh']]);
+    assert.deepEqual(second.names.filter((n) => first.names.includes(n)).sort(), lost.sort(), 'of what was asked, that alone again');
+    assert.deepEqual([...new Set([...first.names, ...second.names])].sort(), whole.names.sort(), 'and nothing left out');
+  }
+});
+
+test("an answer to a lookup starts Wikivoyage's count of failures over, and one the pack had, for which nothing was asked, doesn't", async () => {
+  const { ws, trip } = await placesTrip(['A', 'B', 'C']);
+  const world = voyageWorld({ en: Object.fromEntries(['A', 'B', 'C'].map((k) => [k, { text: `${k} is a place.` }])) });
+  // The links to Japanese are refused, those to Chinese come; of the texts the first two are refused.
+  const wikivoyage = (/** @type {string} */ url) => {
+    const q = new URL(url).searchParams;
+    return q.get('lllang') === 'ja' && q.get('prop') === 'langlinks' || q.get('prop') === 'extracts' && q.get('titles') !== 'C' ? new Response('', { status: 503 }) : world(url);
+  };
+  const run = () => downloadPack({ ws, scope: trip, ...services({ wikivoyage }), version: V, editions: THREE, gapMs: 0 });
+  const first = await run();
+  assert.deepEqual([first.stopped, first.guides.map((g) => g.title)], [false, ['C']], 'two in a row after the answer');
+  assert.equal((await run()).stopped, true, 'three in a row');
+});
+
+test("progress reaches its total where an answer the pack had speaks of a guide the trip no longer names", async () => {
+  const { ws, trip } = await placesTrip(['Stop 0', 'Stop 1']);
+  const run = async () => {
+    /** @type {any[]} */
+    const progress = [];
+    const m = await downloadPack({ ws, scope: trip, ...services({ wikivoyage: twoGuides }), version: V, editions: THREE, gapMs: 0, onProgress: (p) => progress.push(p) });
+    return { titles: m.guides.map((g) => g.title), last: progress.at(-1) };
+  };
+  await run();
+  await ws.patch(trip, '/trip.json', { places: ['Stop 1'] }, { author: 'user' });
+  await ws.delete(trip, guideFile('Stop 1', 'zh').path, { author: 'system' }); // so that a text is left to fetch
+  const { titles, last } = await run();
+  assert.deepEqual(titles, ['Stop 1']);
+  assert.equal(last.label, 'Wikivoyage: 站1');
+  assert.equal(last.done + 1, last.total);
 });
