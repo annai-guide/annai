@@ -208,8 +208,8 @@ export class PushMirror {
   #listeners = new Set();
   /** @type {(() => void)[]} */
   #offs = [];
-  /** The "notifications are off" card, once a run. */
-  #warned = false;
+  /** @type {Set<'off' | 'push'>} why a "notifications are off" card has come: each kind comes once a run */
+  #warned = new Set();
   #lastState = '';
   /** @type {Promise<void> | null} a sync waiting to run */
   #queued = null;
@@ -570,14 +570,18 @@ export class PushMirror {
       }
     }
     this.#moveAll(st);
-    if (failed?.passing) throw failed; // tried again by itself, with no card: nothing says they are off
+    if (failed?.passing) throw failed; // tried again by itself (#trouble): nothing says the phone turned them off
     const off = offByPhone();
     st.problem = { message: off.message, said: off.said, at: this.clock.now(), needsYou: true };
-    if (!this.#warned) {
-      this.#warned = true;
-      this.notice({ title: t`Notifications are off`, body: off.shown });
-    }
+    this.#warn('off', off.shown);
     return null;
+  }
+
+  /** A card that says notifications are off: the phone's refusal and an unreached push service don't hide each other. @param {'off' | 'push'} why @param {string} body */
+  #warn(why, body) {
+    if (this.#warned.has(why)) return;
+    this.#warned.add(why);
+    this.notice({ title: t`Notifications are off`, body });
   }
 
   /** A new subscription: what waited for the old one is called off, and all is sent again. @param {State} st @param {Sub} sub */
@@ -801,6 +805,8 @@ export class PushMirror {
     if (e.passing || early) {
       // In the background, there is nothing for the user to do; one at an old relay says it keeps trying itself.
       st.problem = { message, said: e.said, at: now, needsYou: false, ...(e.said.why === 'old' ? {} : { again: true }) };
+      // With the push service not reached the phone has no subscription, so nothing reaches a closed annai: whoever closes it now has to know.
+      if (e.said.why === 'push') this.#warn('push', problemWords(st.problem));
       // A Retry-After is whole seconds: under one, it is read as one.
       const wait = e.retryAfter ? Math.max(1, e.retryAfter) * 1000 : Math.min(30 * MIN, MIN * 2 ** this.#retries);
       this.#retries++;
