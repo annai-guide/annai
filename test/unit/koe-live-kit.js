@@ -14,7 +14,9 @@ export const ARRIVING = { gap: { at: 96_000, ms: 4000 } };
  * Shiori as two halves with a realtime model (m-live) first in Koe's list, at a stand-in Gemini Live server
  * that answers with turns; a voice (on unless voice says otherwise), and Kokoro's scripts. The quiet spell that closes a session is the
  * setting's longest, 300 s: 3 s on the agent's 10 ms second (agentKit), not the default's 300 ms, which an event-loop stall of a loaded host
- * (200 to 400 ms) could run out while a test waits on something else. A test about the spell itself gives its own (voice.closeAfterSeconds).
+ * (200 to 400 ms) could run out while a test waits on something else. A test about the spell itself gives its own (voice.closeAfterSeconds). A session that a
+ * reminder or a note opened closes after a shorter window (answerSeconds): 1 s here for the same stall, not 80 ms, and well inside the 3 s that
+ * some tests wait for that close. A test about the window sets its own.
  * @param {any[]} turns @param {{ pace?: number, kokoro?: any[], koe?: any, voice?: any, live?: any, agent?: any, open?: boolean, ready?: Promise<void>, server?: { closeWith?: { code: number, reason: string }, onText?: { match: RegExp, turn: any }, holdSetup?: (n: number) => Promise<unknown> | undefined, endEchoMs?: number }, hold?: (c: any) => Promise<unknown> }} [o]
  *   server: the stand-in's options; hold: agentKit's, before each scripted model call
  */
@@ -35,6 +37,7 @@ export async function liveKit(turns, o = {}) {
     await server.stop();
     throw e;
   }
+  k.agent.live.answerSeconds = 100;
   return { ...k, server, done: async () => { k.agent.hush('away'); await server.stop(); } };
 }
 /** @param {any} k @param {string} [state] the live.session entries, or those in one state */

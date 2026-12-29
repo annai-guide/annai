@@ -597,7 +597,7 @@ test("What each half sees: after editing a live session's instructions, the next
     await soon(async () => (await k.events(['out.speak'])).length === 2);
     await idleAtOnce(k);
     const first = await k.agent.sees('koe');
-    assert.ok(first.how === 'live' && first.system.startsWith(KOE_LIVE));
+    assert.ok(first.how === 'live' && first.open && first.system.startsWith(KOE_LIVE));
     await k.ws.write(ME, '/instructions/koe-live.md', 'MY LIVE WORDS', { author: 'user' });
     k.agent.live.close('quiet');
     k.agent.send('Again');
@@ -605,8 +605,7 @@ test("What each half sees: after editing a live session's instructions, the next
     const setups = k.server.received().filter((/** @type {any} */ m) => m.setup);
     assert.match(JSON.stringify(setups[1].setup.systemInstruction), /MY LIVE WORDS/);
     const second = await k.agent.sees('koe');
-    assert.ok(second.how === 'live');
-    if (second.how !== 'live') return;
+    assert.ok(second.how === 'live' && second.open);
     assert.ok(second.system.startsWith('MY LIVE WORDS'), second.system.slice(0, 60));
     assert.match(second.context, /Mid/, 'its context has the conversation so far');
     assert.ok(!second.lines.includes('[typed] Mid'), `its lines begin at the new setup: ${JSON.stringify(second.lines)}`);

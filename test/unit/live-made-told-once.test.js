@@ -23,7 +23,7 @@ function handedOn(k) {
   k.agent.live.c.owed = (/** @type {any[]} */ notes) => { seen.push(...notes.map((n) => n.kind)); return owed(notes); };
   return seen;
 }
-/** The session closes by itself (the quiet spell of a session a wake opened: 8 s of the page's, 80 ms here), then all settles. @param {any} k */
+/** The session closes by itself (the quiet spell of a session a wake opened: 8 s of the page's, 1 s here), then all settles. @param {any} k */
 const closedByItself = async (k) => {
   await soon(async () => k.agent.live.state === 'closed', 15_000);
   await idleAtOnce(k);
