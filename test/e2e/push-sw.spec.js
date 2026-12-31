@@ -91,8 +91,8 @@ test("put away before Shiori has said a reminder: annai's own notification, then
       const w = /** @type {any} */ (window);
       w.up = 0;
       const show = ServiceWorkerRegistration.prototype.showNotification;
-      ServiceWorkerRegistration.prototype.showNotification = async function (...a) {
-        await show.apply(this, a);
+      ServiceWorkerRegistration.prototype.showNotification = async function (title, o) {
+        await show.call(this, title, o);
         w.up++;
       };
     });
