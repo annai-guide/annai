@@ -2775,12 +2775,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** titles and reminders, the longer and freer words, are quoted; quoting the names too moves about 21 pinned lines (the reviewer's count).
 - **Revisit when:** those lines are next reworked, or a place's name is read as annai's words.
 
-### A look at the gate or in the arrival hall tells a whole flight as a walk or a drive
-- **Kind:** deferred.
-- **What the traveller sees:** annai looked at for a few hundred meters of the walk to the gate, the phone locked for the flight: "Walked 0.3 mi · 3 hr, 15 min (partly unseen)", or "Drove 0.1 mi", where a flight annai saw nothing of says "Went on · 2 hr, 55 min unseen" (since 2026-12-27). The same with 150 m seen in the arrival hall between a flight and a taxi.
-- **Why:** a way is told whole, by the part annai saw; under 100 m seen counts as nothing seen.
-- **Revisit when:** the next change to how a way is read: a way told in pieces, the seen and the unseen, without a row for each time the phone is locked on a day's drive.
-
 ### A stop that isn't on the plan can take the name of a plan place near by
 - **Kind:** known limitation.
 - **What the traveller sees:** lunch at a place that isn't on the plan, 150 m from a garden that is, is called "Garden" in the recap and Replay, with the garden's stamp.
