@@ -83,6 +83,7 @@ export function htmlToText(html, baseUrl, { whole = false, addresses = true } = 
   const out = [];
   /** @type {{ href: string, at: number } | null} the link being read */
   let link = null;
+  let added = 0; // characters of links' addresses written: with HTML_MAX of them the rest keep their words alone
   let i = 0;
   while (i < s.length) {
     const lt = s.indexOf('<', i);
@@ -123,7 +124,7 @@ export function htmlToText(html, baseUrl, { whole = false, addresses = true } = 
         link = href ? { href, at: out.length } : null;
       } else if (link) {
         const text = out.slice(link.at).join('').trim();
-        if (addresses && text && decodeEntities(text) !== link.href) out.push(` (${link.href})`);
+        if (addresses && text && decodeEntities(text) !== link.href && (added += link.href.length) <= HTML_MAX) out.push(` (${link.href})`);
         link = null;
       }
     } else if (name === 'br') out.push('\n');
