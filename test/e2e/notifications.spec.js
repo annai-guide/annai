@@ -241,7 +241,7 @@ test('the open screen shows a sync that fails by itself and one that mends it: t
     expect(before).toBe('BUTTON');
     await connection(page, false);
     await expect(alert).toContainText('connection');
-    expect(await page.evaluate(() => /** @type {any} */ (window).__hit)).toMatch(/^(DIV|MAIN)$/);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__hit)).toMatch(/^(DIV|MAIN|none)$/); // none: it has left the screen
     await expect(field).toBeFocused();
     await expect(field).toHaveValue('https://half.typed');
     expect(await field.evaluate((el) => /** @type {any} */ (el).mine)).toBe(true);
@@ -282,6 +282,7 @@ test('with the status line off the top, a refused address and a failed test say 
     const at = await top(trial);
     kit.relay.env.RELAY.get = () => ({ fetch: async () => new Response('{}', { status: 503 }) });
     for (let n = 1; n <= 3; n++) {
+      await expect(page.locator('main .acts.over')).toHaveCount(0); // a tap that is ignored has Playwright scroll the page as it tries again
       await trial.click(); // takes the words of the time before away at once
       await expect(alert, `try ${n}`).toContainText('answered 503');
       await expect(alert, `try ${n}`).toBeInViewport({ ratio: 1 });
