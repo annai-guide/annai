@@ -412,7 +412,7 @@ export function planWords(say) {
     case 'arrived': return sentences(t`${String(say.place)}: ${String(say.title)}.`, say.notes ?? '');
     case 'coming-up': return sentences(t`In ${num(say.left ?? COMING_UP_MIN)} min: ${what}.`, say.minutes === undefined ? '' : tripWords(say.minutes, say.mode));
     case 'linger': return say.next === undefined ? t`You've stopped somewhere that isn't on the itinerary.` : nextWords(say.next);
-    // annai's own line at an item's end: what is next, how far, when to leave (no "Leave by" for a stay).
+    // annai's own line at an item's end: what is next, how long the way is, when to leave (no "Leave by" for a stay).
     case 'ended':
       return sentences(t`${String(say.title)}: its planned time is over.`, say.next === undefined ? '' : nextWords(say.next), say.minutes === undefined ? '' : tripWords(say.minutes, say.mode),
         say.leave === undefined || !say.next ? '' : t`Leave by ${clock(say.leave, say.next.tz)}.`);
@@ -677,7 +677,7 @@ const CHECK = {
 /* en */
 const ADD = ". annai itself has told them what is next and when: don't say it again unless they ask. The on-the-day skill says what you may add";
 /**
- * An end's words (part 2): annai's line (fallback, say): what is next, how far, when to leave; hers (text) add the span and the free time, and close with ADD;
+ * An end's words (part 2): annai's line (fallback, say): what is next, how long the way is, when to leave; hers (text) add the span and the free time, and close with ADD;
  * spare: FREE_MIN or more free, or nothing more today, arrived or not (U245): a flag; live.js #deliver's gates decide her add-on. A trip is counted where leave counts
  * one (drive). It speaks beside the next item's own reminders: only to someone inside its circle and not moving fast (CHECK.ended).
  * @param {any} w @param {Moment} m @param {import('./geo.js').Fix} fix @returns {Firing}

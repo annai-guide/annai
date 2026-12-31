@@ -1,5 +1,5 @@
 {
-  "build": "b0a4ac15a6fb",
+  "build": "d2fa0939fb78",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -77,7 +77,7 @@
     "/src/core/html-text.js": "ad5d0981e87b",
     "/src/core/llm/call.js": "5a38dfe02503",
     "/src/core/llm/check.js": "5a581d686cbf",
-    "/src/core/llm/config.js": "8b7cc6da19fa",
+    "/src/core/llm/config.js": "17cb9ff3a39f",
     "/src/core/llm/connection.js": "0a5598b9a2e2",
     "/src/core/llm/contract.js": "6201f41f4bae",
     "/src/core/llm/decide.js": "63cb2fb7dbb5",
@@ -101,7 +101,7 @@
     "/src/core/live/clock.js": "e8699d74a329",
     "/src/core/live/geo.js": "f0c643995eb3",
     "/src/core/live/live.js": "c020fa104212",
-    "/src/core/live/plan-watches.js": "1f226bea0470",
+    "/src/core/live/plan-watches.js": "50d129160a31",
     "/src/core/live/sim-run.js": "5322179c4b08",
     "/src/core/live/simulate.js": "bcfb897dd644",
     "/src/core/live/triggers.js": "09613ec912e7",
