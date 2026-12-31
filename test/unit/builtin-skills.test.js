@@ -22,6 +22,12 @@ test('a built-in skill that is missing is left out; the others still load', asyn
   assert.deepEqual(skills.map((s) => s.name), ['driving-companion', 'plan-a-trip', 'prepare-a-day', 'on-the-day']);
 });
 
+test("the plan-a-trip skill gives a booking no status and says nothing of confirming one: annai writes the field itself (booking-fill-next)", async () => {
+  const skill = (await loadBuiltinSkills(read)).find((s) => s.name === 'plan-a-trip');
+  assert.ok(skill);
+  assert.doesNotMatch(skill.text, /status|confirms a booking/i);
+});
+
 // A meal's kind is "meal" (or "restaurant"), said as a rule, not an example: Prepare this day asks a meal with no end for its piece and other places only
 // by those words (prepares, src/core/plan.js; the gaps-next review: a "lunch" or "dinner" kind was never marked), and no list of words in the code can
 // cover the languages she writes in. A rental car's is "car", which prepares never asks (the skill gives a car no other places); a car written with a word of
