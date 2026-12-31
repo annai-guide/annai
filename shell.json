@@ -1,5 +1,5 @@
 {
-  "build": "985eac7ce7a4",
+  "build": "8c287abb33c9",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -74,7 +74,7 @@
     "/src/core/handover.js": "373d061651f4",
     "/src/core/hash.js": "e3cf309df8cf",
     "/src/core/hooks.js": "1f7c77250bc6",
-    "/src/core/html-text.js": "7f429dd2ab9c",
+    "/src/core/html-text.js": "9c43926e8cc4",
     "/src/core/llm/call.js": "5a38dfe02503",
     "/src/core/llm/check.js": "5a581d686cbf",
     "/src/core/llm/config.js": "8b7cc6da19fa",
@@ -210,7 +210,7 @@
     "/src/plugins/voice-browser/player-worklet.js": "f57ca4ed8415",
     "/src/plugins/voice-browser/index.js": "95c4100ea648",
     "/src/plugins/web/free.js": "ee7b2271c610",
-    "/src/plugins/web/index.js": "73208d359636",
+    "/src/plugins/web/index.js": "9bd2307a428f",
     "/src/ui/base.css": "1e2a3caeb9d0",
     "/src/ui/cards.js": "63112a14bbb5",
     "/src/ui/composer.js": "9cff1aa2afb6",

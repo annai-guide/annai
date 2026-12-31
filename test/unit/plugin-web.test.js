@@ -65,6 +65,25 @@ test('fetch: a site that allows browsers is read directly', async () => {
   assert.equal(out, 'Source: https://open.test/page (read directly)\nTitle: T\n\nHello');
 });
 
+/** An answer as a browser gives it after a redirect: it says which address it came from. @param {string} at @param {Response} res */
+const answeredFrom = (at, res) => Object.defineProperties(res, { url: { value: at }, redirected: { value: true } });
+
+test("fetch: after a redirect, the Source line and the page's relative links name the site that answered; a missing page is told by the address asked for", async () => {
+  const { run, asked } = await setup();
+  const out = await run('fetch', { url: 'https://old.test/go' }, () => answeredFrom('https://new.test/town/hall', html('<p><a href="map">Map</a></p>')));
+  assert.equal(out, 'Source: https://new.test/town/hall (read directly)\nTitle: T\n\nMap (https://new.test/town/map)');
+  assert.deepEqual(asked.map((a) => a.url), ['https://old.test/go']);
+  await assert.rejects(run('fetch', { url: 'https://old.test/leaflet' }, () => answeredFrom('https://new.test/not-found', new Response('', { status: 404 }))), /there's no page at https:\/\/old\.test\/leaflet\./);
+});
+
+test("fetch: an address that answered is used up to 4,000 characters; past that the site's front address names the page and its links", async () => {
+  const { run } = await setup();
+  const read = (/** @type {string} */ at) => run('fetch', { url: 'https://old.test/go' }, () => answeredFrom(at, html('<p><a href="map">Map</a></p>')));
+  const longest = 'https://new.test/town/'.padEnd(4000, 'a');
+  assert.equal(await read(longest), `Source: ${longest} (read directly)\nTitle: T\n\nMap (https://new.test/town/map)`);
+  assert.equal(await read(`${longest}a`), 'Source: https://new.test/ (read directly)\nTitle: T\n\nMap (https://new.test/map)');
+});
+
 test("fetch: an address with a name or password is refused where it is given, sent to no reader, no search service and no model, and not said back (userinfo-fix1)", async () => {
   const { run, asked } = await setup();
   const said = [];

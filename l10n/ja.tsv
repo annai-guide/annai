@@ -1088,7 +1088,7 @@ elkw42	ok	The voice's audio couldn't be played.	読み上げの音声を再生�
 1435xg0	ok	Wikivoyage, Wikipedia and Nominatim	Wikivoyage、Wikipedia、Nominatim	src/plugins/web/free.js:149	
 scnz2y	ok	Web tools	Webツール	src/plugins/web/index.js:16	Note: Web as its tool group is named in Settings → Tools (Web / 网页).
 eob60g	ok	fetch reads any web page, through Jina Reader or Exa when a site doesn't let web apps read it; web_search searches with the search providers, in the order Settings → Tools sets: free ones to start with.	fetchはWebページを読み込みます。サイトがWebアプリからの読み込みを許可していないときは、Jina ReaderかExaを経由します。web_searchは検索プロバイダーで検索します。順番は「設定 → ツール」で決まり、初期状態では無料のものが先です。	src/plugins/web/index.js:19	
-b4g7z9	ok	needs a key (Settings → Tools)	キーが必要：「設定 → ツール」	src/plugins/web/index.js:208	
+b4g7z9	ok	needs a key (Settings → Tools)	キーが必要：「設定 → ツール」	src/plugins/web/index.js:212	
 ew9em3	ok	Cancel	キャンセル	src/ui/ask.js:16	
 7fxcga	ok	Back up this phone over it	この端末の内容でバックアップを上書き	src/ui/auto-backup.js:65	Note: the newer backup at the place is replaced with this device's data, so the button says whose data overwrites it.
 qe6isd	ok	annai can't tell whether this phone is on Wi-Fi, so larger backups wait for your OK.	この端末がWi-Fiに接続中かどうかannaiには判断できないため、大きなバックアップは許可するまで待機します。	src/ui/auto-backup.js:65	

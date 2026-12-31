@@ -10,7 +10,7 @@
 /** The most of a page that is read, in characters. Text is cut far sooner for the model anyway. */
 export const HTML_MAX = 2_000_000;
 /** The longest tag (with its attributes) that is read as a tag; anything longer is text. */
-const TAG_MAX = 4000;
+export const TAG_MAX = 4000;
 
 /* en */ const NAMED = /** @type {Record<string, string>} */ ({
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', hellip: '…', rsquo: '’', lsquo: '‘',
