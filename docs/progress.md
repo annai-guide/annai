@@ -246,11 +246,11 @@ Seven are with chief since 2026-12-31 (the release of row 31 waits on Q-KU):
 - **Q-KX, for chief: what row 34's build leaves, as a known limitation** (as old as annai where nothing is marked; the English half is new with the build, and rare):
     > ### An English line with a Chinese or Japanese name in it can still be answered in the wrong language
     > - **Kind:** known limitation.
-    > - **What the traveller sees:** Chinese or Japanese, now and then, and more often where the line is short, ends in the name or has hiragana in it ("where is 清水寺", "Is すき家 open?"); or English, where a Chinese or Japanese request follows an English sentence ("Please do not disturb 翻译."), or a Dutch or Danish line holds such a name.
+    > - **What the traveller sees:** Chinese or Japanese, now and then, and more often where the line is short, ends in the name or has hiragana in it ("where is 清水寺", "Is すき家 open?"); or English, where a Chinese or Japanese request follows an English sentence ("Please do not disturb 翻译."), or a Dutch, German, Danish or Polish line holds such a name and two words English has too.
     > - **Why:** a model goes by the letters it sees; annai tells it the line is English only where a few small words and the letters say so, as a wrong mark is worse than none.
     > - **Revisit when:** a traveller reports one.
     - (a) **Accept it (recommended).** The rule was cut down from a wider one that marked ordinary lines wrongly.
-    - (b) **Keep it as planned work:** the languages the traveller lists taken into the rule, which ends the Dutch and Danish case and nothing else.
+    - (b) **Keep it as planned work:** the languages the traveller lists taken into the rule, which ends the last of these and nothing else.
 - **Q-KW, for chief: what else row 31's build leaves, as a known limitation** (as old as the recap: the same rows stood there before it; two rounds and a last look from the top tried the rules that would end it, and each lost true ways):
     > ### One wrong position can read as a short walk or drive
     > - **Kind:** known limitation.
