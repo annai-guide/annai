@@ -121,7 +121,7 @@ Chosen from the Deferred entries, two at most side by side, on branches.
 
 | Row | State | What it is |
 |---|---|---|
-| **27. The card "Notifications are off", shorter words** | written and tested (2026-12-29, push-card-next), not in the release: it waits for the user's OK to commit it | On a phone 390 px wide the card shows its title alone, its words behind More. Two short lines fit: "Reminders reach you only while annai is open. annai tries again by itself."; the reason stays on Settings → Notifications |
+| **27. The card "Notifications are off", shorter words** | merged e9c7c39ff (2026-12-30; two reviews by Opus 5.6 and Sonnet 5.6, no fault found), not released: goes out with the next release. Looked at in both browsers, five phone sizes, four languages: the words show on 16 of 20 (9 before, in Safari's engine); on the smallest screen they stay behind More | On a phone 390 px wide the card shows its title alone, its words behind More. Two short lines fit: "Reminders reach you only while annai is open. annai tries again by itself."; the reason stays on Settings → Notifications |
 
 ### Found by the scope audit (2026-11-14)
 
@@ -212,12 +212,11 @@ The entries are grouped into builds by the code they share; each build's entries
 
 ## Waiting for the user
 
-Two things wait for them since 2026-12-29:
+One thing waits for them since 2026-12-29:
 
 - **The test of the new reminder relay on their iPhone,** about two minutes, any time, on build 8210a54559f4 or later: the steps, with the address, are in the machine-only notes, and were given to them in the main session's tab. The move follows it without another question (U906).
-- **Their OK for one commit** that auto mode stopped (2026-12-29): the shorter words of row 27, on the branch push-card-next, with one more look at the card in the local test browser. Nothing else waits on it.
 
-No other question is open for the user. Answered by them on 2026-12-28: that the reminders move to the server they picked once a test notification from it has rung on their iPhone, without being asked again (Q-KG, asked anew; U906: "Yes, move them when the test has passed (Recommended)"; the steps of the test come to them when that server is ready), where the reminder relay runs (Q-KF, U904: "On [their small server] (Recommended)", the small server of theirs that is nearly idle), and what a Stop does with a second thing they said aloud (Q-KA, U895; row 17). How long a lost backup waits is answered (2026-12-27: "One hour (Recommended)", U841; as released). None is with chief. Q-JM to Q-JZ, Q-KB to Q-KE, Q-KH and Q-KI are decided (chief's C1607, C1608, C1613, C1636, C1641, C1658, C1659, C1669, C1706, C1707, C1722, C1723, C1724, C1744, C1745, C1750, C1751, C1752, C1766 and C1820). Q-JK and Q-JL are decided (chief's C1593 and C1594; docs/progress-answered.md). Beside it, one try of a trip link on their real GitHub account, any time (docs/progress/your-checks.md).
+No other question is open for the user. Answered by them on 2026-12-30: the shorter words of row 27 ("yes, commit the shorter card text and check it"). Answered on 2026-12-28: that the reminders move to the server they picked once a test notification from it has rung on their iPhone, without being asked again (Q-KG, asked anew; U906: "Yes, move them when the test has passed (Recommended)"; the steps of the test come to them when that server is ready), where the reminder relay runs (Q-KF, U904: "On [their small server] (Recommended)", the small server of theirs that is nearly idle), and what a Stop does with a second thing they said aloud (Q-KA, U895; row 17). How long a lost backup waits is answered (2026-12-27: "One hour (Recommended)", U841; as released). None is with chief. Q-JM to Q-JZ, Q-KB to Q-KE, Q-KH and Q-KI are decided (chief's C1607, C1608, C1613, C1636, C1641, C1658, C1659, C1669, C1706, C1707, C1722, C1723, C1724, C1744, C1745, C1750, C1751, C1752, C1766 and C1820). Q-JK and Q-JL are decided (chief's C1593 and C1594; docs/progress-answered.md). Beside it, one try of a trip link on their real GitHub account, any time (docs/progress/your-checks.md).
 
 - **Decided and answered questions** (chief's decisions and the user's answers, each with what was written and its undo words), withdrawn ones, and notes told to the user: `docs/progress-answered.md`, newest first, moved there word for word on 2026-12-19 (the user, 2026-12-19: "cleanup / archive their progress file so they don't explode their context"). Open work any of them left has its own row above.
 
