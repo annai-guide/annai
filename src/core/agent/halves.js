@@ -1,6 +1,6 @@
 import { Agent, GATHER, PAST_BUDGETS, annais, isTheirs, isForUser, lineOf, checkAsk, CAPS, capped, soundStuck, asWritten, inView, LABELS } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
-import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, noteText, wrapNote, theirs, conversationLines, sentWords, answerIn, ANNAI_NOTES } from './blocks.js';
+import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, noteText, wrapNote, theirs, conversationLines, sentWords, answerIn, inLanguage, ANNAI_NOTES } from './blocks.js';
 import { linesOf, reaches } from './transcript.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { systemText, nowBlock, takeSnapshot } from './context.js';
@@ -987,7 +987,7 @@ export class Halves {
     const when = (/** @type {any} */ e, /** @type {any} */ d) => (e.type === 'reminder' ? /* en */ ` at ${dueWords(d.sent ?? d.at ?? isoInZone(e.ts, this.koe.timeZone()))}, not now` : ''); // an entry from before `at`: when it was written
     // A photo is not in a fresh session: the line says one came, and that Kokoro sees it.
     const lines = all.filter((l) => [...said, ...passed, ...own].includes(l)).map(({ e, d, text }) => (e.type === 'reminder' ? '' : sentWords(d)) + (e.type === 'msg.user' ? koeLine(d, text, { quoted: true, unseen: true })
-      : `${e.type === 'heard' ? (d.dismissed ? asideLabel(d, 'koe') : '[heard]') : d.half === 'koe' ? /* en */ '[you said]' : e.type === 'out.show' || (e.type === 'reminder' && !d.aloud) ? /* en */ `[shown to the user${when(e, d)}]` : /* en */ `[said to the user${when(e, d)}]`} ${escapeTags(quote(text))}`));
+      : `${e.type === 'heard' ? (d.dismissed ? asideLabel(d, 'koe') : inLanguage('[heard]', text)) : d.half === 'koe' ? /* en */ '[you said]' : e.type === 'out.show' || (e.type === 'reminder' && !d.aloud) ? /* en */ `[shown to the user${when(e, d)}]` : /* en */ `[said to the user${when(e, d)}]`} ${escapeTags(quote(text))}`));
     return lines.length ? /* en */ `The conversation so far, its last lines (what is not here, recall finds):\n${lines.join('\n')}` : '';
   }
 
@@ -1026,7 +1026,7 @@ export class Halves {
       /* en */
       const line = e.type === 'msg.user' ? koeLine(d, String(d.text ?? ''))
         // The placeholder is annai's words, not the user's.
-        : e.type === 'heard' ? `${d.dismissed ? asideLabel(d, 'koe') : '[heard]'} ${heard === NOT_TRANSCRIBED ? heard : theirs(heard)}`
+        : e.type === 'heard' ? `${d.dismissed ? asideLabel(d, 'koe') : inLanguage('[heard]', heard)} ${heard === NOT_TRANSCRIBED ? heard : theirs(heard)}`
           : e.type === 'note' && d.from === 'kokoro' ? wrapNote(String(d.text ?? ''), this.nonce, { forUser: String(d.forUser ?? ''), up: d.up })
             : e.type === 'tool.call' && d.half === 'koe' ? `[it calls] ${d.name} ${inputText(d)}`
               : e.type === 'tool.result' && d.half === 'koe' ? `[the result${d.ok === false ? ', an error' : ''}] ${theirs(String(d.content ?? ''))}`

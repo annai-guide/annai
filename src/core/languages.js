@@ -337,6 +337,35 @@ export function writing(text) {
   return latin && (!cjk || says) ? 'Latn' : '';
 }
 
+/** Words that names and titles hold ("The Museum of Modern Art"), so they make no sentence of the line they are in. */
+const TITLE_WORDS = /\b(?:the|of|and)\b/giu;
+
+/**
+ * The language of a line that mixes Chinese, Japanese or Korean letters with others, by name, for the label a model reads before it
+ * (agent/blocks.js inLanguage), or '' where annai isn't sure: a model goes by the letters it sees (2026-12-31: "What is 白山市 known for?" got Chinese), and a
+ * wrong mark is worse than none, so this says less than placed does.
+ *   - Another language with a name in these letters: they are Han and katakana alone (hiragana and Chinese's small words may be a sentence),
+ *     the rest has two small words of one language beside TITLE_WORDS, and the line starts in it ("翻译一下: Where is …" is Chinese).
+ *   - Chinese or Japanese with a name in other letters: its grammar (a small word of Chinese's; two runs of hiragana, as a name may hold one:
+ *     すきやばし次郎), no such sentence around it, and every other word but TITLE_WORDS with a capital, as names are.
+ * @param {string} text
+ */
+export function mixedLanguage(text) {
+  const said = text.replace(URLS, ' ');
+  const cjk = said.match(CJK)?.join('') ?? '';
+  const words = said.replace(CJK, ' ').replace(TITLE_WORDS, ' ').match(/[\p{L}\p{M}]+/gu) ?? [];
+  if (!cjk || !words.length) return '';
+  const found = languageOf(words.join(' '), 2);
+  const sentence = WORD_LISTS.has(found) ? found : '';
+  const chinese = [...cjk].some((c) => CHINESE_WORDS.includes(c));
+  if (!chinese && /^[\p{Script=Han}\p{Script=Katakana}ー]+$/u.test(cjk)) return isCJK(said.match(/\p{L}/u)?.[0] ?? '') ? '' : sentence;
+  if (sentence || !words.every((w) => /\p{Lu}/u.test(w))) return '';
+  const japanese = (said.match(/\p{Script=Hiragana}+/gu)?.length ?? 0) >= 2;
+  if (chinese === japanese) return '';
+  if (japanese) return 'Japanese';
+  return [...cjk].some((c) => CANTONESE.includes(c)) ? 'Cantonese' : 'Chinese';
+}
+
 /** What placed says of Han that tells neither Japanese nor Chinese where the traveller may mean either: its reader decides (the count, the tag, the voice). */
 export const EITHER = 'either';
 

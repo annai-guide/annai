@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LANGUAGES, nativeName, languageSettings, languagesText, screensText, distancesText, distancesOf, modelLanguages, speechLocale, dictationLocale, listedFor, strayLanguage, languageOf, tagOf, NO_LANGUAGE } from '../../src/core/languages.js';
+import { LANGUAGES, nativeName, languageSettings, languagesText, screensText, distancesText, distancesOf, modelLanguages, speechLocale, dictationLocale, listedFor, strayLanguage, languageOf, mixedLanguage, tagOf, NO_LANGUAGE } from '../../src/core/languages.js';
 
 /** The sentence that ends the section for every setting, worded by its own condition (answers-natural, 2026-11-14). */
 const NATIVE = " When you answer in a language other than English, say things the way a native speaker of that language would, and say what annai's English words mean instead of translating them word for word (a plan item marked fixed is one that can't be moved).";
@@ -277,6 +277,50 @@ test('languageOf names the language of a text by its script or its commonest wor
   assert.equal(languageOf('我们今晚去哪里吃饭'), 'Chinese');
   assert.equal(languageOf('Is the Café Пушкин open on Sundays?'), 'English');
   assert.equal(languageOf('hmm'), '');
+});
+
+// A line that mixes writing: the label a model reads before it names its language, only where annai is sure (a model goes by the letters it sees).
+test('mixedLanguage: a name in other letters leaves the line its own language; annai says it only where one side is a sentence and the other a name, and nothing for a line in one kind of letters', () => {
+  /** @type {[string, string][]} */
+  const rows = [
+    // A sentence, with a name in Han or katakana.
+    ['What is 白山市 known for?', 'English'],
+    ['How do I get to 清水寺 from here?', 'English'],
+    ['Is 一蘭 open now?', 'English'],
+    ['Where is 天安门?', 'English'],
+    ['Is ドン・キホーテ open now?', 'English'],
+    // Hiragana may be a sentence's, and annai reads no Korean.
+    ['Is すき家 open near the station?', ''],
+    ['Is 광장시장 open tonight?', ''],
+    // The line starts in the other letters: it is a sentence of those, about the rest.
+    ['翻译一下: Where is the station', ''],
+    // One small word is not a sentence, nor are the words names hold; a sentence in another script names none here.
+    ['What time does 兼六園 close?', ''],
+    ['The Museum of Modern Art 营业时间', ''],
+    ['Где находится 清水寺', ''],
+    // Chinese by a small word of its own, and Cantonese by its characters; a Simplified character alone may be a name's.
+    ['Big Sur 今天开门吗？', 'Chinese'],
+    ['我们明天去 Yosemite', 'Chinese'],
+    ['Nepenthe 而家開唔開門呀？', 'Cantonese'],
+    ['Visit 天安门 Tomorrow', ''],
+    // Japanese by two runs of hiragana; a name may hold one.
+    ['Nepentheは何時まで？', 'Japanese'],
+    ['すきやばし次郎 Jiro', ''],
+    // Around a Chinese or Japanese name: words with no capital, or a sentence, and it is not sure.
+    ['Tickets for 千と千尋の神隠し', ''],
+    ['Where Is 千と千尋の神隠し', ''],
+    // Grammar of both: not sure.
+    ['Google「千と千尋」のIMAX在哪', ''],
+    // An address is no one's words.
+    ['Big Sur 今天开门吗？ https://example.com/hours', 'Chinese'],
+    // One kind of letters.
+    ['Tell me about the town we are in.', ''],
+    ['少々お待ちください', ''],
+    ['附近有什么好吃的？', ''],
+    ['白山市？', ''],
+    ['Big Sur?', ''],
+  ];
+  assert.deepEqual(rows.map(([line]) => [line, mixedLanguage(line)]), rows);
 });
 
 // Localization L3: a line's language as a BCP 47 tag, for `lang` (the font and the screen reader's voice follow it).
