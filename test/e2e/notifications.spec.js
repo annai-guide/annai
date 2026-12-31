@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { openApp, waitForServiceWorker } from './helpers.js';
-import { pushKit, fakeSubscription, phonePush, notificationsOn } from './push-helpers.js';
+import { pushKit, fakeSubscription, phonePush, notificationsOn, away } from './push-helpers.js';
 import { key } from '../../src/core/l10n.js';
 
 /** The Driving Focus line (src/ui/screens/notifications.js), as the code says it in English. */
@@ -94,6 +94,7 @@ test('Settings → Notifications: what the relay learns, the address, on, a test
     await page.getByRole('button', { name: 'Save address' }).click();
     await expect(page.getByRole('alert')).toContainText('must start with https://');
     await notificationsOn(page, kit.relay.origin);
+    await expect(page.getByRole('alert')).toBeHidden(); // the refused address's words went with the Save that went through
     await expect.poll(() => kit.pushed().length).toBe(1);
     expect(kit.pushed()[0]).toMatchObject({ title: 'annai', test: true });
     await page.getByRole('button', { name: 'Send a test notification' }).click();
@@ -103,6 +104,91 @@ test('Settings → Notifications: what the relay learns, the address, on, a test
     await page.getByRole('button', { name: 'Turn off' }).click();
     await expect(page.getByRole('status').filter({ hasText: /^Off: reminders show only while annai is open, and none reaches you while it is closed\.$/ })).toBeVisible();
     expect(await kit.waiting()).toEqual([]);
+  } finally {
+    await kit.stop();
+  }
+});
+
+test('a second tap where Turn on was, right after it worked, does nothing: the buttons that came take no tap for a moment; Relay address shows the address as kept', async ({ page }) => {
+  const kit = await pushKit();
+  try {
+    await fakeSubscription(page, kit.sub);
+    await openApp(page, '#/notifications');
+    await waitForServiceWorker(page);
+    const field = page.getByLabel('Relay address');
+    await field.fill(`${kit.relay.origin}/`);
+    await page.getByRole('button', { name: 'Save address' }).click();
+    await expect(field).toHaveValue(kit.relay.origin);
+    const on = page.getByRole('button', { name: 'Turn on notifications' });
+    // In the page, so that the tap comes in time: where Turn on stood while it was at work, a moment after Turn off shows.
+    await on.evaluate((b) => {
+      /** @type {DOMRect | null} */
+      let at = null;
+      const main = /** @type {Element} */ (document.querySelector('main'));
+      const seen = new MutationObserver(() => {
+        if (/** @type {HTMLButtonElement} */ (b).disabled) at ??= b.getBoundingClientRect();
+        if (!at || ![...main.querySelectorAll('.acts button')].some((x) => x.textContent === 'Turn off' && !(/** @type {HTMLElement} */ (x).hidden))) return;
+        seen.disconnect();
+        const x = at.left + 20;
+        const y = at.top + at.height / 2;
+        setTimeout(() => {
+          const off = /** @type {Element} */ ([...main.querySelectorAll('.acts button')].find((e) => e.textContent === 'Turn off'));
+          const r = off.getBoundingClientRect();
+          const hit = /** @type {HTMLElement | null} */ (document.elementFromPoint(x, y));
+          Object.assign(window, { __tap: { under: x >= r.left && x <= r.right && y >= r.top && y <= r.bottom, hit: hit?.closest('button')?.textContent ?? hit?.tagName } });
+          hit?.click();
+        }, 150); // inside the moment (MOVED_MS), and after anything that would draw the screen anew
+      });
+      seen.observe(main, { subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden'] });
+    });
+    await on.click();
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__tap)).toBeTruthy();
+    const tap = await page.evaluate(() => /** @type {any} */ (window).__tap);
+    expect(tap.under, 'Turn off stands where Turn on did').toBe(true);
+    expect(tap.hit).toMatch(/^(DIV|MAIN)$/);
+    await page.waitForTimeout(1000); // nothing to wait for: a tap that did nothing shows nothing
+    await expect(page.getByRole('status').filter({ hasText: /^On · / })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Turn off', exact: true })).toBeVisible();
+  } finally {
+    await kit.stop();
+  }
+});
+
+test('the first Turn on, which the phone allows and which then fails with the relay out of reach, says why on the screen', async ({ page }) => {
+  const kit = await pushKit();
+  try {
+    const phone = await phonePush(page, kit.sub);
+    await openApp(page, '#/notifications');
+    await waitForServiceWorker(page);
+    await phone.unasked('granted');
+    await page.reload(); // the screen reads the permission as it is drawn
+    await page.getByLabel('Relay address').fill('http://127.0.0.1:9'); // nothing is there
+    const on = page.getByRole('button', { name: 'Turn on notifications' });
+    await on.click();
+    await expect(page.getByRole('alert')).toContainText("couldn't reach the relay");
+    await expect(page.getByRole('alert')).toContainText('Nothing was turned on');
+    await expect(page.getByRole('status').filter({ hasText: /^Off: / })).toBeVisible();
+    await expect(on).toBeEnabled();
+  } finally {
+    await kit.stop();
+  }
+});
+
+test("back from the phone's settings, where notifications were allowed, the screen no longer says they are blocked", async ({ page }) => {
+  const kit = await pushKit();
+  try {
+    const phone = await phonePush(page, kit.sub);
+    await openApp(page, '#/notifications');
+    await waitForServiceWorker(page);
+    await phone.unasked('denied');
+    await page.reload();
+    await page.getByRole('button', { name: 'Turn on notifications' }).click();
+    const blocked = page.locator('main p:visible').filter({ hasText: /^Notifications are (blocked|turned off)/ });
+    await expect(blocked).toHaveCount(1);
+    await away(page, true);
+    await phone.allows();
+    await away(page, false);
+    await expect(blocked).toHaveCount(0, { timeout: 5000 }); // at once, not at live mode's next quiet sync (30 s)
   } finally {
     await kit.stop();
   }

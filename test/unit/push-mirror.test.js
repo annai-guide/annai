@@ -886,6 +886,7 @@ test('the phone refuses the new subscription: after Save a card says it turned n
     assert.match(String(problem?.message), /tap Turn on notifications/);
     assert.equal(k.notices.length, 2, 'and its card, in that pass');
     assert.match(k.notices[1].body, /tap Turn on notifications/);
+    assert.equal(k.cards.size, 1, 'on show after it: the subscription that pass began with is over');
   } finally {
     await k.stop();
   }
@@ -959,7 +960,7 @@ function refusing(k) {
   return () => { k.source.subscribe = real; };
 }
 
-test('the card "Notifications are off" goes once the phone has a subscription again, one made anew or its old one back, with the relay reached or not, and a second loss in the same run brings a card again', async () => {
+test('the card "Notifications are off" goes once a pass goes through with a subscription again, one made anew or its old one back; with the relay not reached it stays, and goes with the retry; a second loss in the same run brings a card again', async () => {
   const { k } = await halfway();
   try {
     const old = k.source.sub;
@@ -980,8 +981,10 @@ test('the card "Notifications are off" goes once the phone has a subscription ag
     k.source.sub = old;
     k.net.offline = true;
     await k.mirror.sync();
-    assert.equal(k.cards.size, 0, 'its old one back');
+    assert.deepEqual([...k.cards], [UNREACHED_CARD], 'its old one back, the relay not reached: nothing reaches a closed annai yet');
     k.net.offline = false;
+    await k.flush(10 * MIN);
+    assert.equal(k.cards.size, 0, 'it goes with the retry');
     refusing(k);
     await k.mirror.sync();
     assert.equal(k.cards.size, 1, 'the same kind a second time in this run');

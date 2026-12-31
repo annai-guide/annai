@@ -549,8 +549,9 @@ export class PushMirror {
       await logEvent(this.store, SYS_DEVICE, { type: 'push.sync', actor: 'system', data }, this.clock.now()).catch(() => {});
     }
     this.#stopped = false;
-    // The phone has a subscription: not one the relay refused in this pass, which is over (#trouble); the next sync finds the one made in its place.
-    if (sub && error?.code !== 'key' && error?.code !== 'gone') this.#unwarn();
+    // A card goes once what it says is no longer true: the phone has a subscription and the pass went through. With an error it may still hold (the relay
+    // not reached, or this subscription refused by it, which is then over, #trouble), so the card waits for a pass that goes through.
+    if (sub && !error) this.#unwarn();
     this.#tell();
     if (this.#dirty) this.#soon('prompt');
   }
