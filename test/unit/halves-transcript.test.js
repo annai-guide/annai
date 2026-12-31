@@ -181,6 +181,46 @@ test('a note that arrives while tool calls are open waits for their results, liv
   assert.deepEqual((await Transcript.load(store, SCOPE, { half: 'koe', nonce: NONCE })).open(), []);
 });
 
+test("an English line with a name in Han or katakana says it is English in what each half and one Shiori read, live and from the log: typed, and heard where its words came with it; a tap, a line set aside, words written down later, a Chinese line and a line in one kind of letters read as before", async () => {
+  const store = createMemoryStore();
+  const { kokoro, koe, log } = both(store);
+  const one = new Transcript();
+  /** @param {Parameters<typeof record>[2]} ev */
+  const all = async (ev) => {
+    const written = await log(ev);
+    one.apply(written, await resolveEvent(store, written));
+  };
+  const typed = (/** @type {string} */ text, /** @type {any} */ more = {}) => all({ type: 'msg.user', actor: 'user', data: { wake: 'w1', split: true, ...more }, texts: [['text', text]] });
+  const heard = (/** @type {string} */ id, /** @type {any} */ more) => all({ type: 'heard', actor: 'user', data: { id, at: 1, ms: 1, source: 'dictation', ...more } });
+  await typed('What is 白山市 known for?');
+  await typed('Where is 清水寺?', { meanwhile: true });
+  await typed('Big Sur 今天开门吗？');
+  await typed('Is 一蘭 open now?', { chose: true });
+  await typed('清水寺拝観時間');
+  await heard('h1', { text: 'How do I get to 清水寺 from here?' });
+  await heard('h2', { text: 'Is 一蘭 open now?', meanwhile: true });
+  await heard('h3', { text: 'Where is 天安门?', dismissed: true });
+  await heard('h4', {});
+  await all({ type: 'heard.text', actor: 'system', data: { of: 'h4', text: 'Where is 新宿御苑?' } });
+  const labels = (/** @type {Transcript} */ t) => texts(t).flatMap(([, ...parts]) => parts.filter((p) => p !== 'speech'));
+  assert.deepEqual(labels(kokoro), [
+    '[the user typed, in English] "What is 白山市 known for?"', '[the user typed, in English] "Where is 清水寺?"', '[the user typed] "Big Sur 今天开门吗？"', '[the user chose] "Is 一蘭 open now?"', '[the user typed] "清水寺拝観時間"',
+    '[heard, in English]', '[heard while you were thinking, in English]', '[heard, not meant for you]', '[heard]',
+  ]);
+  assert.deepEqual(labels(koe), [
+    '[typed, in English] What is 白山市 known for?', '[meanwhile, the user wrote, in English] Where is 清水寺?', '[typed] Big Sur 今天开门吗？', '[the user chose] "Is 一蘭 open now?"', '[typed] 清水寺拝観時間',
+    '[heard, in English]', '[heard, in English]', '[heard, not meant for you]', '[heard]',
+  ]);
+  // One Shiori's typed lines are plain, but for one that says its language.
+  assert.deepEqual(labels(one), [
+    '[typed, in English] What is 白山市 known for?', '[meanwhile, the user wrote, in English] Where is 清水寺?', 'Big Sur 今天开门吗？', 'Is 一蘭 open now?', '清水寺拝観時間',
+    '[heard, in English]', '[heard while you were thinking, in English]', '[heard, not meant for you]', '[heard]',
+  ]);
+  for (const [half, live] of /** @type {const} */ ([['kokoro', kokoro], ['koe', koe], ['one', one]])) {
+    assert.deepEqual((await Transcript.load(store, SCOPE, { half, nonce: NONCE })).messages, live.messages, half);
+  }
+});
+
 test("a heard line annai's card took (Kokoro's, with the card's call id as its answer) reads to Koe as the card's own answer, as a tap on the card does, never as [heard], which marks a line Koe owes an answer; Kokoro and one Shiori read it as before, and a line that answered a call of Koe's, or no call, still reads [heard]", async () => {
   const call = (/** @type {string} */ id, /** @type {string} */ name) => ({ type: 'tool_call', id, name, input: {} });
   /** The card's question as Kokoro writes it, and its answer: a tap, or a line heard (Koe's microphone) that the card took; then the card's result, the typed line before them. @param {'tap' | 'spoken'} how */

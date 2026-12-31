@@ -1,4 +1,4 @@
-import { claimLine, quote, conversationLines, sentWords, USER_LINES } from './blocks.js';
+import { claimLine, quote, conversationLines, sentWords, inEnglish, USER_LINES } from './blocks.js';
 import { ME, TODO_FILE, newId, fileEnd } from '../scopes.js';
 import { readAppSettings } from '../settings.js';
 import { languageSettings, strayLanguage } from '../languages.js';
@@ -397,7 +397,7 @@ const EARLIER = Object.freeze({
  */
 const typedAs = (got, line) => ({
   data: { ...line, ...(got.claim ? { claim: got.claim } : {}), ...(got.chose ? { chose: true } : {}) },
-  /* en */ said: got.claim ? `${sentWords(line)}${claimLine(String(got.text))}` : `The user ${got.chose ? 'chose' : 'wrote'}: ${sentWords(line)}${got.text}`,
+  /* en */ said: got.claim ? `${sentWords(line)}${claimLine(String(got.text))}` : `The user ${got.chose ? 'chose' : `wrote${inEnglish(String(got.text))}`}: ${sentWords(line)}${got.text}`,
 });
 /**
  * How much a card or a question holds, in characters: a title of two lines on a phone; a card's text, read at a glance (more belongs in a file);

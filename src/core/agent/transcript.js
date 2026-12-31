@@ -1,7 +1,7 @@
 import { TALK_TAG, KOE_TAG, record, storedTexts } from './log.js';
 import { blobBytes } from '../reach.js';
 import { toBase64 } from '../bytes.js';
-import { blockFor, saidWithout, wrapNote, escapeTags, quote, theirs, koeLine, claimLine, asideLabel, sentWords, answerIn, ANNAI_NOTES } from './blocks.js';
+import { blockFor, saidWithout, wrapNote, escapeTags, quote, theirs, koeLine, claimLine, asideLabel, sentWords, answerIn, inEnglish, plainLine, ANNAI_NOTES } from './blocks.js';
 import { oneLine } from '../tsv.js';
 import { dueWords } from '../time.js';
 import { strayNote } from '../languages.js';
@@ -307,8 +307,8 @@ export class Transcript {
       // its own there: a page just opened reads by her rules until Koe's are known (the plugins start), and would not take it up. She tells Koe's by their mark
       // (`split`), not by the call's id, which a provider that sends none gives to a call of hers too.
       if (texts.text && !(d.answer && (this.half === 'one' ? !d.split : this.#calls.has(d.answer)))) {
-        // Koe reads typed words marked; one half's plain lines are the typed ones, as its instructions say.
-        /* en */ const said = koe ? koeLine(d, texts.text, { files: false }) : d.claim ? claimLine(texts.text, d.claim === d.line) : d.meanwhile ? `[meanwhile, the user wrote] ${texts.text}` : texts.text;
+        // Koe reads typed words marked; one half's plain lines are the typed ones, as its instructions say, but for one that says its language.
+        /* en */ const said = koe ? koeLine(d, texts.text, { files: false }) : d.claim ? claimLine(texts.text, d.claim === d.line) : d.meanwhile ? `[meanwhile, the user wrote${inEnglish(texts.text)}] ${texts.text}` : d.chose ? texts.text : plainLine(texts.text);
         /** @type {Part} */
         const words = { type: 'text', text: late + said };
         // A tapped line (chose) isn't one: annai's words, or hers on a card's button.
@@ -499,7 +499,8 @@ export class Transcript {
         return;
       }
       // A line Kokoro's card took reads as its answer, as a tap does, never [heard]: that marks a line Koe owes.
-      /* en */ const label = d.dismissed ? asideLabel(d, this.half) : koe && d.answer && d.half === 'kokoro' ? '[the user chose]' : d.meanwhile && own ? '[heard while you were thinking]' : '[heard]';
+      // Its words' language where they came with it (dictation, a live session's); words written down later (heard.text) get none.
+      /* en */ const label = d.dismissed ? asideLabel(d, this.half) : `[${koe && d.answer && d.half === 'kokoro' ? 'the user chose' : d.meanwhile && own ? 'heard while you were thinking' : 'heard'}${inEnglish(d.text ?? '')}]`;
       this.#line([{ type: 'text', text: late + label }, speech]);
       // Koe answers what it heard (or lets it pass), unless the other half's call took it (annai's card): Kokoro owes nothing for it; one Shiori, Koe since unset, until it is settled (#heardOwed).
       if (!d.dismissed && !d.answer && (this.half === 'koe' || this.#mine(d))) {

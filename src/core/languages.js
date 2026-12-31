@@ -337,6 +337,26 @@ export function writing(text) {
   return latin && (!cjk || says) ? 'Latn' : '';
 }
 
+/** Words inside names and titles ("The Museum of Modern Art"), so they make no sentence of the line they are in. */
+const TITLE_WORDS = /\b(?:of|and)\b/giu;
+
+/**
+ * Whether a line is an English sentence with a name in Han or katakana inside it, for the words a model reads before it (agent/blocks.js
+ * inEnglish): a model goes by the letters it sees (2026-12-31: "What is 白山市 known for?" got Chinese). Any other line is left alone, a wrong
+ * mark being worse than none:
+ *   - its letters of those kinds are Han and katakana, with none of Chinese's small words (hiragana, Hangul or 吗 may be a sentence);
+ *   - it begins in a Latin letter and doesn't end in Han or katakana, any spaces and non-ASCII marks after them aside (a request in them
+ *     may come at either end: "翻译一下: Where is …", "Please wait to be seated 中文意思");
+ *   - it is English by two small words besides TITLE_WORDS. @param {string} text
+ */
+export function englishAroundName(text) {
+  const said = text.replace(URLS, ' ');
+  const cjk = said.match(CJK)?.join('') ?? '';
+  return /^[\p{Script=Han}\p{Script=Katakana}ー]+$/u.test(cjk) && ![...cjk].some((c) => CHINESE_WORDS.includes(c))
+    && /^\P{L}*\p{Script=Latin}/u.test(said) && !/[\p{Script=Han}\p{Script=Katakana}ー][^\p{L}\x21-\x7e]*$/u.test(said)
+    && languageOf(said.replace(CJK, ' ').replace(TITLE_WORDS, ' '), 2) === 'English';
+}
+
 /** What placed says of Han that tells neither Japanese nor Chinese where the traveller may mean either: its reader decides (the count, the tag, the voice). */
 export const EITHER = 'either';
 

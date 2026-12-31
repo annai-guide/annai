@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LANGUAGES, nativeName, languageSettings, languagesText, screensText, distancesText, distancesOf, modelLanguages, speechLocale, dictationLocale, listedFor, strayLanguage, languageOf, tagOf, NO_LANGUAGE } from '../../src/core/languages.js';
+import { LANGUAGES, nativeName, languageSettings, languagesText, screensText, distancesText, distancesOf, modelLanguages, speechLocale, dictationLocale, listedFor, strayLanguage, languageOf, englishAroundName, tagOf, NO_LANGUAGE } from '../../src/core/languages.js';
 
 /** The sentence that ends the section for every setting, worded by its own condition (answers-natural, 2026-11-14). */
 const NATIVE = " When you answer in a language other than English, say things the way a native speaker of that language would, and say what annai's English words mean instead of translating them word for word (a plan item marked fixed is one that can't be moved).";
@@ -277,6 +277,51 @@ test('languageOf names the language of a text by its script or its commonest wor
   assert.equal(languageOf('我们今晚去哪里吃饭'), 'Chinese');
   assert.equal(languageOf('Is the Café Пушкин open on Sundays?'), 'English');
   assert.equal(languageOf('hmm'), '');
+});
+
+// A model goes by the letters it sees, so a line it reads says it is English where annai is sure; a wrong mark is worse than none.
+test('englishAroundName: an English sentence with a name in Han or katakana inside it, and no other line', () => {
+  /** @type {[string, boolean][]} */
+  const rows = [
+    // The sentence, with the name inside it: an ASCII mark after a name keeps it inside.
+    ['What is 白山市 known for?', true],
+    ['How do I get to 清水寺 from here?', true],
+    ['Is 一蘭 open now?', true],
+    ['Where is 天安门?', true],
+    ['Is ドン・キホーテ open now?', true],
+    ['where is 清水寺?', true],
+    ['How much does the 高山 bus cost?', true],
+    ['I want to go to 嵐山 tomorrow', true], // one small word, twice
+    ['Is 東京都現代美術館 open?', true], // more characters than letters
+    // It ends in them: the request may be in those letters, whatever spaces and full-width marks follow.
+    ['where is 清水寺', false],
+    ['where is 清水寺？ ', false],
+    ['Please wait to be seated 中文意思', false],
+    ['Where is 清水寺 https://example.com/map', false], // an address is no one's words
+    // It starts in them.
+    ['翻译一下: Where is the station?', false],
+    // Hiragana, Hangul or a small word of Chinese's may be a sentence.
+    ['Is すき家 open near the station?', false],
+    ['Is 광장시장 open tonight?', false],
+    ['How do I say 你好吗 to him?', false],
+    // Not two small words of English, beside the words names hold.
+    ['What time does 兼六園 close?', false],
+    ['Museum of the 清水寺 and gardens?', false],
+    ['The Museum of Modern Art 几点关门?', false],
+    ['¿Dónde está 清水寺, por favor?', false],
+    // Lines a review found marked wrongly (2026-12-31).
+    ['Los Angeles 到 Las Vegas 开车多久', false],
+    ['Translate 你好吗', false],
+    ['Translate: 本日は休業とさせていただきます', false],
+    ['Musée des Arts et Métiers 门票', false],
+    ['Big Sur 今天开门吗？', false],
+    ['Nepentheは何時まで？', false],
+    // One kind of letters.
+    ['Tell me about the town we are in.', false],
+    ['少々お待ちください', false],
+    ['白山市？', false],
+  ];
+  assert.deepEqual(rows.map(([line]) => [line, englishAroundName(line)]), rows);
 });
 
 // Localization L3: a line's language as a BCP 47 tag, for `lang` (the font and the screen reader's voice follow it).

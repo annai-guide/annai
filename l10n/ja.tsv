@@ -679,30 +679,30 @@ gnrtev	ok	Shiori can't reach her model.	Shioriがモデルに接続できませ�
 1ml2kgi	ok	Tap Shiori to talk over her	割り込んで話すときはShioriをタップ	src/core/koe/live.js:752	Note: names what to tap (the dock's Shiori), as the English does.
 10gw29f	ok	Koe's live voice was interrupted	Koeのライブ音声が中断されました	src/core/koe/live.js:2447	Note: a card's title: Koe's live voice ended for good (the link lost it, the provider ended it, or the live model rests) in a session with a line of theirs in it, or with the microphone listening or starting and the live model not resting, or the page went out of view (the phone locked, another app in front) before anything of hers answered a line of theirs (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (no session then, for a line sent with the page already out of view). Its body is "Tap to try again." only where the session dropped (the link, the provider or the model ended it, whatever the cause) with the microphone listening or starting and the live model not resting (a tap then asks for the live voice again); it never comes at the page's close, which always says "If no answer comes, send your message again." (1b8cdfs), for a line they sent, and a tap of their own that stops a session gives no card. No card when the provider says "not found" (Gemini's close of an idle session). When it shows, and what it leaves: docs/limitations.md, the entries "A line sent to Koe's live voice, or what was said into it, isn't sent again when the link, the provider or the model ends the session" and "A line sent to Koe's live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it". 中断 as in a call or a download cut off; "live voice" is the glossary's ライブ音声.
 1b8cdfs	ok	If no answer comes, send your message again.	返事が来なければ、もう一度送信してください。	src/core/koe/live.js:2457	Note: a card's body for a line the traveller sent to Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, or a hand-over) that may have no answer: its session ended (the link or the provider lost it, except a "not found" close, or the live model rests), or the page went out of view before anything of hers answered it (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (a line sent with the page already out of view gets it at once, no session then); under "Koe's live voice was interrupted" (where the session dropped with the microphone listening or starting and the live model not resting, that card says "Tap to try again." instead, never at the page's close; 10gw29f), or under "Koe's live voice couldn't start" where no session can come up for it while Koe stays live. It says nothing of whether Koe answered, which annai can't know, so it can show after she did: they send the line again if no answer comes. When it shows: docs/limitations.md, the two entries named at 10gw29f. 返事 as in Shioriから返事がありませんでした (2bgbpn); もう一度送信 rather than 再送 (the Trace's word for a photo sent again, 1t1zawl), for a line they sent: the type box's 送信 (1vatbdb) and もう一度 as in Tap to try again's ja (もう一度お試しください, 9vjc08); no メッセージ: the object is clear, and ja-style rule 8 keeps the card about as wide as the English or narrower.
-3fqfy0	ok	Languages	言語	src/core/languages.js:554	
-1an5v4b	ok	The languages you speak, and the language Shiori answers in, are told to every model that hears or speaks, so a short reply is not taken for another language.	話す言語とShioriが答える言語は、聞き取りや読み上げをするすべてのモデルに伝えます。短い返事を別の言語と取り違えないためです。	src/core/languages.js:555	Note: "Hears or speaks" as the glossary's 聞き取り / 読み上げ (Speech in, Speech out).
-1giusr1	ok	Languages you speak	話す言語	src/core/languages.js:556	
-17g11p4	ok	The first is the language phone dictation listens in. The order tells Shiori which you prefer, and annai reads Wikipedia, place names and addresses in these languages first, in this order, then in English.	先頭の言語が、端末の音声入力で使われます。並び順は、優先順位としてShioriに伝わります。Wikipedia、地名、住所も、この順に優先して読み込み、最後に英語を使います。	src/core/languages.js:557	Note: under "Languages you speak" (話す言語); Phone dictation as Settings → Voice's row (端末の音声入力). Replaces "In order of use…" (the user, 2026-10-28: what does the order mean?). Since 2026-11-19 the order also picks Wikipedia's editions and the languages of place names and addresses; Wikipedia stays Latin (glossary).
-5h4ntn	ok	Add a language	言語を追加	src/core/languages.js:558	
-17rv3f8	ok	Add	追加	src/core/languages.js:559	
-9c35st	ok	Remove	削除	src/core/languages.js:560	
-oogs2r	ok	Remove {0}	{0}を削除	src/core/languages.js:561	{0} = name
-h355qb	ok	{0} · {1}	{0} · {1}	src/core/languages.js:563	{0} = name; {1} = own
-18uuegb	ok	Added {0}	{0}を追加しました	src/core/languages.js:564	{0} = name
-zu7130	ok	Added {0}. Saved	{0}を追加して保存しました	src/core/languages.js:564	{0} = name; Note: The pair "…しました" then "…して保存しました": one sentence, as Saved follows it.
-14va31	ok	{0} moved to {1}. Saved	{0}を{1}番目に移動して保存しました	src/core/languages.js:565	{0} = name; {1} = place
-ehoetc	ok	{0} moved to {1}	{0}を{1}番目に移動しました	src/core/languages.js:565	{0} = name; {1} = place; Note: {1} is a place in the list (2, 3…).
-cefzcq	ok	{0} removed. Saved	{0}を削除して保存しました	src/core/languages.js:566	{0} = name
-p2yont	ok	{0} removed	{0}を削除しました	src/core/languages.js:566	{0} = name
-1i1xhz6	ok	{0} removed; Shiori answers in the language you speak to her again	{0}を削除しました。Shioriは元どおり、話しかけた言語で答えます	src/core/languages.js:568	{0} = name
-wbdbo7	ok	{0} removed; Shiori answers in the language you speak to her again. Saved	{0}を削除して保存しました。Shioriは元どおり、話しかけた言語で答えます	src/core/languages.js:569	{0} = name
-53lnxp	ok	Shiori answers in {0}	Shioriは{0}で答えます	src/core/languages.js:571	{0} = name
-fhhm2e	ok	Shiori answers in {0}. Saved	Shioriは{0}で答えます。保存しました	src/core/languages.js:571	{0} = name
-1c7ft9k	ok	Shiori answers in the language you speak to her. Saved	Shioriは話しかけた言語で答えます。保存しました	src/core/languages.js:572	
-bgn4sv	ok	Shiori answers in the language you speak to her	Shioriは話しかけた言語で答えます	src/core/languages.js:572	
-1qt7a9v	ok	Shiori answers in	Shioriが答える言語	src/core/languages.js:573	Note: A label for a menu of languages, so a noun: "the language Shiori answers in".
-k4u05v	ok	The language you speak to her	話しかけた言語に合わせる	src/core/languages.js:574	
-cc69cl	ok	None picked: annai uses the browser’s language.	未選択の場合は、ブラウザの言語を使います。	src/core/languages.js:575	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
+3fqfy0	ok	Languages	言語	src/core/languages.js:574	
+1an5v4b	ok	The languages you speak, and the language Shiori answers in, are told to every model that hears or speaks, so a short reply is not taken for another language.	話す言語とShioriが答える言語は、聞き取りや読み上げをするすべてのモデルに伝えます。短い返事を別の言語と取り違えないためです。	src/core/languages.js:575	Note: "Hears or speaks" as the glossary's 聞き取り / 読み上げ (Speech in, Speech out).
+1giusr1	ok	Languages you speak	話す言語	src/core/languages.js:576	
+17g11p4	ok	The first is the language phone dictation listens in. The order tells Shiori which you prefer, and annai reads Wikipedia, place names and addresses in these languages first, in this order, then in English.	先頭の言語が、端末の音声入力で使われます。並び順は、優先順位としてShioriに伝わります。Wikipedia、地名、住所も、この順に優先して読み込み、最後に英語を使います。	src/core/languages.js:577	Note: under "Languages you speak" (話す言語); Phone dictation as Settings → Voice's row (端末の音声入力). Replaces "In order of use…" (the user, 2026-10-28: what does the order mean?). Since 2026-11-19 the order also picks Wikipedia's editions and the languages of place names and addresses; Wikipedia stays Latin (glossary).
+5h4ntn	ok	Add a language	言語を追加	src/core/languages.js:578	
+17rv3f8	ok	Add	追加	src/core/languages.js:579	
+9c35st	ok	Remove	削除	src/core/languages.js:580	
+oogs2r	ok	Remove {0}	{0}を削除	src/core/languages.js:581	{0} = name
+h355qb	ok	{0} · {1}	{0} · {1}	src/core/languages.js:583	{0} = name; {1} = own
+18uuegb	ok	Added {0}	{0}を追加しました	src/core/languages.js:584	{0} = name
+zu7130	ok	Added {0}. Saved	{0}を追加して保存しました	src/core/languages.js:584	{0} = name; Note: The pair "…しました" then "…して保存しました": one sentence, as Saved follows it.
+14va31	ok	{0} moved to {1}. Saved	{0}を{1}番目に移動して保存しました	src/core/languages.js:585	{0} = name; {1} = place
+ehoetc	ok	{0} moved to {1}	{0}を{1}番目に移動しました	src/core/languages.js:585	{0} = name; {1} = place; Note: {1} is a place in the list (2, 3…).
+cefzcq	ok	{0} removed. Saved	{0}を削除して保存しました	src/core/languages.js:586	{0} = name
+p2yont	ok	{0} removed	{0}を削除しました	src/core/languages.js:586	{0} = name
+1i1xhz6	ok	{0} removed; Shiori answers in the language you speak to her again	{0}を削除しました。Shioriは元どおり、話しかけた言語で答えます	src/core/languages.js:588	{0} = name
+wbdbo7	ok	{0} removed; Shiori answers in the language you speak to her again. Saved	{0}を削除して保存しました。Shioriは元どおり、話しかけた言語で答えます	src/core/languages.js:589	{0} = name
+53lnxp	ok	Shiori answers in {0}	Shioriは{0}で答えます	src/core/languages.js:591	{0} = name
+fhhm2e	ok	Shiori answers in {0}. Saved	Shioriは{0}で答えます。保存しました	src/core/languages.js:591	{0} = name
+1c7ft9k	ok	Shiori answers in the language you speak to her. Saved	Shioriは話しかけた言語で答えます。保存しました	src/core/languages.js:592	
+bgn4sv	ok	Shiori answers in the language you speak to her	Shioriは話しかけた言語で答えます	src/core/languages.js:592	
+1qt7a9v	ok	Shiori answers in	Shioriが答える言語	src/core/languages.js:593	Note: A label for a menu of languages, so a noun: "the language Shiori answers in".
+k4u05v	ok	The language you speak to her	話しかけた言語に合わせる	src/core/languages.js:594	
+cc69cl	ok	None picked: annai uses the browser’s language.	未選択の場合は、ブラウザの言語を使います。	src/core/languages.js:595	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
 1dyfzsg	ok	A simulation is already running.	シミュレーションはすでに実行中です。	src/core/live/live.js:342	
 157qf8n	ok	Flight {0} departs {1}, {2}	フライト{0}（{1}発、{2}）	src/core/live/plan-watches.js:384	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
 1tvx4k9	ok	Flight {0} departs {1}	フライト{0}（{1}発）	src/core/live/plan-watches.js:384	{0} = w.flight; {1} = time

@@ -1026,6 +1026,17 @@ test('classic voice: a heard line that is no yes (in the microphone a tap on Shi
   assert.match(sent, /What's on tomorrow\?/, 'what they said reaches her');
 });
 
+test("an English line with a name in Han that ends annai's card unanswered says it is English in her result", async (t) => {
+  useClock(t);
+  const LINE = 'Is 一蘭 open now?';
+  const k = await gateKit([call('read_trip', { trip: TV }), say('Ramen at the corner.')]);
+  k.agent.send('Where did we eat in Testville?');
+  await until(() => k.asks.length === 1);
+  k.agent.send(LINE, { typed: true });
+  await idleAtOnce(k);
+  assert.ok((await readResults(k))[0].endsWith(`The user wrote, in English: ${LINE}`), (await readResults(k))[0]);
+});
+
 test("classic voice: a tap on Allow while a heard line (in the microphone a tap on Shiori opened) is still being written down wins (the builder's limitation 23), and the line isn't lost", async (t) => {
   useClock(t);
   const k = await gateKit([call('read_trip', { trip: TV }), say('Ramen at the corner.'), sleep], { voice: { speechIn: ['m-hear'], hears: ['Hmm, the ramen place'] } });

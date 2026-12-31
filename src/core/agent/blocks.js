@@ -4,6 +4,7 @@
  */
 
 import { FILES_ONLY } from '../handover.js';
+import { englishAroundName } from '../languages.js';
 import { storedTexts } from './log.js';
 import { dueWords } from '../time.js';
 import { BREAKS } from '../tsv.js';
@@ -107,11 +108,23 @@ export async function conversationLines(store, events, { passed = false } = {}) 
 const askText = (d) => `${quote(d.question)} (options: ${JSON.stringify((Array.isArray(d.options) ? d.options : []).map(String))})`;
 
 /**
+ * What the words before a line say of its language, ", in English", where englishAroundName (languages.js) says yes:
+ * "[typed, in English]", "The user wrote, in English:". Made from the line's own words. @param {string} text
+ */
+/* en */ export const inEnglish = (text) => (englishAroundName(text) ? ', in English' : '');
+
+/** A typed line as one Shiori or Kokoro reads it, plain, with a label only where it says the language. @param {string} text */
+export const plainLine = (text) => {
+  const mark = inEnglish(text);
+  /* en */ return mark ? `[typed${mark}] ${text}` : text;
+};
+
+/**
  * A line annai only heard, now a line of the user's, as a model reads it. Theirs for having said so ("This was for Shiori"); or, `heard`, what they said to her that a
  * page held and this one takes up (loop.js #push: its claim is its own id), which no one said was for her: it reads as what the microphone heard while she worked.
  * @param {string} text @param {boolean} [heard]
  */
-/* en */ export const claimLine = (text, heard = false) => `${heard ? '[heard while you were thinking]' : '[the user says this was for you]'} ${quote(text)}`;
+/* en */ export const claimLine = (text, heard = false) => `[${heard ? 'heard while you were thinking' : 'the user says this was for you'}${inEnglish(text)}] ${quote(text)}`;
 
 /**
  * What the user sent, as Koe reads it, in every place it reads it (its transcript, a live session's text turn, the conversation so far,
@@ -131,7 +144,7 @@ export function koeLine(d, text, { unseen = false, quoted = false, files: showFi
   const body = (/** @type {string} */ x) => (quoted ? escapeTags(quote(x)) : theirs(x));
   /* en */ if (d.chose) return `[the user chose] ${theirs(quote(text))}`;
   if (d.claim) return escapeTags(claimLine(text, d.claim === d.line));
-  /* en */ const typed = `${d.meanwhile ? '[meanwhile, the user wrote]' : '[typed]'} ${body(words || text)}`;
+  /* en */ const typed = `[${d.meanwhile ? 'meanwhile, the user wrote' : 'typed'}${inEnglish(words)}] ${body(words || text)}`;
   /* en */ const photo = d.images?.length ? `sent a photo${unseen ? '; Kokoro sees it' : ''}]` : '';
   /* en */ if (!words && d.coming) return showFiles ? [files(user), "[the user sent photos or files that didn't come through]"].filter(Boolean).join(' ') : '';
   if (!words) return [photo && `${user} ${photo}`, files(user)].filter(Boolean).join(' ') || (handed ? '' : typed);
@@ -162,8 +175,8 @@ export function blockFor(e, texts) {
   if (e.type === 'msg.user' && d.split) {
     if (d.claim) return claimLine(text);
     if (d.chose) /* en */ return `[the user chose] ${quote(text)}`;
-    if (d.images?.length) /* en */ return text && text !== '(a photo)' ? `[the user sent a photo] ${quote(text)}` : '[the user sent a photo]';
-    /* en */ return `[the user typed] ${quote(text)}`;
+    if (d.images?.length) /* en */ return text && text !== '(a photo)' ? `[the user sent a photo${inEnglish(text)}] ${quote(text)}` : '[the user sent a photo]';
+    /* en */ return `[the user typed${inEnglish(text)}] ${quote(text)}`;
   }
   if (d.half === 'koe' && e.type === 'out.speak') /* en */ return `${d.voice ? '[Koe said aloud]' : '[Koe said]'} ${quote(text)}`;
   if (d.half === 'koe' && e.type === 'out.show') /* en */ return `[Koe showed] ${quote(cardText(d.card))}`;
