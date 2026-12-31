@@ -346,26 +346,49 @@ test('read: a long mail in pieces, each inside the limit, that together are its 
   assert.match(await run('search', { query: b64(lines).slice(0, 20) }), /^Nothing matches/);
 });
 
-test('bookings: Shiori writes them unverified and never confirms one; her change to a confirmed one keeps it confirmed', async () => {
+test("bookings: a status she writes by write, edit or patch is kept at the first try: unverified, or confirmed where the stored booking is, and the result says so when she gave another word", async () => {
   const { ws, trip, run } = await setup();
   const booking = { id: 'hotel', kind: 'lodging', status: 'unverified', source: '/files/hotel.pdf', title: 'Hotel Hoboken', unsure: [] };
-  await assert.rejects(run('write', { path: '/trip/bookings/hotel.json', content: { ...booking, status: 'confirmed' } }), /Only the user confirms a booking/);
-  assert.equal(await ws.read(trip, '/bookings/hotel.json'), undefined);
-  await run('write', { path: '/trip/bookings/hotel.json', content: booking });
-  await assert.rejects(run('patch', { path: '/trip/bookings/hotel.json', changes: { status: 'confirmed' } }), /Only the user confirms/);
-  await assert.rejects(run('edit', { path: '/trip/bookings/hotel.json', old: '"unverified"', new: '"confirmed"' }), /Only the user confirms/);
-  await assert.rejects(run('write', { path: '/trip/bookings/hotel.json', content: JSON.stringify({ ...booking, status: 'confirmed' }) }), /Only the user confirms/);
-  assert.equal((await ws.readJSON(trip, '/bookings/hotel.json')).status, 'unverified');
-  // The user confirms it.
+  const { status: _, ...none } = booking;
+  const HOTEL = '/trip/bookings/hotel.json';
+  const NOTE = " A booking's status is annai's own, so yours didn't change it.";
+  const stored = () => ws.readJSON(trip, '/bookings/hotel.json');
+  /** Runs one write of hers, and checks what annai keeps and whether the result says so. @param {string} name @param {any} input @param {string} kept @param {boolean} said */
+  const wrote = async (name, input, kept, said) => {
+    const out = await run(name, input);
+    const at = `${name} ${JSON.stringify(input)}`;
+    assert.equal(out.endsWith(NOTE), said, `${at}: ${out}`);
+    assert.equal((await stored()).status, kept, at);
+  };
+  // What she gave is what is kept: her text is stored as she wrote it, not written out again, and nothing is said.
+  const text = JSON.stringify(booking);
+  assert.match(await run('write', { path: HOTEL, content: text }), /^Wrote \/trip\/bookings\/hotel\.json \(\d+ bytes\)\.$/);
+  assert.equal(await ws.readText(trip, '/bookings/hotel.json'), text);
+  for (const word of ['verified', 'confirmed']) {
+    await wrote('write', { path: HOTEL, content: { ...booking, status: word } }, 'unverified', true);
+    await wrote('write', { path: HOTEL, content: JSON.stringify({ ...booking, status: word }) }, 'unverified', true);
+    await wrote('edit', { path: HOTEL, old: '"unverified"', new: `"${word}"` }, 'unverified', true);
+    await wrote('patch', { path: HOTEL, changes: { status: word } }, 'unverified', true);
+  }
+  // A new one with no status at all is kept at the first try too.
+  assert.match(await run('write', { path: '/trip/bookings/car.json', content: { ...none, id: 'car', kind: 'car' } }), /^Wrote \/trip\/bookings\/car\.json \(\d+ bytes\)\.$/);
+  assert.equal((await ws.readJSON(trip, '/bookings/car.json')).status, 'unverified');
+  // The user confirms it: whatever she writes after, whole or by a patch, it stays confirmed.
   await ws.patch(trip, '/bookings/hotel.json', { status: 'confirmed' }, { author: 'user' });
-  // Written back unchanged, or changed, it stays confirmed: there is no confirming step to send it back to (and nothing is marked).
-  assert.match(await run('write', { path: '/trip/bookings/hotel.json', content: { ...booking, status: 'confirmed' } }), /^Wrote \/trip\/bookings\/hotel\.json \(\d+ bytes\)\.$/);
-  assert.equal((await ws.readJSON(trip, '/bookings/hotel.json')).status, 'confirmed');
-  assert.equal(await run('patch', { path: '/trip/bookings/hotel.json', changes: { confirmation: 'HX-7788' } }), 'Patched /trip/bookings/hotel.json.');
-  assert.deepEqual(await ws.readJSON(trip, '/bookings/hotel.json'), { ...booking, status: 'confirmed', confirmation: 'HX-7788' });
+  await wrote('write', { path: HOTEL, content: { ...booking, status: 'confirmed' } }, 'confirmed', false);
+  await wrote('write', { path: HOTEL, content: { ...booking, status: 'verified' } }, 'confirmed', true);
+  await wrote('write', { path: HOTEL, content: booking }, 'confirmed', true);
+  await wrote('write', { path: HOTEL, content: none }, 'confirmed', false);
+  await wrote('edit', { path: HOTEL, old: '"confirmed"', new: '"unverified"' }, 'confirmed', true);
+  await wrote('patch', { path: HOTEL, changes: { status: 'unverified' } }, 'confirmed', true);
+  await wrote('patch', { path: HOTEL, changes: { status: null } }, 'confirmed', false);
+  assert.equal(await run('patch', { path: HOTEL, changes: { confirmation: 'HX-7788' } }), 'Patched /trip/bookings/hotel.json.');
+  assert.deepEqual(await stored(), { ...booking, status: 'confirmed', confirmation: 'HX-7788' });
+  assert.deepEqual(checkOf(await stored()).fields, []);
   await assert.rejects(run('patch', { path: '/trip/bookings/none.json', changes: { title: 'x' } }), /No file at \/trip\/bookings\/none\.json/);
   // Other records are not bookings.
   await run('write', { path: '/trip/notes/confirmed.json', content: { status: 'confirmed' } });
+  assert.deepEqual(await ws.readJSON(trip, '/notes/confirmed.json'), { status: 'confirmed' });
 });
 
 test("bookings: Shiori's new booking from a file with no unsure is stored with none marked; the schema takes a list of names", async () => {
@@ -535,11 +558,10 @@ test('a source that names a file and is no path is refused by the format, as bef
   for (const source of sources) await refused(source);
 });
 
-test('a typed booking is refused for what it was (typed-booking-next): confirmed, a kind or a time the format does not know, a field it has not', async () => {
+test('a typed booking is refused for what it was (typed-booking-next): a kind or a time the format does not know, a field it has not', async () => {
   const { ws, trip, run } = await setup();
   /** @param {Record<string, any>} more */
   const write = (more) => run('write', { path: TABLE, content: { ...TABLE_TYPED, ...more } });
-  await assert.rejects(write({ status: 'confirmed' }), /Only the user confirms a booking/);
   await assert.rejects(write({ kind: 'boat' }), /doesn't match its format, so it wasn't written: \$\.kind/);
   await assert.rejects(write({ start: '2027-04-10 19:15' }), /doesn't match its format/);
   await assert.rejects(write({ start: { at: '2027-04-10T19:15:00-04:00', tz: LA_ZONE } }), /has an offset America\/Los_Angeles doesn't have then/);
@@ -696,12 +718,12 @@ test('bookings: deleting one the user confirmed goes ahead, and Shiori is told t
   assert.equal(await run('delete', { path: '/trip/bookings/broken.json' }), 'Deleted /trip/bookings/broken.json.');
 });
 
-test("bookings: Shiori can't confirm one through text the rule would read differently, or by racing the user", async () => {
+test("bookings: Shiori can't confirm one through text the store would read differently, or by racing the user", async () => {
   const { ws, trip, run } = await setup();
   const booking = { id: 'hotel', kind: 'lodging', status: 'unverified', source: '/files/hotel.pdf', unsure: [] };
   // A byte-order mark before the JSON: the store reads it as JSON, so the rule must too.
-  await assert.rejects(run('write', { path: '/trip/bookings/hotel.json', content: `﻿${JSON.stringify({ ...booking, status: 'confirmed' })}` }), /Only the user confirms a booking/);
-  assert.equal(await ws.read(trip, '/bookings/hotel.json'), undefined);
+  await run('write', { path: '/trip/bookings/hotel.json', content: `﻿${JSON.stringify({ ...booking, status: 'confirmed' })}` });
+  assert.equal((await ws.readJSON(trip, '/bookings/hotel.json')).status, 'unverified');
   // The user takes a confirmation back while Shiori writes the confirmed booking unchanged: the user's word stands.
   await ws.write(trip, '/bookings/hotel.json', { ...booking, status: 'confirmed' }, { author: 'user' });
   const shiori = run('write', { path: '/trip/bookings/hotel.json', content: { ...booking, status: 'confirmed' } });

@@ -12,10 +12,31 @@ test('isBookingPath: a trip booking record, nothing else', () => {
   assert.equal(isBookingPath('me', '/bookings/hotel.json'), false);
 });
 
-test('shioriBooking: new ones unverified, never confirmed by her; her change to a confirmed one keeps it confirmed, with nothing marked', () => {
-  assert.equal(shioriBooking(undefined, b), b);
-  assert.throws(() => shioriBooking(undefined, { ...b, status: 'confirmed' }), /Only the user confirms a booking/);
-  assert.throws(() => shioriBooking(b, { ...b, status: 'confirmed' }), /Only the user confirms a booking/);
+test("shioriBooking: status is annai's own: unverified, or confirmed where the stored booking is, whatever she gives or leaves out; never a refusal; her own object where she gave what is kept; a note where she gave another word", () => {
+  const NOTE = "A booking's status is annai's own, so yours didn't change it.";
+  /** What would be stored, and the result's notes. @param {any} before @param {any} next */
+  const write = (before, next) => {
+    /** @type {string[]} */
+    const notes = [];
+    return { stored: shioriBooking(before, next, { notes }), notes };
+  };
+  const { status: _, ...none } = b;
+  /** What is stored before, and the status annai keeps there. @type {[any, string][]} */
+  const cases = [[undefined, 'unverified'], [b, 'unverified'], [{ ...b, status: 'confirmed' }, 'confirmed']];
+  for (const [before, kept] of cases) {
+    for (const word of ['unverified', 'confirmed', 'verified', null, 7]) {
+      const at = `${word} over ${before?.status}`;
+      const next = { ...b, status: word };
+      const { stored, notes } = write(before, next);
+      assert.deepEqual(stored, { ...b, status: kept }, at);
+      // The same object is what the workspace stores her bytes for.
+      if (word === kept) assert.equal(stored, next, at);
+      assert.deepEqual(notes, word === kept ? [] : [NOTE], at);
+    }
+    const { stored, notes } = write(before, none);
+    assert.deepEqual(stored, { ...none, status: kept }, `none given over ${before?.status}`);
+    assert.deepEqual(notes, [], 'none given: nothing to say');
+  }
   // A booking the user confirmed, from before unsure: told "the seat is 14D", she patches it. There is no confirming step any more,
   // so it stays as the user left it, with nothing marked (the review of seeing-bookings, R2).
   const confirmed = { id: 'f', kind: 'flight', status: 'confirmed', source: '/files/f.pdf', title: 'ANNAI AIR AN 123', fields: { seat: '14C' } };
@@ -26,8 +47,8 @@ test('shioriBooking: new ones unverified, never confirmed by her; her change to 
   const listed = shioriBooking(confirmed, { ...confirmed, fields: { seat: '14D' }, unsure: [] });
   assert.equal(listed.status, 'confirmed');
   assert.deepEqual(checkOf(listed), { fields: [] });
-  // She may take a confirmation back.
-  assert.equal(shioriBooking(confirmed, { ...confirmed, status: 'unverified' }).status, 'unverified');
+  // Rewritten whole with "unverified", as her instructions' example has it: it stays confirmed, with nothing marked anew (it marked every part again).
+  assert.deepEqual(checkOf(shioriBooking(confirmed, { ...confirmed, status: 'unverified' })), { fields: [] });
   // Not a record: the format check says what is wrong.
   assert.equal(shioriBooking(b, 'text'), 'text');
 });
