@@ -194,7 +194,7 @@ test('a new phone whose push service is busy at the first greeting: the relay is
   }
 });
 
-test('another relay with its own key is at the address, a reminder is called off there, and annai closed 5 s later: all that waited still come', async () => {
+test('another relay with its own key is at the address, a reminder is called off there, and annai closed 5 s later: that one stays off, and all others come', async () => {
   await fiveWait(async (k) => {
     const old = k.env.RELAY; // runs on with what it has
     const was = { ...k.env };
@@ -205,11 +205,11 @@ test('another relay with its own key is at the address, a reminder is called off
     await takeOff(k);
     await pass(k, 5000, 500);
     await close(k);
-    for (const t of LEFT) {
+    for (const t of ALL) {
       await k.deliver(t + GRACE_MS);
       await old.runDue();
     }
-    assert.deepEqual(came(k).filter((x) => /^At (?!10)/.test(x)), HOURS.slice(1).map((h) => `At ${h}.`));
+    assert.deepEqual(came(k).filter((x) => /^At /.test(x)), HOURS.slice(1).map((h) => `At ${h}.`));
   });
 });
 
