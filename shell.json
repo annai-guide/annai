@@ -1,5 +1,5 @@
 {
-  "build": "ab7134c80552",
+  "build": "8af16465a343",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -32,8 +32,8 @@
     "/src/app/version.js": "07a31129e186",
     "/src/core/after/journey.js": "7806c7929fe9",
     "/src/core/after/recap.js": "d6a659e22e8c",
-    "/src/core/after/replay.js": "b0b826dd8d8e",
-    "/src/core/after/route.js": "afa6eed50723",
+    "/src/core/after/replay.js": "084be310be29",
+    "/src/core/after/route.js": "73fe16c36ecd",
     "/src/core/after/stamps.js": "3cb17e76a28c",
     "/src/core/archive-crypto.js": "11b2f7ccf9d4",
     "/src/core/agent/blocks.js": "d553bb8cabcd",
@@ -310,8 +310,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "c49243d54495",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "a568f98b96fb",
-    "/l10n/zh-Hans.json": "60511bc86d6b",
-    "/l10n/zh-Hant.json": "3af3be356e21"
+    "/l10n/ja.json": "d8bdb66db055",
+    "/l10n/zh-Hans.json": "ef042e081a5b",
+    "/l10n/zh-Hant.json": "cb46582e70ba"
   }
 }

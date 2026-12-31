@@ -16,17 +16,17 @@ test('location entries as points, in time order; entries that are not a position
   assert.deepEqual(pts, [{ lat: 36, lng: -121.5, at: 1 }, { lat: 36.1, lng: -121.6, at: 3, accuracy: 8, speed: 12.5 }]);
 });
 
-test('stays of 10 minutes or more, placed where the time went, and the moves between; a jump makes a move partly unseen (choice 7)', () => {
+test('stays of 10 minutes or more, placed where the time went, and the moves between; six hours unseen after one are a leg of their own (choice 7)', () => {
   const legs = legsOf(MORNING);
-  assert.deepEqual(legs.map((l) => l.kind), ['move', 'stay', 'move', 'stay']);
-  const [drive, bixby, on, castle] = /** @type {any[]} */ (legs);
+  assert.deepEqual(legs.map((l) => l.kind), ['move', 'stay', 'move', 'unseen', 'stay']);
+  const [drive, bixby, on, locked, castle] = /** @type {any[]} */ (legs);
   assert.equal(drive.mode, 'drive');
   assert.ok(Math.abs(drive.km - meters(MONTEREY, BIXBY) / 1000) < 1, String(drive.km));
   assert.equal(drive.gap, false);
   assert.deepEqual([bixby.lat, bixby.lng], [BIXBY.lat, BIXBY.lng]);
   assert.ok(Math.abs(bixby.from - at('09:30')) <= 30_000 && Math.abs(bixby.to - at('09:50')) <= 30_000);
-  assert.equal(on.gap, true); // the phone was locked from Nepenthe to Hearst Castle
-  assert.equal(on.from, bixby.to);
+  assert.deepEqual([on.mode, on.gap, on.from, on.to], ['drive', false, bixby.to, at('10:30')]);
+  assert.deepEqual([locked.from, locked.to], [at('10:30'), at('16:40')]); // the phone was locked from Nepenthe to Hearst Castle
   assert.deepEqual([castle.lat, castle.lng, castle.from, castle.to], [HEARST.lat, HEARST.lng, at('16:40'), at('18:15')]);
 });
 
@@ -196,8 +196,8 @@ test("a way's speed is not told by a short first step out of a stop; it is by th
   const stop = [visit(0, 0), visit(100, 1, 20)];
   // 150 m in a second, then 100 m in a minute: walked.
   assert.deepEqual(modes(...stop, visit(250, 20 + 1 / 60), visit(350, 21 + 1 / 60)), [[20, 'walk']]);
-  // Nothing else to time it: 130 m, all of it the first step.
-  assert.deepEqual(modes(...stop, visit(230, 20 + 1 / 60)), [[20, 'walk']]);
+  // Nothing else to time it: 130 m to the next stop, all of it the first step.
+  assert.deepEqual(modes(...stop, visit(230, 20 + 1 / 60, 40)), [[20, 'walk']]);
   // No stop before it: the road's first step counts (190 m in 10 s, then 60 m in 40 s).
   assert.deepEqual(modes(visit(0, 0), visit(190, 1 / 6), visit(250, 5 / 6)), [[0, 'drive']]);
   // A first step over 200 m counts: 900 m in three minutes, then 100 m in two.
@@ -227,6 +227,56 @@ test('a way annai saw under 100 m of, to a place farther off than a stop reaches
   assert.equal(/** @type {any} */ (legsOf([inn, visit(500, 31), visit(25_500, 35), visit(26_000, 36)]).at(-1)).gap, true);
   // A look at home, minutes long, before the first stop; one after the last.
   assert.deepEqual(ways(visit(-8000, -60, -52), inn, visit(7000, 100, 103)), [['unseen', -52, 0], ['unseen', 30, 100]]);
+});
+
+test('what annai saw does not tell an hour unseen, nor a walk a jump too fast for it: each is a leg of its own, and the ways before and after it are told by themselves, the one after it from a second position that came within a minute, and each only where it has two steps or lasts a minute', () => {
+  const ways = (/** @type {any[]} */ ...points) => legsOf(points).filter((l) => l.kind !== 'stay').map((l) => [l.kind === 'move' ? l.mode + (l.gap ? ' (partly unseen)' : '') : l.kind, Math.round(l.from / MIN), Math.round(l.to / MIN)]);
+  const inn = visit(0, 0, 30);
+  /** Seen from a place on, from a minute to another, at so many meters a minute. @param {number} m @param {number} from @param {number} to @param {number} speed */
+  const seen = (m, from, to, speed) => Array.from({ length: (to - from) * 6 + 1 }, (_, i) => visit(m + (speed * i) / 6, from + i / 6));
+  const [walk, drive] = [70, 1000];
+  // Driven on both sides of it: 59 minutes unseen are a part of the drive, an hour isn't.
+  assert.deepEqual(ways(inn, ...seen(500, 31, 36, drive), ...seen(60_000, 95, 100, drive)), [['drive (partly unseen)', 30, 100]]);
+  assert.deepEqual(ways(inn, ...seen(500, 31, 36, drive), ...seen(60_000, 96, 101, drive)), [['drive', 30, 36], ['unseen', 36, 96], ['drive', 96, 101]]);
+  // Walked on both sides of it: 5 km in 40 minutes are walked at 7.5 km/h, and in 35 (8.6) they weren't.
+  const walked = seen(100, 31, 36, walk);
+  assert.deepEqual(ways(inn, ...walked, ...seen(5450, 76, 81, walk)), [['walk (partly unseen)', 32, 81]]);
+  assert.deepEqual(ways(inn, ...walked, ...seen(5450, 71, 76, walk)), [['walk', 32, 36], ['unseen', 36, 71], ['walk', 71, 76]]);
+  // Each hour unseen is one, with the look between them told by itself: a walk, or (under 100 m) nothing. So is each ride of a walk.
+  assert.deepEqual(ways(inn, ...walked, ...seen(90_000, 100, 105, walk), ...seen(190_000, 170, 171, 50), ...seen(290_000, 240, 245, drive)),
+    [['walk', 32, 36], ['unseen', 36, 100], ['walk', 100, 105], ['unseen', 105, 170], ['unseen', 171, 240], ['drive', 240, 245]]);
+  assert.deepEqual(ways(inn, ...walked, ...seen(5450, 56, 61, walk), ...seen(12_000, 81, 86, walk)), [['walk', 32, 36], ['unseen', 36, 56], ['walk', 56, 61], ['unseen', 61, 81], ['walk', 81, 86]]);
+  // After the ride they walked to, a drive locked for twenty minutes is one drive.
+  assert.deepEqual(ways(inn, ...seen(100, 31, 51, walk), ...seen(12_000, 71, 72, 600), ...seen(25_000, 92, 93, 600)), [['walk', 32, 51], ['unseen', 51, 71], ['drive (partly unseen)', 71, 93]]);
+  // The first position after the hour was a rough one, 300 m off for ten seconds: no way of its own.
+  assert.deepEqual(ways(inn, ...walked, visit(90_300, 100), visit(90_000, 100.2, 130)), [['walk', 32, 36], ['unseen', 36, 100]]);
+  // Nor does it make a drive of the walk after it, 1.3 km off for twelve seconds.
+  assert.deepEqual(ways(inn, ...walked, visit(91_300, 100), ...seen(90_000, 100.2, 105.2, walk)), [['walk', 32, 36], ['unseen', 36, 100], ['walk', 100, 105]]);
+  // Opened for one position and locked again: the jump on from it is a row of its own, not left out with the step to a second position.
+  assert.deepEqual(ways(inn, ...walked, visit(90_000, 100), ...seen(99_000, 130, 135, walk)), [['walk', 32, 36], ['unseen', 36, 100], ['unseen', 100, 130], ['walk', 130, 135]]);
+  // Before it, two steps in under a minute are told: out of the stop, seen 205 m and 225 m on, and then locked. So is one step that lasts a minute.
+  assert.deepEqual(ways(inn, visit(10, 30.1), visit(205, 30.3), visit(225, 30.5), visit(90_000, 100, 130)), [['walk', 30, 31], ['unseen', 31, 100]]);
+  assert.deepEqual(ways(inn, visit(10, 30.1), visit(220, 31.2), visit(90_000, 100, 130)), [['drive', 30, 31], ['unseen', 31, 100]]);
+  // One step in under a minute may be one wrong position: no row. The last before the lock, 900 m off; the trip's first, 1.3 km off and right 4 s later;
+  assert.deepEqual(ways(inn, visit(900, 30.2), visit(90_000, 100, 130)), [['unseen', 30, 100]]);
+  assert.deepEqual(ways(visit(-1300, 0), visit(0, 4 / 60), visit(30_000, 90, 120)), [['unseen', 0, 90]]);
+  // the same two with nothing unseen beside them: annai stays open there, or isn't opened again;
+  assert.deepEqual(ways(visit(-1300, 0), visit(0, 4 / 60, 30)), []);
+  assert.deepEqual(ways(inn, visit(900, 30.2)), []);
+  // and three positions of a drive seen for 9 s, the first left out as rough: the one step left is not told as a walk.
+  assert.deepEqual(ways(inn, ...walked, visit(90_000, 100), visit(90_125, 100 + 4.5 / 60), visit(90_250, 100 + 9 / 60), visit(190_000, 170, 200)),
+    [['walk', 32, 36], ['unseen', 36, 100], ['unseen', 100, 170]]);
+});
+
+test('a road of 50,000 points with 5,000 hours unseen is told in pieces quickly, each point read a few times', () => {
+  /** @type {any[]} */
+  const points = [];
+  for (let i = 0; i < 50_000; i++) points.push({ ...off(CAMBRIA, i * 25 + Math.floor(i / 10) * 1000, 0), at: i * 10_000 + Math.floor(i / 10) * 70 * MIN });
+  const t0 = cpuMs();
+  const legs = legsOf(points);
+  const ms = cpuMs() - t0;
+  assert.deepEqual([legs.length, legs.filter((l) => l.kind === 'unseen').length], [9999, 4999]);
+  assert.ok(ms < 3000, `${Math.round(ms)} ms of CPU`); // 0.1 s here; reading the rest of the road again after each hour takes a minute
 });
 
 test('the way on leaves when annai last saw them at the stop, and they stay there on the map until then', () => {

@@ -53,14 +53,14 @@ export function replayOf(j, day = null) {
   const lengths = segments.map((s) => s.slice(1).reduce((n, p, i) => n + dist(s[i], p), 0));
   const km = Math.round(entries.reduce((n, e) => n + (e.kind === 'move' ? e.km : 0), 0) * 10) / 10;
   const stamps = j.stamps.filter((s) => inside(s.at));
-  return { day, tz: j.tz, from: Math.min(...times), to: Math.max(...times), segments, lengths, map, entries, stamps, km, words: routeWords({ entries, km, stamps }), all: j.entries, night: b && points.length ? j.points.findLast((p) => p.at < b.from) : undefined };
+  return { day, tz: j.tz, from: Math.min(...times), to: Math.max(...times), segments, lengths, map, entries, stamps, km, words: routeWords({ entries, km, stamps, drawn: segments.some((s) => s.length > 1) }), all: j.entries, night: b && points.length ? j.points.findLast((p) => p.at < b.from) : undefined };
 }
 
 /**
  * The route in words (spec §16.5: it must make sense without seeing it): how far, from where to
- * where, with how many stops and stamps. @param {{ entries: Entry[], km: number, stamps: unknown[] }} r
+ * where, with how many stops and stamps. @param {{ entries: Entry[], km: number, stamps: unknown[], drawn?: boolean }} r drawn: the map draws a piece of the road
  */
-export function routeWords({ entries, km, stamps }) {
+export function routeWords({ entries, km, stamps, drawn }) {
   const stays = /** @type {Extract<Entry, { kind: 'stay' }>[]} */ (entries.filter((e) => e.kind === 'stay'));
   const named = stays.filter((e) => e.name);
   const first = named[0]?.name;
@@ -68,7 +68,8 @@ export function routeWords({ entries, km, stamps }) {
   // The stamps are a count of their own, "# stamps", inside the sentence that counts the stops.
   const n = stays.length;
   const marks = stampCount(stamps.length);
-  if (!km) return plural(n, 'No route was recorded. # stop and {0}.', 'No route was recorded. # stops and {0}.', marks);
+  // With no distance: the counts alone over a map that draws a piece, which a sentence that says no route was recorded would contradict.
+  if (!km) return drawn ? plural(n, '# stop and {0}.', '# stops and {0}.', marks) : plural(n, 'No route was recorded. # stop and {0}.', 'No route was recorded. # stops and {0}.', marks);
   const road = distance(km);
   if (!first) return plural(n, '{0} on the road, with # stop and {1}.', '{0} on the road, with # stops and {1}.', road, marks);
   if (!last || last === first) return plural(n, '{0} on the road, from {1}, with # stop and {2}.', '{0} on the road, from {1}, with # stops and {2}.', road, first, marks);
@@ -82,9 +83,10 @@ export function momentAt(r, at) {
   /** @type {any} */
   const move = stay ? null : r.all.find((e) => e.kind === 'move' && at >= e.at && at < e.to && !e.gap); // as it ends they are there; of one annai saw only in part the words don't say how they went: they may be at breakfast, the drive home long over
   const left = /** @type {any} */ (r.all.findLast((e) => e.kind === 'stay' && e.at <= at))?.name; // the last stop's: one before it isn't where they come from
+  const from = /** @type {any} */ (r.all.findLast((e) => (e.kind === 'stay' || e.kind === 'unseen') && e.at <= at))?.name; // nor is that stop after a way annai didn't see (a flight)
   const walk = move?.mode === 'walk';
   const where = stay ? (stay.name ? t`At ${stay.name}` : t`Stopped`)
-    : move ? (left ? (walk ? t`Walking from ${left}` : t`Driving from ${left}`) : walk ? t`Walking` : t`Driving`)
+    : move ? (from ? (walk ? t`Walking from ${from}` : t`Driving from ${from}`) : walk ? t`Walking` : t`Driving`)
       : left ? t`After ${left}` : r.all.some((e) => e.at <= at) ? t`On the way` : t`Not started yet`;
   const pos = positionAt(r.segments, at) ?? r.night;
   const dist = onMap(r.map);
