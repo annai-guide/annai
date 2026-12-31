@@ -120,7 +120,7 @@ test('free search through Shiori: Exa at its limit hands on to Parallel and rest
     const a = answer(route.request().postDataJSON());
     return route.fulfill({ status: a.status, headers: { ...CORS, ...a.headers }, body: a.body });
   };
-  await page.route('https://mcp.exa.ai/mcp', service('exa', () => ({ status: 429, body: 'rate limit' })));
+  await page.route((url) => url.hostname === 'mcp.exa.ai', service('exa', () => ({ status: 429, body: 'rate limit' })));
   await page.route('https://search.parallel.ai/mcp', service('parallel', () => ({ status: 200, headers: { 'content-type': 'application/json' }, body: parallel })));
   await page.route('https://mcp.firecrawl.dev/v2/mcp', service('firecrawl', () => ({ status: 200, headers: { 'content-type': 'text/event-stream' }, body: firecrawl })));
   const llm = await startModelServer({ '/b/v1/messages': [

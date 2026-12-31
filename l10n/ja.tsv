@@ -457,25 +457,25 @@ storage-webdav:1hxwq6b	ok	Works: annai can keep its backups in {0}.	正常に動
 1v76pcd	ok	annai is open in another tab	annaiは別のタブで開いています	src/app/main.js:94	
 cohfbh	ok	Only one copy of annai runs at a time, so your trips stay consistent.	旅のデータが食い違わないよう、annaiは一度に1つのタブでしか動きません。	src/app/main.js:95	
 u0vojx	ok	Use it here	ここで使う	src/app/main.js:96	
-fki4un	ok	Notifications	通知	src/app/main.js:288	
-1clzv4	ok	Settings → Models changed	「設定 → モデル」が変わりました	src/app/main.js:291	
-1ak3i8g	ok	annai now sets up providers: one address and one key for all a provider offers. Your endpoints ({0}) and their keys were removed. Add them again in Settings → Models.	プロバイダー単位で設定するようになりました。1つのアドレスと1つのキーで、そのプロバイダーの機能をすべて使えます。これまでのエンドポイント（{0}）とそのキーは削除されました。「設定 → モデル」で追加し直してください。	src/app/main.js:292	{0} = list(moved.names, 'plain')
-whpd9d	ok	Open Models	モデルを開く	src/app/main.js:293	
-10renyj	ok	Plugins	プラグイン	src/app/main.js:304	
-1sp21de	ok	A new version of the {0} personality	性格「{0}」の新しいバージョン	src/app/main.js:413	{0} = o.name
-1yoe82	ok	Yours has your own edits, so it was kept as it is.	編集済みのため、今のまま残しています。	src/app/main.js:414	
-1n8cxuc	ok	Compare	比較	src/app/main.js:416	
-rzp4o3	ok	Keep mine	今のままにする	src/app/main.js:417	
-1j662as	ok	Let Shiori merge	Shioriに統合してもらう	src/app/main.js:418	
-x0ig66	ok	Something went wrong	問題が起きました	src/app/main.js:474	
-1oy79dy	ok	annai kept running. The details are in Trace.	annaiは動作を続けています。詳細は「記録」にあります。	src/app/main.js:475	
-c5yzsu	ok	annai kept running, but couldn't write down what happened, so it isn't in Trace either. If it keeps happening, close annai and open it again.	annaiは動作を続けていますが、何が起きたかを書き残せなかったため、「記録」にも残っていません。繰り返し起きる場合は、annaiを閉じて開き直してください。	src/app/main.js:475	
-11n1kcg	ok	Open Trace	記録を開く	src/app/main.js:476	
-gt9ssw	ok	annai couldn't start	annaiを起動できませんでした	src/app/main.js:501	
-1cddt5b	draft	Your browser blocks storage for this site, and annai keeps your trips there. Allow cookies in the browser's settings, then try again.	ブラウザがこのサイトのデータ保存をブロックしています。annaiは旅をブラウザ内に保存するため、このままでは使えません。ブラウザの設定でCookieを許可してから、もう一度お試しください。	src/app/main.js:502	
-1vecqk6	ok	There's no room left	空き容量が足りません	src/app/main.js:503	Note: a card's title, and the start screen's words: the phone (or annai's share of it) has no room left, for a save, a removal or a read alike. 空き容量 as the glossary's word for storage space.
-6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	繰り返し起きる場合は、ブラウザがデータの保存をブロックしている可能性があります（プライベートウインドウなど）。	src/app/main.js:504	
-982hh6	ok	Try again	再試行	src/app/main.js:505	
+fki4un	ok	Notifications	通知	src/app/main.js:294	
+1clzv4	ok	Settings → Models changed	「設定 → モデル」が変わりました	src/app/main.js:297	
+1ak3i8g	ok	annai now sets up providers: one address and one key for all a provider offers. Your endpoints ({0}) and their keys were removed. Add them again in Settings → Models.	プロバイダー単位で設定するようになりました。1つのアドレスと1つのキーで、そのプロバイダーの機能をすべて使えます。これまでのエンドポイント（{0}）とそのキーは削除されました。「設定 → モデル」で追加し直してください。	src/app/main.js:298	{0} = list(moved.names, 'plain')
+whpd9d	ok	Open Models	モデルを開く	src/app/main.js:299	
+10renyj	ok	Plugins	プラグイン	src/app/main.js:310	
+1sp21de	ok	A new version of the {0} personality	性格「{0}」の新しいバージョン	src/app/main.js:419	{0} = o.name
+1yoe82	ok	Yours has your own edits, so it was kept as it is.	編集済みのため、今のまま残しています。	src/app/main.js:420	
+1n8cxuc	ok	Compare	比較	src/app/main.js:422	
+rzp4o3	ok	Keep mine	今のままにする	src/app/main.js:423	
+1j662as	ok	Let Shiori merge	Shioriに統合してもらう	src/app/main.js:424	
+x0ig66	ok	Something went wrong	問題が起きました	src/app/main.js:480	
+1oy79dy	ok	annai kept running. The details are in Trace.	annaiは動作を続けています。詳細は「記録」にあります。	src/app/main.js:481	
+c5yzsu	ok	annai kept running, but couldn't write down what happened, so it isn't in Trace either. If it keeps happening, close annai and open it again.	annaiは動作を続けていますが、何が起きたかを書き残せなかったため、「記録」にも残っていません。繰り返し起きる場合は、annaiを閉じて開き直してください。	src/app/main.js:481	
+11n1kcg	ok	Open Trace	記録を開く	src/app/main.js:482	
+gt9ssw	ok	annai couldn't start	annaiを起動できませんでした	src/app/main.js:507	
+1cddt5b	draft	Your browser blocks storage for this site, and annai keeps your trips there. Allow cookies in the browser's settings, then try again.	ブラウザがこのサイトのデータ保存をブロックしています。annaiは旅をブラウザ内に保存するため、このままでは使えません。ブラウザの設定でCookieを許可してから、もう一度お試しください。	src/app/main.js:508	
+1vecqk6	ok	There's no room left	空き容量が足りません	src/app/main.js:509	Note: a card's title, and the start screen's words: the phone (or annai's share of it) has no room left, for a save, a removal or a read alike. 空き容量 as the glossary's word for storage space.
+6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	繰り返し起きる場合は、ブラウザがデータの保存をブロックしている可能性があります（プライベートウインドウなど）。	src/app/main.js:510	
+982hh6	ok	Try again	再試行	src/app/main.js:511	
 1u3dm1p	ok	This address holds a name or password before an @. Leave it out.	このアドレスには、@の前にユーザー名かパスワードが含まれています。その部分を削除してください。	src/core/address.js:68	
 1ls5zpx	draft	This conversation's name, dates and time zone, and the travel party: names, ages, interests and who drives.	この会話の名前、日付、タイムゾーンと、旅のメンバー（名前、年齢、興味、運転する人）。	src/core/after/recap.js:67	
 1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	滞在した場所と滞在時間（場所は名前で。名前がなければ約100 m単位に丸めた位置で）。GPSの軌跡そのものは送りません。	src/core/after/recap.js:68	Note: a stay is any stop in the record, so 滞在した, not 泊まった (overnight).
@@ -927,10 +927,10 @@ xjrph	ok	Now: {0}.	いまから：{0}。	src/core/push/mirror.js:99	{0} = '{1}';
 j6onej	ok	annai tries again by itself.	自動的に再試行します。	src/core/push/mirror.js:105	
 bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知はオンになっていません。問題が解決したら、もう一度「通知をオンにする」をタップしてください。	src/core/push/mirror.js:157	Note: the button's own words, Turn on notifications.
 luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知はオンになっていません。ネットワーク接続を確認してから、もう一度「通知をオンにする」をタップしてください。	src/core/push/mirror.js:157	Note: the button's own words, Turn on notifications.
-1sqfmh1	ok	Turn notifications on first.	先に通知をオンにしてください。	src/core/push/mirror.js:407	
-1hoeukd	ok	A test: reminders reach this phone through the relay.	テスト通知です。リマインダーは中継を通してこの端末に届きます。	src/core/push/mirror.js:414	
-1gmsel8	ok	Notifications are off	通知がオフになっています	src/core/push/mirror.js:594	
-14mnjz8	ok	Reminders reach you only while annai is open.	リマインダーはannaiを開いている間しか届きません。	src/core/push/mirror.js:835	
+1sqfmh1	ok	Turn notifications on first.	先に通知をオンにしてください。	src/core/push/mirror.js:409	
+1hoeukd	ok	A test: reminders reach this phone through the relay.	テスト通知です。リマインダーは中継を通してこの端末に届きます。	src/core/push/mirror.js:416	
+1gmsel8	ok	Notifications are off	通知がオフになっています	src/core/push/mirror.js:598	
+14mnjz8	ok	Reminders reach you only while annai is open.	リマインダーはannaiを開いている間しか届きません。	src/core/push/mirror.js:845	
 4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中継のアドレスは https:// で始めてください（http:// はテスト用のlocalhostのみ）。	src/core/push/relay-client.js:18	
 1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	この端末はオフラインです。接続が戻ったら、リマインダーを中継に送ります。	src/core/push/relay-client.js:26	
 z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annaiのオフライン用サービスがまだ動いていません。少ししてからもう一度お試しください。	src/core/push/relay-client.js:27	
@@ -1086,10 +1086,10 @@ wp5yx4	ok	Voice on this device	この端末の音声	src/plugins/voice-browser/i
 elkw42	ok	The voice's audio couldn't be played.	読み上げの音声を再生できませんでした。	src/plugins/voice-browser/index.js:550	Note: The voice is a Speech out voice: the glossary's 読み上げ / 朗读.
 9gdjo3	ok	The browser voice couldn't speak ({0}).	ブラウザの声で読み上げられませんでした（{0}）。	src/plugins/voice-browser/index.js:611	{0} = e.error; Note: {0} is the browser's error code, such as synthesis-failed.
 1mrk9hl	ok	The microphone stopped.	マイクが停止しました。	src/plugins/voice-browser/index.js:676	
-1435xg0	ok	Wikivoyage, Wikipedia and Nominatim	Wikivoyage、Wikipedia、Nominatim	src/plugins/web/free.js:146	
+1435xg0	ok	Wikivoyage, Wikipedia and Nominatim	Wikivoyage、Wikipedia、Nominatim	src/plugins/web/free.js:149	
 scnz2y	ok	Web tools	Webツール	src/plugins/web/index.js:16	Note: Web as its tool group is named in Settings → Tools (Web / 网页).
 eob60g	ok	fetch reads any web page, through Jina Reader or Exa when a site doesn't let web apps read it; web_search searches with the search providers, in the order Settings → Tools sets: free ones to start with.	fetchはWebページを読み込みます。サイトがWebアプリからの読み込みを許可していないときは、Jina ReaderかExaを経由します。web_searchは検索プロバイダーで検索します。順番は「設定 → ツール」で決まり、初期状態では無料のものが先です。	src/plugins/web/index.js:19	
-b4g7z9	ok	needs a key (Settings → Tools)	キーが必要：「設定 → ツール」	src/plugins/web/index.js:208	
+b4g7z9	ok	needs a key (Settings → Tools)	キーが必要：「設定 → ツール」	src/plugins/web/index.js:214	
 ew9em3	ok	Cancel	キャンセル	src/ui/ask.js:16	
 7fxcga	ok	Back up this phone over it	この端末の内容でバックアップを上書き	src/ui/auto-backup.js:65	Note: the newer backup at the place is replaced with this device's data, so the button says whose data overwrites it.
 qe6isd	ok	annai can't tell whether this phone is on Wi-Fi, so larger backups wait for your OK.	この端末がWi-Fiに接続中かどうかannaiには判断できないため、大きなバックアップは許可するまで待機します。	src/ui/auto-backup.js:65	
@@ -1573,7 +1573,7 @@ amru32	ok	With notifications on, the push relay holds each time reminder encrypt
 1qhqdx	ok	annai's code is open under the AGPL-3.0 for anyone to read, at {0}.	annaiのコードはAGPL-3.0で公開されていて、誰でも{0}で読めます。	src/ui/privacy.js:29	{0} = REPO.replace('https://', '')
 1q2zxy5	ok	Where this stops	注意点	src/ui/privacy.js:30	Note: "Where this stops" as one noun heading.
 1bk8ve3	ok	A code plugin you install runs with full trust: it can read your trips and keys, and its requests can bypass the Trace. Install only plugins you trust.	インストールしたコード付きプラグインは、制限なしで動作します。旅やキーを読み取ることができ、そのリクエストが「記録」に残らないこともあります。信頼できるプラグインだけをインストールしてください。	src/ui/privacy.js:32	
-19jox8f	ok	With your model's own search or fetch (Settings → Tools), the searches and pages run on the provider's servers, and the Trace shows only the model's turn.	モデル自身の検索やページ取得（「設定 → ツール」）を使うと、検索やページの読み込みはプロバイダーのサーバーで行われ、「記録」にはモデルとのやり取りしか残りません。	src/ui/privacy.js:33	
+1g6errg	ok	With your model's own search or fetch (Settings → Tools), Shiori's own searches and pages run on the provider's servers, and the Trace shows only the model's turn.	モデル自身の検索やページ取得（「設定 → ツール」）を使うと、Shioriが自分で行う検索やページの読み込みはプロバイダーのサーバーで実行され、「記録」にはモデルとのやり取りしか残りません。	src/ui/privacy.js:33	
 426n3h	ok	Your keys are as safe as this device: anyone who can use this browser on it can reach them. Keep it locked.	キーの安全性は、この端末の安全性しだいです。この端末でこのブラウザを使える人なら、誰でもキーにアクセスできます。端末はロックしておいてください。	src/ui/privacy.js:34	
 ldqm5c	ok	On iPhone, Safari and the Home Screen app keep separate data: keys and trips you add in one aren't in the other.	iPhoneでは、Safariとホーム画面のアプリでデータが別々です。片方で追加したキーや旅は、もう片方にはありません。	src/ui/privacy.js:35	
 mj3oi4	ok	annai is free software, provided as is, without any warranty, as far as the law allows, under the {0} (AGPL-3.0).	annaiはフリーソフトウェアです。{0}（AGPL-3.0）のもとで、法律で認められる範囲において一切の保証なく、現状のまま提供されます。	src/ui/privacy.js:42	{0} = LICENCE; Note: {0} is the licence's own English name, kept as it is.
@@ -1937,12 +1937,12 @@ jurxnc	ok	annai won't say it by itself any more.	annaiは自動では読み上�
 1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annaiが画面に表示されていてGPSがオンのときに、自動で読み上げます。	src/ui/screens/item.js:117	
 39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	どの声も再生できませんでした。各声の応答は「記録」で確認できます。「設定 → モデル」で声を確認してください。	src/ui/screens/item.js:128	
 kki4a5	ok	What Shiori says here	ここでShioriが話すこと	src/ui/screens/item.js:136	
-1bi4ul0	ok	Hours	営業時間	src/ui/screens/item.js:154	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
-18duij8	ok	checked {0}	{0}時点	src/ui/screens/item.js:156	{0} = day(hours.checked, true)
-1kthpo7	ok	Other places	ほかの候補	src/ui/screens/item.js:171	
-18lvyqy	ok	{0} is the plan now. {1} is under Other places.	{0}に変更しました。{1}は「ほかの候補」にあります。	src/ui/screens/item.js:182	{0} = nameOf(after); {1} = nameOf(before)
-1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	この場所の情報が更新されたか、候補から外れたため、変更できませんでした。	src/ui/screens/item.js:184	
-p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:190	
+1bi4ul0	ok	Hours	営業時間	src/ui/screens/item.js:155	Note: the opening hours Shiori noted for a place; her text and "noted by Shiori on" a day follow it on the line. They are her notes, and annai can't tell whether she looked them up: no word for checked, looked up or as of.
+nuhr1p	ok	noted by Shiori on {0}	Shioriが{0}に記入	src/ui/screens/item.js:157	{0} = day(hours.checked, true); Note: after a place's opening hours, the day Shiori wrote them down; who first, as Shioriが追加; not メモ, the heading of the item's notes just below; not 調べ, 確認 or 時点, which say more than annai knows.
+1kthpo7	ok	Other places	ほかの候補	src/ui/screens/item.js:172	
+18lvyqy	ok	{0} is the plan now. {1} is under Other places.	{0}に変更しました。{1}は「ほかの候補」にあります。	src/ui/screens/item.js:183	{0} = nameOf(after); {1} = nameOf(before)
+1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	この場所の情報が更新されたか、候補から外れたため、変更できませんでした。	src/ui/screens/item.js:185	
+p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:191	
 1xtp0n4	ok	Headers, kept on this device	ヘッダー（この端末に保存）	src/ui/screens/mcp.js:5	
 2gygat	ok	Its key isn't on this device: remove the server and add it again.	このサーバーのキーはこの端末にありません。サーバーを削除してから、追加し直してください。	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	キーなし	src/ui/screens/mcp.js:5	
@@ -2074,35 +2074,35 @@ el9rbx	ok	Uses the main list.	メインのリストを使います。	src/ui/scr
 1ln5v12	ok	Move {0}	{0}を移動	src/ui/screens/models.js:233	{0} = name
 1rvkqip	ok	Move up	上へ移動	src/ui/screens/models.js:234	
 c2tjmw	ok	Move down	下へ移動	src/ui/screens/models.js:235	
-1yveacd	ok	Notifications are turned off for annai on this iPhone. Turn them on in Settings → Notifications → annai, then come back here.	このiPhoneではannaiの通知がオフになっています。「設定 → 通知 → annai」でオンにしてから、ここに戻ってください。	src/ui/screens/notifications.js:9	
-x5n8yx	ok	Notifications are blocked for annai. Touch and hold annai's icon, then App info → Notifications, and allow them; then come back here.	annaiの通知がブロックされています。annaiのアイコンを長押しして、「アプリ情報 → 通知」で許可してから、ここに戻ってください。	src/ui/screens/notifications.js:10	
-3e712g	ok	Notifications are blocked for this site. Allow them in the browser's site settings (the icon beside the address), then come back here.	このサイトの通知がブロックされています。ブラウザのサイトの設定（アドレスの横のアイコン）で許可してから、ここに戻ってください。	src/ui/screens/notifications.js:11	Note: "site settings" as the glossary's Site settings (サイトの設定 / 网站设置).
-8kqp6a#other	ok	On · # reminders waiting at the relay.	オン · 中継で#件のリマインダーが待機中です。	src/ui/screens/notifications.js:29	plural; # = st.waiting; English: "On · # reminder waiting at the relay." (one), "On · # reminders waiting at the relay." (other)
-1i0bhgb	ok	Off: reminders show only while annai is open, and none reaches you while it is closed.	オフ：リマインダーはannaiを開いている間だけ表示され、閉じている間は届きません。	src/ui/screens/notifications.js:30	
-d0zb7s	ok	Save address	アドレスを保存	src/ui/screens/notifications.js:65	
-1xxer91	ok	On iPhone, notifications work only in the Home Screen app. In Safari, tap Share, then Add to Home Screen, and open annai from your Home Screen.	iPhoneでは、通知はホーム画面のアプリでのみ使えます。Safariで「共有」→「ホーム画面に追加」をタップし、ホーム画面からannaiを開いてください。	src/ui/screens/notifications.js:72	Note: the platform's buttons in 「」, as the install steps quote them.
-14jrhvb	ok	This browser can't show annai's notifications. On iPhone they need iOS 16.4 or later, in the Home Screen app.	このブラウザではannaiの通知を表示できません。iPhoneの場合は、iOS 16.4以降でホーム画面のアプリから使う必要があります。	src/ui/screens/notifications.js:74	
-1xb9uri	ok	Asking…	確認しています…	src/ui/screens/notifications.js:84	
+1yveacd	ok	Notifications are turned off for annai on this iPhone. Turn them on in Settings → Notifications → annai, then come back here.	このiPhoneではannaiの通知がオフになっています。「設定 → 通知 → annai」でオンにしてから、ここに戻ってください。	src/ui/screens/notifications.js:10	
+x5n8yx	ok	Notifications are blocked for annai. Touch and hold annai's icon, then App info → Notifications, and allow them; then come back here.	annaiの通知がブロックされています。annaiのアイコンを長押しして、「アプリ情報 → 通知」で許可してから、ここに戻ってください。	src/ui/screens/notifications.js:11	
+3e712g	ok	Notifications are blocked for this site. Allow them in the browser's site settings (the icon beside the address), then come back here.	このサイトの通知がブロックされています。ブラウザのサイトの設定（アドレスの横のアイコン）で許可してから、ここに戻ってください。	src/ui/screens/notifications.js:12	Note: "site settings" as the glossary's Site settings (サイトの設定 / 网站设置).
+8kqp6a#other	ok	On · # reminders waiting at the relay.	オン · 中継で#件のリマインダーが待機中です。	src/ui/screens/notifications.js:30	plural; # = st.waiting; English: "On · # reminder waiting at the relay." (one), "On · # reminders waiting at the relay." (other)
+1i0bhgb	ok	Off: reminders show only while annai is open, and none reaches you while it is closed.	オフ：リマインダーはannaiを開いている間だけ表示され、閉じている間は届きません。	src/ui/screens/notifications.js:31	
+d0zb7s	ok	Save address	アドレスを保存	src/ui/screens/notifications.js:66	
+1xb9uri	ok	Asking…	確認しています…	src/ui/screens/notifications.js:88	
 1d3e9jv	ok	Turning them on…	オンにしています…	src/ui/screens/notifications.js:92	
-16i4fmu	ok	Notifications are on. A first one comes now.	通知をオンにしました。最初の通知がすぐ届きます。	src/ui/screens/notifications.js:95	
-17uhxrj	ok	Turn on notifications	通知をオンにする	src/ui/screens/notifications.js:107	
-140kueu	ok	Notifications are off.	通知をオフにしました。	src/ui/screens/notifications.js:118	
-1kvu7gr	ok	Turn off	オフにする	src/ui/screens/notifications.js:125	
-9j8gut	ok	Sending what waits first, then the test…	待っているリマインダーを先に送ってから、テストを送ります…	src/ui/screens/notifications.js:134	
-2d36ml	ok	A test notification comes in about 15 seconds. Lock the phone to see it arrive.	約15秒後にテスト通知が届きます。端末をロックして、届くのを確認してください。	src/ui/screens/notifications.js:137	
-1ldta1j	ok	Send a test notification	テスト通知を送る	src/ui/screens/notifications.js:145	
-1nblypx	ok	While Driving Focus is on, iOS silences annai's reminders (it has no list of allowed apps): they come with no sound or banner until it ends.	「運転」の集中モードには通知を許可するアプリを選ぶ設定がないため、オンの間はannaiのリマインダーも音やバナーなしで届きます。	src/ui/screens/notifications.js:154	Note: Apple's ja-jp "Use the Driving Focus" (108384, fetched 2026-11-17) names it 「運転」の集中モード, and lists only people for allowed notifications: 通知を許可するアプリを選ぶ設定がない says that, not that no app gets through (nav-notify-next's final review). 音やバナーなしで届きます as 通知が消音になる (Apple's words), said as people say it. "Until it ends" is said by オンの間は. A fact only, no advice on turning it off (the main session, 2026-11-17).
-1ht8xlv	ok	Shiori's reminders for a time, and the itinerary's "coming up" and "leave soon", reach you as notifications while annai is closed. Tapping one opens annai, and Shiori catches up.	Shioriの時刻指定のリマインダーと、旅程の「まもなく」「そろそろ出発」は、annaiを閉じていても通知で届きます。通知をタップするとannaiが開き、Shioriがその間の状況を確認します。	src/ui/screens/notifications.js:159	
-1gz01uq	ok	Relay	中継	src/ui/screens/notifications.js:163	
-rdqlke	ok	Relay address	中継のアドレス	src/ui/screens/notifications.js:163	
-12r4tgf	ok	Reminders go through annai's relay, {0}, unless you run your own: its code is in annai's source, under {1}.	自分で中継を運用していなければ、リマインダーはannaiの中継サーバー（{0}）を経由します。その中継のコードは、annaiのソースの{1}にあります。	src/ui/screens/notifications.js:164	{0} = 'push.annai.guide'; {1} = 'relay/'
-mkq4y8	ok	What the relay learns	中継に伝わる情報	src/ui/screens/notifications.js:165	
-u3pgdz	ok	annai encrypts every reminder on this phone, and makes each the same size: the relay can't read it, or tell a long one from a short one.	すべてのリマインダーはこの端末で暗号化され、同じサイズにそろえられます。中継は内容を読めず、長さの違いも分かりません。	src/ui/screens/notifications.js:166	
-1jsdzhi	ok	It learns this phone's push address (at Apple, Google or Mozilla, whose service delivers it), when each reminder is due, and how many are waiting. Like any server, it sees the internet address the phone connects from.	中継に伝わるのは、この端末のプッシュ通知用のアドレス（配信を担うApple、Google、Mozillaのもの）、各リマインダーの予定時刻、送信待ちの件数です。また、ほかのサーバーと同様に、端末の接続元のIPアドレスも見えます。	src/ui/screens/notifications.js:167	
-3lfrho	ok	Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.	場所のリマインダー（到着、出発、近く）は中継には送られません。旅程の「そろそろ出発」のリマインダーは、時刻とともに中継へ送られます。この時刻はannaiが最後に確認したときの現在地から計算するため、旅程も知っている人には、そのときおよそどれくらい離れていたかが分かります。中継は旅程を知りません。	src/ui/screens/notifications.js:168	
-1c35hsw	ok	Each reminder is deleted at the relay once it is sent, at the latest an hour after its time, or when you cancel it, turn notifications off, or remove its trip.	リマインダーは、送信された時点で、遅くとも予定時刻の1時間後には中継から削除されます。取り消したとき、通知をオフにしたとき、その旅を削除したときも削除されます。	src/ui/screens/notifications.js:169	
-zpatxa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off. If you lock the phone or switch to another app before it has, the reminder comes as a notification at once.	annaiを画面に開いているときは、annaiがその場でリマインダーを伝え、中継からの通知は取り消されます。伝える前に画面をロックしたり、ほかのアプリに切り替えたりすると、リマインダーはすぐに通知で届きます。	src/ui/screens/notifications.js:170	
-qkddms	ok	Every request to the relay is in Trace, under System · This device.	中継へのリクエストはすべて、「記録」の「システム · この端末」で確認できます。	src/ui/screens/notifications.js:171	Note: "This device" is the system scope's title, made by core (scopes.js); kept here as its drafts will say it.
+16i4fmu	ok	Notifications are on. A first one comes now.	通知をオンにしました。最初の通知がすぐ届きます。	src/ui/screens/notifications.js:98	
+17uhxrj	ok	Turn on notifications	通知をオンにする	src/ui/screens/notifications.js:102	
+140kueu	ok	Notifications are off.	通知をオフにしました。	src/ui/screens/notifications.js:112	
+1kvu7gr	ok	Turn off	オフにする	src/ui/screens/notifications.js:116	
+9j8gut	ok	Sending what waits first, then the test…	待っているリマインダーを先に送ってから、テストを送ります…	src/ui/screens/notifications.js:120	
+2d36ml	ok	A test notification comes in about 15 seconds. Lock the phone to see it arrive.	約15秒後にテスト通知が届きます。端末をロックして、届くのを確認してください。	src/ui/screens/notifications.js:126	
+1ldta1j	ok	Send a test notification	テスト通知を送る	src/ui/screens/notifications.js:129	
+1gz01uq	ok	Relay	中継	src/ui/screens/notifications.js:132	
+rdqlke	ok	Relay address	中継のアドレス	src/ui/screens/notifications.js:132	
+12r4tgf	ok	Reminders go through annai's relay, {0}, unless you run your own: its code is in annai's source, under {1}.	自分で中継を運用していなければ、リマインダーはannaiの中継サーバー（{0}）を経由します。その中継のコードは、annaiのソースの{1}にあります。	src/ui/screens/notifications.js:133	{0} = 'push.annai.guide'; {1} = 'relay/'
+1xxer91	ok	On iPhone, notifications work only in the Home Screen app. In Safari, tap Share, then Add to Home Screen, and open annai from your Home Screen.	iPhoneでは、通知はホーム画面のアプリでのみ使えます。Safariで「共有」→「ホーム画面に追加」をタップし、ホーム画面からannaiを開いてください。	src/ui/screens/notifications.js:179	Note: the platform's buttons in 「」, as the install steps quote them.
+14jrhvb	ok	This browser can't show annai's notifications. On iPhone they need iOS 16.4 or later, in the Home Screen app.	このブラウザではannaiの通知を表示できません。iPhoneの場合は、iOS 16.4以降でホーム画面のアプリから使う必要があります。	src/ui/screens/notifications.js:180	
+1nblypx	ok	While Driving Focus is on, iOS silences annai's reminders (it has no list of allowed apps): they come with no sound or banner until it ends.	「運転」の集中モードには通知を許可するアプリを選ぶ設定がないため、オンの間はannaiのリマインダーも音やバナーなしで届きます。	src/ui/screens/notifications.js:188	Note: Apple's ja-jp "Use the Driving Focus" (108384, fetched 2026-11-17) names it 「運転」の集中モード, and lists only people for allowed notifications: 通知を許可するアプリを選ぶ設定がない says that, not that no app gets through (nav-notify-next's final review). 音やバナーなしで届きます as 通知が消音になる (Apple's words), said as people say it. "Until it ends" is said by オンの間は. A fact only, no advice on turning it off (the main session, 2026-11-17).
+1ht8xlv	ok	Shiori's reminders for a time, and the itinerary's "coming up" and "leave soon", reach you as notifications while annai is closed. Tapping one opens annai, and Shiori catches up.	Shioriの時刻指定のリマインダーと、旅程の「まもなく」「そろそろ出発」は、annaiを閉じていても通知で届きます。通知をタップするとannaiが開き、Shioriがその間の状況を確認します。	src/ui/screens/notifications.js:193	
+mkq4y8	ok	What the relay learns	中継に伝わる情報	src/ui/screens/notifications.js:199	
+u3pgdz	ok	annai encrypts every reminder on this phone, and makes each the same size: the relay can't read it, or tell a long one from a short one.	すべてのリマインダーはこの端末で暗号化され、同じサイズにそろえられます。中継は内容を読めず、長さの違いも分かりません。	src/ui/screens/notifications.js:200	
+1jsdzhi	ok	It learns this phone's push address (at Apple, Google or Mozilla, whose service delivers it), when each reminder is due, and how many are waiting. Like any server, it sees the internet address the phone connects from.	中継に伝わるのは、この端末のプッシュ通知用のアドレス（配信を担うApple、Google、Mozillaのもの）、各リマインダーの予定時刻、送信待ちの件数です。また、ほかのサーバーと同様に、端末の接続元のIPアドレスも見えます。	src/ui/screens/notifications.js:201	
+3lfrho	ok	Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.	場所のリマインダー（到着、出発、近く）は中継には送られません。旅程の「そろそろ出発」のリマインダーは、時刻とともに中継へ送られます。この時刻はannaiが最後に確認したときの現在地から計算するため、旅程も知っている人には、そのときおよそどれくらい離れていたかが分かります。中継は旅程を知りません。	src/ui/screens/notifications.js:202	
+1c35hsw	ok	Each reminder is deleted at the relay once it is sent, at the latest an hour after its time, or when you cancel it, turn notifications off, or remove its trip.	リマインダーは、送信された時点で、遅くとも予定時刻の1時間後には中継から削除されます。取り消したとき、通知をオフにしたとき、その旅を削除したときも削除されます。	src/ui/screens/notifications.js:203	
+zpatxa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off. If you lock the phone or switch to another app before it has, the reminder comes as a notification at once.	annaiを画面に開いているときは、annaiがその場でリマインダーを伝え、中継からの通知は取り消されます。伝える前に画面をロックしたり、ほかのアプリに切り替えたりすると、リマインダーはすぐに通知で届きます。	src/ui/screens/notifications.js:204	
+qkddms	ok	Every request to the relay is in Trace, under System · This device.	中継へのリクエストはすべて、「記録」の「システム · この端末」で確認できます。	src/ui/screens/notifications.js:205	Note: "This device" is the system scope's title, made by core (scopes.js); kept here as its drafts will say it.
 tctj7k	ok	Open a trip to see its itinerary.	旅を開くと、旅程が表示されます。	src/ui/screens/plan.js:40	
 ow5t4g	ok	No time yet ({0})	時刻未定（{0}）	src/ui/screens/plan.js:70	{0} = num(untimed.length)
 u71m40	ok	Nothing planned this day.	この日の予定はありません。	src/ui/screens/plan.js:128	
@@ -2975,8 +2975,8 @@ s3y93q	ok	Then	次に	src/ui/screens/welcome.js:124
 186hb75	ok	Look around first	まず見てみる	src/ui/screens/welcome.js:145	
 zzldle	ok	Set up a model	モデルを設定	src/ui/screens/welcome.js:146	
 dndycx	ok	{0} of {1}	{0}/{1}	src/ui/screens/welcome.js:152	{0} = num(n); {1} = num(LAST); Note: a step of the welcome, such as 2 of 7, or how much of a download has come, 1.2 MB of 3.4 MB.
-1iyh2ad	ok	Free search sends your searches to Exa, Parallel or Firecrawl: just the words searched, not your files or your location. When no other reader can read a page, Exa reads it, and so gets that page's address. Parallel also gets a random id for each conversation, to count its free searches. They are free tiers that can change or stop, and Exa and Parallel may use what is searched to train their models, so keep names and addresses out of your searches. Behind them, a last resort that stays on whatever you tick asks Wikimedia (Wikivoyage and Wikipedia) and OpenStreetMap (Nominatim) the same words when nothing else answers; Search via: Off stops it, and so does your model's own search, when the model has one.	無料検索では、検索キーワードがExa、Parallel、Firecrawlのいずれかに送られます。ファイルや現在地は送られません。ほかの方法では読めないページはExaが読み込むため、そのページのアドレスがExaに送られます。Parallelには、会話ごとのランダムなIDも送られます（無料枠の利用回数を数えるためです）。いずれも無料枠のサービスで、内容が変わったり終了したりすることがあります。ExaとParallelは検索内容をモデルの学習に使うことがあるため、検索に名前や住所を含めないでください。どれからも結果が得られなかったときは、チェックの有無にかかわらず働く最後の手段として、同じキーワードでWikimedia（WikivoyageとWikipedia）とOpenStreetMap（Nominatim）に問い合わせます。これを止めるには、「検索方法」を「オフ」にします。モデルに独自の検索機能があれば、それを使った場合も止まります。	src/ui/search-panel.js:12	Note: "Search via: Off" as the choice is named on this screen.
-4ri1lf	ok	The ones you leave ticked get the words she searches for, not your files or your location. Exa also gets the addresses of pages it reads for her, and Parallel gets a random id for each conversation. They're free tiers that can change or stop, and Exa and Parallel may use searches to train their models, so keep names and addresses out of them. Behind them, Wikimedia (Wikivoyage and Wikipedia) and OpenStreetMap (Nominatim) are asked as a last resort, whatever you tick, when nothing else answers; Settings → Tools → Search via: Off stops that, and so does your model's own search, when the model has one. You can change all this there.	チェックが入っているサービスには、Shioriの検索キーワードが送られます。ファイルや現在地は送られません。Exaには、Shioriのために読むページのアドレスも、Parallelには、会話ごとのランダムなIDも送られます。いずれも無料枠のサービスで、内容が変わったり終了したりすることがあります。ExaとParallelは検索内容をモデルの学習に使うことがあるため、検索に名前や住所を含めないでください。どれからも結果が得られなかったときは、チェックの有無にかかわらず、最後の手段としてWikimedia（WikivoyageとWikipedia）とOpenStreetMap（Nominatim）に問い合わせます。これを止めるには、「設定 → ツール」で「検索方法」を「オフ」にします。モデルに独自の検索機能があれば、それを使った場合も止まります。これらの設定はすべてそこで変更できます。	src/ui/search-panel.js:15	Note: "she" is written as Shiori: 彼女 reads distant in Japanese.
+15fuiat	ok	Free search sends your searches to Exa, Parallel or Firecrawl: just the words searched, not your files or your location. When no other reader can read a page, Exa reads it, and so gets that page's address. Parallel also gets a random id for each conversation, to count its free searches. They are free tiers that can change or stop, and Exa and Parallel may use what is searched to train their models, so keep names and addresses out of your searches. Behind them, a last resort that stays on whatever you tick asks Wikimedia (Wikivoyage and Wikipedia) and OpenStreetMap (Nominatim) the same words when nothing else answers; Search via: Off stops it. When your model's own search is used, the words searched don't go to annai's providers, except in work Shiori hands to a helper model.	無料検索では、検索キーワードがExa、Parallel、Firecrawlのいずれかに送られます。ファイルや現在地は送られません。ほかの方法では読めないページはExaが読み込むため、そのページのアドレスがExaに送られます。Parallelには、会話ごとのランダムなIDも送られます（無料枠の利用回数を数えるためです）。いずれも無料枠のサービスで、内容が変わったり終了したりすることがあります。ExaとParallelは検索内容をモデルの学習に使うことがあるため、検索に名前や住所を含めないでください。どれからも結果が得られなかったときは、チェックの有無にかかわらず働く最後の手段として、同じキーワードでWikimedia（WikivoyageとWikipedia）とOpenStreetMap（Nominatim）に問い合わせます。これを止めるには、「検索方法」を「オフ」にします。モデル自身の検索を使うときは、検索キーワードはannaiのプロバイダーに送られません（Shioriが補助モデルに任せた作業での検索を除く）。	src/ui/search-panel.js:12	Note: "Search via: Off" as the choice is named on this screen.
+1rda5dd	ok	The ones you leave ticked get the words she searches for, not your files or your location. Exa also gets the addresses of pages it reads for her, and Parallel gets a random id for each conversation. They're free tiers that can change or stop, and Exa and Parallel may use searches to train their models, so keep names and addresses out of them. Behind them, Wikimedia (Wikivoyage and Wikipedia) and OpenStreetMap (Nominatim) are asked as a last resort, whatever you tick, when nothing else answers; Settings → Tools → Search via: Off stops that. When your model's own search is used, the words don't go to these services, except in work she hands to a helper model. You can change all this in Settings → Tools.	チェックが入っているサービスには、Shioriの検索キーワードが送られます。ファイルや現在地は送られません。このほか、ExaにはShioriの代わりに読み込むページのアドレスが、Parallelには会話ごとのランダムなIDが送られます。いずれも無料枠のサービスで、内容が変わったり終了したりすることがあります。ExaとParallelは検索内容をモデルの学習に使うことがあるため、検索に名前や住所を含めないでください。どれからも結果が得られなかったときは、チェックの有無にかかわらず、最後の手段としてWikimedia（WikivoyageとWikipedia）とOpenStreetMap（Nominatim）に問い合わせます。これを止めるには、「設定 → ツール」で「検索方法」を「オフ」にします。モデル自身の検索を使うときは、検索キーワードはこれらのサービスに送られません（Shioriが補助モデルに任せた作業での検索を除く）。どれも「設定 → ツール」で変更できます。	src/ui/search-panel.js:15	Note: "she" is written as Shiori: 彼女 reads distant in Japanese.
 1fn0bdg	ok	Use	使う	src/ui/search-panel.js:31	
 1uowdjd	ok	resting after a failure, tries again {0}	失敗したため休止中、{0}に再試行	src/ui/search-panel.js:48	{0} = relTime(now + Math.ceil(left / 60_000) * 60_000, now); Note: {0} is relTime ahead: "1 分後".
 a6dklq	ok	Wikimedia and OpenStreetMap; always on, the last resort	WikimediaとOpenStreetMap。最後の手段として常にオン	src/ui/search-panel.js:50	

@@ -2427,6 +2427,17 @@ test('one map part that never comes keeps none of the others out, whichever it i
   }
 });
 
+test('two map parts that never come keep none of the others out either, whichever they are: those are all in the pack after four openings', async () => {
+  for (let k = 0; k < 5; k++) {
+    for (let j = k + 1; j < 5; j++) {
+      const t = await packTrip(farStops(3));
+      const never = (await mapParts(t.ws, t.trip)).filter((_, n) => n === k || n === j).map((p) => p.id);
+      for (let v = 0; v < 4; v++) await visit(t, { seconds: 90, takes: (id) => (never.includes(id) ? 'late' : 2) });
+      assert.deepEqual(await mapsLacking(t.ws, t.trip), never, `parts ${k} and ${j}`);
+    }
+  }
+});
+
 test("looks at annai too short for a part mark nothing, so they and the openings after them ask in the plan's own order: looks of 25 s and then openings of 90 s, and 45 and 90 s by turns", async () => {
   for (const [takes, lengths, want] of /** @type {[number, number[], number[][]][]} */ ([
     // Parts of 40 s on a busy day. Six looks of 25 s each ask the first stop alone; 90 s hold two parts and the start of a third.

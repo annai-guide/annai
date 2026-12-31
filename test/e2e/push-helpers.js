@@ -39,6 +39,54 @@ export async function fakeSubscription(page, sub) {
   await page.addInitScript((v) => { try { localStorage.setItem('annai.pushSubscription', JSON.stringify(v)); } catch { /* storage blocked */ } }, s);
 }
 
+/**
+ * The phone's own push manager, stood in for under src/ui/push.js: one that can lose its subscription and refuse a new one, though the permission still reads
+ * granted (an iPhone that wants a tap), across a reload too. @param {import('@playwright/test').Page} page @param {{ endpoint: string, p256dh: Uint8Array, auth: Uint8Array }} sub
+ * @returns {Promise<{ takes: () => Promise<void>, refuses: () => Promise<void>, sync: () => Promise<void>,
+ *   unasked: (answer: 'granted' | 'denied') => Promise<void>, allows: () => Promise<void> }>} refuses: the subscription is lost, and a new one
+ *   refused; takes: a new one is given again; sync: annai's own sync, as when the connection comes back; unasked: notifications not asked for yet, and what
+ *   the traveller will answer; allows: they allow them in the phone's settings, which tells annai nothing
+ */
+export async function phonePush(page, sub) {
+  await page.addInitScript((v) => {
+    const read = () => JSON.parse(localStorage.getItem('test.push') ?? '{}');
+    const write = (/** @type {Record<string, unknown>} */ x) => localStorage.setItem('test.push', JSON.stringify({ ...read(), ...x }));
+    const has = (/** @type {boolean} */ on) => write({ has: on });
+    const permission = () => read().permission ?? 'granted';
+    const mine = {
+      endpoint: v.endpoint, options: {}, unsubscribe: async () => { has(false); return true; },
+      getKey: (/** @type {'p256dh' | 'auth'} */ name) => Uint8Array.from(atob(v[name]), (c) => c.charCodeAt(0)).buffer,
+    };
+    const pushManager = {
+      getSubscription: async () => (read().has ? mine : null),
+      subscribe: async () => {
+        if (read().refuse) throw new DOMException('Permission denied.', 'NotAllowedError');
+        has(true);
+        return mine;
+      },
+    };
+    const put = (/** @type {any} */ on, /** @type {string} */ name, /** @type {any} */ value) => Object.defineProperty(on, name, { value, configurable: true });
+    put(ServiceWorkerRegistration.prototype, 'pushManager', pushManager);
+    put(window, 'PushManager', class {});
+    put(window, 'Notification', class {
+      static get permission() { return permission(); }
+      static requestPermission = async () => {
+        if (permission() === 'default') write({ permission: read().answer });
+        return permission();
+      };
+    });
+    put(navigator, 'standalone', true);
+  }, { endpoint: sub.endpoint, p256dh: Buffer.from(sub.p256dh).toString('base64'), auth: Buffer.from(sub.auth).toString('base64') });
+  const set = (/** @type {{ has?: boolean, refuse?: boolean, permission?: string, answer?: string }} */ x) => page.evaluate((y) => localStorage.setItem('test.push', JSON.stringify({ ...JSON.parse(localStorage.getItem('test.push') ?? '{}'), ...y })), x);
+  return {
+    takes: () => set({ refuse: false }),
+    refuses: () => set({ has: false, refuse: true }),
+    sync: () => page.evaluate(() => { dispatchEvent(new Event('online')); }),
+    unasked: (answer) => set({ permission: 'default', answer }),
+    allows: () => set({ permission: 'granted' }),
+  };
+}
+
 /** Settings → Notifications: the relay's address, then on. @param {import('@playwright/test').Page} page @param {string} relay */
 export async function notificationsOn(page, relay) {
   await page.goto('/#/notifications');
@@ -47,6 +95,7 @@ export async function notificationsOn(page, relay) {
   await expect(page.getByLabel('Relay address')).toHaveValue(relay);
   await page.getByRole('button', { name: 'Turn on notifications' }).click();
   await expect(page.getByRole('status').filter({ hasText: /^On · / })).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('main .acts.over')).toHaveCount(0); // the buttons that came take taps again
 }
 
 export const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
