@@ -62,12 +62,16 @@ test('a push for a reminder reaches the service worker while annai is away: a no
 
 // What the log still owes as annai goes out of view its own page shows (live.js #handOver), under the name its copy at the relay has.
 test("put away before Shiori has said a reminder: annai's own notification, then the relay's quiet copy of it, leave one; it stays until she has said it and annai is put away again", async ({ page, context }) => {
-  const due = plus(Date.now(), 30_000);
+  test.slow(); // on a loaded machine it took 31 to 92 s to their first line, and 11 runs of 60 ran out of the 90 s before the reminder (load 250 to 450, 2026-12-31)
+  let due = ''; // counted from her reply, as above: a time that has passed is refused, and no reminder is ever set
   let answer = () => {};
   const until = new Promise((r) => { answer = () => r(undefined); }); // she thinks on
   const llm = await startModelServer({
     '/b/v1/messages': [
-      sse(anthropicToolReply([{ name: 'watch_set', input: { when: { type: 'time', at: due }, fallback: 'Call Grandma.' } }, { name: 'speak', input: { text: 'I will remind you.' } }, sleep])),
+      () => {
+        due = plus(Date.now(), 20_000);
+        return sse(anthropicToolReply([{ name: 'watch_set', input: { when: { type: 'time', at: due }, fallback: 'Call Grandma.' } }, { name: 'speak', input: { text: 'I will remind you.' } }, sleep]));
+      },
       { ...sse(anthropicToolReply([{ name: 'speak', input: { text: 'Time to call Grandma.' } }, sleep])), until },
     ],
   });
@@ -79,9 +83,21 @@ test("put away before Shiori has said a reminder: annai's own notification, then
     await notificationsOn(page, kit.relay.origin);
     await goToHash(page, `#/trip/${encodeURIComponent(trip)}`); // a screen with the dock and its Type
     await say(page, 'Remind me to call Grandma.');
-    await expect.poll(() => llm.bodies('/b/v1/messages').length, { timeout: 50_000 }).toBe(2); // it came due, and she is asked to say it
+    await expect.poll(() => llm.bodies('/b/v1/messages').length, { timeout: 50_000 }).toBe(2);
+    expect(JSON.stringify(llm.bodies('/b/v1/messages')[1]), 'it came due, and she is asked to say it').toContain('fired: the time came');
     const showing = () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => `${n.title}: ${n.body}${n.silent ? ' (quiet)' : ''}`));
+    // Chromium's list loses for good one it is asked about between its writing-down and its display (the phone shows it all the same): asked only once annai's own show is done.
+    await page.evaluate(() => {
+      const w = /** @type {any} */ (window);
+      w.up = 0;
+      const show = ServiceWorkerRegistration.prototype.showNotification;
+      ServiceWorkerRegistration.prototype.showNotification = async function (...a) {
+        await show.apply(this, a);
+        w.up++;
+      };
+    });
     await away(page, true);
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).up), { timeout: 30_000 }).toBe(1);
     await expect.poll(showing, { timeout: 30_000 }).toEqual(['Big Sur: Call Grandma.']);
     const own = await page.evaluate(async () => {
       const [n] = await (await navigator.serviceWorker.ready).getNotifications();

@@ -61,10 +61,13 @@ test('a reminder Shiori sets waits at the relay, encrypted, reaches the push ser
 });
 
 test('with annai open, a reminder that comes due is said on the phone and called off at the relay: no second one', async ({ page }) => {
-  const start = Date.now();
+  let due = ''; // counted from her reply: on a loaded machine their first line can come after a time counted from the start, and a time that has passed is refused
   const llm = await startModelServer({
     '/b/v1/messages': [
-      sse(anthropicToolReply([{ name: 'watch_set', input: { when: { type: 'time', at: plus(start, 45_000) }, fallback: 'Stretch.' } }, { name: 'speak', input: { text: 'I will remind you.' } }, sleep])),
+      () => {
+        due = plus(Date.now(), 20_000);
+        return sse(anthropicToolReply([{ name: 'watch_set', input: { when: { type: 'time', at: due }, fallback: 'Stretch.' } }, { name: 'speak', input: { text: 'I will remind you.' } }, sleep]));
+      },
       sse(anthropicToolReply([{ name: 'speak', input: { text: 'Time to stretch.' } }, sleep])),
     ],
   });
@@ -79,7 +82,7 @@ test('with annai open, a reminder that comes due is said on the phone and called
     await expect.poll(() => llm.bodies('/b/v1/messages').length, { timeout: 70_000 }).toBe(2);
     expect(JSON.stringify(llm.bodies('/b/v1/messages')[1])).toContain('Stretch.');
     await expect.poll(async () => (await kit.waiting()).length, { timeout: 15_000 }).toBe(0);
-    await kit.at(Date.parse(plus(start, 45_000)) + 60_000);
+    await kit.at(Date.parse(due) + 60_000);
     expect(kit.pushed().filter((p) => !p.test)).toEqual([]);
   } finally {
     await kit.stop();
@@ -89,12 +92,15 @@ test('with annai open, a reminder that comes due is said on the phone and called
 
 // Neither the default headless Chromium nor Playwright's WebKit shows a notification, so the page's registration keeps what it is asked to show; Chromium's own is in push-sw.spec.js.
 test("put away before Shiori has said a reminder that came due: annai's page has the phone show it, once; after she has said it, it goes as annai is next put away (spec §11.6)", async ({ page }) => {
-  const start = Date.now();
+  let due = ''; // counted from her reply: on a loaded machine their first line can come after a time counted from the start, and a time that has passed is refused
   let answer = () => {};
   const until = new Promise((r) => { answer = () => r(undefined); });
   const llm = await startModelServer({
     '/b/v1/messages': [
-      sse(anthropicToolReply([{ name: 'watch_set', input: { when: { type: 'time', at: plus(start, 45_000) }, fallback: 'Stretch.' } }, { name: 'speak', input: { text: 'I will remind you.' } }, sleep])),
+      () => {
+        due = plus(Date.now(), 20_000);
+        return sse(anthropicToolReply([{ name: 'watch_set', input: { when: { type: 'time', at: due }, fallback: 'Stretch.' } }, { name: 'speak', input: { text: 'I will remind you.' } }, sleep]));
+      },
       { ...sse(anthropicToolReply([{ name: 'speak', input: { text: 'Time to stretch.' } }, sleep])), until },
     ],
   });
@@ -115,7 +121,8 @@ test("put away before Shiori has said a reminder that came due: annai's page has
     await notificationsOn(page, kit.relay.origin);
     await goToHash(page, `#/trip/${encodeURIComponent(trip)}`); // a screen with the dock and its Type
     await say(page, 'Remind me to stretch.');
-    await expect.poll(() => llm.bodies('/b/v1/messages').length, { timeout: 70_000 }).toBe(2); // it came due, and she is asked to say it
+    await expect.poll(() => llm.bodies('/b/v1/messages').length, { timeout: 70_000 }).toBe(2);
+    expect(JSON.stringify(llm.bodies('/b/v1/messages')[1]), 'it came due, and she is asked to say it').toContain('fired: the time came');
     expect(await phone()).toEqual({ rang: 0, there: [] });
     await away(page, true);
     await expect.poll(phone).toEqual({ rang: 1, there: ['Big Sur: Stretch.'] });
