@@ -1,8 +1,9 @@
 # Plan ahead, part 3: alternatives
 
-Revised 2026-12-01 from its spec check (docs/progress/plan-ahead.md, Part 3).
+Revised 2026-12-01 from its spec check (docs/progress/plan-ahead.md, Part 3). Revised 2026-12-31: the hours line says "noted by Shiori on", not
+"checked", since annai can't tell whether she looked them up (chief's decision C1898, not the user's words; docs/limitations.md).
 
-A builder's guide to plan ahead's part 3: a meal or a stop keeps other places, each with a line on why and the hours Shiori checked, dated;
+A builder's guide to plan ahead's part 3: a meal or a stop keeps other places, each with a line on why and the hours Shiori noted, dated;
 one tap swaps one in, offline too, and annai's arrival, its piece, the directions and the day's reminders follow the new place. Places and
 items in the examples are made up.
 
@@ -39,7 +40,7 @@ her voice only with annai in front, (b) no turn by turn in annai, (c) "No map fo
 "One tap away"; "Pieces first (Recommended)", then the parts in order.
 
 Part 3's shape (part 1, "The five parts"; docs/progress.md, the row "Plan ahead, part 3"): **a meal or a stop keeps a few other places, each
-with a line on why and the hours she checked online that evening, with the date (the offline pack holds no hours, ratings or menus). One tap
+with a line on why and the hours she noted that evening, with the date (the offline pack holds no hours, ratings or menus). One tap
 swaps one in, as a patch, so Undo works, and the directions, reminders and pieces follow because they are all worked out from the plan item.
 An alternative can carry its own `piece`, which the swap's patch copies onto the item with its place and title.** The draft's day: "Arriving
 at lunch she says what is good there. If it is closed or full, the alternatives are already on the phone: one tap swaps one in, and the
@@ -51,7 +52,7 @@ writes the item whole rather than as a merge patch (§3.1, Call 16); Undo: §3.2
 ## In short
 
 - **Three optional fields on a plan item: `alternatives`,** a list of other places, each the *where and what* of a plan item: `title` and
-  `place` (required), `why`, `hours` (`{ text, checked }`, the date she checked them where the trip is), and optionally its own `piece` and
+  `place` (required), `why`, `hours` (`{ text, checked }`, the date she noted them where the trip is), and optionally its own `piece` and
   `notes`; **and `why` and `hours` on the item itself,** which a swap moves. No cap in the format.
 - **Which items:** a meal, and any other stop where they spend time ("food or other stuff"), with a place, `fixed: false` and no booking;
   never a spot, a stay, a flight, train or ride. The skill writes them; the screens and the swap need no guard.
@@ -86,9 +87,9 @@ writes the item whole rather than as a merge patch (§3.1, Call 16); Undo: §3.2
 ## 1. What the traveller sees
 
 The evening before, on Wi-Fi, they say "prepare tomorrow". Besides the spots and pieces of part 1, Shiori keeps four other places for lunch
-at Cliffside Diner and three for the afternoon's walk at Gull Point, checks each one's hours for Friday online, and says so in a sentence. In the
+at Cliffside Diner and three for the afternoon's walk at Gull Point, notes each one's hours for Friday, and says so in a sentence. In the
 Itinerary, lunch's row says "4 other places". Its details show Cliffside's own line on why and "Hours · 11:30–15:00, closed
-Wednesdays · checked Thu, Apr 1", then **Other places**: Harbour Grill ("Fish soup and a terrace over the harbour; 2 km on"), its hours checked
+Wednesdays · noted by Shiori on Thu, Apr 1", then **Other places**: Harbour Grill ("Fish soup and a terrace over the harbour; 2 km on"), its hours noted
 the same day, the first sentence of what annai would say there, Open in Maps, Go here instead; and the others.
 
 On the day, at 12:05 annai says Cliffside's piece as they pull in. It is full. With no signal, they open the Itinerary (one tap from the
@@ -131,8 +132,8 @@ On a plan item (`/trip/plan/<name>.json`), three optional fields:
   (RULES #10). Everything else of the item (`id`, `kind`, `fixed`, `priority`, `start`, `end`, and `booking`, which the skill never pairs with
   alternatives: §2.2) stays.
 - **`why`**: one line, in the traveller's language, as Shiori wrote it: why this place is worth going to.
-- **`hours`**: `{ "text": …, "checked": "YYYY-MM-DD" }`: the opening hours she found, as she found them, in the traveller's language, and the
-  day she checked them, as a date where the trip is (the item's `start.tz`), the day the traveller would read on a calendar there. Both
+- **`hours`**: `{ "text": …, "checked": "YYYY-MM-DD" }`: the opening hours as she noted them, in the traveller's language, and the
+  day she did, as a date where the trip is (the item's `start.tz`), the day the traveller would read on a calendar there. Both
   required inside `hours`. Never said by annai (no reader puts it in a piece or a line) and never in a piece (part 1's skill already bars
   hours from pieces).
 - **On the item too:** `why` and `hours` are allowed on the item itself, because they are what a swap moves onto it: after a swap the item
@@ -473,9 +474,9 @@ a plan stop like any, and the keeper downloads round it at the next Wi-Fi by its
 ### 4.1 An item's details (src/ui/screens/item.js)
 
 - **The item's own why and hours,** after its facts (item.js:41-51, checked), drawn by the same helper as each alternative's: the why as her
-  words (marked with her words' language, `wording(app, true)`, as the piece is: item.js:77-110, checked), then "Hours · {her text} · checked
-  {date}", the date by `day(checked, true)` (src/core/intl.js:174, checked), the screens' own short day. No hours stored: no line (there is no "checked and
-  none" state to tell apart from "not checked").
+  words (marked with her words' language, `wording(app, true)`, as the piece is: item.js:77-110, checked), then "Hours · {her text} · noted by
+  Shiori on {date}", the date by `day(checked, true)` (src/core/intl.js:174, checked), the screens' own short day. No hours stored: no line (there is no "looked and
+  found none" state to tell apart from "not looked up").
 - **Other places**, a section after "What Shiori says here" (item.js:53, checked), only when `alternativesOf(item)` has entries. Each: its
   title, its place's name, its why, its hours line, its piece's first sentence (part 1's `brief`, src/ui/format.js:468, checked, as the
   Itinerary's row shows the item's: plan.js `pieceLine`, :272-282, checked), marked as her words, then **Go here instead** and Open in Maps
@@ -510,7 +511,7 @@ The English source, then l10n/ja.tsv, zh-Hans.tsv, zh-Hant.tsv (drafts to the st
 | Go here instead | こちらに変更 | 改去这里 | 改去這裡 |
 | {0} is the plan now. {1} is under Other places. | {0}に変更しました。{1}は「ほかの候補」にあります。 | 已改为“{0}”，“{1}”已移到“备选地点”。 | 已改為「{0}」，「{1}」已移到「其他選擇」。 |
 | Hours | 営業時間 | 营业时间 | 營業時間 |
-| checked {0} | {0}時点 | 查询于{0} | 查詢於{0} |
+| noted by Shiori on {0} | Shioriが{0}に記入 | Shiori 记录于{0} | Shiori 記錄於{0} |
 | # other place / # other places | ほかの候補#か所 | 另有 # 个备选地点 | 還有 # 個選擇 |
 | That place has changed or isn't among this item's other places any more, so nothing was switched. | この場所の情報が更新されたか、候補から外れたため、変更できませんでした。 | 这个地点已有变动，或已不在备选地点中，无法更换。 | 這個地點已有變動，或已不在清單中，無法更換。 |
 
@@ -914,7 +915,7 @@ the workspace and its log, backups and import (§2.5).
 
 A new **plan-alternatives.spec.js**, with a made-up day: lunch at Cliffside Diner (12:00 to 13:00, a piece) with three other places (one with
 a piece, one with no hours), and Gull Point at 14:30:
-- The Itinerary's row says "3 other places"; the details show lunch's own why and "Hours · … · checked …" in the screens' language, then Other
+- The Itinerary's row says "3 other places"; the details show lunch's own why and "Hours · … · noted by Shiori on …" in the screens' language, then Other
   places with each why, hours (none for the one with no hours), the first sentence of the one with a piece, Open in Maps and Go here instead.
 - Go here instead: the toast with the places' names; the details now show Harbour Grill, its why, hours and piece; Cliffside Diner is in the
   list where Harbour Grill was; the file's value equals `swapped`'s; the row has no Undo chip; Driving's strip and maps card and the Itinerary's

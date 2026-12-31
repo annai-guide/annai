@@ -194,9 +194,15 @@ async function boot() {
     store, ws, registry, agent, news, problem: (e) => liveProblem(e), close: (keys) => { closeNotifications(keys).catch(() => {}); },
     handOver: async (list) => push?.handOver(list) ?? [], keep: driveKeep,
   });
-  /** @type {any[]} cards from before the shell is up */
-  const early = [];
-  let pushCard = (/** @type {any} */ n) => { early.push(n); };
+  /** @type {Set<() => void>} the push mirror's cards from before the shell is up, each shown then unless it was taken down first */
+  const early = new Set();
+  /** Shows a card; returns what takes it down. @type {(n: any) => () => void} */
+  let pushCard = (n) => {
+    const show = () => { down = pushCard(n); };
+    let down = () => { early.delete(show); };
+    early.add(show);
+    return () => down();
+  };
   push = new PushMirror({ store, ws, live, source: browserSource(), notice: (n) => pushCard(n), online: () => navigator.onLine !== false });
   agent.addLoopTools(watchTools(live));
   agent.sense = () => ({ ...live.nowInfo(), passed: live.passed(agent.target) });
@@ -293,7 +299,7 @@ async function boot() {
       actions: [{ label: t`Open Models`, primary: true, run: () => { location.hash = '#/models'; } }],
     });
   }
-  for (const n of early.splice(0)) pushCard(n);
+  for (const show of early) show();
   // The screens' language: the words that could not be loaded, and a setting the device's copy doesn't match.
   screensAtStart({ ws, notices: shell.notices, restart: () => updates.restart() }).catch(() => {});
   // A plugin switched off after repeated errors gets a card saying why (spec §5.5), with no key in it.

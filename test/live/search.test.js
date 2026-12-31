@@ -8,7 +8,7 @@ import { normalizeRows } from '../../src/core/web-search.js';
 
 const skip = process.env.ANNAI_LIVE_SEARCH ? false : 'ANNAI_LIVE_SEARCH is not set';
 const ORIGIN = 'https://annai.guide';
-const ADDRESS = { exa: 'https://mcp.exa.ai/mcp', parallel: 'https://search.parallel.ai/mcp', firecrawl: 'https://mcp.firecrawl.dev/v2/mcp' };
+const ADDRESS = { exa: 'https://mcp.exa.ai/mcp?tools=web_search_advanced_exa', parallel: 'https://search.parallel.ai/mcp', firecrawl: 'https://mcp.firecrawl.dev/v2/mcp' };
 
 for (const p of FREE_PROVIDERS) {
   test(`${p.name}: answers a keyless search from annai's origin, and lets a web app read it`, { skip }, async () => {

@@ -210,8 +210,8 @@ export class PushMirror {
   #listeners = new Set();
   /** @type {(() => void)[]} */
   #offs = [];
-  /** @type {Set<'off' | 'push'>} why a "notifications are off" card has come: each kind comes once a run */
-  #warned = new Set();
+  /** @type {Map<'off' | 'push', () => void>} the "notifications are off" cards of this loss, by why, dismissed or not, each with what takes it down: a kind comes once a loss */
+  #warned = new Map();
   #lastState = '';
   /** @type {Promise<void> | null} a sync waiting to run */
   #queued = null;
@@ -223,10 +223,11 @@ export class PushMirror {
 
   /**
    * @param {{ store: Store, ws: Workspace, live: LiveLike, source: Source, fetch?: (url: string, init?: RequestInit) => Promise<Response>,
-   *   clock?: import('../live/clock.js').Clock, notice?: (n: { title: string, body: string }) => void, online?: () => boolean }} c
+   *   clock?: import('../live/clock.js').Clock, notice?: (n: { title: string, body: string }) => () => void, online?: () => boolean }} c
+   *   notice: shows a card, and returns what takes it down, which does nothing once the traveller has dismissed it;
    *   online: whether the browser says it has a connection; without one, nothing is tried until it is back
    */
-  constructor({ store, ws, live, source, fetch, clock = realClock(), notice = () => {}, online = () => true }) {
+  constructor({ store, ws, live, source, fetch, clock = realClock(), notice = () => () => {}, online = () => true }) {
     this.store = store;
     this.ws = ws;
     this.live = live;
@@ -357,6 +358,7 @@ export class PushMirror {
       st.problem = null;
       st.hello = null;
       await this.#save(st, tokens);
+      this.#unwarn(); // off by the traveller's own tap
       await this.#callOff(st, tokens); // what fails waits, and goes at the next sync
       await this.source.unsubscribe().catch(() => {});
       st.key = null; // the endpoint stays: where it lives on and is handed back, what couldn't be called off still is
@@ -511,11 +513,11 @@ export class PushMirror {
     let calledOff = 0;
     /** @type {RelayError | null} */
     let error = null;
+    /** @type {Sub | null} */
+    let sub = null;
     try {
       /** @type {Want[]} */
       let send = [];
-      /** @type {Sub | null} */
-      let sub = null;
       if (st.on) {
         sub = await this.#subscription(st, tokens);
         /** @type {Set<string>} */
@@ -530,6 +532,9 @@ export class PushMirror {
       const off = await this.#callOff(st, tokens);
       calledOff = off.n;
       if (sub && send.length) sent = await this.#send(st, tokens, sub, send);
+      // A card "Notifications are off" goes once the phone has a subscription and its reminders are at the relay in use: a send that didn't get there (the relay
+      // not reached, or no longer taking this subscription) has thrown above. A call-off that fails, at an old relay say, keeps no card up.
+      if (sub) this.#unwarn();
       if (off.failed) throw this.#offFailure(st, off.failed); // noted, and tried again later, after the sends
       // One that needed the user too (they allowed notifications again in the phone's settings, say, and all is sent): what still can't be sent is still
       // wanted, so it is asked again, and says so again, in this same pass.
@@ -590,8 +595,13 @@ export class PushMirror {
   /** A card that says notifications are off: the phone's refusal and an unreached push service don't hide each other; none as everything is erased. @param {'off' | 'push'} why @param {string} body */
   #warn(why, body) {
     if (this.#erased || this.#warned.has(why)) return;
-    this.#warned.add(why);
-    this.notice({ title: t`Notifications are off`, body });
+    this.#warned.set(why, this.notice({ title: t`Notifications are off`, body }));
+  }
+
+  /** Those cards no longer hold: they go, and the next loss brings its own. */
+  #unwarn() {
+    for (const down of this.#warned.values()) down();
+    this.#warned.clear();
   }
 
   /**

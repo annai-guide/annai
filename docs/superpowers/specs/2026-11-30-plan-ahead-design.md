@@ -70,7 +70,7 @@ rule (below); part 2 adds two moments to the same watches, and if a moment needs
 field; nothing part 1 stores changes meaning.
 
 **Part 3, alternatives.** A meal or a stop keeps a few other places (up to five, fewer where fewer are worth going to: part 3's Open
-question 1, its recommended form, pending), each with a line on why, and the hours she checked online
+question 1, its recommended form, pending), each with a line on why, and the hours she noted
 that evening, with the date (the offline pack holds no hours, ratings or menus: inventory §1.2). One tap swaps one in, so
 Undo works (the same tap under the old place swaps back), and the directions, reminders and pieces follow because they are all worked out
 from the plan item. Part 1 leaves room: an alternative can carry its own `piece`, which the swap copies onto the item with its place and

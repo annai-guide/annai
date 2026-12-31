@@ -1,5 +1,5 @@
 import { VERSION } from '../../app/version.js';
-import { htmlToText } from '../../core/html-text.js';
+import { htmlToText, TAG_MAX } from '../../core/html-text.js';
 import { toBase64 } from '../../core/bytes.js';
 import { anySignal } from '../../core/signals.js';
 import { readAppSettings } from '../../core/settings.js';
@@ -144,7 +144,13 @@ export function activate(annai) {
         try {
           const got = await step(call, async (signal) => {
             const res = await call.fetch(href, { signal, redirect: 'follow' });
-            return res.ok ? { read: await readResponse(res, href, from, 'read directly') } : { status: res.status };
+            // The address that answered, the one a redirect led to: it names the page, and each relative link on the page is written out with it.
+            // Past TAG_MAX characters, the longest tag a link is read from, it goes without its query, which no relative link takes over; still past that, the front
+            // address names the site.
+            let page = res.url || href;
+            if (page.length > TAG_MAX) page = page.split(/[?#]/)[0];
+            if (page.length > TAG_MAX) page = new URL('/', page).href;
+            return res.ok ? { read: await readResponse(res, page, from, 'read directly') } : { status: res.status };
           });
           if ('read' in got) return got.read;
           if (got.status === 404 || got.status === 410) throw Object.assign(new Error(`The site answered ${got.status}: there's no page at ${href}.`), { final: true });

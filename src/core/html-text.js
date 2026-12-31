@@ -10,7 +10,7 @@
 /** The most of a page that is read, in characters. Text is cut far sooner for the model anyway. */
 export const HTML_MAX = 2_000_000;
 /** The longest tag (with its attributes) that is read as a tag; anything longer is text. */
-const TAG_MAX = 4000;
+export const TAG_MAX = 4000;
 
 /* en */ const NAMED = /** @type {Record<string, string>} */ ({
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', hellip: '…', rsquo: '’', lsquo: '‘',
@@ -83,6 +83,7 @@ export function htmlToText(html, baseUrl, { whole = false, addresses = true } = 
   const out = [];
   /** @type {{ href: string, at: number } | null} the link being read */
   let link = null;
+  let added = 0; // characters of links' addresses written: with HTML_MAX of them the rest keep their words alone
   let i = 0;
   while (i < s.length) {
     const lt = s.indexOf('<', i);
@@ -123,7 +124,7 @@ export function htmlToText(html, baseUrl, { whole = false, addresses = true } = 
         link = href ? { href, at: out.length } : null;
       } else if (link) {
         const text = out.slice(link.at).join('').trim();
-        if (addresses && text && decodeEntities(text) !== link.href) out.push(` (${link.href})`);
+        if (addresses && text && decodeEntities(text) !== link.href && (added += link.href.length) <= HTML_MAX) out.push(` (${link.href})`);
         link = null;
       }
     } else if (name === 'br') out.push('\n');

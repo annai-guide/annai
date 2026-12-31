@@ -1,5 +1,6 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { browserSource } from '../../src/ui/push.js';
 import { pushKit, relayRig, RELAY, at, iso, LA } from './push-kit.js';
 import { moves, plan, GRACE_MS, MAX_WAITING, PAD, FILE, TOKENS, MOVE_MS, NEAR_MS, CALM_MS, LONG_SENT_MS, TEST_IN_MS } from '../../src/core/push/mirror.js';
@@ -876,7 +877,6 @@ test('the phone refuses the new subscription: after Save a card says it turned n
     k.source.subscribe = real;
     await k.mirror.turnOn();
     await k.flush();
-    await k.reopen(); // a run of its own, as each kind of card comes once a run
     k.env.VAPID_KEY = await newVapidJwk();
     k.source.subscribe = async () => { throw new DOMException('Permission denied.', 'NotAllowedError'); };
     await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('18:00') }, fallback: 'Bed.' });
@@ -886,6 +886,7 @@ test('the phone refuses the new subscription: after Save a card says it turned n
     assert.match(String(problem?.message), /tap Turn on notifications/);
     assert.equal(k.notices.length, 2, 'and its card, in that pass');
     assert.match(k.notices[1].body, /tap Turn on notifications/);
+    assert.equal(k.cards.size, 1, 'on show after it: the subscription that pass began with is over');
   } finally {
     await k.stop();
   }
@@ -949,6 +950,136 @@ test('a push service not reached and a phone that refuses each bring their own c
       await k.stop();
     }
   }
+});
+
+/** The phone lost its subscription and refuses a new one, though the permission still reads granted, as on an iPhone that wants a tap. @param {any} k @returns {() => void} it takes one again */
+function refusing(k) {
+  const real = k.source.subscribe;
+  k.source.sub = null;
+  k.source.subscribe = async () => { throw new DOMException('Permission denied.', 'NotAllowedError'); };
+  return () => { k.source.subscribe = real; };
+}
+
+test('the card "Notifications are off" goes once a subscription again, one made anew or its old one back, has the reminders at the relay; with the relay not reached it stays, and goes with the retry; a second loss in the same run brings a card again', async () => {
+  const { k } = await halfway();
+  try {
+    const old = k.source.sub;
+    const back = refusing(k);
+    await k.mirror.sync();
+    assert.equal(k.cards.size, 1);
+    await k.mirror.sync();
+    assert.equal(k.notices.length, 1, 'refused again: no second card');
+    back();
+    await k.mirror.sync();
+    assert.equal(k.cards.size, 0, 'made anew');
+    // Lost again, the push service not reached this time; then the phone gets its old address back, and the relay is down.
+    const push = unreached(k);
+    k.source.sub = null;
+    await k.mirror.sync();
+    assert.deepEqual([...k.cards], [UNREACHED_CARD]);
+    push.back();
+    k.source.sub = old;
+    k.net.offline = true;
+    await k.mirror.sync();
+    assert.deepEqual([...k.cards], [UNREACHED_CARD], 'its old one back, the relay not reached: nothing reaches a closed annai yet');
+    k.net.offline = false;
+    await k.flush(10 * MIN);
+    assert.equal(k.cards.size, 0, 'it goes with the retry');
+    refusing(k);
+    await k.mirror.sync();
+    assert.equal(k.cards.size, 1, 'the same kind a second time in this run');
+    assert.equal(k.notices.length, 3);
+  } finally {
+    await k.stop();
+  }
+});
+
+test("the card goes once the reminders are at the relay in use, also in a pass where calling one off at an old relay fails", async () => {
+  const k = await pushKit({ live: false });
+  try {
+    await k.mirror.turnOn(RELAY);
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('16:00') }, fallback: 'Tea time.' });
+    await k.flush();
+    k.net.down.add(new URL(RELAY).host); // the old relay is gone
+    await k.mirror.setRelay('https://relay.example');
+    const old = k.source.sub;
+    const back = refusing(k);
+    await k.mirror.sync();
+    assert.equal(k.cards.size, 1);
+    back();
+    k.source.sub = old; // its old address: what waits at the old relay is still to be called off
+    await k.mirror.sync();
+    const st = await k.mirror.status();
+    assert.match(String(st.problem?.message), /old relay/, 'that pass failed to call it off');
+    assert.deepEqual([st.waiting, k.cards.size], [1, 0]);
+  } finally {
+    await k.stop();
+  }
+});
+
+test('both cards of one loss go together, and Turn off takes them down, before the relay answers', async () => {
+  const { k } = await halfway();
+  try {
+    const push = unreached(k);
+    k.source.sub = null;
+    await k.mirror.sync();
+    push.back();
+    refusing(k);
+    await k.mirror.sync();
+    assert.equal(k.cards.size, 2);
+    /** @type {() => void} */
+    let open = () => {};
+    k.net.hold = new Promise((r) => { open = () => r(undefined); });
+    const off = k.mirror.turnOff();
+    for (let i = 0; i < 200 && k.cards.size; i++) await new Promise((r) => setTimeout(r, 5));
+    assert.equal(k.cards.size, 0);
+    open();
+    await off;
+  } finally {
+    await k.stop();
+  }
+});
+
+test('a subscription the relay says is gone, which the phone still hands out, neither takes the card down nor brings another at each try', async () => {
+  const { k } = await halfway();
+  try {
+    const dead = k.source.sub;
+    k.service.drop(dead.endpoint);
+    k.source.unsubscribe = async () => { throw new Error('not now'); }; // the phone keeps it
+    const real = k.mirror.fetch;
+    k.mirror.fetch = async (url, init) => (init?.method === 'POST' ? new Response(JSON.stringify({ error: 'gone', message: 'Gone.' }), { status: 410, headers: { 'Content-Type': 'application/json' } }) : real(url, init));
+    unreached(k);
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('18:00') }, fallback: 'Bed.' });
+    await k.mirror.sync();
+    assert.deepEqual([...k.cards], [UNREACHED_CARD]);
+    await k.flush(10 * MIN);
+    assert.deepEqual(k.notices, [UNREACHED_CARD], 'one card, however many tries');
+    assert.equal(k.cards.size, 1, 'and it stays');
+  } finally {
+    await k.stop();
+  }
+});
+
+test("a card from before the shell is up is shown once it is, and what takes it down works on either side of that (main.js)", async () => {
+  const src = readFileSync(new URL('../../src/app/main.js', import.meta.url), 'utf8');
+  const from = src.indexOf('  const early = new Set();');
+  const lines = src.slice(from, src.indexOf('  push = new PushMirror(', from));
+  const up = '  for (const show of early) show();\n';
+  assert.ok(from > 0 && src.includes(up));
+  /** @type {Set<string>} */
+  const shown = new Set();
+  const page = new Function('shell', `${lines}
+    return { card: (n) => pushCard(n), up: () => { pushCard = shell;\n${up} } };`)((/** @type {string} */ n) => { shown.add(n); return () => { shown.delete(n); }; });
+  const [first, second] = [page.card('first'), page.card('second')];
+  first(); // mended before the shell is up
+  page.up();
+  assert.deepEqual([...shown], ['second']);
+  second();
+  assert.deepEqual([...shown], []);
+  const third = page.card('third');
+  assert.deepEqual([...shown], ['third']);
+  third();
+  assert.deepEqual([...shown], []);
 });
 
 test('the push service not reached after the relay got a new key: one card, tried again by itself with that key, and the reminders wait again', async () => {

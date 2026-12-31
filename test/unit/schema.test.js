@@ -118,7 +118,7 @@ test("a plan item's piece (plan ahead) is a string with something in it: one of 
   assert.deepEqual(await ws.readJSON(trip, '/plan/kestrel.json'), item);
 });
 
-test("a plan item's why, hours and other places (plan ahead, part 3, §2.4): why has something in it; hours needs its text and the day it was checked, a real date; each other place is an object with a title and a place, its fields checked as the item's own; fields annai doesn't know are kept", async () => {
+test("a plan item's why, hours and other places (plan ahead, part 3, §2.4): why has something in it; hours needs its text and the day she noted it, a real date; each other place is an object with a title and a place, its fields checked as the item's own; fields annai doesn't know are kept", async () => {
   const { PLAN_ITEM_SCHEMA } = await import('../../src/plugins/core-schemas/schemas.js');
   const lunch = { id: 'lunch', title: 'Lunch at Cliffside Diner', kind: 'meal', fixed: false, place: { name: 'Cliffside Diner', lat: 12.3456, lng: 98.7654 } };
   const harbour = { title: 'Lunch at Harbour Grill', place: { name: 'Harbour Grill', lat: 12.3511, lng: 98.7702 } };
