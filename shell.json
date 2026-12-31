@@ -1,5 +1,5 @@
 {
-  "build": "1c06ef4a71cf",
+  "build": "e36a53a9104a",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -119,7 +119,7 @@
     "/src/core/koe/tools.js": "00c0343af15b",
     "/src/core/l10n-list.js": "98de5dc21171",
     "/src/core/l10n.js": "7396ee846e5b",
-    "/src/core/languages.js": "d7f40c391bf1",
+    "/src/core/languages.js": "834943eb37b3",
     "/src/core/links.js": "df9c57575806",
     "/src/core/lock.js": "b9895a193e8e",
     "/src/core/mail.js": "cfee7802a26b",
