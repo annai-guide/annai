@@ -229,7 +229,7 @@ test('the open screen shows a sync that fails by itself and one that mends it: t
     await field.evaluate((el) => { /** @type {any} */ (el).mine = true; });
     const top = (/** @type {import('@playwright/test').Locator} */ l) => l.evaluate((el) => el.getBoundingClientRect().top);
     const at = await top(field);
-    // What a finger hits at the test button: the button; and as the line comes above it, nothing to tap.
+    // What a finger hits at the test button: the button; and as the line comes and the page holds Relay address, nothing to tap.
     const before = await page.getByRole('button', { name: 'Send a test notification' }).evaluate((b) => {
       const hit = () => {
         const r = b.getBoundingClientRect();
@@ -255,6 +255,38 @@ test('the open screen shows a sync that fails by itself and one that mends it: t
     await expect(alert).toBeHidden();
     expect(Math.abs(await top(read) - was)).toBeLessThan(1.5);
     await expect(field).toHaveValue('https://half.typed');
+  } finally {
+    await kit.stop();
+  }
+});
+
+test('with the status line off the top, a refused address and a failed test say why in sight, and trying the test again moves neither its button nor its words', async ({ page }) => {
+  const kit = await pushKit();
+  try {
+    await fakeSubscription(page, kit.sub);
+    await openApp(page, '#/notifications');
+    await waitForServiceWorker(page);
+    const alert = page.getByRole('alert');
+    const top = (/** @type {import('@playwright/test').Locator} */ l) => l.evaluate((el) => el.getBoundingClientRect().top);
+    // Scrolled as a keyboard leaves the page: the field near the top, the buttons above it gone.
+    const field = page.getByLabel('Relay address');
+    await field.fill('push.example.com');
+    await field.evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - 160));
+    await page.getByRole('button', { name: 'Save address' }).click();
+    await expect(alert).toContainText('must start with https://');
+    await expect(alert).toBeInViewport({ ratio: 1 });
+    // The status line just off the top, the buttons still there, and a relay that fails.
+    await notificationsOn(page, kit.relay.origin);
+    const trial = page.getByRole('button', { name: 'Send a test notification' });
+    await page.getByRole('status').filter({ hasText: /^On · / }).evaluate((el) => scrollBy(0, el.getBoundingClientRect().top + 10));
+    const at = await top(trial);
+    kit.relay.env.RELAY.get = () => ({ fetch: async () => new Response('{}', { status: 503 }) });
+    for (let n = 1; n <= 3; n++) {
+      await trial.click(); // takes the words of the time before away at once
+      await expect(alert, `try ${n}`).toContainText('answered 503');
+      await expect(alert, `try ${n}`).toBeInViewport({ ratio: 1 });
+      expect(Math.abs(await top(trial) - at), `try ${n}`).toBeLessThan(1.5);
+    }
   } finally {
     await kit.stop();
   }

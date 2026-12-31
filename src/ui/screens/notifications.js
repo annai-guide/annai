@@ -144,8 +144,8 @@ export async function renderNotifications(ctx) {
   const show = (failed) => {
     const busy = buttons.some(([, b]) => b.disabled);
     if (busy && !failed) return;
-    const hold = status.getBoundingClientRect().top < 0 || relay.contains(document.activeElement);
     const was = relay.getBoundingClientRect().top;
+    const hold = was < 0 || relay.contains(document.activeElement);
     // A problem kept before its words were made at display is shown as it was kept, in English.
     const now = `${st.permission} ${st.problem?.message ?? ''}`;
     if (failed || now !== told || alert.hidden) {
@@ -191,9 +191,10 @@ export async function renderNotifications(ctx) {
     h('p', { class: 'crumbs' }, crumb('#/settings', t`Settings`)),
     h('h1', { class: 'title', text: t`Notifications` }),
     h('p', { class: 'sub', text: t`Shiori's reminders for a time, and the itinerary's "coming up" and "leave soon", reach you as notifications while annai is closed. Tapping one opens annai, and Shiori catches up.` }),
-    status, alert, denied, help && h('p', { text: help }),
+    status, help && h('p', { text: help }),
     st.supported === 'yes' ? acts : null,
     driving,
+    alert, denied, // under the buttons, which no line that comes or goes then moves, and beside Relay, in sight as an address is refused
     relay,
     section(t`What the relay learns`, h('ul', { class: 'where' },
       h('li', { text: t`annai encrypts every reminder on this phone, and makes each the same size: the relay can't read it, or tell a long one from a short one.` }),

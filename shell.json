@@ -1,5 +1,5 @@
 {
-  "build": "13ce24db5596",
+  "build": "000f8c023d49",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -271,7 +271,7 @@
     "/src/ui/screens/mcp.js": "9cc85894badd",
     "/src/ui/screens/model.js": "48bb92a9d4b4",
     "/src/ui/screens/models.js": "f52d5ddd713d",
-    "/src/ui/screens/notifications.js": "b77d69a73af5",
+    "/src/ui/screens/notifications.js": "446833f4dc39",
     "/src/ui/screens/plan.js": "6b8515102354",
     "/src/ui/screens/plugin-install.js": "9856805c7cb3",
     "/src/ui/screens/plugin.js": "fed0e40118a8",
