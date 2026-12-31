@@ -67,7 +67,7 @@ export const RECAP_SENDS = Object.freeze([
   t`This conversation's name, dates and time zone, and the travel party: names, ages, interests and who drives.`,
   t`Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.`,
   t`How far you drove or walked between, the stamps, and the itinerary.`,
-  t`Shiori's cards and your words from those days, typed or spoken, each shortened.`,
+  t`Shiori's cards and your words from those days, typed or spoken; long ones only in part.`,
   t`This conversation's notes and memory, and your profile.`,
   t`Each photo's file name and size in pixels, its date and time, and where, by name or rounded to about 100 m.`,
   t`Up to ${RECAP_PHOTOS} photos, if the model takes photos.`,

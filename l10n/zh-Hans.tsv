@@ -480,7 +480,7 @@ gt9ssw	ok	annai couldn't start	annai 无法启动	src/app/main.js:507
 1ls5zpx	ok	This conversation's name, dates and time zone, and the travel party: names, ages, interests and who drives.	这段对话的名称、日期和时区，以及出行人信息（姓名、年龄、兴趣、由谁开车）。	src/core/after/recap.js:67	Note: the party holds everyone who travels, the user too: 出行人, as Chinese travel apps say it, not 同行者.
 1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	停留过的地点和停留时长，用地名表示；没有地名的地点用坐标表示，只精确到约 100 米。绝不发送 GPS 轨迹本身。	src/core/after/recap.js:68	
 imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	地点之间开车或步行的距离、纪念章和行程。	src/core/after/recap.js:69	
-13znz09	ok	Shiori's cards and your words from those days, typed or spoken, each shortened.	那几天里 Shiori 的卡片，以及你打字或说的话（太长的只发送开头部分）。	src/core/after/recap.js:70	Note: each is cut after its first 300 characters (LINE_CHARS), so a long one goes in part and a short one whole.
+cq0kj6	ok	Shiori's cards and your words from those days, typed or spoken; long ones only in part.	那几天里 Shiori 的卡片，以及你打字或说的话（太长的只发送开头部分）。	src/core/after/recap.js:70	Note: each is cut after its first 300 characters (LINE_CHARS), so a long one goes in part and a short one whole.
 10xm6na	ok	This conversation's notes and memory, and your profile.	这段对话的笔记和记忆，以及个人资料。	src/core/after/recap.js:71	
 1dfn9hz	ok	Each photo's file name and size in pixels, its date and time, and where, by name or rounded to about 100 m.	每张照片的文件名和尺寸、日期和时间，以及地点：用地名，或只精确到约 100 米的坐标。	src/core/after/recap.js:72	
 cuixrk	ok	Up to {0} photos, if the model takes photos.	最多 {0} 张照片（模型支持照片时）。	src/core/after/recap.js:73	{0} = RECAP_PHOTOS

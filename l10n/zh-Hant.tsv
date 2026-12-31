@@ -474,13 +474,13 @@ c5yzsu	ok	annai kept running, but couldn't write down what happened, so it isn't
 gt9ssw	ok	annai couldn't start	annai 無法啟動	src/app/main.js:507	
 1cddt5b	ok	Your browser blocks storage for this site, and annai keeps your trips there. Allow cookies in the browser's settings, then try again.	瀏覽器封鎖了這個網站的資料儲存功能，而 annai 需要把旅行資料存在瀏覽器裡。請在瀏覽器設定中允許 Cookie，然後再試一次。	src/app/main.js:508	
 1vecqk6	ok	There's no room left	儲存空間不足	src/app/main.js:509	Note: a card's title, and the start screen's words: the phone (or annai's share of it) has no room left, for a save, a removal or a read alike; 儲存空間 as the glossary's Storage.
-6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	如果反覆出現，可能是瀏覽器阻止了儲存（例如在無痕視窗中）。	src/app/main.js:510	
+6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	如果反覆出現，可能是瀏覽器封鎖了資料儲存功能（例如在無痕視窗中）。	src/app/main.js:510	
 982hh6	ok	Try again	重試	src/app/main.js:511	
 1u3dm1p	ok	This address holds a name or password before an @. Leave it out.	這個網址的 @ 前面含有使用者名稱或密碼，請將它刪除。	src/core/address.js:68	
 1ls5zpx	ok	This conversation's name, dates and time zone, and the travel party: names, ages, interests and who drives.	這段對話的名稱、日期和時區，以及同行成員的資料（姓名、年齡、興趣、由誰開車）。	src/core/after/recap.js:67	Note: the party holds everyone who travels, the user too: 同行成員 takes in the user, where 同行者 is the others.
 1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	停留過的地點和停留時間，以地名表示；沒有地名的地點以座標表示，只精確到約 100 公尺。絕不傳送 GPS 軌跡本身。	src/core/after/recap.js:68	
 imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	地點之間開車或步行的距離、紀念章和行程。	src/core/after/recap.js:69	
-13znz09	ok	Shiori's cards and your words from those days, typed or spoken, each shortened.	那幾天 Shiori 的卡片，以及你打字或說的話（太長的只會傳送開頭部分）。	src/core/after/recap.js:70	Note: each is cut after its first 300 characters (LINE_CHARS), so a long one goes in part and a short one whole.
+cq0kj6	ok	Shiori's cards and your words from those days, typed or spoken; long ones only in part.	那幾天 Shiori 的卡片，以及你打字或說的話（太長的只會傳送開頭部分）。	src/core/after/recap.js:70	Note: each is cut after its first 300 characters (LINE_CHARS), so a long one goes in part and a short one whole.
 10xm6na	ok	This conversation's notes and memory, and your profile.	這段對話的筆記和記憶，以及個人資料。	src/core/after/recap.js:71	
 1dfn9hz	ok	Each photo's file name and size in pixels, its date and time, and where, by name or rounded to about 100 m.	每張照片的檔案名稱和尺寸、日期和時間，以及地點：以地名，或只精確到約 100 公尺的座標表示。	src/core/after/recap.js:72	
 cuixrk	ok	Up to {0} photos, if the model takes photos.	最多 {0} 張照片（模型支援照片時）。	src/core/after/recap.js:73	{0} = RECAP_PHOTOS
