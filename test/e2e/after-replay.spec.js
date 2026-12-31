@@ -15,7 +15,7 @@ test('the replay: the timeline, the route on a flat map and in words, scrubbing 
   const timeline = page.getByRole('list', { name: 'Timeline' });
   await expect(timeline.getByRole('button')).toHaveText([
     /^\d\d:\d\dDrove \d+(\.\d)? mi · 30 min$/, /Bixby Creek Bridge · 20 min · stamp/, /^09:35Shiori: Bixby Creek Bridge$/,
-    /^09:36You: Sam wants to see the sea lions\.$/, /^09:45Photo 2026-11-27-0945\.jpg$/, /^\d\d:\d\dDrove .*partly unseen/, /^16:40–18:15Hearst Castle · 1 hr, 35 min$/,
+    /^09:36You: Sam wants to see the sea lions\.$/, /^09:45Photo 2026-11-27-0945\.jpg$/, /^\d\d:\d\dDrove \d+(\.\d)? mi · 40 min$/, /^10:30–16:40Went on · 6 hr, 10 min unseen$/, /^16:40–18:15Hearst Castle · 1 hr, 35 min$/,
   ]);
   await expect(timeline.locator('li.card')).toHaveCount(0); // a card entry isn't drawn as a card box
   const map = page.getByRole('img', { name: /^The route: \d+(\.\d)? mi on the road, from Bixby Creek Bridge to Hearst Castle, with 2 stops and 1 stamp\.$/ });

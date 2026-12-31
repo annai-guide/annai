@@ -82,9 +82,10 @@ export function momentAt(r, at) {
   /** @type {any} */
   const move = stay ? null : r.all.find((e) => e.kind === 'move' && at >= e.at && at < e.to && !e.gap); // as it ends they are there; of one annai saw only in part the words don't say how they went: they may be at breakfast, the drive home long over
   const left = /** @type {any} */ (r.all.findLast((e) => e.kind === 'stay' && e.at <= at))?.name; // the last stop's: one before it isn't where they come from
+  const from = /** @type {any} */ (r.all.findLast((e) => (e.kind === 'stay' || e.kind === 'unseen') && e.at <= at))?.name; // nor is that stop after a way annai didn't see (a flight)
   const walk = move?.mode === 'walk';
   const where = stay ? (stay.name ? t`At ${stay.name}` : t`Stopped`)
-    : move ? (left ? (walk ? t`Walking from ${left}` : t`Driving from ${left}`) : walk ? t`Walking` : t`Driving`)
+    : move ? (from ? (walk ? t`Walking from ${from}` : t`Driving from ${from}`) : walk ? t`Walking` : t`Driving`)
       : left ? t`After ${left}` : r.all.some((e) => e.at <= at) ? t`On the way` : t`Not started yet`;
   const pos = positionAt(r.segments, at) ?? r.night;
   const dist = onMap(r.map);

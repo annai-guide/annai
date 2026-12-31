@@ -10,9 +10,10 @@ import { meters, KEEP_M } from '../live/geo.js';
  * @typedef {{ kind: 'stay', lat: number, lng: number, from: number, to: number, unseen: [number, number][] }} Stay
  *   unseen: each UNSEEN_MIN or more in one go when annai wasn't looking (the phone was locked, annai closed, GPS off), from and to
  * @typedef {{ kind: 'move', from: number, to: number, km: number, mode: 'drive' | 'walk', gap: boolean }} Move
- *   gap: the track jumps on the way (the phone was locked, annai closed, a flight) or annai wasn't looking for UNSEEN_MIN of it, so km is what was seen
+ *   gap: the track jumps on the way (the phone was locked, annai closed) or annai wasn't looking for UNSEEN_MIN of it, so km is what was seen
  * @typedef {{ kind: 'unseen', from: number, to: number }} Unseen
- *   the track jumps, on a way annai saw nothing of (under 100 m), JUMP_MIN unseen or more: from when it last saw them, to when it saw them in another place. How they went isn't known, nor how far, nor when in that time
+ *   the track jumps, JUMP_MIN unseen or more, and nothing annai saw tells it: on a way it saw under 100 m of, or for UNSEEN_MIN, or too fast for the walk it lies in. From when
+ *   annai last saw them, to when it saw them in another place: how they went isn't known, nor how far, nor when in that time
  * @typedef {Stay | Move | Unseen} Leg
  */
 
@@ -25,7 +26,7 @@ export const JUMP_M = 1000;
 export const JUMP_MIN = 10;
 /** …or this far apart at any time (a flight). */
 export const FAR_M = 20_000;
-/** A stop is partly unseen where annai wasn't looking for this many minutes: in under an hour nobody goes elsewhere for a stop of its own and comes back. */
+/** A stop is partly unseen where annai wasn't looking for this many minutes: in under an hour nobody goes elsewhere for a stop of its own and comes back. Nor is a way told over it. */
 export const UNSEEN_MIN = 60;
 /** Slower than this on average is walking. */
 export const WALK_KMH = 8;
@@ -68,6 +69,9 @@ export function pointsOf(events) {
   return out.sort((a, b) => a.at - b.at);
 }
 
+/** km/h. @param {number} m @param {number} ms */
+const pace = (m, ms) => (m * 3600) / ms;
+
 /** Whether the track jumps from a to b: the time is that since annai last saw them at a. @param {Point} a @param {Point} b */
 export function jumps(a, b) {
   const d = meters(a, b);
@@ -97,7 +101,7 @@ export function segmentsOf(points) {
 /**
  * Where the user stayed and how they moved between: a stay is STAY_MIN minutes or more within STAY_M of its first point, until annai last saw them there, placed
  * at the point that waited longest (two with nothing between them, in one place, are one); a move is what lies between, from when annai last saw them at a stay to
- * the next one's first point; one annai saw nothing of says only that. Both ends of a stay are times annai saw them there: nothing else in the log (GPS switched off) says where they were.
+ * the next one's first point; what annai saw nothing of says only that. Both ends of a stay are times annai saw them there: nothing else in the log (GPS switched off) says where they were.
  * @param {Point[]} points in time order @returns {Leg[]}
  */
 export function legsOf(points) {
@@ -131,8 +135,11 @@ export function legsOf(points) {
   }
   /** @type {Leg[]} */
   const legs = [];
+  /** The track's jump to point k. @param {number} k @returns {Unseen} */
+  const over = (k) => ({ kind: 'unseen', from: till(points[k - 1]), to: points[k].at });
   /**
-   * From point a, where annai last saw them at from, to point b. Only the road's first way has no stop before it, so no legs yet.
+   * From point a, where annai last saw them at from, to point b. Only the road's first way has nothing before it, so no legs yet. A way told in pieces calls this for
+   * each: at most one call deep for every ten minutes unseen on a way with no stop and no hour unseen in it, 144 in a day and night of nothing else.
    * @param {number} a @param {number} from @param {number} b
    */
   const move = (a, from, b) => {
@@ -141,14 +148,14 @@ export function legsOf(points) {
     // How fast they went is not told by a short first step out of a stop: annai saw them there until just before it, or didn't see them leave. Nor by a jump.
     let fastM = 0;
     let ms = 0;
-    /** @type {Unseen[]} */
+    /** The points it jumps to, JUMP_MIN unseen or more. @type {number[]} */
     const unseen = [];
     for (let k = a + 1; k <= b; k++) {
       gap ||= away(points[k - 1], points[k].at);
       if (jumps(points[k - 1], points[k])) {
         gap = true;
         // In under JUMP_MIN hardly anybody is 20 km on (a very fast train): most likely one of the two positions was wrong.
-        if (points[k].at - till(points[k - 1]) >= JUMP_MIN * MIN) unseen.push({ kind: 'unseen', from: till(points[k - 1]), to: points[k].at });
+        if (points[k].at - till(points[k - 1]) >= JUMP_MIN * MIN) unseen.push(k);
         continue;
       }
       const d = meters(points[k - 1], points[k]);
@@ -160,13 +167,26 @@ export function legsOf(points) {
     if (m < 100) {
       // annai saw nothing of it. They went on where it ends in another place, farther off than one stop reaches, or where annai saw them elsewhere between (two
       // jumps: a look on a day out); else the phone was wrong for a while.
-      if (unseen.length > 1 || meters(points[a], points[b]) > STAY_M) legs.push(...unseen);
+      if (unseen.length > 1 || meters(points[a], points[b]) > STAY_M) legs.push(...unseen.map(over));
       return;
     }
     // Seen for so short a way beside a gap, its two ends say it (one rough position would not); with nothing to time it (the step out was all of it), they walked.
-    const kmh = m <= STAY_M && gap ? meters(points[a], points[b]) / 1000 / ((points[b].at - from) / 3_600_000)
-      : ms > 0 ? fastM / 1000 / (ms / 3_600_000) : m <= STAY_M ? 0 : Infinity;
-    legs.push({ kind: 'move', from, to: points[b].at, km: Math.round(m / 100) / 10, mode: kmh < WALK_KMH ? 'walk' : 'drive', gap });
+    const kmh = m <= STAY_M && gap ? pace(meters(points[a], points[b]), points[b].at - from) : ms > 0 ? pace(fastM, ms) : m <= STAY_M ? 0 : Infinity;
+    const mode = kmh < WALK_KMH ? 'walk' : 'drive';
+    // What annai saw doesn't tell how they went over an hour or more unseen (a flight, a meal, a night), nor a walk over a jump no walk makes (a ferry): each is a row of
+    // its own, and what annai saw before and after it a way of its own, but for one of under a minute (one wrong position, soon right).
+    let cuts = unseen.filter((k) => away(points[k - 1], points[k].at));
+    if (!cuts.length && mode === 'walk') cuts = unseen.filter((k) => pace(meters(points[k - 1], points[k]), points[k].at - till(points[k - 1])) >= WALK_KMH).slice(0, 1); // the way after it may be a drive
+    if (!cuts.length) {
+      legs.push({ kind: 'move', from, to: points[b].at, km: Math.round(m / 100) / 10, mode, gap });
+      return;
+    }
+    const part = (/** @type {number} */ i, /** @type {number} */ t, /** @type {number} */ j) => points[j].at - t >= MIN && move(i, t, j);
+    part(a, from, cuts[0] - 1);
+    cuts.forEach((k, i) => {
+      legs.push(over(k));
+      part(k, points[k].at, (cuts[i + 1] ?? b + 1) - 1);
+    });
   };
   let last = 0;
   let left = n ? points[0].at : 0;

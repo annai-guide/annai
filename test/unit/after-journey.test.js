@@ -41,8 +41,8 @@ test("a trip's journey: the road as stays and moves, named; stamps; cards; words
   assert.equal(j.title, 'Big Sur');
   assert.equal(j.points.length, MORNING.length);
   const kinds = j.entries.map((e) => e.kind);
-  assert.deepEqual(kinds, ['move', 'stay', 'card', 'said', 'said', 'photo', 'move', 'stay']);
-  const [, bixby, card, typed, spoken, photo, , castle] = /** @type {any[]} */ (j.entries);
+  assert.deepEqual(kinds, ['move', 'stay', 'card', 'said', 'said', 'photo', 'move', 'unseen', 'stay']);
+  const [, bixby, card, typed, spoken, photo, , , castle] = /** @type {any[]} */ (j.entries);
   assert.equal(bixby.name, 'Bixby Creek Bridge'); // named by its arrival
   assert.equal(bixby.stamp?.name, 'Bixby Creek Bridge');
   assert.equal(castle.name, 'Hearst Castle'); // a plan place within 300 m comes before the namer
