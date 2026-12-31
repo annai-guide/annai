@@ -232,7 +232,7 @@ Two questions of ours are for the user since 2026-12-31 (the first is on their c
 
 No other question is open for the user. Answered by them on 2026-12-30: the shorter words of row 27 ("yes, commit the shorter card text and check it"). Answered on 2026-12-28: that the reminders move to the server they picked once a test notification from it has rung on their iPhone, without being asked again (Q-KG, asked anew; U906: "Yes, move them when the test has passed (Recommended)"; the steps of the test come to them when that server is ready), where the reminder relay runs (Q-KF, U904: "On [their small server] (Recommended)", the small server of theirs that is nearly idle), and what a Stop does with a second thing they said aloud (Q-KA, U895; row 17). How long a lost backup waits is answered (2026-12-27: "One hour (Recommended)", U841; as released). Q-JM to Q-JZ, Q-KB to Q-KE, Q-KH and Q-KI are decided (chief's C1607, C1608, C1613, C1636, C1641, C1658, C1659, C1669, C1706, C1707, C1722, C1723, C1724, C1744, C1745, C1750, C1751, C1752, C1766 and C1820). Q-JK and Q-JL are decided (chief's C1593 and C1594; docs/progress-answered.md). Beside it, one try of a trip link on their real GitHub account, any time (docs/progress/your-checks.md).
 
-Two are with chief since 2026-12-31:
+Three are with chief since 2026-12-31:
 
 - **Q-KP, for chief: what row 31's build leaves, as a known limitation** (as old as the recap's verbs; the user hasn't spoken of it):
     > ### A ferry or a tram annai saw can be told as a walk
@@ -242,6 +242,9 @@ Two are with chief since 2026-12-31:
     > - **Revisit when:** the next change to how a way's speed is read.
     - (a) **Accept it (recommended).**
     - (b) **Keep it as planned work** for the next version: a way's speed read without its waits, a design of its own.
+- **Q-KS, for chief: one clause more in the approved entry "A reminder in the very instant annai is being closed can still be missed"** (C173). Found 2026-12-31 by forcing her request to fail at 740 points around putting annai away: none got nothing and none rang twice; where annai's own card had come up on the screen a moment before, nothing rings (89 of the 740), and the card and its line in the chat are there when they look. The entry speaks of a card "where no one sees it", not of this one. The clause: "or annai's own card for it came up on the screen just before they put annai away (Shiori's model couldn't be reached): no sound, and it is there when they look."
+    - (a) **Add it (recommended).** It takes a reminder due with annai open, her request failing, and the phone pocketed in the seconds after the card.
+    - (b) **Build it:** annai also rings one whose card came up in the last seconds: one more thing kept, and a number of seconds with nothing to rest on.
 - **Q-KR, for chief: her helper searches with annai's own services, a known limitation** (as it has always been; found 2026-12-31; the screen's words, which said otherwise, are being put right in a build at work):
     > ### Her helper searches with annai's own tools
     > - **Kind:** known limitation.
