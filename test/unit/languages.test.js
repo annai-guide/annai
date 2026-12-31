@@ -290,6 +290,8 @@ test('englishAroundName: an English sentence with a name in Han or katakana insi
     ['Where is 天安门?', true],
     ['Is ドン・キホーテ open now?', true],
     ['where is 清水寺?', true],
+    ['How much does the 高山 bus cost?', true],
+    ['Is 東京都現代美術館 open?', true], // more characters than letters
     // It ends in them: the request may be in those letters, whatever spaces and full-width marks follow.
     ['where is 清水寺', false],
     ['where is 清水寺？ ', false],
@@ -304,7 +306,10 @@ test('englishAroundName: an English sentence with a name in Han or katakana insi
     // Not two small words of English, beside the words names hold.
     ['What time does 兼六園 close?', false],
     ['Museum of the 清水寺 and gardens?', false],
+    ['The Museum of Modern Art 几点关门?', false],
     ['¿Dónde está 清水寺, por favor?', false],
+    ['Czy to jest 清水寺? Jak to daleko?', false], // one of English's words, twice
+    ['Was kostet 清水寺? Was kann man dort sehen?', false],
     // Lines a review found marked wrongly (2026-12-31).
     ['Los Angeles 到 Las Vegas 开车多久', false],
     ['Translate 你好吗', false],

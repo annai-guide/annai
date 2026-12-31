@@ -1025,8 +1025,8 @@ export class Halves {
       const heard = String(later.get(d.id) ?? d.text ?? NOT_TRANSCRIBED);
       /* en */
       const line = e.type === 'msg.user' ? koeLine(d, String(d.text ?? ''))
-        // The placeholder is annai's words, not the user's. The label says the language only where the transcript's does: by the words the entry came with.
-        : e.type === 'heard' ? `${d.dismissed ? asideLabel(d, 'koe') : `[heard${inEnglish(d.text ?? '')}]`} ${heard === NOT_TRANSCRIBED ? heard : theirs(heard)}`
+        // The placeholder is annai's words, not the user's.
+        : e.type === 'heard' ? `${d.dismissed ? asideLabel(d, 'koe') : '[heard]'} ${heard === NOT_TRANSCRIBED ? heard : theirs(heard)}`
           : e.type === 'note' && d.from === 'kokoro' ? wrapNote(String(d.text ?? ''), this.nonce, { forUser: String(d.forUser ?? ''), up: d.up })
             : e.type === 'tool.call' && d.half === 'koe' ? `[it calls] ${d.name} ${inputText(d)}`
               : e.type === 'tool.result' && d.half === 'koe' ? `[the result${d.ok === false ? ', an error' : ''}] ${theirs(String(d.content ?? ''))}`

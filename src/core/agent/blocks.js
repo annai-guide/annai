@@ -108,7 +108,7 @@ export async function conversationLines(store, events, { passed = false } = {}) 
 const askText = (d) => `${quote(d.question)} (options: ${JSON.stringify((Array.isArray(d.options) ? d.options : []).map(String))})`;
 
 /**
- * What the words before a line say of its language, ", in English", where annai is sure of it (languages.js englishAroundName):
+ * What the words before a line say of its language, ", in English", where englishAroundName (languages.js) says yes:
  * "[typed, in English]", "The user wrote, in English:". Made from the line's own words. @param {string} text
  */
 /* en */ export const inEnglish = (text) => (englishAroundName(text) ? ', in English' : '');

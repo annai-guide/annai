@@ -124,7 +124,6 @@ test('classic voice: the n-th speech-to-text request is the n-th clip\'s, and wh
 test('the words of the user that Shiori was given, and a read_trip result told from its refusal', () => {
   assert.deepEqual(heardIn("[heard]\nYes, but not that one.\n[heard] No, wait.\n[Koe asks] \"x\""), ['Yes, but not that one.', 'No, wait.']);
   assert.deepEqual(heardIn('The user said:\n系。 (heard; may be misheard as Chinese)\n<now>'), ['系。']);
-  assert.deepEqual(heardIn('The user said, in English:\nWhat is 白山市 known for?\n<now>'), ['What is 白山市 known for?']);
   assert.equal(tidy('<no speech>{pause}Yes. '), 'Yes.');
   const use = (/** @type {string} */ content, error = false) => [{ role: 'assistant', content: [{ type: 'tool_use', id: 'a', name: 'read_trip', input: {} }] }, { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'a', content, ...(error ? { is_error: true } : {}) }] }];
   assert.deepEqual(readTripResult(use('From "Testville" (t), another of the user\'s trips')), { text: 'From "Testville" (t), another of the user\'s trips', denied: false });

@@ -1026,24 +1026,15 @@ test('classic voice: a heard line that is no yes (in the microphone a tap on Shi
   assert.match(sent, /What's on tomorrow\?/, 'what they said reaches her');
 });
 
-test("an English line with a name in Han that ends annai's card unanswered says it is English in her result: typed, and said by phone dictation", async (t) => {
+test("an English line with a name in Han that ends annai's card unanswered says it is English in her result", async (t) => {
   useClock(t);
   const LINE = 'Is 一蘭 open now?';
-  const script = [call('read_trip', { trip: TV }), say('Ramen at the corner.')];
-  const typed = await gateKit(script);
-  typed.agent.send('Where did we eat in Testville?');
-  await until(() => typed.asks.length === 1);
-  typed.agent.send(LINE, { typed: true });
-  await idleAtOnce(typed);
-  assert.ok((await readResults(typed))[0].endsWith(`The user wrote, in English: ${LINE}`), (await readResults(typed))[0]);
-  const spoken = await gateKit(script, { voice: { speechIn: ['dictation'], dictation: true } });
-  spoken.agent.send('Where did we eat in Testville?');
-  await saidCard(spoken);
-  spoken.agent.tap();
-  await until(() => spoken.platform.log.includes('dictation open'));
-  spoken.platform.dictation.say(LINE);
-  await idleAtOnce(spoken);
-  assert.ok((await readResults(spoken))[0].endsWith('The user said, in English:'), (await readResults(spoken))[0]);
+  const k = await gateKit([call('read_trip', { trip: TV }), say('Ramen at the corner.')]);
+  k.agent.send('Where did we eat in Testville?');
+  await until(() => k.asks.length === 1);
+  k.agent.send(LINE, { typed: true });
+  await idleAtOnce(k);
+  assert.ok((await readResults(k))[0].endsWith(`The user wrote, in English: ${LINE}`), (await readResults(k))[0]);
 });
 
 test("classic voice: a tap on Allow while a heard line (in the microphone a tap on Shiori opened) is still being written down wins (the builder's limitation 23), and the line isn't lost", async (t) => {
