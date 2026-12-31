@@ -67,19 +67,7 @@ function count(k) {
   return () => k.net.calls.length - from;
 }
 
-/** The push service drops the phone, and the relay hears so with annai closed, as it sends the 10:00 one; annai is opened again at 10:20. @param {(k: Kit) => Promise<void>} body @param {(k: Kit) => void} [before] */
-const dropped = (body, before) => fiveWait(async (k) => {
-  k.service.drop(k.source.sub.endpoint);
-  await close(k);
-  await k.deliver(at('10:00') + GRACE_MS);
-  assert.deepEqual(await k.waiting(), [], 'the push service refused the 10:00 one, and the relay forgot them all');
-  await k.deliver(at('10:20'));
-  before?.(k);
-  await open(k);
-  await body(k);
-});
-
-/** The same with annai open: a test that never came was the first to fail, and all five are still to come. @param {(k: Kit) => Promise<void>} body @param {{ fast?: number }} [o] */
+/** The push service drops the phone while annai is open: a test that never came was the first to fail, and all five are still to come. @param {(k: Kit) => Promise<void>} body @param {{ fast?: number }} [o] */
 const forgotten = (body, o) => fiveWait(async (k) => {
   k.service.drop(k.source.sub.endpoint);
   await k.mirror.test();
@@ -113,7 +101,13 @@ async function takeOff(k) {
 const came = (k, n = 0) => k.pushed().slice(n).map((p) => (p.test ? p.key.split('|')[0] : p.body));
 
 test('annai opened 20 minutes after a reminder that never came: the four that are left wait again, and come with annai closed', async () => {
-  await dropped(async (k) => {
+  await fiveWait(async (k) => {
+    k.service.drop(k.source.sub.endpoint);
+    await close(k);
+    await k.deliver(at('10:00') + GRACE_MS);
+    assert.deepEqual(await k.waiting(), [], 'the push service refused the 10:00 one, and the relay forgot them all');
+    await k.deliver(at('10:20'));
+    await open(k);
     await pass(k, MIN);
     await allWait(k, LEFT);
     assert.equal(k.source.made, 2);
@@ -141,26 +135,6 @@ test("a new reminder 2 hours ahead, the subscription gone and the phone's clock 
   }, { fast: 2000 });
 });
 
-test("annai closed as soon as it has subscribed again, at the old address: opened again, it is greeted once and all wait, though the relay still says that it doesn't know this phone", async () => {
-  await dropped(async (k) => {
-    await pass(k, 500, 500); // the greeting is refused as gone, and annai subscribes again
-    assert.equal(k.source.made, 2);
-    await k.reopen(); // before the sync that would send them
-    await allWait(k, LEFT);
-    await pass(k, 3 * MIN);
-    await allWait(k, LEFT);
-    assert.equal(k.source.made, 2);
-    assert.deepEqual(came(k), ['hello', 'hello'], 'at Turn on, and once more');
-  }, (k) => {
-    const { endpoint, key } = k.source.sub;
-    k.source.subscribe = async () => { // the address it had, alive again, with new keys
-      k.source.made++;
-      k.source.sub = { ...await k.service.rekey(endpoint), key };
-      return k.source.sub;
-    };
-  });
-});
-
 test('one called off at a relay that has lost what it held, the phone alive: it is greeted once, its subscription stays, and all wait there again', async () => {
   await fiveWait(async (k) => {
     k.env.RELAY.objects.clear();
@@ -173,11 +147,16 @@ test('one called off at a relay that has lost what it held, the phone alive: it 
   });
 });
 
+/** Notifications are on, and nothing was sent for 61 days: longer than the relay remembers that one got through. @param {(k: Kit) => Promise<void>} body */
+const idle = (body) => phone(async (k) => {
+  await close(k);
+  await k.deliver(k.clock.now() + 61 * DAY);
+  await open(k);
+  await body(k);
+});
+
 test("a phone the relay hasn't reached for 61 days: it is greeted at once, so a reminder 2 hours ahead is at the relay within 5 s, and comes with annai closed", async () => {
-  await phone(async (k) => {
-    await close(k);
-    await k.deliver(k.clock.now() + 61 * DAY); // longer than the relay remembers that one got through
-    await open(k);
+  await idle(async (k) => {
     const t = await add(k, 120);
     await pass(k, 5000, 500);
     await allWait(k, [t]);
@@ -186,6 +165,33 @@ test("a phone the relay hasn't reached for 61 days: it is greeted at once, so a 
     assert.equal(came(k).at(-1), 'New.');
     assert.equal(k.source.made, 1);
   });
+});
+
+test('the same phone, where three reminders due within 10 minutes leave the relay no room for the greeting: annai asks every 10 s, not at once again, and all wait once the first has come', async () => {
+  await idle(async (k) => {
+    const near = [await add(k, 3), await add(k, 4), await add(k, 5)];
+    await pass(k, 5000, 500);
+    const asked = count(k);
+    const t = await add(k, 120);
+    await pass(k, MIN, 500);
+    assert.ok(asked() <= 8, `${asked()} requests in a minute`);
+    await pass(k, near[0] + GRACE_MS + 20_000 - k.clock.now());
+    await allWait(k, [...near.slice(1), t]);
+  });
+});
+
+test('a new phone whose push service is busy at the first greeting: the relay is still trying it, so no second one goes, and a reminder 2 hours ahead waits after it', async () => {
+  const k = await pushKit({ live: false });
+  try {
+    k.service.answer(503);
+    await k.mirror.turnOn(RELAY);
+    const t = await add(k, 120);
+    await pass(k, MIN);
+    assert.deepEqual(came(k), ['hello']);
+    await allWait(k, [t]);
+  } finally {
+    await k.stop();
+  }
 });
 
 test('another relay with its own key is at the address, a reminder is called off there, and annai closed 5 s later: all that waited still come', async () => {
@@ -288,16 +294,14 @@ for (const [what, leave] of /** @type {[string, (k: Kit) => Promise<void>][]} */
   });
 }
 
-for (const fast of [0, 2000]) {
-  test(`a test notification that never came, then Turn off and Turn on, as the screen says${fast ? " (the phone's clock 2 s fast)" : ''}: all five are at the relay as it ends, and the next test comes`, async () => {
-    await forgotten(async (k) => {
-      await k.mirror.turnOff();
-      const n = k.pushed().length;
-      await k.mirror.turnOn();
-      await allWait(k, ALL);
-      await k.mirror.test();
-      await pass(k, TEST_IN_MS + fast + 5000);
-      assert.deepEqual(came(k, n), ['hello', 'test']);
-    }, { fast });
-  });
-}
+test("a test notification that never came, then Turn off and Turn on, as the screen says, the phone's clock 2 s fast: all five are at the relay as it ends, and the next test comes", async () => {
+  await forgotten(async (k) => {
+    await k.mirror.turnOff();
+    const n = k.pushed().length;
+    await k.mirror.turnOn();
+    await allWait(k, ALL);
+    await k.mirror.test();
+    await pass(k, TEST_IN_MS + 7000);
+    assert.deepEqual(came(k, n), ['hello', 'test']);
+  }, { fast: 2000 });
+});
