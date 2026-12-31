@@ -181,9 +181,6 @@ export function legsOf(points) {
       legs.push({ kind: 'move', from, to: points[b].at, km: Math.round(m / 100) / 10, mode, gap });
       return;
     }
-    // Beside such a row, what annai saw is a way of its own where it has two steps or lasts a minute: one step in under a minute may be one wrong position.
-    /** @param {number} i @param {number} t @param {number} j */
-    const part = (i, t, j) => (j > i + 1 || points[j].at - t >= MIN) && move(i, t, j);
     part(a, from, cuts[0] - 1);
     cuts.forEach((k, i) => {
       legs.push(over(k));
@@ -193,10 +190,15 @@ export function legsOf(points) {
       part(s, points[s].at, j);
     });
   };
+  /**
+   * A way with no stop at one of its ends (the road's first and last, or one beside an unseen hour) is told where it has two steps or lasts a minute: one step in under
+   * a minute may be one wrong position. Between two stops they did move. @param {number} i @param {number} t @param {number} j
+   */
+  const part = (i, t, j) => (j > i + 1 || points[j].at - t >= MIN) && move(i, t, j);
   let last = 0;
   let left = n ? points[0].at : 0;
   for (const r of runs) {
-    move(last, left, r.i);
+    (legs.length ? move : part)(last, left, r.i);
     const p = points[r.best];
     /** @type {[number, number][]} */
     const unseen = [];
@@ -208,7 +210,7 @@ export function legsOf(points) {
     left = till(points[last]);
     legs.push({ kind: 'stay', lat: p.lat, lng: p.lng, from: points[r.i].at, to: left, unseen });
   }
-  if (n) move(last, left, n - 1);
+  if (n) part(last, left, n - 1);
   return legs;
 }
 

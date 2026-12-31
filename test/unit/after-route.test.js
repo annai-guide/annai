@@ -196,8 +196,8 @@ test("a way's speed is not told by a short first step out of a stop; it is by th
   const stop = [visit(0, 0), visit(100, 1, 20)];
   // 150 m in a second, then 100 m in a minute: walked.
   assert.deepEqual(modes(...stop, visit(250, 20 + 1 / 60), visit(350, 21 + 1 / 60)), [[20, 'walk']]);
-  // Nothing else to time it: 130 m, all of it the first step.
-  assert.deepEqual(modes(...stop, visit(230, 20 + 1 / 60)), [[20, 'walk']]);
+  // Nothing else to time it: 130 m to the next stop, all of it the first step.
+  assert.deepEqual(modes(...stop, visit(230, 20 + 1 / 60, 40)), [[20, 'walk']]);
   // No stop before it: the road's first step counts (190 m in 10 s, then 60 m in 40 s).
   assert.deepEqual(modes(visit(0, 0), visit(190, 1 / 6), visit(250, 5 / 6)), [[0, 'drive']]);
   // A first step over 200 m counts: 900 m in three minutes, then 100 m in two.
@@ -260,6 +260,9 @@ test('what annai saw does not tell an hour unseen, nor a walk a jump too fast fo
   // One step in under a minute may be one wrong position: no row. The last before the lock, 900 m off; the trip's first, 1.3 km off and right 4 s later;
   assert.deepEqual(ways(inn, visit(900, 30.2), visit(90_000, 100, 130)), [['unseen', 30, 100]]);
   assert.deepEqual(ways(visit(-1300, 0), visit(0, 4 / 60), visit(30_000, 90, 120)), [['unseen', 0, 90]]);
+  // the same two with nothing unseen beside them: annai stays open there, or isn't opened again;
+  assert.deepEqual(ways(visit(-1300, 0), visit(0, 4 / 60, 30)), []);
+  assert.deepEqual(ways(inn, visit(900, 30.2)), []);
   // and three positions of a drive seen for 9 s, the first left out as rough: the one step left is not told as a walk.
   assert.deepEqual(ways(inn, ...walked, visit(90_000, 100), visit(90_125, 100 + 4.5 / 60), visit(90_250, 100 + 9 / 60), visit(190_000, 170, 200)),
     [['walk', 32, 36], ['unseen', 36, 100], ['unseen', 100, 170]]);
