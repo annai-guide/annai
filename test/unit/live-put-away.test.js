@@ -175,6 +175,46 @@ test('put away in the very moment it comes due: it rings once', async () => {
   } finally { await e.stop(); }
 });
 
+/** Her request for the due reminder, held until it fails. */
+async function failing() {
+  /** @type {(v?: unknown) => void} */
+  let fail = () => {};
+  const gate = new Promise((r) => { fail = r; });
+  const k = await agentKit([[{ error: 'network' }]], { halves: true, hold: () => gate });
+  const e = await annai(k);
+  /** @type {string[]} */
+  const cards = [];
+  k.agent.on('notice', (/** @type {any} */ n) => { if (n.title === 'Reminder') cards.push(n.body); });
+  await e.due();
+  assert.deepEqual(owed(k), [TEXT], 'she is asked, and it is still owed');
+  return { k, e, cards, fail, stop: async () => { fail(); await e.stop(); } };
+}
+
+test('her request fails in the moment annai is put away: the phone rings once; the card annai then draws and its line in the chat are there on coming back', async () => {
+  const { k, e, cards, fail, stop } = await failing();
+  try {
+    fail();
+    await e.hide();
+    assert.deepEqual(bodies(e), [TEXT]);
+    await until(() => cards.length > 0, 5000);
+    await e.back();
+    assert.deepEqual(bodies(e), [TEXT]);
+    assert.deepEqual([cards.length, (await k.events(['reminder'])).length, owed(k)], [1, 1, []]);
+  } finally { await stop(); }
+});
+
+test("her request failed and annai's own card came up in view, then annai is put away: nothing rings; the card and its line in the chat are what they find", async () => {
+  const { k, e, cards, fail, stop } = await failing();
+  try {
+    fail();
+    await until(() => cards.length > 0 && !owed(k).length, 5000);
+    await e.hide();
+    await e.back();
+    assert.deepEqual(bodies(e), []);
+    assert.deepEqual([cards.length, (await k.events(['reminder'])).length], [1, 1]);
+  } finally { await stop(); }
+});
+
 test('live mode is in the middle of a slow read as annai goes out of view: it rings at once, in plain words, not when that is over', async () => {
   const k = await agentKit([[asleep]], { koe: { type: [asleep] }, hold: never });
   const e = await annai(k, { fallback: LINKED });
