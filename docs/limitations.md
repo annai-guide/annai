@@ -1388,10 +1388,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the next change to the relay: it keeps for a while that a phone's subscription is gone and says so at its next request, and the test button then subscribes anew, as it does for a phone that has none.
 
 ### Reminders waiting at a relay whose key was changed don't come until annai next sends it something
-- **Kind:** deferred.
+- **Kind:** known limitation.
 - **What the traveller sees:** whoever runs the relay gave it another key. The reminders already waiting there don't come, though Settings → Notifications says they wait. The next new reminder sends them all anew, and so does "Send a test notification".
-- **Why:** annai hears of a new key only as it sends something. A move to another machine isn't this: the old relay keeps its key and sends what it has.
-- **Revisit when:** the next change to the relay, or a relay in use gets a new key in place. annai would then ask for the key once as it starts.
+- **Why:** only whoever runs the relay can cause it, and the relay's README tells them. A move to another machine isn't this: the old relay keeps its key and sends what it has.
+- **Revisit when:** a relay in use gets a new key in place. annai would then name its key as it calls a reminder off.
+- **Approved:** 2026-12-31, chief's decision C1896 (not the user's words), Q-KM option (a); undo: "keep it deferred".
 
 ### After a refused test notification the button it names shows only once the screen is opened again
 - **Kind:** deferred.
