@@ -830,8 +830,9 @@ export class PushMirror {
     if (e.passing || early) {
       // In the background, there is nothing for the user to do; one at an old relay says it keeps trying itself.
       st.problem = { message, said: e.said, at: now, needsYou: false, ...(e.said.why === 'old' ? {} : { again: true }) };
-      // With the push service not reached the phone has no subscription, so nothing reaches a closed annai: whoever closes it now has to know.
-      if (e.said.why === 'push') this.#warn('push', sentences(problemWords(st.problem), t`Until then, reminders reach you only while annai is open.`));
+      // With the push service not reached the phone has no subscription, so nothing reaches a closed annai: whoever closes it now has to know. Two short lines,
+      // or a phone 390 px wide shows the title alone (notices.js, fit); the reason is on the Notifications screen.
+      if (e.said.why === 'push') this.#warn('push', sentences(t`Reminders reach you only while annai is open.`, t`annai tries again by itself.`));
       // A Retry-After is whole seconds: under one, it is read as one.
       const wait = e.retryAfter ? Math.max(1, e.retryAfter) * 1000 : Math.min(30 * MIN, MIN * 2 ** this.#retries);
       this.#retries++;

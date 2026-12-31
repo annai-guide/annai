@@ -790,9 +790,9 @@ function unreached(k) {
   return push;
 }
 
-/** What the Notifications screen says of a push service that isn't reached, and its card: the same words, then what closing annai costs. */
+/** What the Notifications screen says of a push service that isn't reached (why), and its card (what closing annai costs). */
 const UNREACHED_WORDS = "The phone's push service couldn't be reached. annai tries again by itself.";
-const UNREACHED_CARD = { title: 'Notifications are off', body: `${UNREACHED_WORDS} Until then, reminders reach you only while annai is open.` };
+const UNREACHED_CARD = { title: 'Notifications are off', body: 'Reminders reach you only while annai is open. annai tries again by itself.' };
 
 /** The screens' words of a failure hold these. @param {RegExp} words */
 const says = (words) => (/** @type {any} */ e) => words.test(e.shown);
@@ -2155,6 +2155,7 @@ test('a problem that needs the user goes once a sync gets through with nothing l
     await k.mirror.turnOff();
     await k.mirror.sync(); // the call-off that waits is refused
     assert.equal((await k.mirror.status()).problem?.needsYou, true);
+    assert.deepEqual(k.notices, [], 'no card: the traveller turned them off');
     k.mirror.fetch = real;
     await k.mirror.sync();
     assert.deepEqual(await k.waiting(), [], 'called off');

@@ -929,7 +929,7 @@ luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifica
 1sqfmh1	ok	Turn notifications on first.	请先开启通知。	src/core/push/mirror.js:407	
 1hoeukd	ok	A test: reminders reach this phone through the relay.	测试：提醒会通过中继送达这部手机。	src/core/push/mirror.js:414	
 1gmsel8	ok	Notifications are off	通知已关闭	src/core/push/mirror.js:594	
-1bce3hh	ok	Until then, reminders reach you only while annai is open.	在那之前，只有 annai 打开时才会收到提醒。	src/core/push/mirror.js:834	
+14mnjz8	ok	Reminders reach you only while annai is open.	只有 annai 打开时才会收到提醒。	src/core/push/mirror.js:835	
 4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中继地址必须以 https:// 开头（http:// 仅限测试用的 localhost）。	src/core/push/relay-client.js:18	
 1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	手机当前没有网络连接。恢复联网后，annai 会把提醒发送到中继。	src/core/push/relay-client.js:26	
 z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annai 的离线服务尚未启动，请稍后再试。	src/core/push/relay-client.js:27	
