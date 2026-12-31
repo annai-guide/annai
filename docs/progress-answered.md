@@ -2,6 +2,50 @@
 
 The entries of docs/progress.md's "Waiting for the user" that are decided by chief, answered by the user, withdrawn, or told to the user, moved here word for word on 2026-12-19 (the user, 2026-12-19: "cleanup / archive their progress file so they don't explode their context"). Newest first, as they stood. Open questions stay in docs/progress.md; open work an entry left has its own row there.
 
+- **Q-KX decided by chief (C1912, chief's decision, not the user's words; Thu 2026-12-31): option (a).** Undo words: "keep it as planned work: the languages the traveller lists taken into the rule". The question as it stood:
+  - **Q-KX, for chief: what row 34's build leaves, as a known limitation** (as old as annai where nothing is marked; the English half is new with the build, and rare):
+      > ### An English line with a Chinese or Japanese name in it can still be answered in the wrong language
+      > - **Kind:** known limitation.
+      > - **What the traveller sees:** Chinese or Japanese, now and then, and more often where the line is short, ends in the name or has hiragana in it ("where is 清水寺", "Is すき家 open?"); or English, where a Chinese or Japanese request follows an English sentence ("Please do not disturb 翻译."), or a Dutch, German, Danish or Polish line holds such a name and two words English has too.
+      > - **Why:** a model goes by the letters it sees; annai tells it the line is English only where a few small words and the letters say so, as a wrong mark is worse than none.
+      > - **Revisit when:** a traveller reports one.
+      - (a) **Accept it (recommended).** The rule was cut down from a wider one that marked ordinary lines wrongly.
+      - (b) **Keep it as planned work:** the languages the traveller lists taken into the rule, which ends the last of these and nothing else.
+- **Q-KW decided by chief (C1913, chief's decision, not the user's words; Thu 2026-12-31): option (a).** Undo words: "keep it as planned work: a rule that also reads how accurate a position claims to be". The question as it stood:
+  - **Q-KW, for chief: what else row 31's build leaves, as a known limitation** (as old as the recap: the same rows stood there before it; two rounds and a last look from the top tried the rules that would end it, and each lost true ways):
+      > ### One wrong position can read as a short walk or drive
+      > - **Kind:** known limitation.
+      > - **What the traveller sees:** a way they never went, where the phone was wrong once as it was locked, or at the end of a look: "Walked 0.7 mi · 10 hr, 30 min (partly unseen)" for a night at the inn, or "Drove 0.6 mi · 20 min (partly unseen)". The day's distance counts it.
+      > - **Why:** it looks like a real move and can claim to be accurate; the rules tried against it lost ways annai did see.
+      > - **Revisit when:** a traveller reads one.
+      - (a) **Accept it (recommended).**
+      - (b) **Keep it as planned work:** a rule that also reads how accurate a position claims to be; the one form counted told a little more distance and more false rows, not fewer.
+- **Q-KV decided by chief (C1914, chief's decision, not the user's words; Thu 2026-12-31): option (a).** Undo words: "build it: a flight with no arrival time keeps the last day open for some hours more". The question as it stood:
+  - **Q-KV, for chief: a few words more in the approved entry "The recap and Replay hold the trip's dates, and nothing outside them"** (C1572). A flight home on the trip's last day whose arrival time isn't stored (Shiori leaves out what a confirmation doesn't print): the last day then ends at midnight where the flight left, so a landing after that hour isn't in the recap or Replay. The entry says this of flights that aren't in the plan. The words: "Where a trip crosses time zones and its flights aren't in the plan, **or the flight home has no arrival time**, the first or the last day can begin or end some hours off; …".
+      - (a) **Add them (recommended).** A day more in Details brings the landing in, as the entry says already.
+      - (b) **Build it:** a flight with no arrival time keeps the last day open for some hours more: a number with nothing to rest on, and hours at home come in with it.
+- **Q-KS decided by chief (C1915, chief's decision, not the user's words; Thu 2026-12-31): option (a).** Undo words: "build it: annai also rings one whose card came up in the last seconds". The question as it stood:
+  - **Q-KS, for chief: one clause more in the approved entry "A reminder in the very instant annai is being closed can still be missed"** (C173). Found 2026-12-31 by forcing her request to fail at 740 points around putting annai away: none got nothing and none rang twice; where annai's own card had come up on the screen a moment before, nothing rings (89 of the 740), and the card and its line in the chat are there when they look. The entry speaks of a card "where no one sees it", not of this one. The clause: "or annai's own card for it came up on the screen just before they put annai away (Shiori's model couldn't be reached): no sound, and it is there when they look."
+      - (a) **Add it (recommended).** It takes a reminder due with annai open, her request failing, and the phone pocketed in the seconds after the card.
+      - (b) **Build it:** annai also rings one whose card came up in the last seconds: one more thing kept, and a number of seconds with nothing to rest on.
+- **Q-KR decided by chief (C1916, chief's decision, not the user's words; Thu 2026-12-31): option (a).** Undo words: "build it: the helper searches with its own model's search where it has one". The question as it stood:
+  - **Q-KR, for chief: her helper searches with annai's own services, a known limitation** (as it has always been; found 2026-12-31; the screen's words, which said otherwise, are being put right in a build at work):
+      > ### Her helper searches with annai's own tools
+      > - **Kind:** known limitation.
+      > - **What the traveller sees:** with Search via or Fetch via set to the model's own, or on Auto with a model that has its own, a task Shiori hands to her helper still searches through annai's services (Exa first) and reads pages with annai's fetch. Off holds for the helper too. The Trace shows each request.
+      > - **Why:** the helper runs on the Utility model, and its request turns on no model's own tools. Turning them on would be a second, priced path, and one provider wants such an answer shown to the user, which a helper's isn't.
+      > - **Revisit when:** a traveller needs nothing sent to those services while the helper still searches.
+      - (a) **Accept it (recommended).**
+      - (b) **Build it:** the helper searches with its own model's search where it has one, at that provider's price.
+- **Q-KP decided by chief (C1911, chief's decision, not the user's words; Thu 2026-12-31): option (a).** Undo words: "keep it as planned work: a way's speed read without its waits". The question as it stood:
+  - **Q-KP, for chief: what row 31's build leaves, as a known limitation** (as old as the recap's verbs; the user hasn't spoken of it):
+      > ### A ferry or a tram annai saw can be told as a walk
+      > - **Kind:** known limitation.
+      > - **What the traveller sees:** a ferry of 6.5 mi, seen for 19 minutes with a wait and a walk around it, reads "Walked 3.7 mi · 1 hr, 5 min". A flight of under an hour between two looks still reads "Drove", as the ride around it does.
+      > - **Why:** how they went is told by the average speed of what annai saw, the waits included.
+      > - **Revisit when:** the next change to how a way's speed is read.
+      - (a) **Accept it (recommended).**
+      - (b) **Keep it as planned work** for the next version: a way's speed read without its waits, a design of its own.
 - **Q-KO decided by chief (C1898, chief's decision, not the user's words; Thu 2026-12-31): option (a).** Undo words: one of (b), (c), (d). The question as it stood:
   - **Q-KO, for chief: what the line with a prepared place's opening hours says, and a known limitation** (row 35). Today it says "9:00–16:00 · checked Fri, Jan 8", in annai's own voice, but annai only knows that Shiori wrote the hours down with that date. On a free model 5 of 17 such lines stood in none of her look-ups (one wrong by an hour, one another restaurant's), on Claude none of 48. "Checked" is the spec's word, not the user's; no words of theirs are dropped.
       - (a) **"noted by Shiori on Fri, Jan 8", and the limitation below (recommended).** One line in four languages; the hours, the date and Open in Maps stay.
