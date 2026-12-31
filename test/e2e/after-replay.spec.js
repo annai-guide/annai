@@ -15,7 +15,7 @@ test('the replay: the timeline, the route on a flat map and in words, scrubbing 
   const timeline = page.getByRole('list', { name: 'Timeline' });
   await expect(timeline.getByRole('button')).toHaveText([
     /^\d\d:\d\dDrove \d+(\.\d)? mi · 30 min$/, /Bixby Creek Bridge · 20 min · stamp/, /^09:35Shiori: Bixby Creek Bridge$/,
-    /^09:36You: Sam wants to see the sea lions\.$/, /^09:45Photo 2026-11-27-0945\.jpg$/, /^\d\d:\d\dDrove .*partly unseen/, /^16:40–18:15Hearst Castle · 1 hr, 35 min$/,
+    /^09:36You: Sam wants to see the sea lions\.$/, /^09:45Photo 2026-11-27-0945\.jpg$/, /^\d\d:\d\dDrove \d+(\.\d)? mi · 40 min$/, /^10:30–16:40Went on · 6 hr, 10 min unseen$/, /^16:40–18:15Hearst Castle · 1 hr, 35 min$/,
   ]);
   await expect(timeline.locator('li.card')).toHaveCount(0); // a card entry isn't drawn as a card box
   const map = page.getByRole('img', { name: /^The route: \d+(\.\d)? mi on the road, from Bixby Creek Bridge to Hearst Castle, with 2 stops and 1 stamp\.$/ });
@@ -71,7 +71,7 @@ test("the replay of a trip planned weeks before opens as the trip begins, with i
   await expect(page.locator('.trip-files')).toContainText('Test Harbour Inn');
   await page.getByRole('link', { name: 'Replay' }).click();
   const timeline = page.getByRole('list', { name: 'Timeline' });
-  await expect(timeline.getByRole('button')).toHaveCount(7); // the morning's own, as in the test above
+  await expect(timeline.getByRole('button')).toHaveCount(8); // the morning's own, as in the test above
   await expect(timeline).not.toContainText('Plan us a weekend');
   await expect(timeline).not.toContainText('Ticket office');
   await expect(timeline).not.toContainText('confirmation');
@@ -97,7 +97,7 @@ test('a photo with no date, added after the trip, is listed after its timeline a
     store.close();
   }, trip);
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/replay`);
-  await expect(page.getByRole('list', { name: 'Timeline' }).getByRole('button')).toHaveCount(7); // the morning's own
+  await expect(page.getByRole('list', { name: 'Timeline' }).getByRole('button')).toHaveCount(8); // the morning's own
   await page.getByRole('region', { name: 'Photos with no date' }).getByRole('link', { name: 'friend.png' }).click();
   await expect(page.locator('.preview img')).toHaveAttribute('src', /^blob:/);
   await page.locator('.crumbs').getByRole('link', { name: 'Replay' }).click();

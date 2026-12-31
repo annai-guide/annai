@@ -39,6 +39,19 @@ test('the whole trip, or a day of it: the drawn route, its entries and stamps, a
   assert.deepEqual(PLAY_SPEEDS.map(([v]) => v), [60, 600, 3600]);
 });
 
+test('a route with no distance says that none was recorded only over a map that draws nothing; over a drawn piece, the counts alone (spec §13)', async () => {
+  const k = await liveKit({ live: false });
+  await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
+  const words = async () => /** @type {any} */ (replayOf(await readJourney({ store: k.store, ws: k.ws, trip: k.trip }))).words;
+  const seen = (/** @type {number} */ m, /** @type {string} */ hm) => logEvent(k.store, k.trip, { type: 'location', data: off(BIXBY, m, 0) }, at(hm));
+  await seen(0, '09:00');
+  assert.equal(await words(), 'No route was recorded. 0 stops and 0 stamps.', 'one position draws nothing');
+  await seen(60, '09:01'); // 60 m on: too little to be a way, and a line on the map
+  assert.equal(await words(), '0 stops and 0 stamps.');
+  await seen(40, '09:20');
+  assert.equal(await words(), '1 stop and 0 stamps.');
+});
+
 test('what was so at a moment: where, the last entry reached, the stamps so far, how much of the route is behind', async () => {
   const r = /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(await morning(), '2026-11-27'));
   const before = momentAt(r, at('08:00'));
@@ -48,7 +61,7 @@ test('what was so at a moment: where, the last entry reached, the stamps so far,
   assert.equal(bridge.stamps, 1);
   assert.equal(/** @type {any} */ (r.entries[bridge.index]).kind, 'said'); // the words at 09:36 were the last thing reached
   const onTheWay = momentAt(r, at('12:00'));
-  assert.deepEqual([momentAt(r, at('10:00')).where, onTheWay.where], ['After Bixby Creek Bridge', 'After Bixby Creek Bridge']); // annai saw only a part of this drive
+  assert.deepEqual([momentAt(r, at('10:00')).where, onTheWay.where], ['Driving from Bixby Creek Bridge', 'After Bixby Creek Bridge']); // annai saw the drive to Nepenthe, and nothing after it
   assert.ok(onTheWay.done[0] > 0 && Math.abs(onTheWay.done[0] - r.lengths[0]) < 1, 'the first piece is all behind, held during the jump');
   const [x, y] = /** @type {[number, number]} */ (onTheWay.xy);
   const [nx, ny] = r.map.xy(NEPENTHE);
@@ -99,7 +112,8 @@ test('each timeline entry in a few words', async () => {
   assert.equal(lines[1].text, 'Bixby Creek Bridge · 20 min · stamp');
   assert.deepEqual(lines[2], { when: '09:35', text: 'Shiori: Bixby Creek Bridge' });
   assert.deepEqual(lines[3], { when: '09:36', text: 'You said: Can we stop at Nepenthe?' });
-  assert.match(lines[4].text, /^Drove \d+(\.\d)? mi · 6 hr, \d+ min \(partly unseen\)$/);
+  assert.match(lines[4].text, /^Drove \d+(\.\d)? mi · 40 min$/);
+  assert.deepEqual(lines[5], { when: '10:30–16:40', text: 'Went on · 6 hr, 10 min unseen' });
   assert.equal(entryLine({ kind: 'photo', at: at('10:00'), path: '/files/2026-11-27-1000.webp', hash: 'h', type: 'image/webp', size: 1, width: null, height: null, place: null }, LA).text, 'Photo 2026-11-27-1000.webp');
   assert.equal(entryLine({ kind: 'stay', at: at('10:00'), to: at('10:30'), lat: 1, lng: 1, name: null, stamp: null }, LA).text, 'A stop · 30 min');
   /** @type {[number, number][]} */

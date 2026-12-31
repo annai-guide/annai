@@ -42,7 +42,8 @@ test('the recap is written from the journey in words and lists, never the raw tr
   assert.match(text, /Times are local, in America\/Los_Angeles\./);
   assert.match(text, /Travel party: Alex, driver; Sam, age 12, likes tide pools\./);
   assert.match(text, /2026-11-27\t09:2\d\t09:5\d\tstayed\tBixby Creek Bridge\t\tyes/);
-  assert.match(text, /\tdrove \(partly unseen\)\t/);
+  assert.match(text, /^2026-11-27\t09:50\t10:30\tdrove\t\t[\d.]+\t$/m);
+  assert.match(text, /^2026-11-27\t10:30\t16:40\twent on \(unseen: /m);
   assert.match(text, /stayed\tHearst Castle/); // two points of it an hour and a half apart, but the log has no `stood`: annai can't say it wasn't looking
   assert.match(text, /2026-11-27 09:35\tShiori \(card\)\tBixby Creek Bridge: Built in 1932\./);
   assert.match(text, /2026-11-27 09:36\ttraveler\tSam wants to see the sea lions\./);
@@ -138,7 +139,8 @@ test('a stop or a drive that ends on another day says that day; one that ends on
   assert.match(await text([]), /^2026-11-27\t16:40\t18:15\tstayed[^\t]*\tHearst Castle\t/m);
   assert.match(await text([[at('07:40', '2026-11-28'), HEARST]]), /^2026-11-27\t16:40\t2026-11-28 07:40\tstayed[^\t]*\tHearst Castle\t/m);
   const road = Array.from({ length: 11 }, (_, i) => /** @type {[number, any]} */ ([at('23:50') + i * 120_000, { lat: BIXBY.lat - i * 0.009, lng: BIXBY.lng }]));
-  assert.match(await text(road), /^2026-11-27\t18:15\t2026-11-28 00:10\tdrove /m);
+  // Last seen at the castle at 18:15, and from 23:50 on the road, 100 km off: they drove from then.
+  assert.match(await text(road), /^2026-11-27\t18:15\t23:50\twent on [^\n]*\n2026-11-27\t23:50\t2026-11-28 00:10\tdrove\t/m);
 });
 
 test('a stop annai did not watch for an hour or more in one go says so, and a photo with no position of its own taken then gets no name', async () => {
