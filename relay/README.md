@@ -12,7 +12,7 @@ phone's reminders and wakes with its alarm at the next one's time. It has no dep
 
 - `GET /v1/vapid`: the relay's public key, which phones subscribe with.
 - `POST /v1/schedule`: a reminder, `Authorization: Bearer <cancel token>` and JSON `{ endpoint, key, sendAt, ttl?, urgency?, payload, id? }`. Answers `201 { id, sendAt }`. A reminder due now is sent in the same request: `201 { id, sendAt, sent: true }`, or 410 when the phone's subscription no longer exists. Once a reminder is sent, in its own request or at its time, its id and token are remembered for 5 minutes after, so the same request sent again (its answer lost on the way) answers the same and sends nothing. `endpoint` is the browser's `PushSubscription.endpoint` as it is: written another way, it is refused.
-- `DELETE /v1/schedule/:id`, with the same `Authorization`. Answers 204, or 404 when no such reminder waits: `missing`, or `unconfirmed` for a phone no notification has got through to (or none since its push service said it is gone). At `unconfirmed`, annai sends another "notifications are on" and then every reminder anew.
+- `DELETE /v1/schedule/:id`, with the same `Authorization`. Answers 204, or 404 when no such reminder waits: `missing`, or `unconfirmed` for a phone no notification has got through to (or none since its push service said it is gone). At `unconfirmed`, while others still wait, annai sends another "notifications are on" and then every reminder anew.
 
 Limits:
 - an encrypted reminder: up to 4 KB;
@@ -219,8 +219,8 @@ A release never starts a relay that is disabled, at home or on the server: disab
 
 At its next reminder, or the next one it calls off while others wait, a phone finds the new key, subscribes again by itself (one
 more notification that they are on), and hands the new relay every reminder. Why step 2 waits for a moment with nothing waiting: the
-last one a phone has waiting, called off after the change, still comes from the old relay; and a phone whose annai is closed in the
-middle of that has its reminders at neither relay until annai is opened.
+last one a phone has waiting, called off after the change, still comes from the old relay; and a phone whose annai is closed while it
+subscribes again has its reminders at neither relay until annai is opened.
 
 ### Going back to an older release
 
