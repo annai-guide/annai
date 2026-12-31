@@ -1937,7 +1937,7 @@ jurxnc	ok	annai won't say it by itself any more.	annai 不会再自动朗读。	
 39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	所有声音都无法朗读。各声音的返回信息见“记录”，请在设置 → 模型中检查。	src/ui/screens/item.js:128	
 kki4a5	ok	What Shiori says here	Shiori 在这里会说的话	src/ui/screens/item.js:136	
 1bi4ul0	ok	Hours	营业时间	src/ui/screens/item.js:155	Note: the opening hours Shiori noted for a place; her text and "noted by Shiori on" a day follow it on the line. They are her notes, and annai can't tell whether she looked them up: no word for checked, looked up or as of.
-nuhr1p	draft	noted by Shiori on {0}	Shiori 记录于{0}	src/ui/screens/item.js:157	{0} = day(hours.checked, true); Note: after a place's opening hours, the day Shiori wrote them down; who first, as Shiori 添加; 记录于 as apps date an entry (记于 reads as a diary's signature); not 查询 or 核实, which say more than annai knows. No space before {0}: it is a Chinese date (4月1日周四).
+nuhr1p	ok	noted by Shiori on {0}	Shiori 记录于{0}	src/ui/screens/item.js:157	{0} = day(hours.checked, true); Note: after a place's opening hours, the day Shiori wrote them down; who first, as Shiori 添加; 记录于 as apps date an entry (记于 reads as a diary's signature); not 查询 or 核实, which say more than annai knows. No space before {0}: it is a Chinese date (4月1日周四).
 1kthpo7	ok	Other places	备选地点	src/ui/screens/item.js:172	
 18lvyqy	ok	{0} is the plan now. {1} is under Other places.	已改为“{0}”，“{1}”已移到“备选地点”。	src/ui/screens/item.js:183	{0} = nameOf(after); {1} = nameOf(before)
 1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	这个地点已有变动，或已不在备选地点中，无法更换。	src/ui/screens/item.js:185	

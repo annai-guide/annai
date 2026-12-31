@@ -405,7 +405,7 @@ for (const undo of ['Go here instead', 'the Undo chip']) {
 // The day follows her hours on the same line, so a long one wraps on a phone (.details .hours); a run of text with no space in it breaks too.
 test('at 360 px long hours and the words after them wrap inside the screen, the last word in view, the item\'s own and another place\'s alike', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
-  const long = { text: `Mon–Thu 11:30–15:00 and 17:30–21:00, Fri–Sun 11:00–22:00, closed the first Wednesday of the month; www.${'cliffside-diner-'.repeat(4)}example.com`, checked: '2027-04-01' };
+  const long = { text: `Mon–Thu 11:30–15:00 and 17:30–21:00, Fri–Sun 11:00–22:00, closed the first Wednesday of the month; www.${'cliffsidediner'.repeat(4)}.example.com`, checked: '2027-04-01' };
   await itinerary(page, { ...PLAN, '/plan/lunch.json': { ...LUNCH, hours: long, alternatives: [{ ...LUNCH.alternatives[0], hours: long }] } });
   await page.getByRole('tabpanel').getByRole('link', { name: /Lunch at Cliffside Diner/ }).click();
   const lines = page.locator('.details .hours');

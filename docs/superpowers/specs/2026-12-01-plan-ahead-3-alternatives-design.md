@@ -511,7 +511,7 @@ The English source, then l10n/ja.tsv, zh-Hans.tsv, zh-Hant.tsv (drafts to the st
 | Go here instead | こちらに変更 | 改去这里 | 改去這裡 |
 | {0} is the plan now. {1} is under Other places. | {0}に変更しました。{1}は「ほかの候補」にあります。 | 已改为“{0}”，“{1}”已移到“备选地点”。 | 已改為「{0}」，「{1}」已移到「其他選擇」。 |
 | Hours | 営業時間 | 营业时间 | 營業時間 |
-| noted by Shiori on {0} | Shioriが{0}にメモ | Shiori 记录于{0} | Shiori 記錄於{0} |
+| noted by Shiori on {0} | Shioriが{0}に記入 | Shiori 记录于{0} | Shiori 記錄於{0} |
 | # other place / # other places | ほかの候補#か所 | 另有 # 个备选地点 | 還有 # 個選擇 |
 | That place has changed or isn't among this item's other places any more, so nothing was switched. | この場所の情報が更新されたか、候補から外れたため、変更できませんでした。 | 这个地点已有变动，或已不在备选地点中，无法更换。 | 這個地點已有變動，或已不在清單中，無法更換。 |
 
