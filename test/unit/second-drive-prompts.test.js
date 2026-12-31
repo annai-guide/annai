@@ -514,10 +514,10 @@ test('the conversation so far marks typed lines the same way', async () => {
 
 
 // Fix pass 1, labels (RULES 10: one question, one answer): one writer for what the user sent, in every place Koe reads it.
-test('a line that mixes writing ends its label with its language, wherever the label is made: typed, meanwhile, claimed, photo; a tap and a line in one kind of letters read as before', () => {
+test('an English line with a name in Han or katakana says it is English, wherever its label is made: typed, meanwhile, claimed, photo; a tap, a Chinese line and a line in one kind of letters read as before', () => {
   assert.equal(koeLine({}, 'What is 白山市 known for?'), '[typed, in English] What is 白山市 known for?');
-  assert.equal(koeLine({}, 'Big Sur 今天开门吗？', { quoted: true }), '[typed, in Chinese] "Big Sur 今天开门吗？"');
-  assert.equal(koeLine({ meanwhile: true }, 'Nepentheは何時まで？'), '[meanwhile, the user wrote, in Japanese] Nepentheは何時まで？');
+  assert.equal(koeLine({}, 'Big Sur 今天开门吗？', { quoted: true }), '[typed] "Big Sur 今天开门吗？"');
+  assert.equal(koeLine({ meanwhile: true }, 'Where is 清水寺?'), '[meanwhile, the user wrote, in English] Where is 清水寺?');
   assert.equal(koeLine({ claim: 's-1', line: 's-1' }, 'Is 一蘭 open now?'), '[heard while you were thinking, in English] "Is 一蘭 open now?"');
   assert.equal(claimLine('Is 一蘭 open now?'), '[the user says this was for you, in English] "Is 一蘭 open now?"');
   assert.equal(blockFor({ type: 'msg.user', data: { split: true } }, { text: 'Is 一蘭 open now?' }), '[the user typed, in English] "Is 一蘭 open now?"');

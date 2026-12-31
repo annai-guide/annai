@@ -1,4 +1,4 @@
-import { claimLine, quote, conversationLines, sentWords, USER_LINES } from './blocks.js';
+import { claimLine, quote, conversationLines, sentWords, inEnglish, USER_LINES } from './blocks.js';
 import { ME, TODO_FILE, newId, fileEnd } from '../scopes.js';
 import { readAppSettings } from '../settings.js';
 import { languageSettings, strayLanguage } from '../languages.js';
@@ -397,7 +397,7 @@ const EARLIER = Object.freeze({
  */
 const typedAs = (got, line) => ({
   data: { ...line, ...(got.claim ? { claim: got.claim } : {}), ...(got.chose ? { chose: true } : {}) },
-  /* en */ said: got.claim ? `${sentWords(line)}${claimLine(String(got.text))}` : `The user ${got.chose ? 'chose' : 'wrote'}: ${sentWords(line)}${got.text}`,
+  /* en */ said: got.claim ? `${sentWords(line)}${claimLine(String(got.text))}` : `The user ${got.chose ? 'chose' : `wrote${inEnglish(String(got.text))}`}: ${sentWords(line)}${got.text}`,
 });
 /**
  * How much a card or a question holds, in characters: a title of two lines on a phone; a card's text, read at a glance (more belongs in a file);
@@ -1444,7 +1444,7 @@ export class Agent {
     for (const x of said) await this.#logHeard(x.heard, { wake: call.wake, answer: call.id, ...(x.gate ? { gate: x.gate } : {}) }).catch((e) => { this.#unsaved([{ line: x.heard.id }], e); throw e; });
     if (got.voiced) return { chosen: got.voiced, how: 'voice' };
     /* en */
-    if (got.heard) return { said: 'The user said:', heard: said.map((x) => x.heard.id) };
+    if (got.heard) return { said: `The user said${inEnglish(got.heard.text ?? '')}:`, heard: said.map((x) => x.heard.id) };
     /* en */
     if (got.spoke) return { said: 'What the user said follows.' }; // the other half's line (one it heard, or one typed or sent that Koe wrote), in the log already: Kokoro hears all
     /* en */
@@ -4464,7 +4464,7 @@ export class Agent {
     if (got.heard) {
       await this.#logHeard(got.heard, { wake: call.wake, answer: call.id, gate: got.gate });
       /* en */
-      return { content: `${lead}The user said:`, heard: [got.heard.id] };
+      return { content: `${lead}The user said${inEnglish(got.heard.text ?? '')}:`, heard: [got.heard.id] };
     }
     if (got.text !== undefined) {
       const wrote = typedAs(got, this.#lineAs(got));

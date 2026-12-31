@@ -1406,6 +1406,46 @@ test('a late line that answers her wait or her question says when they sent it, 
   }
 });
 
+test("an English answer with a name in Han says it is English in the tool result that carries it: typed into her speak, her ask and her wait, one Shiori's and Koe's, and said by phone dictation", async (t) => {
+  useClock(t);
+  const ASKED = 'What is 白山市 known for?';
+  const listens = [speak('Which one?'), { name: 'ask', input: { question: 'Which?', options: ['A', 'B'] } }, { name: 'wait', input: { seconds: 60 } }];
+  /** @param {string} setup @param {any} call @param {(k: any, half: any) => unknown} answer @param {any} [voice] one Shiori's */
+  const resultOf = async (setup, call, answer, voice = { mode: 'on', speechIn: ['m-hear'] }) => {
+    let done = false;
+    const k = await kit(setup, {
+      hang: (half) => (half === 'kokoro' && setup === ALOUD ? pause(500).then(() => false) : false), // Kokoro at work, so Koe's wait goes on
+      reply: (half) => {
+        if (done || (half === 'koe') !== (setup === ALOUD)) return null;
+        done = true;
+        return { calls: [call] };
+      },
+      ...(setup === ONE ? { kit: { voice } } : {}),
+    });
+    k.agent.send('Plan the day'); // no Q: the scripted Kokoro has nothing to say of it
+    const half = setup === ALOUD ? k.agent.koe : k.agent.kokoro;
+    await until(() => half.pendingId, 5000);
+    await pause();
+    await answer(k, half);
+    await idleAtOnce(k, 1e6);
+    // Koe's call: Kokoro's of the same name is a note to Koe.
+    return (await eventsIn(k, ['tool.result'])).find((e) => e.data.name === call.name && (setup !== ALOUD || e.data.half === 'koe')).data.content;
+  };
+  for (const setup of [ONE, ALOUD]) {
+    for (const call of listens) {
+      const content = await resultOf(setup, call, (k) => k.agent.send(ASKED, { typed: true }));
+      assert.ok(content.endsWith(`The user wrote, in English: ${ASKED}`), `${setup}, ${call.name}: ${content}`);
+    }
+  }
+  const content = await resultOf(ONE, speak('Which one?'), async (k) => {
+    await until(() => k.platform.log.includes('dictation open'), 5000);
+    k.platform.dictation.say(ASKED);
+  }, { mode: 'on', speechIn: ['dictation'], dictation: true });
+  assert.equal(content, 'Said aloud. The user said, in English:');
+  // A tap's words are annai's or hers, not the user's: no mark.
+  assert.equal(await resultOf(ONE, listens[2], (k) => k.agent.send(ASKED, { chose: true, typed: false })), `The user chose: ${ASKED}`);
+});
+
 test('a queued tap that becomes the answer to her question, up already, says when they made it, once that is long ago', async (t) => {
   useClock(t);
   const k = await kit(ONE, { reply: (_, has) => (has.lines.includes('Q1') && !has.heard.includes('Q2') ? { calls: [{ name: 'ask', input: { question: 'When?', options: ['Q2 Now', 'Later'] } }] } : null) });

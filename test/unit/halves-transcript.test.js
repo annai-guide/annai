@@ -181,7 +181,7 @@ test('a note that arrives while tool calls are open waits for their results, liv
   assert.deepEqual((await Transcript.load(store, SCOPE, { half: 'koe', nonce: NONCE })).open(), []);
 });
 
-test("a line that mixes writing says its language in what each half and one Shiori read, live and from the log: typed, and heard where its words came with it; a tap, a line set aside, words written down later and a line in one kind of letters read as before", async () => {
+test("an English line with a name in Han or katakana says it is English in what each half and one Shiori read, live and from the log: typed, and heard where its words came with it; a tap, a line set aside, words written down later, a Chinese line and a line in one kind of letters read as before", async () => {
   const store = createMemoryStore();
   const { kokoro, koe, log } = both(store);
   const one = new Transcript();
@@ -193,7 +193,8 @@ test("a line that mixes writing says its language in what each half and one Shio
   const typed = (/** @type {string} */ text, /** @type {any} */ more = {}) => all({ type: 'msg.user', actor: 'user', data: { wake: 'w1', split: true, ...more }, texts: [['text', text]] });
   const heard = (/** @type {string} */ id, /** @type {any} */ more) => all({ type: 'heard', actor: 'user', data: { id, at: 1, ms: 1, source: 'dictation', ...more } });
   await typed('What is 白山市 known for?');
-  await typed('Big Sur 今天开门吗？', { meanwhile: true });
+  await typed('Where is 清水寺?', { meanwhile: true });
+  await typed('Big Sur 今天开门吗？');
   await typed('Is 一蘭 open now?', { chose: true });
   await typed('清水寺拝観時間');
   await heard('h1', { text: 'How do I get to 清水寺 from here?' });
@@ -203,16 +204,16 @@ test("a line that mixes writing says its language in what each half and one Shio
   await all({ type: 'heard.text', actor: 'system', data: { of: 'h4', text: 'Where is 新宿御苑?' } });
   const labels = (/** @type {Transcript} */ t) => texts(t).flatMap(([, ...parts]) => parts.filter((p) => p !== 'speech'));
   assert.deepEqual(labels(kokoro), [
-    '[the user typed, in English] "What is 白山市 known for?"', '[the user typed, in Chinese] "Big Sur 今天开门吗？"', '[the user chose] "Is 一蘭 open now?"', '[the user typed] "清水寺拝観時間"',
+    '[the user typed, in English] "What is 白山市 known for?"', '[the user typed, in English] "Where is 清水寺?"', '[the user typed] "Big Sur 今天开门吗？"', '[the user chose] "Is 一蘭 open now?"', '[the user typed] "清水寺拝観時間"',
     '[heard, in English]', '[heard while you were thinking, in English]', '[heard, not meant for you]', '[heard]',
   ]);
   assert.deepEqual(labels(koe), [
-    '[typed, in English] What is 白山市 known for?', '[meanwhile, the user wrote, in Chinese] Big Sur 今天开门吗？', '[the user chose] "Is 一蘭 open now?"', '[typed] 清水寺拝観時間',
+    '[typed, in English] What is 白山市 known for?', '[meanwhile, the user wrote, in English] Where is 清水寺?', '[typed] Big Sur 今天开门吗？', '[the user chose] "Is 一蘭 open now?"', '[typed] 清水寺拝観時間',
     '[heard, in English]', '[heard, in English]', '[heard, not meant for you]', '[heard]',
   ]);
   // One Shiori's typed lines are plain, but for one that says its language.
   assert.deepEqual(labels(one), [
-    '[typed, in English] What is 白山市 known for?', '[meanwhile, the user wrote, in Chinese] Big Sur 今天开门吗？', 'Is 一蘭 open now?', '清水寺拝観時間',
+    '[typed, in English] What is 白山市 known for?', '[meanwhile, the user wrote, in English] Where is 清水寺?', 'Big Sur 今天开门吗？', 'Is 一蘭 open now?', '清水寺拝観時間',
     '[heard, in English]', '[heard while you were thinking, in English]', '[heard, not meant for you]', '[heard]',
   ]);
   for (const [half, live] of /** @type {const} */ ([['kokoro', kokoro], ['koe', koe], ['one', one]])) {

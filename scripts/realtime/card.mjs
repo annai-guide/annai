@@ -11,7 +11,7 @@ export const tidy = (text) => String(text ?? '').replace(/<!--[\s\S]*?(?:-->|$)|
  * The user's lines in what the stand-in Kokoro was given in its last request: "[heard]" (the words on the line after, or on the same one), and "The user said:"
  * (the result of a card that a line ended, in classic voice, carries it so), in the order they stand. @param {string} text @returns {string[]}
  */
-export const heardIn = (text) => [...String(text).matchAll(/^\[heard[^\]]*\][ \t]*\n?(.+)$|The user said:[ \t]*\n?(.+)$/gm)].map((m) => tidy(m[1] ?? m[2]).replace(/ \(heard; may be misheard as [^)]*\)$/, ''));
+export const heardIn = (text) => [...String(text).matchAll(/^\[heard[^\]]*\][ \t]*\n?(.+)$|The user said(?:, in English)?:[ \t]*\n?(.+)$/gm)].map((m) => tidy(m[1] ?? m[2]).replace(/ \(heard; may be misheard as [^)]*\)$/, ''));
 
 /**
  * What Gemini wrote for each of the user's turns as it came over the socket (the transcription chunks from the turn's start to the next one's, put together), with

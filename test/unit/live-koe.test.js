@@ -1486,7 +1486,7 @@ test("a card's choices are in the talk a live session is told of as it opens, an
   }
 });
 
-test("a line that mixes writing says its language to a live Koe: typed as it goes in, and, typed or heard, in the talk a fresh session is told of and in the lines What each half sees shows", async () => {
+test("an English line with a name in Han says it is English to a live Koe: typed as it goes in, and, typed or heard, in the talk a fresh session is told of; What each half sees marks a heard line only by the words it came with", async () => {
   const k = await liveKit([{ said: 'Sure.', audio: tone(0.1) }, { said: 'Here.', audio: tone(0.1) }]);
   try {
     k.agent.send('What is 白山市 known for?');
@@ -1494,16 +1494,20 @@ test("a line that mixes writing says its language to a live Koe: typed as it goe
     await idleAtOnce(k);
     assert.ok(texts(k).includes('[typed, in English] What is 白山市 known for?'), JSON.stringify(texts(k)));
     await k.agent.kokoro.log({ type: 'heard', actor: 'user', data: { id: 'h1', at: Date.now(), ms: 900, source: 'live', text: 'Is 一蘭 open now?' } });
+    await k.agent.kokoro.log({ type: 'heard', actor: 'user', data: { id: 'h2', at: Date.now(), ms: 900, source: 'live' } });
+    await k.agent.kokoro.log({ type: 'heard.text', actor: 'system', data: { of: 'h2', text: 'Where is 清水寺?' } });
     const seen = await k.agent.sees('koe');
     assert.ok(seen.how === 'live');
     if (seen.how !== 'live') return;
     assert.ok(seen.lines.includes('[heard, in English] Is 一蘭 open now?'), JSON.stringify(seen.lines));
+    assert.ok(seen.lines.includes('[heard] Where is 清水寺?'), JSON.stringify(seen.lines));
     k.agent.live.close('quiet');
     k.agent.send('Again');
     await soon(async () => got(k, 'setup').length === 2);
     const told = got(k, 'setup')[1].setup.systemInstruction.parts[0].text;
     assert.ok(told.includes('[typed, in English] "What is 白山市 known for?"'), told);
     assert.ok(told.includes('[heard, in English] "Is 一蘭 open now?"'), told);
+    assert.ok(told.includes('[heard, in English] "Where is 清水寺?"'), told); // the history is its own text, built as it is sent
   } finally {
     await k.done();
   }
