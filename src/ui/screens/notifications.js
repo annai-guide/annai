@@ -54,14 +54,14 @@ export async function renderNotifications(ctx) {
     class: 'btn', type: 'button',
     onclick: async () => {
       save.disabled = true;
-      const typed = address.value;
       try {
-        await push.setRelay(typed);
+        await push.setRelay(address.value);
       } catch (e) {
         return end(save, messageOf(e));
       }
       ctx.notices.toast(t`Saved`);
-      await end(save, '', typed);
+      told = ''; // it went through: an earlier failure's words go
+      await end(save);
     },
   }, t`Save address`);
   /** A tap begins its work: its button waits, what the last one failed of goes, and the line says what happens. @param {any} button @param {string} doing */
@@ -71,17 +71,14 @@ export async function renderNotifications(ctx) {
     status.textContent = doing;
   };
   /**
-   * Its work is over, however it ended: the button takes taps again and the screen says how things stand, then what the tap failed of. Said before that
-   * draw, a change the tap itself made (the permission, the kept problem) would take its words. One that went through takes an earlier failure's words
-   * with it, and Relay address shows the address as kept, unless they have typed in the field since or have the caret in it.
-   * @param {any} button @param {string} [failed] @param {string} [typed] what Relay address held for a tap that went through
+   * Its work is over, however it ended: the button takes taps again and the screen says how things stand, and in that same draw what the tap failed of.
+   * Said before it, a change the tap itself made (the permission, the kept problem) would take the words; after it, they would move what is typed in below.
+   * @param {any} button @param {string} [failed]
    */
-  const end = async (button, failed = '', typed) => {
+  const end = async (button, failed) => {
     button.disabled = false;
-    if (!failed) told = ''; // the lines are told anew, inside the draw that holds what is read where it is
-    await draw();
-    if (failed) say(failed);
-    if (address.value === typed && document.activeElement !== address) address.value = st.relay;
+    st = await push.status().catch(() => st);
+    show(failed);
   };
   const on = h('button', {
     class: 'btn pri', type: 'button',
@@ -89,21 +86,17 @@ export async function renderNotifications(ctx) {
       // First thing in the tap, before anything is awaited: iOS asks only during a user activation.
       const asking = push.source.ask();
       begin(on, t`Asking…`);
-      const refused = async () => {
-        await end(on, deniedHelp(where));
-        denied.hidden = true; // said once
-      };
+      const refused = () => end(on, deniedHelp(where));
       asking.then(async (/** @type {string} */ p) => {
         if (p !== 'granted') return refused();
         status.textContent = t`Turning them on…`;
-        const typed = address.value;
         try {
-          await push.turnOn(typed);
+          await push.turnOn(address.value);
         } catch (e) {
           return end(on, messageOf(e));
         }
         ctx.notices.toast(t`Notifications are on. A first one comes now.`);
-        return end(on, '', typed);
+        return end(on);
       }, refused);
     },
   }, t`Turn on notifications`);
@@ -111,14 +104,14 @@ export async function renderNotifications(ctx) {
     class: 'btn', type: 'button',
     onclick: async () => {
       off.disabled = true;
-      const typed = address.value;
       try {
         await push.turnOff();
       } catch (e) {
         return end(off, messageOf(e));
       }
       ctx.notices.toast(t`Notifications are off.`);
-      await end(off, '', typed);
+      told = '';
+      await end(off);
     },
   }, t`Turn off`);
   const trial = h('button', {
@@ -144,28 +137,32 @@ export async function renderNotifications(ctx) {
   let settle;
   /**
    * The screen says how things stand (st), in place: only the lines and which buttons show change, never an element the traveller has a finger, the caret or
-   * a tap's work in. While a button above is at work the lines are its own, until it ends. What a tap failed of stays until the problem or the permission
-   * changes, or a later tap goes through (end).
+   * a tap's work in. While a button above is at work the lines and the buttons are its own, until it ends: only what another tap failed of meanwhile is said.
+   * What a tap failed of stays until the problem or the permission changes, or a later tap goes through.
+   * @param {string} [failed] what the tap that just ended failed of
    */
-  const show = () => {
-    if (buttons.some(([, b]) => b.disabled)) return;
+  const show = (failed) => {
+    const busy = buttons.some(([, b]) => b.disabled);
+    if (busy && !failed) return;
     const hold = status.getBoundingClientRect().top < 0 || relay.contains(document.activeElement);
     const was = relay.getBoundingClientRect().top;
-    const text = statusText(st);
-    if (status.textContent !== text) status.textContent = text; // the same words again would be read out again
     // A problem kept before its words were made at display is shown as it was kept, in English.
     const now = `${st.permission} ${st.problem?.message ?? ''}`;
-    if (now !== told || alert.hidden) {
+    if (failed || now !== told || alert.hidden) {
       told = now;
-      say(st.problem?.message ?? '', st.problem?.lang);
-      denied.hidden = st.supported !== 'yes' || st.permission !== 'denied';
+      say(failed || (st.problem?.message ?? ''), failed ? undefined : st.problem?.lang);
+      denied.hidden = st.supported !== 'yes' || st.permission !== 'denied' || failed === denied.textContent; // said once
     }
-    const shown = buttonsFor(st);
     let moved = false;
-    for (const [name, b] of buttons) {
-      if (b.hidden !== shown.includes(name)) continue;
-      b.hidden = !b.hidden;
-      moved = true;
+    if (!busy) {
+      const text = statusText(st);
+      if (status.textContent !== text) status.textContent = text; // the same words again would be read out again
+      const shown = buttonsFor(st);
+      for (const [name, b] of buttons) {
+        if (b.hidden !== shown.includes(name)) continue;
+        b.hidden = !b.hidden;
+        moved = true;
+      }
     }
     // What is read or typed below stays where it is: no engine anchors the page (base.css). A button that came under a finger ignores taps a moment (.over).
     const by = relay.getBoundingClientRect().top - was;
@@ -205,13 +202,12 @@ export async function renderNotifications(ctx) {
       h('li', { text: t`Each reminder is deleted at the relay once it is sent, at the latest an hour after its time, or when you cancel it, turn notifications off, or remove its trip.` }),
       h('li', { text: t`With annai open on screen, annai says a reminder itself, and the relay's copy is called off. If you lock the phone or switch to another app before it has, the reminder comes as a notification at once.` }))),
     h('p', { class: 'sub', text: t`Every request to the relay is in Trace, under System · This device.` }));
-  // Nothing tells that notifications were allowed in the phone's settings, as the screen asks ("then come back here"): it draws as annai comes to the front.
-  const front = () => { if (document.visibilityState === 'visible') draw(); };
-  document.addEventListener('visibilitychange', front);
+  // Nothing tells that notifications were allowed in the phone's settings, as the screen asks ("then come back here"): it draws as annai leaves and comes back.
+  document.addEventListener('visibilitychange', draw);
   const unheard = push.onChange(draw);
   whenGone(screen, () => {
     unheard();
-    document.removeEventListener('visibilitychange', front);
+    document.removeEventListener('visibilitychange', draw);
   });
   return screen;
 }

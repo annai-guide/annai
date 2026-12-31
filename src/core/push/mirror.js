@@ -532,6 +532,9 @@ export class PushMirror {
       const off = await this.#callOff(st, tokens);
       calledOff = off.n;
       if (sub && send.length) sent = await this.#send(st, tokens, sub, send);
+      // A card "Notifications are off" goes once the phone has a subscription and its reminders are at the relay in use: a send that didn't get there (the relay
+      // not reached, or no longer taking this subscription) has thrown above. A call-off that fails, at an old relay say, keeps no card up.
+      if (sub) this.#unwarn();
       if (off.failed) throw this.#offFailure(st, off.failed); // noted, and tried again later, after the sends
       // One that needed the user too (they allowed notifications again in the phone's settings, say, and all is sent): what still can't be sent is still
       // wanted, so it is asked again, and says so again, in this same pass.
@@ -549,9 +552,6 @@ export class PushMirror {
       await logEvent(this.store, SYS_DEVICE, { type: 'push.sync', actor: 'system', data }, this.clock.now()).catch(() => {});
     }
     this.#stopped = false;
-    // A card goes once what it says is no longer true: the phone has a subscription and the pass went through. With an error it may still hold (the relay
-    // not reached, or this subscription refused by it, which is then over, #trouble), so the card waits for a pass that goes through.
-    if (sub && !error) this.#unwarn();
     this.#tell();
     if (this.#dirty) this.#soon('prompt');
   }

@@ -960,7 +960,7 @@ function refusing(k) {
   return () => { k.source.subscribe = real; };
 }
 
-test('the card "Notifications are off" goes once a pass goes through with a subscription again, one made anew or its old one back; with the relay not reached it stays, and goes with the retry; a second loss in the same run brings a card again', async () => {
+test('the card "Notifications are off" goes once a subscription again, one made anew or its old one back, has the reminders at the relay; with the relay not reached it stays, and goes with the retry; a second loss in the same run brings a card again', async () => {
   const { k } = await halfway();
   try {
     const old = k.source.sub;
@@ -989,6 +989,29 @@ test('the card "Notifications are off" goes once a pass goes through with a subs
     await k.mirror.sync();
     assert.equal(k.cards.size, 1, 'the same kind a second time in this run');
     assert.equal(k.notices.length, 3);
+  } finally {
+    await k.stop();
+  }
+});
+
+test("the card goes once the reminders are at the relay in use, also in a pass where calling one off at an old relay fails", async () => {
+  const k = await pushKit({ live: false });
+  try {
+    await k.mirror.turnOn(RELAY);
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('16:00') }, fallback: 'Tea time.' });
+    await k.flush();
+    k.net.down.add(new URL(RELAY).host); // the old relay is gone
+    await k.mirror.setRelay('https://relay.example');
+    const old = k.source.sub;
+    const back = refusing(k);
+    await k.mirror.sync();
+    assert.equal(k.cards.size, 1);
+    back();
+    k.source.sub = old; // its old address: what waits at the old relay is still to be called off
+    await k.mirror.sync();
+    const st = await k.mirror.status();
+    assert.match(String(st.problem?.message), /old relay/, 'that pass failed to call it off');
+    assert.deepEqual([st.waiting, k.cards.size], [1, 0]);
   } finally {
     await k.stop();
   }

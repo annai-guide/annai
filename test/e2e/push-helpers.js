@@ -95,6 +95,7 @@ export async function notificationsOn(page, relay) {
   await expect(page.getByLabel('Relay address')).toHaveValue(relay);
   await page.getByRole('button', { name: 'Turn on notifications' }).click();
   await expect(page.getByRole('status').filter({ hasText: /^On · / })).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('main .acts.over')).toHaveCount(0); // the buttons that came take taps again
 }
 
 export const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });

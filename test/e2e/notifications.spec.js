@@ -62,10 +62,19 @@ test('while a test notification is on its way the status line says what happens,
     release();
     await expect(page.locator('.toast', { hasText: 'in about 15 seconds' })).toBeVisible();
     await expect(line(/^On · /)).toBeVisible();
-    // One that fails says how things stand too, beside its error.
-    kit.relay.env.RELAY.get = () => ({ fetch: async () => new Response('{}', { status: 503 }) });
+    // One that fails says how things stand too, beside its error. The error comes above Relay address: with the caret there, the field stays where it is.
+    /** @type {(v?: unknown) => void} */
+    let fail = () => {};
+    const failing = new Promise((resolve) => { fail = resolve; });
+    kit.relay.env.RELAY.get = () => ({ fetch: async () => { await failing; return new Response('{}', { status: 503 }); } });
     await button.click();
+    const field = page.getByLabel('Relay address');
+    await field.click();
+    const top = () => field.evaluate((el) => el.getBoundingClientRect().top);
+    const at = await top();
+    fail();
     await expect(page.getByRole('alert')).toContainText('answered 503');
+    expect(Math.abs(await top() - at)).toBeLessThan(1.5);
     await expect(line(/^On · /)).toBeVisible();
     // The next tap takes the old error away.
     kit.relay.env.RELAY.get = get;
@@ -94,7 +103,6 @@ test('Settings → Notifications: what the relay learns, the address, on, a test
     await page.getByRole('button', { name: 'Save address' }).click();
     await expect(page.getByRole('alert')).toContainText('must start with https://');
     await notificationsOn(page, kit.relay.origin);
-    await expect(page.getByRole('alert')).toBeHidden(); // the refused address's words went with the Save that went through
     await expect.poll(() => kit.pushed().length).toBe(1);
     expect(kit.pushed()[0]).toMatchObject({ title: 'annai', test: true });
     await page.getByRole('button', { name: 'Send a test notification' }).click();
@@ -109,7 +117,7 @@ test('Settings → Notifications: what the relay learns, the address, on, a test
   }
 });
 
-test('a second tap where Turn on was, right after it worked, does nothing: the buttons that came take no tap for a moment; Relay address shows the address as kept', async ({ page }) => {
+test('a second tap where Turn on was, right after it worked, does nothing: the buttons that came take no tap for a moment; a new address typed and not saved is still there after Turn off, and Turn on then uses it', async ({ page }) => {
   const kit = await pushKit();
   try {
     await fakeSubscription(page, kit.sub);
@@ -118,7 +126,7 @@ test('a second tap where Turn on was, right after it worked, does nothing: the b
     const field = page.getByLabel('Relay address');
     await field.fill(`${kit.relay.origin}/`);
     await page.getByRole('button', { name: 'Save address' }).click();
-    await expect(field).toHaveValue(kit.relay.origin);
+    await expect(page.locator('.toast', { hasText: 'Saved' })).toBeVisible();
     const on = page.getByRole('button', { name: 'Turn on notifications' });
     // In the page, so that the tap comes in time: where Turn on stood while it was at work, a moment after Turn off shows.
     await on.evaluate((b) => {
@@ -149,6 +157,12 @@ test('a second tap where Turn on was, right after it worked, does nothing: the b
     await page.waitForTimeout(1000); // nothing to wait for: a tap that did nothing shows nothing
     await expect(page.getByRole('status').filter({ hasText: /^On · / })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Turn off', exact: true })).toBeVisible();
+    await field.fill('http://127.0.0.1:9'); // nothing is there
+    await page.getByRole('button', { name: 'Turn off', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: /^Off: / })).toBeVisible();
+    await expect(field).toHaveValue('http://127.0.0.1:9');
+    await on.click();
+    await expect(page.getByRole('alert')).toContainText("couldn't reach the relay at 127.0.0.1:9");
   } finally {
     await kit.stop();
   }

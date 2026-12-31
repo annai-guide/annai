@@ -11,15 +11,12 @@ const { renderNotifications } = await import('../../src/ui/screens/notifications
 
 const { MOVED_MS } = await import('../../src/ui/notices.js');
 
-/** Who hears annai come to the front or leave it (the stand-in page's own document hears nobody). @type {Set<() => void>} */
+/** Who hears annai come to the front or leave it (the stand-in page's own document hears nobody). @type {Set<(e: any) => void>} */
 const fronts = new Set();
-page.document.addEventListener = (/** @type {string} */ type, /** @type {() => void} */ fn) => { if (type === 'visibilitychange') fronts.add(fn); };
-page.document.removeEventListener = (/** @type {string} */ type, /** @type {() => void} */ fn) => { if (type === 'visibilitychange') fronts.delete(fn); };
-/** annai goes out of view, or comes back to the front. @param {'hidden' | 'visible'} state */
-const view = (state) => {
-  page.document.visibilityState = state;
-  for (const fn of fronts) fn();
-};
+page.document.addEventListener = (/** @type {string} */ type, /** @type {(e: any) => void} */ fn) => { if (type === 'visibilitychange') fronts.add(fn); };
+page.document.removeEventListener = (/** @type {string} */ type, /** @type {(e: any) => void} */ fn) => { if (type === 'visibilitychange') fronts.delete(fn); };
+/** annai comes back to the front: each listener gets the event, as from a browser. */
+const front = () => { for (const fn of fronts) fn({ type: 'visibilitychange' }); };
 
 const settle = async () => { for (let i = 0; i < 40; i++) await new Promise((r) => setImmediate(r)); };
 /** Past the moment buttons that moved ignore taps. */
@@ -158,6 +155,9 @@ test("what a tap failed of stays while syncs change nothing, over a problem that
     await k.mirror.sync();
     await settle();
     assert.match(s.alert() ?? '', /tap Turn on notifications/, 'news replaces it');
+    s.address.value = 'ftp://push.example';
+    await s.tap('Save address');
+    assert.match(s.alert() ?? '', /must start with https/, 'said over the problem that stands');
     // Turn on, the relay not reached: its words, not the ones that stood before the tap.
     s.address.value = RELAY;
     k.net.offline = true;
@@ -219,7 +219,7 @@ test('a test notification that fails says why, also where the sync it makes firs
   }
 });
 
-test("after Turn on and Turn off the buttons that came ignore taps a moment on the screen on show, nothing drawn anew; Relay address shows the address as kept unless typed in since the tap, and a failed test's words don't stay on the Off screen", async () => {
+test("after Turn on and Turn off the buttons that came ignore taps a moment on the screen on show, nothing drawn anew; Relay address keeps what was typed, which Turn on then uses, and a failed test's words don't stay on the Off screen", async () => {
   const s = await open({ off: true });
   const { k } = s;
   try {
@@ -242,33 +242,79 @@ test("after Turn on and Turn off the buttons that came ignore taps a moment on t
     await s.tap('Send a test notification');
     assert.match(s.alert() ?? '', /couldn't reach the relay/);
     k.net.offline = false;
-    s.address.value = 'https://typed.not.saved';
+    s.address.value = 'https://typed.not.saved/';
     await s.tap('Turn off');
     assert.match(s.status(), /^Off: /);
-    assert.deepEqual([s.alert(), s.shown(), s.deaf(), s.address.value, s.renders()], [null, ['Turn on notifications'], true, RELAY, 0]);
-    s.address.value = `${RELAY}/`;
+    assert.deepEqual([s.alert(), s.shown(), s.deaf(), s.address.value, s.renders()], [null, ['Turn on notifications'], true, 'https://typed.not.saved/', 0]);
     await s.tap('Turn on notifications');
-    assert.deepEqual([s.shown(), s.address.value, s.renders()], [WELL, RELAY, 0]);
+    assert.deepEqual([s.shown(), (await k.mirror.status()).relay, s.address.value, s.renders()], [WELL, 'https://typed.not.saved', 'https://typed.not.saved/', 0]);
   } finally {
     await k.stop();
   }
 });
 
-test("Save address draws nothing anew: one that goes through takes an earlier failure's words and shows the address as kept, but not under the caret", async () => {
+test("Save address draws nothing anew: one that goes through takes an earlier failure's words; Relay address keeps what was typed, refused or not", async () => {
   const s = await open();
   const { k } = s;
   try {
     s.address.value = 'ftp://push.example';
     await s.tap('Save address');
     assert.match(s.alert() ?? '', /must start with https/);
+    assert.equal(s.address.value, 'ftp://push.example');
     s.address.value = `${RELAY}/`;
     await s.tap('Save address');
-    assert.deepEqual([s.alert(), s.address.value, s.renders(), s.toasts.length, s.button('Save address').disabled], [null, RELAY, 0, 1, false]);
-    s.address.value = `${RELAY}/`;
-    page.document.activeElement = s.address;
-    await s.tap('Save address');
-    assert.equal(s.address.value, `${RELAY}/`);
+    assert.deepEqual([s.alert(), s.address.value, s.renders(), s.toasts.length, s.button('Save address').disabled], [null, `${RELAY}/`, 0, 1, false]);
   } finally {
+    await k.stop();
+  }
+});
+
+test('a refused Save keeps its words when another tap goes through, here the test that was at work then, also where that test cleared the problem that stood; the status line and the buttons stay the test\'s until it ends', async () => {
+  const s = await open();
+  const { k } = s;
+  try {
+    k.net.online = false;
+    await k.mirror.sync();
+    await settle();
+    k.net.online = true; // the problem stands until the sync inside the test
+    /** @type {() => void} */
+    let go = () => {};
+    k.net.gate = new Promise((r) => { go = () => r(undefined); });
+    const tapped = s.button('Send a test notification').tap();
+    await settle(); // at work: its own request waits at the relay
+    s.address.value = 'ftp://push.example';
+    await s.button('Save address').tap();
+    assert.match(s.alert() ?? '', /must start with https/);
+    assert.deepEqual([s.status(), s.shown()], ['Sending what waits first, then the test…', WELL]);
+    go();
+    await tapped;
+    await settle();
+    assert.deepEqual([s.status(), s.toasts.length], ['On · 0 reminders waiting at the relay.', 1], 'the test went through');
+    assert.match(s.alert() ?? '', /must start with https/);
+  } finally {
+    await k.stop();
+  }
+});
+
+// The stand-in page lays nothing out: here the line of a failure is given room above Relay, as a browser does.
+test("a failure's words go up inside the scroll hold: with the caret in Relay address, the page scrolls by the room they take", async () => {
+  const s = await open();
+  const { k } = s;
+  const { scrollBy } = page;
+  try {
+    const relay = s.screen.querySelector('section');
+    const line = s.screen.querySelectorAll('p').find((/** @type {any} */ p) => p.getAttribute('role') === 'alert');
+    relay.getBoundingClientRect = () => ({ top: line.hidden ? 300 : 340 });
+    /** @type {number[]} */
+    const scrolled = [];
+    page.scrollBy = (/** @type {number} */ _, /** @type {number} */ y) => { scrolled.push(y); };
+    page.document.activeElement = s.address;
+    k.net.offline = true; // nothing waits, so the sync inside the test asks the relay nothing; the test's own request is lost
+    await s.tap('Send a test notification');
+    assert.match(s.alert() ?? '', /couldn't reach the relay/);
+    assert.deepEqual(scrolled, [40]);
+  } finally {
+    page.scrollBy = scrollBy;
     page.document.activeElement = null;
     await k.stop();
   }
@@ -303,13 +349,12 @@ test("back from the phone's settings, where notifications were allowed, the scre
     k.source.ask = async () => (k.source.allowed = 'denied');
     await s.tap('Turn on notifications');
     assert.equal(s.help(), 1);
-    view('hidden');
     k.source.allowed = 'granted'; // in the phone's settings: nothing tells annai
     await settle();
     assert.equal(s.help(), 1);
-    view('visible');
+    front();
     await settle();
-    assert.equal(s.help(), 0);
+    assert.deepEqual([s.help(), s.alert()], [0, null]);
   } finally {
     await k.stop();
   }
