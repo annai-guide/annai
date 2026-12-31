@@ -280,8 +280,11 @@ test('a refused Save keeps its words when another tap goes through, here the tes
     /** @type {() => void} */
     let go = () => {};
     k.net.gate = new Promise((r) => { go = () => r(undefined); });
+    const asked = k.net.calls.length;
     const tapped = s.button('Send a test notification').tap();
-    await settle(); // at work: its own request waits at the relay
+    // At work: its own request waits at the relay, the sync before it done and the problem gone (nothing waits, so that sync asks the relay nothing).
+    for (let i = 0; i < 1000 && k.net.calls.length === asked; i++) await settle();
+    assert.equal(k.net.calls.length, asked + 1);
     s.address.value = 'ftp://push.example';
     await s.button('Save address').tap();
     assert.match(s.alert() ?? '', /must start with https/);
