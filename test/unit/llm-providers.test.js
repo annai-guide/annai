@@ -266,6 +266,43 @@ test("adding keeps the user's own speech lists: models join at their end, and a 
   assert.deepEqual(names(cfg, 'speech-out'), []);
 });
 
+/** The router after a provider ended its voices: its update takes the voice ability, and the suggestion of one, out of the description. */
+const VOICELESS = bumped(ROUTER_SRC, '1.1.0', (p) => { delete p.abilities.voice; delete p.roles.recommended['speech-out']; });
+/** A phone with the router added: its voices, Speech out as annai reads it, and a save of it. */
+async function withVoices() {
+  const ctx = await setup();
+  const id = await addProvider(ctx, ROUTER_SRC, { key: 'sk-r' });
+  const voices = Object.values((await readConfig(ctx.ws)).models).filter((m) => m.ability === 'voice').map((m) => m.id);
+  const out = async () => (await readConfig(ctx.ws)).roles['speech-out'].models;
+  const list = async (/** @type {string[]} */ models) => saveRoles(ctx.ws, { ...(await readConfig(ctx.ws)).roles, 'speech-out': { models, level: 'off' } });
+  return { ...ctx, id, voices, out, list };
+}
+
+test("an update takes a provider's voices away: a Speech out that held only them reads as one never saved, so she speaks with the browser voice, and a voice added later joins it", async () => {
+  const p = await withVoices();
+  await p.list(p.voices);
+  assert.equal(await syncProviders(p, [VOICELESS]), 1);
+  assert.deepEqual(await p.out(), ['browser-voice']);
+  const more = await addProvider(p, OPENAI_SRC, { key: 'sk-o' });
+  const cfg = await readConfig(p.ws);
+  assert.deepEqual(cfg.roles['speech-out'].models.map((id) => cfg.models[id]?.provider ?? id), ['browser-voice', more]);
+});
+
+test("an update takes a provider's voices away: a Speech out the traveller emptied stays empty", async () => {
+  const p = await withVoices();
+  await p.list([]);
+  assert.equal(await syncProviders(p, [VOICELESS]), 1);
+  assert.deepEqual(await p.out(), []);
+});
+
+test("a voice switched off for now is not gone: Speech out stays as it was saved", async () => {
+  const p = await withVoices();
+  await p.list(p.voices);
+  const rec = (await readConfig(p.ws)).providers[p.id];
+  await saveProvider(p.ws, { ...rec, user: { ...rec.user, abilities: { voice: { on: false } } } });
+  assert.deepEqual(await p.out(), p.voices);
+});
+
 test("a model added by id or from a list starts with its ability's modelDefaults: an Anthropic model takes both cache lifetimes, so it gets the hour", async () => {
   const ctx = await setup();
   const claude = await addProvider(ctx, ANTHROPIC_SRC, { key: 'sk-ant' });

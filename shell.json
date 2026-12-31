@@ -1,5 +1,5 @@
 {
-  "build": "2581cb356f52",
+  "build": "216a3793a970",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -77,7 +77,7 @@
     "/src/core/html-text.js": "ad5d0981e87b",
     "/src/core/llm/call.js": "5a38dfe02503",
     "/src/core/llm/check.js": "5a581d686cbf",
-    "/src/core/llm/config.js": "8b7cc6da19fa",
+    "/src/core/llm/config.js": "17cb9ff3a39f",
     "/src/core/llm/connection.js": "0a5598b9a2e2",
     "/src/core/llm/contract.js": "6201f41f4bae",
     "/src/core/llm/decide.js": "63cb2fb7dbb5",
