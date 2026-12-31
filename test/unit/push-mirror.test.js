@@ -790,7 +790,7 @@ function unreached(k) {
   return push;
 }
 
-/** What the Notifications screen says of a push service that isn't reached, and its card: the same words, then what closing annai costs. */
+/** What the Notifications screen says of a push service that isn't reached (why), and its card (what closing annai costs). */
 const UNREACHED_WORDS = "The phone's push service couldn't be reached. annai tries again by itself.";
 const UNREACHED_CARD = { title: 'Notifications are off', body: 'Reminders reach you only while annai is open. annai tries again by itself.' };
 

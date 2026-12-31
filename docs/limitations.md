@@ -1395,13 +1395,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### After a refused test notification the button it names shows only once the screen is opened again
 - **Kind:** deferred.
-- **What the traveller sees:** Settings → Notifications says On, but the phone has no subscription and refuses a new one. "Send a test notification" says to tap Turn on notifications, and the screen shows that button only after leaving it and coming back.
+- **What the traveller sees:** Settings → Notifications says On, but the phone has no subscription and refuses a new one. "Send a test notification" says to tap Turn on notifications, and the screen shows that button only after leaving it and coming back. The same when the card "Notifications are off" comes while that screen is open: the card's button Notifications only takes the card away, and the screen says why only after leaving the screen and coming back (unless a Save or a test that failed there has just said it).
 - **Why:** the screen isn't drawn again when the state of notifications changes under it.
-- **Revisit when:** the next change to that screen: after such a refusal it waits for the next look at the relay and draws itself again (`src/ui/screens/notifications.js`, a line or two, and a browser test).
+- **Revisit when:** the next change to that screen: it draws itself again when the state of notifications changes (`onChange` in `src/core/push/mirror.js` says when; `src/ui/screens/notifications.js`, a line or two, and a browser test).
 
 ### The card "Notifications are off" stays after annai has mended it
 - **Kind:** deferred.
-- **What the traveller sees:** the card stays until it is dismissed, although annai has a subscription again. With reminders waiting, the notification "Notifications are on again" follows; with none, only Settings → Notifications says On. It stays after notifications are turned off, too. And if the subscription is lost a second time in the same run of annai, no second card of the same kind comes: only the line on Settings → Notifications.
+- **What the traveller sees:** the card stays until it is dismissed, although annai has a subscription again. With reminders waiting, the notification "Notifications are on again" follows; with none, or where the phone gets its old push address back, only Settings → Notifications says On. It stays after notifications are turned off, too. And if the subscription is lost a second time in the same run of annai, no second card of the same kind comes: only the line on Settings → Notifications.
 - **Why:** annai never takes its card down, and shows each kind of it once a run.
 - **Revisit when:** the next change to that screen or its cards: the mirror takes its card down once it has a subscription again or notifications are turned off (`shell.notices.card` gives the take-down), and forgets which kinds it has shown.
 
