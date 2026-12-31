@@ -1936,12 +1936,12 @@ jurxnc	ok	annai won't say it by itself any more.	annaiは自動では読み上�
 1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annaiが画面に表示されていてGPSがオンのときに、自動で読み上げます。	src/ui/screens/item.js:117	
 39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	どの声も再生できませんでした。各声の応答は「記録」で確認できます。「設定 → モデル」で声を確認してください。	src/ui/screens/item.js:128	
 kki4a5	ok	What Shiori says here	ここでShioriが話すこと	src/ui/screens/item.js:136	
-1bi4ul0	ok	Hours	営業時間	src/ui/screens/item.js:154	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
-18duij8	ok	checked {0}	{0}時点	src/ui/screens/item.js:156	{0} = day(hours.checked, true)
-1kthpo7	ok	Other places	ほかの候補	src/ui/screens/item.js:171	
-18lvyqy	ok	{0} is the plan now. {1} is under Other places.	{0}に変更しました。{1}は「ほかの候補」にあります。	src/ui/screens/item.js:182	{0} = nameOf(after); {1} = nameOf(before)
-1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	この場所の情報が更新されたか、候補から外れたため、変更できませんでした。	src/ui/screens/item.js:184	
-p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:190	
+1bi4ul0	ok	Hours	営業時間	src/ui/screens/item.js:155	Note: the opening hours Shiori noted for a place; her text and "noted by Shiori on" a day follow it on the line. They are her notes, and annai can't tell whether she looked them up: no word for checked, looked up or as of.
+nuhr1p	draft	noted by Shiori on {0}	Shioriが{0}にメモ	src/ui/screens/item.js:157	{0} = day(hours.checked, true); Note: after a place's opening hours, the day Shiori wrote them down; who first, as Shioriが追加; not 調べ, 確認 or 時点, which say more than annai knows.
+1kthpo7	ok	Other places	ほかの候補	src/ui/screens/item.js:172	
+18lvyqy	ok	{0} is the plan now. {1} is under Other places.	{0}に変更しました。{1}は「ほかの候補」にあります。	src/ui/screens/item.js:183	{0} = nameOf(after); {1} = nameOf(before)
+1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	この場所の情報が更新されたか、候補から外れたため、変更できませんでした。	src/ui/screens/item.js:185	
+p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:191	
 1xtp0n4	ok	Headers, kept on this device	ヘッダー（この端末に保存）	src/ui/screens/mcp.js:5	
 2gygat	ok	Its key isn't on this device: remove the server and add it again.	このサーバーのキーはこの端末にありません。サーバーを削除してから、追加し直してください。	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	キーなし	src/ui/screens/mcp.js:5	

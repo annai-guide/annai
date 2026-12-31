@@ -57,8 +57,8 @@ const ITEM = {
   // The words annai says there by itself, as Shiori wrote them (plan ahead): one of only spaces is none, refused like any bad field. No
   // maximum: no cap until a real need (the prepare-a-day skill asks for about 60 to 90 words, which is 20 to 40 seconds spoken).
   piece: { type: 'string', pattern: '\\S' },
-  // Plan ahead, part 3: one line on why the place is worth going to, and the opening hours Shiori found with the day she checked them (a date where
-  // the trip is), one reading moved whole by a swap, so old hours never look new.
+  // Plan ahead, part 3: one line on why the place is worth going to, and the opening hours as Shiori noted them with the day she did (`checked`, a date
+  // where the trip is; annai can't tell whether she looked them up), moved whole by a swap, so old hours never look new.
   why: { type: 'string', pattern: '\\S' },
   hours: { type: 'object', required: ['text', 'checked'], properties: { text: { type: 'string', pattern: '\\S' }, checked: { type: 'string', format: 'date' } } },
 };

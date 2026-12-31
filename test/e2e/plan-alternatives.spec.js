@@ -83,13 +83,13 @@ test("the Itinerary's row says how many other places; the details show the item'
   await day.getByRole('link', { name: /Lunch at Cliffside Diner/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lunch at Cliffside Diner');
   await expect(page.locator('.details > .why')).toHaveText(LUNCH.why);
-  await expect(page.locator('.details > .hours')).toHaveText('Hours · 11:30–15:00, closed Wednesdays · checked Thu, Apr 1');
+  await expect(page.locator('.details > .hours')).toHaveText('Hours · 11:30–15:00, closed Wednesdays · noted by Shiori on Thu, Apr 1');
   const others = page.getByRole('region', { name: 'Other places' });
   const entries = others.getByRole('listitem');
   await expect(entries).toHaveCount(3);
   await expect(entries.locator('.other-title')).toHaveText(['Lunch at Harbour Grill', 'Lunch at Dune Café', 'Lunch at the Pier Kiosk']);
   await expect(entries.locator('.why')).toHaveText(LUNCH.alternatives.map((a) => a.why));
-  await expect(entries.locator('.hours')).toHaveText(['Hours · 11:00–21:00 every day · checked Thu, Apr 1', 'Hours · 10:00–16:00 · checked Thu, Apr 1']); // none for the kiosk
+  await expect(entries.locator('.hours')).toHaveText(['Hours · 11:00–21:00 every day · noted by Shiori on Thu, Apr 1', 'Hours · 10:00–16:00 · noted by Shiori on Thu, Apr 1']); // none for the kiosk
   await expect(entries.nth(2).locator('.hours')).toHaveCount(0);
   await expect(entries.locator('.piece')).toHaveText([first(PIECES.harbour)]);
   await expect(others.getByRole('button', { name: 'Go here instead' })).toHaveCount(3);
@@ -100,7 +100,7 @@ test("the Itinerary's row says how many other places; the details show the item'
   await expect(page.locator('.toast', { hasText: 'is the plan now' })).toHaveText('Harbour Grill is the plan now. Cliffside Diner is under Other places.');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lunch at Harbour Grill');
   await expect(page.locator('.details > .why')).toHaveText(LUNCH.alternatives[0].why);
-  await expect(page.locator('.details > .hours')).toHaveText('Hours · 11:00–21:00 every day · checked Thu, Apr 1');
+  await expect(page.locator('.details > .hours')).toHaveText('Hours · 11:00–21:00 every day · noted by Shiori on Thu, Apr 1');
   await expect(page.getByRole('region', { name: 'What Shiori says here' }).locator('.piece')).toHaveText(PIECES.harbour);
   await expect(entries.locator('.other-title')).toHaveText(['Lunch at Cliffside Diner', 'Lunch at Dune Café', 'Lunch at the Pier Kiosk']);
   await expect(entries.nth(0).locator('.piece')).toHaveText(first(PIECES.cliff));
@@ -402,6 +402,28 @@ for (const undo of ['Go here instead', 'the Undo chip']) {
   });
 }
 
+// The day follows her hours on the same line, so a long one wraps on a phone (.details .hours); a run of text with no space in it breaks too.
+test('at 360 px long hours and the words after them wrap inside the screen, the last word in view, the item\'s own and another place\'s alike', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const long = { text: `Mon–Thu 11:30–15:00 and 17:30–21:00, Fri–Sun 11:00–22:00, closed the first Wednesday of the month; www.${'cliffside-diner-'.repeat(4)}example.com`, checked: '2027-04-01' };
+  await itinerary(page, { ...PLAN, '/plan/lunch.json': { ...LUNCH, hours: long, alternatives: [{ ...LUNCH.alternatives[0], hours: long }] } });
+  await page.getByRole('tabpanel').getByRole('link', { name: /Lunch at Cliffside Diner/ }).click();
+  const lines = page.locator('.details .hours');
+  await expect(lines).toHaveText([/ · noted by Shiori on Thu, Apr 1$/, / · noted by Shiori on Thu, Apr 1$/]);
+  for (const line of await lines.all()) {
+    const at = await line.evaluate((el) => {
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      const all = text.getBoundingClientRect();
+      return { left: all.left, right: all.right, rows: all.height / parseFloat(getComputedStyle(el).fontSize) };
+    });
+    expect(at.left).toBeGreaterThanOrEqual(0);
+    expect(at.right).toBeLessThanOrEqual(360);
+    expect(at.rows).toBeGreaterThan(3); // it wrapped: one row of text is under 2 font sizes high
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
 // The new words in each language annai's screens are in (localization design: what ships is l10n/<tag>.json).
 for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
   test(`other places' words in ${tag}: the row's count, the hours line, the section, Go here instead and its toast (part 3, §4.4)`, async ({ page }) => {
@@ -421,7 +443,7 @@ for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
     await day.getByRole('link', { name: /Lunch at Cliffside Diner/ }).click();
     const hours = page.locator('.details > .hours');
     await expect(hours).toContainText(`${w('Hours')} · 11:30–15:00, closed Wednesdays · `);
-    for (const part of w('checked {0}').split('{0}').filter(Boolean)) await expect(hours).toContainText(part);
+    for (const part of w('noted by Shiori on {0}').split('{0}').filter(Boolean)) await expect(hours).toContainText(part);
     const others = page.getByRole('region', { name: w('Other places') });
     await expect(others.getByRole('heading', { level: 2 })).toHaveText(w('Other places'));
     await others.getByRole('listitem').nth(0).getByRole('button', { name: w('Go here instead') }).click();
