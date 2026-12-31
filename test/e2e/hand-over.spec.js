@@ -109,11 +109,13 @@ test("Undo that sends a file back to this trip, with a tap on the trip it remove
     await expect(page.locator('.convo').getByText('That one is for Kyoto: I started it.')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole('button', { name: 'Undo what Shiori did with these files' })).toBeVisible();
     await page.evaluate(() => { // Undo, and in the same moment the line's link to the trip it removes: Undo ends after it
+      document.querySelector('.talk-head')?.setAttribute('data-before', '');
       /** @type {HTMLButtonElement} */ (document.querySelector('button[aria-label="Undo what Shiori did with these files"]')).click();
       /** @type {HTMLAnchorElement} */ ([...document.querySelectorAll('.convo a')].find((a) => a.textContent === 'Shiori started Kyoto with these files.')).click();
     });
     await expect(page.getByText('Undone. Kyoto is removed, and your files are back in Big Sur.')).toBeVisible();
     await expect.poll(hash).toBe(`${details}/talk`);
+    await expect(page.locator('.talk-head:not([data-before]) .talk-name')).toHaveText('Big Sur'); // drawn anew: a Back inside its drawing, too, is not one a person makes
     await page.goBack(); // over Kyoto's Details and the conversation's entry before it
     await expect.poll(hash).toBe(details);
     await expect(page.getByRole('button', { name: 'Remove', exact: true })).toBeVisible();
