@@ -30,7 +30,7 @@ export function keysAndData(level) {
     h(level, { class: 'sub-head', text: t`Where this stops` }),
     h('ul', { class: 'facts-list limits' },
       h('li', { text: t`A code plugin you install runs with full trust: it can read your trips and keys, and its requests can bypass the Trace. Install only plugins you trust.` }),
-      h('li', { text: t`With your model's own search or fetch (Settings → Tools), the searches and pages run on the provider's servers, and the Trace shows only the model's turn.` }),
+      h('li', { text: t`With your model's own search or fetch (Settings → Tools), Shiori's own searches and pages run on the provider's servers, and the Trace shows only the model's turn.` }),
       h('li', { text: t`Your keys are as safe as this device: anyone who can use this browser on it can reach them. Keep it locked.` }),
       h('li', { text: t`On iPhone, Safari and the Home Screen app keep separate data: keys and trips you add in one aren't in the other.` })),
   ];

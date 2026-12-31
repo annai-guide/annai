@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { htmlToText } from '../../src/core/html-text.js';
+import { htmlToText, HTML_MAX } from '../../src/core/html-text.js';
 import { cpuMs } from './cpu.js';
 
 test('readable text from a page: no scripts, styles or comments; the main part; blocks on their own lines; links kept', () => {
@@ -43,6 +43,14 @@ test('a hostile or huge page is read in linear time: unclosed links, scripts and
   assert.ok(cpuMs() - started < 1500, `took ${Math.round(cpuMs() - started)} ms of CPU`);
   assert.equal(htmlToText('<p>a</p><script>never closed <p>b</p>').text, 'a');
   assert.equal(htmlToText('<p>One</p><!-- never closed <p>Two</p>').text, 'One');
+});
+
+test("links' addresses add no more than HTML_MAX characters to a page; the links after that keep their words", () => {
+  const at = 'https://x.test/'.padEnd(4000, 'a');
+  const words = htmlToText('<p><a href="?b">Map</a></p>'.repeat(1000), at).text.split('\n\n');
+  const full = `Map (${at}?b)`;
+  const most = Math.floor(HTML_MAX / (at.length + 2));
+  assert.deepEqual([words.length, words.slice(0, most).every((w) => w === full), words.slice(most).every((w) => w === 'Map')], [1000, true, true]);
 });
 
 test("addresses: false leaves out the address after a link's words, and only that", () => {

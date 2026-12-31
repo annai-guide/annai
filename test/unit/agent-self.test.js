@@ -7,6 +7,7 @@ import { CORE, READING } from '../../src/core/agent/instructions.js';
 import { coldSystem, renderForSummary } from '../../src/core/agent/compaction.js';
 import { utf8 } from '../../src/core/bytes.js';
 import { typeForPath } from '../../src/core/paths.js';
+import { updateAppSettings } from '../../src/core/settings.js';
 
 const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
 
@@ -162,6 +163,24 @@ test('task: a helper on the utility model, with only the tools it was given, ret
   assert.equal(result.data.content, 'There is trip.json and memory.md.');
   assert.ok((await k.events(['tool.call'])).some((e) => e.data.name === 'list' && e.data.task));
   assert.ok(states.includes('Working on List the trip files'));
+});
+
+test("task: Search via: Off and Fetch via: Off hold for her helper too; with her model's own search and fetch, her helper, whose request has none, keeps annai's", async () => {
+  const own = { providerTools: [{ id: 'own-search', name: 'S', kind: 'search', patch: {} }, { id: 'own-fetch', name: 'F', kind: 'fetch', patch: {} }] };
+  for (const [web, hers, helpers] of /** @type {[Record<string, string>, string[], string[]][]} */ ([
+    [{ searchVia: 'off', fetchVia: 'annai' }, ['fetch'], ['fetch']],
+    [{ searchVia: 'annai', fetchVia: 'off' }, ['web_search'], ['web_search']],
+    [{ searchVia: 'off', fetchVia: 'off' }, [], []],
+    [{ searchVia: 'provider', fetchVia: 'provider' }, [], ['fetch', 'web_search']],
+  ])) {
+    const k = await agentKit([[{ toolCalls: [{ name: 'task', input: { prompt: 'Look it up' } }] }, sleep]], { models: [own], utility: [{ text: 'Found it.' }] });
+    await k.host.addBuiltin(new URL('../../src/plugins/web/index.js', import.meta.url).href);
+    await updateAppSettings(k.ws, { web });
+    k.agent.send('Hi');
+    await idleAtOnce(k);
+    const offered = (/** @type {string} */ model) => k.sent[model][0].tools.map((/** @type {any} */ t) => t.name).filter((/** @type {string} */ n) => n === 'fetch' || n === 'web_search').sort();
+    assert.deepEqual([offered('model-0'), offered('model-u')], [hers, helpers], JSON.stringify(web));
+  }
 });
 
 test("task: a helper whose model declines is told as refused, with the model's words, not as a model out of reach", async () => {

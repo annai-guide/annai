@@ -65,6 +65,26 @@ test('fetch: a site that allows browsers is read directly', async () => {
   assert.equal(out, 'Source: https://open.test/page (read directly)\nTitle: T\n\nHello');
 });
 
+/** An answer as a browser gives it after a redirect: it says which address it came from. @param {string} at @param {Response} res */
+const answeredFrom = (at, res) => Object.defineProperties(res, { url: { value: at }, redirected: { value: true } });
+
+test("fetch: after a redirect, the Source line and the page's relative links name the site that answered; a missing page is told by the address asked for", async () => {
+  const { run, asked } = await setup();
+  const out = await run('fetch', { url: 'https://old.test/go' }, () => answeredFrom('https://new.test/town/hall?id=5', html('<p><a href="map">Map</a></p>')));
+  assert.equal(out, 'Source: https://new.test/town/hall?id=5 (read directly)\nTitle: T\n\nMap (https://new.test/town/map)');
+  assert.deepEqual(asked.map((a) => a.url), ['https://old.test/go']);
+  await assert.rejects(run('fetch', { url: 'https://old.test/leaflet' }, () => answeredFrom('https://new.test/not-found', new Response('', { status: 404 }))), /there's no page at https:\/\/old\.test\/leaflet\./);
+});
+
+test("fetch: an address that answered is used up to 4,000 characters; past that without its query, its links as before; a path past that gives way to the site's front address", async () => {
+  const { run } = await setup();
+  const read = (/** @type {string} */ at) => run('fetch', { url: 'https://old.test/go' }, () => answeredFrom(at, html('<p><a href="map">Map</a></p>')));
+  const longest = 'https://new.test/town/'.padEnd(4000, 'a');
+  assert.equal(await read(longest), `Source: ${longest} (read directly)\nTitle: T\n\nMap (https://new.test/town/map)`);
+  assert.equal(await read(`https://new.test/town/list?q=${'a'.repeat(4000)}#top`), 'Source: https://new.test/town/list (read directly)\nTitle: T\n\nMap (https://new.test/town/map)');
+  assert.equal(await read(`${longest}a`), 'Source: https://new.test/ (read directly)\nTitle: T\n\nMap (https://new.test/map)');
+});
+
 test("fetch: an address with a name or password is refused where it is given, sent to no reader, no search service and no model, and not said back (userinfo-fix1)", async () => {
   const { run, asked } = await setup();
   const said = [];
@@ -219,7 +239,9 @@ const sse = async (/** @type {string} */ name) => new Response(await fixture(nam
 const jsonFile = async (/** @type {string} */ name) => new Response(await fixture(name), { headers: { 'content-type': 'application/json' } });
 /** An MCP answer that has no results. @param {string} text */
 const mcpText = (text) => new Response(`event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text }] } })}\n\n`, { headers: { 'content-type': 'text/event-stream' } });
+/** Exa's address: the reader's, and the one its search is asked at. */
 const EXA = 'https://mcp.exa.ai/mcp';
+const EXA_SEARCH = `${EXA}?tools=web_search_advanced_exa`;
 const PARALLEL = 'https://search.parallel.ai/mcp';
 const FIRECRAWL = 'https://mcp.firecrawl.dev/v2/mcp';
 const rpc = (/** @type {any} */ init) => JSON.parse(init.body);
@@ -234,7 +256,7 @@ function wikiAnswer(url) {
 }
 /** All the services as the research recorded them. */
 async function services(/** @type {string} */ url, /** @type {any} */ init) {
-  if (url === EXA) return sse('exa-search.sse');
+  if (url === EXA_SEARCH) return sse('exa-search.sse');
   if (url === PARALLEL) return jsonFile('parallel-search.json');
   if (url === FIRECRAWL) return sse('firecrawl-search.sse');
   return wikiAnswer(url);
@@ -247,23 +269,34 @@ test('web_search: free search starts with Exa, a single request with the query a
   assert.equal(head, 'title\turl\tsnippet');
   assert.ok(rows.length >= 3 && rows.length <= 8);
   const first = rows[0].split('\t');
-  assert.deepEqual(first.slice(0, 2), ['Hours and Directions', 'https://www.nepenthe.com/directions-and-hours']);
+  assert.deepEqual(first.slice(0, 2), ['Hours and Directions — Nepenthe', 'https://www.nepenthe.com/directions-and-hours']);
   assert.match(first[2], /Open daily for full service dining from 11:30am-10:00pm/);
   assert.ok(first[2].length <= 400);
   // One request, to Exa alone: no initialize, no session, no key, nothing but the words searched.
   assert.equal(asked.length, 1);
-  assert.equal(asked[0].url, EXA);
+  assert.equal(asked[0].url, EXA_SEARCH);
   assert.deepEqual(Object.keys(asked[0].init.headers).sort(), ['Accept', 'Content-Type', 'x-exa-source']);
   const msg = rpc(asked[0].init);
   assert.equal(msg.method, 'tools/call');
-  assert.deepEqual(msg.params, { name: 'web_search_exa', arguments: { query: 'Is Nepenthe restaurant in Big Sur open today', objective: 'Is Nepenthe restaurant in Big Sur open today', numResults: 8 } });
+  assert.deepEqual(msg.params, { name: 'web_search_advanced_exa', arguments: { query: 'Is Nepenthe restaurant in Big Sur open today', objective: 'Is Nepenthe restaurant in Big Sur open today', numResults: 8, enableHighlights: true } });
+});
+
+test("web_search: Exa's rows are its JSON's results: each one's address, title and highlights joined; one with no highlights keeps its row, one with no address gives none", async () => {
+  const { run } = await setup();
+  const results = [
+    { url: 'https://inn.example/hours', title: 'Opening hours', highlights: ['Open every day.', 'Last check-in is at 9 pm.'] },
+    { url: 'https://inn.example/map', title: 'Map' },
+    { title: 'A page with no address', highlights: ['Breakfast is served from 7.'] },
+  ];
+  const out = await run('web_search', { query: 'inn hours' }, (url) => (url === EXA_SEARCH ? mcpText(JSON.stringify({ results })) : new Response('', { status: 500 })));
+  assert.equal(out, 'title\turl\tsnippet\nOpening hours\thttps://inn.example/hours\tOpen every day. Last check-in is at 9 pm.\nMap\thttps://inn.example/map\t');
 });
 
 test('web_search: when a service is limited (429) or down (5xx), the next is asked, and the one that failed is left alone for a while', async () => {
   const { run, asked } = await setup();
-  const out = await run('web_search', { query: 'nepenthe hours' }, (url, init) => (url === EXA ? new Response('slow down', { status: 429 }) : services(url, init)));
+  const out = await run('web_search', { query: 'nepenthe hours' }, (url, init) => (url === EXA_SEARCH ? new Response('slow down', { status: 429 }) : services(url, init)));
   assert.match(out, /nepenthebigsur\.com/);
-  assert.deepEqual(asked.map((a) => a.url), [EXA, PARALLEL]);
+  assert.deepEqual(asked.map((a) => a.url), [EXA_SEARCH, PARALLEL]);
   assert.ok(cooldowns.left('exa') > 0);
   // The next search does not ask Exa at all.
   asked.length = 0;
@@ -302,14 +335,14 @@ test("fetch in a dead spot rests Exa for a minute, never longer at each try, as 
 
 test('web_search: a service that finds nothing, or answers what is no result, hands on to the next; the first answer with rows wins; Parallel and Firecrawl are read as they send', async () => {
   const { run, asked } = await setup();
-  const empty = (/** @type {string} */ url, /** @type {any} */ init) => (url === EXA ? mcpText('No results found.') : services(url, init));
+  const empty = (/** @type {string} */ url, /** @type {any} */ init) => (url === EXA_SEARCH ? mcpText('No search results found. Please try a different query or adjust your filters.') : services(url, init));
   const viaParallel = await run('web_search', { query: 'nepenthe hours' }, empty);
-  assert.deepEqual(asked.map((a) => a.url), [EXA, PARALLEL]);
+  assert.deepEqual(asked.map((a) => a.url), [EXA_SEARCH, PARALLEL]);
   assert.match(viaParallel, /^title\turl\tsnippet\nNepenthe\thttps:\/\/www\.nepenthebigsur\.com\/\t/);
   asked.length = 0;
   const parallelEmpty = new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: '{"results":[]}' }] } }), { headers: { 'content-type': 'application/json' } });
   const viaFirecrawl = await run('web_search', { query: 'nepenthe hours' }, (url, init) => (url === PARALLEL ? parallelEmpty : empty(url, init)));
-  assert.deepEqual(asked.map((a) => a.url), [EXA, PARALLEL, FIRECRAWL]);
+  assert.deepEqual(asked.map((a) => a.url), [EXA_SEARCH, PARALLEL, FIRECRAWL]);
   assert.match(viaFirecrawl, /Nepenthe - Big Sur CA - Facebook/);
   // Nothing anywhere is an answer, not a failure; nobody is left resting for it.
   const nothing = await run('web_search', { query: 'zzzz qqqq' }, (url) => (url.includes('wikivoyage') || url.includes('wikipedia') ? new Response('{"query":{"search":[]}}') : url.includes('nominatim') ? new Response('[]') : mcpText('{"results":[],"data":{"web":[]}}')));
@@ -534,7 +567,7 @@ test("the floor's error names only the part that was late: a Nominatim that neve
 test("web_search: 'Nothing found' is said only when nothing failed; a service that failed while the rest found nothing is the failure, in words", async () => {
   const { run } = await setup();
   const none = (/** @type {string} */ url) => (url.includes('wikivoyage') || url.includes('wikipedia') ? nothing() : url.includes('nominatim') ? new Response('[]') : mcpText('{"results":[],"data":{"web":[]}}'));
-  await assert.rejects(run('web_search', { query: 'zzzz qqqq' }, (url) => (url === EXA ? new Response('slow down', { status: 429 }) : none(url))), /Web search didn't work: Exa answered 429 \(its free limit\)/);
+  await assert.rejects(run('web_search', { query: 'zzzz qqqq' }, (url) => (url === EXA_SEARCH ? new Response('slow down', { status: 429 }) : none(url))), /Web search didn't work: Exa answered 429 \(its free limit\)/);
 });
 
 test("the floor's time starts with its search, before it reads the settings: a slow read leaves its requests no more than what is left", async () => {
@@ -694,7 +727,7 @@ test("the floor takes Wikimedia's turns, 3 requests at once: Wikipedia's edition
 test('web_search: Jina Search goes first when its key is set; without the key it is passed over and the free services answer', async () => {
   const { run, asked, setKey } = await setup();
   const out = await run('web_search', { query: 'nepenthe hours' }, services);
-  assert.equal(asked[0].url, EXA);
+  assert.equal(asked[0].url, EXA_SEARCH);
   assert.match(out, /Hours and Directions/);
   await setKey('jina_test_key');
   asked.length = 0;
@@ -882,12 +915,12 @@ test("S3: a request the browser could not make, through the traced fetch, rests 
 
 test('S7: a keyless service that now answers 401 or 403 is told as asking for a key, and rests', async () => {
   const t = await setup();
-  const out = await t.run('web_search', { query: 'nepenthe hours' }, (url, init) => (url === EXA ? new Response('', { status: 401 }) : services(url, init)));
+  const out = await t.run('web_search', { query: 'nepenthe hours' }, (url, init) => (url === EXA_SEARCH ? new Response('', { status: 401 }) : services(url, init)));
   assert.match(out, /nepenthebigsur\.com/);
   assert.ok(cooldowns.left('exa') > 0);
   cooldowns.clear('exa');
   await t.settings({ searchOff: ['parallel', 'firecrawl', 'wiki'] });
-  await assert.rejects(t.run('web_search', { query: 'q' }, (url) => new Response('', { status: url === EXA ? 403 : 500 })), /Exa now asks for a key/);
+  await assert.rejects(t.run('web_search', { query: 'q' }, (url) => new Response('', { status: url === EXA_SEARCH ? 403 : 500 })), /Exa now asks for a key/);
 });
 
 test("S9: when every service that ran failed by timeout or network, nobody climbs; the floor, which failed with them, does not rest, and the next search asks it again", async () => {
@@ -998,7 +1031,7 @@ test('a server that wants a session first is given one once: two searches make o
   /** @type {{ method: string, session: string | null }[]} */
   const seen = [];
   const answer = (/** @type {string} */ url, /** @type {any} */ init) => {
-    if (url !== EXA) return wikiAnswer(url);
+    if (url !== EXA_SEARCH) return wikiAnswer(url);
     const body = JSON.parse(init.body);
     const session = new Headers(init.headers).get('mcp-session-id');
     seen.push({ method: body.method, session });

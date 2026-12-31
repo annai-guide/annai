@@ -1,5 +1,5 @@
 {
-  "build": "7e18f7ffb238",
+  "build": "63676f606fcd",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -49,7 +49,7 @@
     "/src/core/agent/personalities.js": "f2d3a9eb82c7",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
     "/src/core/agent/refusals.js": "9129b469fe22",
-    "/src/core/agent/self-tools.js": "a32658582c9d",
+    "/src/core/agent/self-tools.js": "1738d1f74777",
     "/src/core/agent/spoken-yes.js": "728ad4b1b0e6",
     "/src/core/agent/net.js": "212ee80df2db",
     "/src/core/agent/tools.js": "5f4efa535923",
@@ -74,7 +74,7 @@
     "/src/core/handover.js": "373d061651f4",
     "/src/core/hash.js": "e3cf309df8cf",
     "/src/core/hooks.js": "1f7c77250bc6",
-    "/src/core/html-text.js": "7f429dd2ab9c",
+    "/src/core/html-text.js": "ad5d0981e87b",
     "/src/core/llm/call.js": "5a38dfe02503",
     "/src/core/llm/check.js": "5a581d686cbf",
     "/src/core/llm/config.js": "8b7cc6da19fa",
@@ -209,8 +209,8 @@
     "/src/plugins/voice-browser/capture-worklet.js": "1667d451add2",
     "/src/plugins/voice-browser/player-worklet.js": "f57ca4ed8415",
     "/src/plugins/voice-browser/index.js": "95c4100ea648",
-    "/src/plugins/web/free.js": "c7f9d95958be",
-    "/src/plugins/web/index.js": "73208d359636",
+    "/src/plugins/web/free.js": "ee7b2271c610",
+    "/src/plugins/web/index.js": "1348442783db",
     "/src/ui/base.css": "1e2a3caeb9d0",
     "/src/ui/cards.js": "63112a14bbb5",
     "/src/ui/composer.js": "9cff1aa2afb6",
@@ -248,7 +248,7 @@
     "/src/ui/preview.js": "50fc4ac0274e",
     "/src/ui/photo-viewer.js": "e367a335bbda",
     "/src/ui/platform.js": "d92cd56df069",
-    "/src/ui/privacy.js": "61b68e54f151",
+    "/src/ui/privacy.js": "9b8ce222c627",
     "/src/ui/plugin-cards.js": "a2525e4fbe63",
     "/src/ui/plugin-pending.js": "d0de6d23ce7b",
     "/src/ui/provider-setup.js": "0a8daf75a2f3",
@@ -291,7 +291,7 @@
     "/src/ui/screens/updates.js": "663857e51861",
     "/src/ui/screens/voice.js": "a984d58d4229",
     "/src/ui/screens/welcome.js": "00df6bb749f7",
-    "/src/ui/search-panel.js": "a611625f9ce8",
+    "/src/ui/search-panel.js": "5a063347041c",
     "/src/ui/share-link.js": "bb92f7af3fe4",
     "/src/ui/shell.js": "9eae9e62b86d",
     "/src/ui/slots.js": "e31a463cce4d",
@@ -310,8 +310,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "c49243d54495",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "d31e10a99088",
-    "/l10n/zh-Hans.json": "3943b8145150",
-    "/l10n/zh-Hant.json": "10623ae034c4"
+    "/l10n/ja.json": "5d876e06fe4a",
+    "/l10n/zh-Hans.json": "9860647cd303",
+    "/l10n/zh-Hant.json": "91ab645019f1"
   }
 }

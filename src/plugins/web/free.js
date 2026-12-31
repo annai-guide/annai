@@ -91,15 +91,18 @@ const parseJSON = (text) => {
 };
 
 const EXA = { name: 'Exa', url: 'https://mcp.exa.ai/mcp', headers: { 'x-exa-source': 'annai' } };
+/** Exa is asked for its answer in JSON: its advanced search, which the address lists. */
+const EXA_SEARCH = { url: `${EXA.url}?tools=web_search_advanced_exa`, tool: 'web_search_advanced_exa' };
 
 /** @type {import('../../core/web-search.js').SearchProvider[]} */
 export const FREE_PROVIDERS = [
   {
     id: 'exa', name: 'Exa', kind: 'web', free: true, limitMs: LIMIT_MS,
     async search(query, c) {
-      const { text } = await callTool(EXA.name, EXA.url, EXA.headers, 'web_search_exa', { query, objective: query, numResults: c.limit }, c);
-      // Blocks of Title, URL, Published, Author and Highlights, between lines of ---.
-      return text.split(/\n---\n/).map((b) => ({ title: /^Title: (.*)$/m.exec(b)?.[1], url: /^URL: (.*)$/m.exec(b)?.[1], snippet: b.split(/^Highlights:\n?/m)[1] ?? '' }));
+      // With highlights: without them this tool gives each page's whole text.
+      const { text } = await callTool(EXA.name, EXA_SEARCH.url, EXA.headers, EXA_SEARCH.tool, { query, objective: query, numResults: c.limit, enableHighlights: true }, c);
+      const found = parseJSON(text)?.results;
+      return (Array.isArray(found) ? found : []).map((/** @type {any} */ r) => ({ title: r?.title, url: r?.url, snippet: Array.isArray(r?.highlights) ? r.highlights.join(' ') : '' }));
     },
   },
   {
