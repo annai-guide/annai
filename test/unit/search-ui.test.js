@@ -12,7 +12,7 @@ test('S5: the notes name where searches go, the last resort that stays on, what 
     assert.match(t, /Exa/);
     assert.match(t, /Wikimedia/);
     assert.match(t, /OpenStreetMap/);
-    assert.match(t, /Search via: Off stops (it|that), and so does your model's own search, when the model has one/);
+    assert.match(t, /Search via: Off stops (it|that)\. When your model's own search is used, the words (searched )?don't go to (annai's providers|these services), except in work (Shiori|she) hands to a helper model\./);
     assert.match(t, /when nothing else answers/);
     assert.match(t, /Parallel (also )?gets a random id for each conversation/);
     assert.match(t, /train their models/);
