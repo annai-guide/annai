@@ -145,7 +145,7 @@ export function legsOf(points) {
   const move = (a, from, b) => {
     let m = 0;
     let gap = false;
-    // How fast they went is not told by a short first step out of a stop: annai saw them there until just before it, or didn't see them leave. Nor by a jump.
+    // How fast they went is not told by a short first step after a row: out of a stop annai saw them there until just before it, or didn't see them leave, and after what it didn't see that position may still be rough. Nor by a jump.
     let fastM = 0;
     let ms = 0;
     /** The points it jumps to, JUMP_MIN unseen or more. @type {number[]} */
@@ -170,7 +170,7 @@ export function legsOf(points) {
       if (unseen.length > 1 || meters(points[a], points[b]) > STAY_M) legs.push(...unseen.map(over));
       return;
     }
-    // Seen for so short a way beside a gap, its two ends say it (one rough position would not); with nothing to time it (the step out was all of it), they walked.
+    // Seen for so short a way beside a gap, its two ends say it (one rough position would not); with nothing to time it (the first step was all of it), they walked.
     const kmh = m <= STAY_M && gap ? pace(meters(points[a], points[b]), points[b].at - from) : ms > 0 ? pace(fastM, ms) : m <= STAY_M ? 0 : Infinity;
     const mode = kmh < WALK_KMH ? 'walk' : 'drive';
     // What annai saw doesn't tell how they went over an hour or more unseen (a flight, a meal, a night), nor a walk over a jump no walk makes (a ferry): each is a row of
@@ -181,13 +181,16 @@ export function legsOf(points) {
       legs.push({ kind: 'move', from, to: points[b].at, km: Math.round(m / 100) / 10, mode, gap });
       return;
     }
-    move(a, from, cuts[0] - 1);
+    // Beside such a row, what annai saw is a way of its own where it has two steps or lasts a minute: one step in under a minute may be one wrong position.
+    /** @param {number} i @param {number} t @param {number} j */
+    const part = (i, t, j) => (j > i + 1 || points[j].at - t >= MIN) && move(i, t, j);
+    part(a, from, cuts[0] - 1);
     cuts.forEach((k, i) => {
       legs.push(over(k));
       const j = (cuts[i + 1] ?? b + 1) - 1;
       // The first position found again is often a rough one, soon right: where the next came within a minute, the way after is told from that one.
       const s = k < j && points[k + 1].at - points[k].at < MIN ? k + 1 : k;
-      move(s, points[s].at, j);
+      part(s, points[s].at, j);
     });
   };
   let last = 0;

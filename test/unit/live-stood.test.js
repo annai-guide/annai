@@ -316,6 +316,36 @@ test('the first position on opening again is often a rough one: no drive comes o
   assert.deepEqual((await road(k)).slice(1, 4), ['09:22 Walked 0.5 mi · 11 min', '09:33–09:45 Went on · 12 min unseen', '09:45 Walked 0.3 mi · 7 min']);
 });
 
+test('one step beside what annai did not see, in under a minute, is no drive and no walk: a wrong last position before the phone is locked, a wrong first one of the trip, a look of a few seconds on a drive', async () => {
+  // At the table, the last position before the lock 1 km off: they never left.
+  const table = await kit({ start: at('09:00') });
+  await table.stay(RIVER_INN, at('09:00'), at('09:40'), 10);
+  await table.fix(at('09:40') + 4000, off(RIVER_INN, 1000, 0), { accuracy: 30, speed: null });
+  await lock(table, at('09:40') + 6000);
+  await open(table, at('11:00'));
+  await rest(table, RIVER_INN, at('11:00') + 3000);
+  assert.deepEqual(await road(table), ['09:00–09:40 A stop · 40 min', '09:40–11:00 Went on · 1 hr, 20 min unseen', '11:00–11:20 A stop · 20 min']);
+  // annai opened for the first time: a cell tower's position 1.3 km off, right 4 s later, and locked.
+  const first = await kit({ start: at('09:00') });
+  await first.fix(at('09:00') + 1000, off(RIVER_INN, 0, -1300), { accuracy: 900, speed: null });
+  await first.fix(at('09:00') + 5000, RIVER_INN, { accuracy: 20, speed: 0 });
+  await lock(first, at('09:00') + 7000);
+  await open(first, at('10:30'));
+  await rest(first, HALL, at('10:30') + 3000);
+  assert.deepEqual(await road(first), ['09:00–10:30 Went on · 1 hr, 30 min unseen', '10:30–10:50 A stop · 20 min']);
+  // Three positions of a drive at 25 m/s, seen for 9 s between two hours unseen: it was read as a walk.
+  const car = await kit({ start: at('09:00') });
+  await car.stay(RIVER_INN, at('09:00'), at('09:20'), 10);
+  await lock(car, at('09:20') + 1000);
+  const where = (/** @type {number} */ t) => off(RIVER_INN, (25 * (t - at('09:20'))) / 1000, 0);
+  await open(car, at('10:30'));
+  for (const ms of [2000, 6500, 11_000]) await car.fix(at('10:30') + ms, where(at('10:30') + ms), { accuracy: 8, speed: 25 });
+  await lock(car, at('10:30') + 12_000);
+  await open(car, at('11:45'));
+  await rest(car, where(at('11:45')), at('11:45') + 3000);
+  assert.deepEqual(await road(car), ['09:00–09:20 A stop · 20 min', '09:20–10:30 Went on · 1 hr, 10 min unseen', '10:30–11:45 Went on · 1 hr, 15 min unseen', '11:45–12:05 A stop · 20 min']);
+});
+
 test('a drive with the phone locked for 47 minutes, and again and again for a quarter of an hour, is one row', async () => {
   const k = await atLunch();
   await k.stay(RIVER_INN, at('12:00'), at('12:50'), 10);

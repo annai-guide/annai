@@ -39,6 +39,19 @@ test('the whole trip, or a day of it: the drawn route, its entries and stamps, a
   assert.deepEqual(PLAY_SPEEDS.map(([v]) => v), [60, 600, 3600]);
 });
 
+test('a route with no distance says that none was recorded only over a map that draws nothing; over a drawn piece, the counts alone (spec §13)', async () => {
+  const k = await liveKit({ live: false });
+  await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
+  const words = async () => /** @type {any} */ (replayOf(await readJourney({ store: k.store, ws: k.ws, trip: k.trip }))).words;
+  const seen = (/** @type {number} */ m, /** @type {string} */ hm) => logEvent(k.store, k.trip, { type: 'location', data: off(BIXBY, m, 0) }, at(hm));
+  await seen(0, '09:00');
+  assert.equal(await words(), 'No route was recorded. 0 stops and 0 stamps.', 'one position draws nothing');
+  await seen(60, '09:01'); // 60 m on: too little to be a way, and a line on the map
+  assert.equal(await words(), '0 stops and 0 stamps.');
+  await seen(40, '09:20');
+  assert.equal(await words(), '1 stop and 0 stamps.');
+});
+
 test('what was so at a moment: where, the last entry reached, the stamps so far, how much of the route is behind', async () => {
   const r = /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(await morning(), '2026-11-27'));
   const before = momentAt(r, at('08:00'));

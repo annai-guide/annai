@@ -53,14 +53,14 @@ export function replayOf(j, day = null) {
   const lengths = segments.map((s) => s.slice(1).reduce((n, p, i) => n + dist(s[i], p), 0));
   const km = Math.round(entries.reduce((n, e) => n + (e.kind === 'move' ? e.km : 0), 0) * 10) / 10;
   const stamps = j.stamps.filter((s) => inside(s.at));
-  return { day, tz: j.tz, from: Math.min(...times), to: Math.max(...times), segments, lengths, map, entries, stamps, km, words: routeWords({ entries, km, stamps }), all: j.entries, night: b && points.length ? j.points.findLast((p) => p.at < b.from) : undefined };
+  return { day, tz: j.tz, from: Math.min(...times), to: Math.max(...times), segments, lengths, map, entries, stamps, km, words: routeWords({ entries, km, stamps, drawn: segments.some((s) => s.length > 1) }), all: j.entries, night: b && points.length ? j.points.findLast((p) => p.at < b.from) : undefined };
 }
 
 /**
  * The route in words (spec §16.5: it must make sense without seeing it): how far, from where to
- * where, with how many stops and stamps. @param {{ entries: Entry[], km: number, stamps: unknown[] }} r
+ * where, with how many stops and stamps. @param {{ entries: Entry[], km: number, stamps: unknown[], drawn?: boolean }} r drawn: the map draws a piece of the road
  */
-export function routeWords({ entries, km, stamps }) {
+export function routeWords({ entries, km, stamps, drawn }) {
   const stays = /** @type {Extract<Entry, { kind: 'stay' }>[]} */ (entries.filter((e) => e.kind === 'stay'));
   const named = stays.filter((e) => e.name);
   const first = named[0]?.name;
@@ -68,7 +68,8 @@ export function routeWords({ entries, km, stamps }) {
   // The stamps are a count of their own, "# stamps", inside the sentence that counts the stops.
   const n = stays.length;
   const marks = stampCount(stamps.length);
-  if (!km) return plural(n, 'No route was recorded. # stop and {0}.', 'No route was recorded. # stops and {0}.', marks);
+  // With no distance: the counts alone over a map that draws a piece, which a sentence that says no route was recorded would contradict.
+  if (!km) return drawn ? plural(n, '# stop and {0}.', '# stops and {0}.', marks) : plural(n, 'No route was recorded. # stop and {0}.', 'No route was recorded. # stops and {0}.', marks);
   const road = distance(km);
   if (!first) return plural(n, '{0} on the road, with # stop and {1}.', '{0} on the road, with # stops and {1}.', road, marks);
   if (!last || last === first) return plural(n, '{0} on the road, from {1}, with # stop and {2}.', '{0} on the road, from {1}, with # stops and {2}.', road, first, marks);
