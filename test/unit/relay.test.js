@@ -143,6 +143,22 @@ test('DELETE with the cancel token removes it, and nothing of it stays; another 
   assert.equal((await k.call('DELETE', `/v1/schedule/${'A'.repeat(43)}.${'B'.repeat(22)}`, { token: tok })).status, 404);
 });
 
+test("calling off one that isn't there: \"missing\" for a phone a notification has got through to, \"unconfirmed\" for one the relay hasn't reached, or whose push service has said since that it is gone", async () => {
+  const k = await relayKit({ statuses: [201, 410] });
+  const [id, tok] = [bytes(16), token()];
+  const said = async () => {
+    const { status, body } = await k.call('DELETE', `/v1/schedule/${await subscriptionName(ENDPOINT)}.${id}`, { token: tok });
+    return [status, body.error];
+  };
+  assert.deepEqual(await said(), [404, 'unconfirmed']);
+  await k.call('POST', '/v1/schedule', { body: k.reminder({ id, sendAt: k.now() }), token: tok });
+  assert.deepEqual(await said(), [404, 'missing'], 'sent');
+  await k.call('POST', '/v1/schedule', { body: k.reminder(), token: token() });
+  await k.after(10 * MIN);
+  assert.equal(k.sent.length, 2);
+  assert.deepEqual(await said(), [404, 'unconfirmed'], 'gone');
+});
+
 test('a limit per address: 429 with Retry-After; another address goes on; a preflight is not counted', async () => {
   const k = await relayKit({ limit: 3 });
   for (let i = 0; i < 3; i++) assert.equal((await k.call('GET', '/v1/vapid', { ip: '198.51.100.1' })).status, 200);

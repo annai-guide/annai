@@ -78,12 +78,12 @@ export async function relayRig(now, push) {
 
 /**
  * Live mode (liveKit) with a mirror, against the relay's own code in memory, which sends to the
- * stand-in push service over HTTP. Everything runs on the live kit's clock.
- * @param {Parameters<typeof liveKit>[0]} [o]
+ * stand-in push service over HTTP. Everything runs on the live kit's clock, the relay's own `fast` ms behind it (a phone whose clock is fast).
+ * @param {Parameters<typeof liveKit>[0]} [o] @param {{ fast?: number }} [r]
  */
-export async function pushKit(o) {
+export async function pushKit(o, { fast = 0 } = {}) {
   const k = await liveKit(o);
-  const { service, env, net, relayFetch } = await relayRig(() => k.clock.now());
+  const { service, env, net, relayFetch } = await relayRig(() => k.clock.now() - fast);
   const source = fakeSource(service);
   /** @type {any[]} */
   const notices = [];

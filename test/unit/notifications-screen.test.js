@@ -94,6 +94,21 @@ test('a sync nobody asked for that fails shows on the open screen, and so does t
   }
 });
 
+test("what to do where a test notification doesn't come stands under the buttons while notifications are on, and not while they are off", async () => {
+  const s = await open({ off: true });
+  try {
+    const line = s.screen.querySelectorAll('p').find((/** @type {any} */ p) => p.textContent === "If a test notification doesn't come, tap Turn off, then Turn on notifications.");
+    assert.equal(line.hidden, true);
+    await s.tap('Turn on notifications');
+    assert.equal(line.hidden, false);
+    assert.ok(s.screen.children.indexOf(line) > s.screen.children.indexOf(s.screen.querySelector('.acts')), 'it moves no button');
+    await s.tap('Turn off');
+    assert.equal(line.hidden, true);
+  } finally {
+    await s.k.stop();
+  }
+});
+
 test('a refused test notification brings the button it names at once, and once the phone has a subscription again neither its words nor the button stay', async () => {
   const s = await open();
   const { k } = s;
