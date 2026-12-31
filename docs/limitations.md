@@ -1395,6 +1395,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** it is seen in use.
 - **Approved:** 2026-12-24, chief's decision C1203 (not the user's words), Q-IA option (a); undo: "distances for everyone, also from the air". The reminders on board such a ride: 2026-12-26, chief's decision C1487 (not the user's words); undo: "no Leave soon while a ride is under way".
 
+### Once the phone's push service has dropped annai, reminders don't come until annai next has something for the relay
+- **Kind:** known limitation.
+- **What the traveller sees:** the push service ended annai's subscription while the phone still holds it. The first reminder after that doesn't come, nor do later ones until annai is next opened; then all still ahead wait again. Where a test was the first to fail, or nothing else is ahead, annai doesn't hear of it: each test says one comes and none does, until a reminder is set more than 10 minutes ahead. Turn off, then Turn on notifications mends it at once, as the screen says.
+- **Why:** the relay hears of it only as it sends, and can't reach a closed annai. Asking at every start would cost every traveller a request each time, for a rare state.
+- **Revisit when:** a traveller reports reminders that stopped by themselves.
+- **Approved:** 2026-12-31, chief's decision C1895 (not the user's words), Q-KL option (a), in other words the same day, C1935 (Q-KZ option (a)), as the build became smaller; undo: "the test button asks the relay first, so that the second test mends it", or "ask the relay at every start too".
+
 ### Reminders waiting at a relay whose key was changed don't come until annai next sends it something
 - **Kind:** known limitation.
 - **What the traveller sees:** whoever runs the relay gave it another key. The reminders already waiting there don't come, though Settings → Notifications says they wait. The next new reminder sends them all anew, and so does "Send a test notification".
@@ -1439,10 +1446,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A ride timed differently in its plan item and in its booking is reminded at both times
 - **Kind:** known limitation.
-- **What the traveller sees:** a delay or a new time written in only one of the two, or an item for "board by 08:25" before an 08:45 sailing: the reminders of both times come, the old one's too. With a delay written on the item only, the Next line, home's card and annai's line at an item's end show the booked time, the old one, first (annai's line used to name the item's time). Until the old time to leave, that line says "Leave by" for the old time; after it, no "Leave by", and what Shiori reads says it has passed. Under 45 minutes before it, annai adds no idea of Shiori's. A flight moved to tomorrow in its item only is still named today, in place of what really comes next. Until booked rides got their own reminders (2026-12-23) the Next line and home's card showed the item's time. Where the item has no kind annai knows, the booked time's "Leave soon" can be missing while annai is closed.
+- **What the traveller sees:** a delay or a new time written in only one of the two, or an item for "board by 08:25" before an 08:45 sailing: the reminders of both times come, the old one's too. With a delay written on the item only, the Next line, home's card and annai's line at an item's end show the booked time, the old one, first (annai's line used to name the item's time). Until the old time to leave, that line says "Leave by" for the old time; after it, no "Leave by", and what Shiori reads says it has passed. Under 45 minutes before it, annai adds no idea of Shiori's. A flight moved to tomorrow in its item only is still named today, in place of what really comes next. Until booked rides got their own reminders (2026-12-23) the Next line and home's card showed the item's time. Where the item has no kind annai knows, the booked time's "Leave soon" can be missing while annai is closed. Aboard one moved earlier on its item only, Driving still lists the booked departure, with Directions to it.
 - **Why:** nothing says which of the two is current. In the kept test runs every moved ride that had an item was moved in both. One answer on every screen; the old rule of annai's line hid the first leg of a booking with two.
 - **Revisit when:** a real trip hits it.
-- **Approved:** 2026-12-23, chief's decision C1164 (not the user's words), Q-HP option (a); undo: "the plan item's time wins". Reworded 2026-12-25: chief's decision C1399 (not the user's words). annai's line at an item's end: 2026-12-26, chief's decision C1487 (not the user's words).
+- **Approved:** 2026-12-23, chief's decision C1164 (not the user's words), Q-HP option (a); undo: "the plan item's time wins". Reworded 2026-12-25: chief's decision C1399 (not the user's words). annai's line at an item's end: 2026-12-26, chief's decision C1487 (not the user's words). Driving's list: 2026-12-31, chief's decision C1934 (not the user's words); undo: "build it: Driving leaves out a departure whose item says it has gone".
 
 ### A cancelled flight's booking left in place still speaks
 - **Kind:** known limitation.

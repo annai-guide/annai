@@ -2,6 +2,19 @@
 
 The entries of docs/progress.md's "Waiting for the user" that are decided by chief, answered by the user, withdrawn, or told to the user, moved here word for word on 2026-12-19 (the user, 2026-12-19: "cleanup / archive their progress file so they don't explode their context"). Newest first, as they stood. Open questions stay in docs/progress.md; open work an entry left has its own row there.
 
+- **Q-KZ decided by chief (C1935, chief's decision, not the user's words; Thu 2026-12-31): option (a).** Undo words: "the test button asks the relay first, so that the second test mends it". The question as it stood:
+  - **Q-KZ, for chief: the known limitation of row 32 (C1895) in other words, as the build is smaller now.** C1895's text says that the second test notification mends it; with the small form it is Turn off, then Turn on notifications, and a sentence on the screen says so. The text:
+      > ### Once the phone's push service has dropped annai, reminders don't come until annai next has something for the relay
+      > - **Kind:** known limitation.
+      > - **What the traveller sees:** the push service ended annai's subscription while the phone still holds it. The first reminder after that doesn't come, nor do later ones until annai is next opened; then all still ahead wait again. Where a test was the first to fail, or nothing else is ahead, annai doesn't hear of it: each test says one comes and none does, until a reminder is set more than 10 minutes ahead. Turn off, then Turn on notifications mends it at once, as the screen says.
+      > - **Why:** the relay hears of it only as it sends, and can't reach a closed annai. Asking at every start would cost every traveller a request each time, for a rare state.
+      > - **Revisit when:** a traveller reports reminders that stopped by themselves.
+      - (a) **Accept it in these words (recommended).** What the test button did by itself in the larger form took 42 of its 109 changed lines.
+      - (b) **The test button asks the relay first,** so that the second test mends it, as C1895 has it: 11 more lines of code and one more request at each test.
+- **Q-KY decided by chief (C1934, chief's decision, not the user's words; Thu 2026-12-31): option (a).** Undo words: "build it: Driving leaves out a departure whose item says it has gone". The question as it stood:
+  - **Q-KY, for chief: one sentence more in the approved entry "A ride timed differently in its plan item and in its booking is reminded at both times"** (C1164). Found by a second reading of older builds, 2026-12-31: aboard a booked ride that was moved earlier on its plan item only, Driving still lists the booked departure as a stop ahead, with Directions back to it. The sentence: "Aboard one moved earlier on its item only, Driving still lists the booked departure, with Directions to it."
+      - (a) **Add it (recommended).** It is the same cause: nothing says which of the two times is current.
+      - (b) **Build it:** Driving leaves out a departure whose item says it has gone: a rule of its own beside the one answer every screen gives.
 - **Q-KX decided by chief (C1912, chief's decision, not the user's words; Thu 2026-12-31): option (a).** Undo words: "keep it as planned work: the languages the traveller lists taken into the rule". The question as it stood:
   - **Q-KX, for chief: what row 34's build leaves, as a known limitation** (as old as annai where nothing is marked; the English half is new with the build, and rare):
       > ### An English line with a Chinese or Japanese name in it can still be answered in the wrong language
