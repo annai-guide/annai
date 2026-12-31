@@ -39,6 +39,42 @@ export async function fakeSubscription(page, sub) {
   await page.addInitScript((v) => { try { localStorage.setItem('annai.pushSubscription', JSON.stringify(v)); } catch { /* storage blocked */ } }, s);
 }
 
+/**
+ * The phone's own push manager, stood in for under src/ui/push.js: one that can lose its subscription and refuse a new one, though the permission still reads
+ * granted (an iPhone that wants a tap), across a reload too. @param {import('@playwright/test').Page} page @param {{ endpoint: string, p256dh: Uint8Array, auth: Uint8Array }} sub
+ * @returns {Promise<{ takes: () => Promise<void>, refuses: () => Promise<void>, sync: () => Promise<void> }>} refuses: the subscription is lost, and a new one
+ *   refused; takes: a new one is given again; sync: annai's own sync, as when the connection comes back
+ */
+export async function phonePush(page, sub) {
+  await page.addInitScript((v) => {
+    const read = () => JSON.parse(localStorage.getItem('test.push') ?? '{}');
+    const has = (/** @type {boolean} */ on) => localStorage.setItem('test.push', JSON.stringify({ ...read(), has: on }));
+    const mine = {
+      endpoint: v.endpoint, options: {}, unsubscribe: async () => { has(false); return true; },
+      getKey: (/** @type {'p256dh' | 'auth'} */ name) => Uint8Array.from(atob(v[name]), (c) => c.charCodeAt(0)).buffer,
+    };
+    const pushManager = {
+      getSubscription: async () => (read().has ? mine : null),
+      subscribe: async () => {
+        if (read().refuse) throw new DOMException('Permission denied.', 'NotAllowedError');
+        has(true);
+        return mine;
+      },
+    };
+    const put = (/** @type {any} */ on, /** @type {string} */ name, /** @type {any} */ value) => Object.defineProperty(on, name, { value, configurable: true });
+    put(ServiceWorkerRegistration.prototype, 'pushManager', pushManager);
+    put(window, 'PushManager', class {});
+    put(window, 'Notification', class { static permission = 'granted'; static requestPermission = async () => 'granted'; });
+    put(navigator, 'standalone', true);
+  }, { endpoint: sub.endpoint, p256dh: Buffer.from(sub.p256dh).toString('base64'), auth: Buffer.from(sub.auth).toString('base64') });
+  const set = (/** @type {{ has?: boolean, refuse: boolean }} */ x) => page.evaluate((y) => localStorage.setItem('test.push', JSON.stringify({ ...JSON.parse(localStorage.getItem('test.push') ?? '{}'), ...y })), x);
+  return {
+    takes: () => set({ refuse: false }),
+    refuses: () => set({ has: false, refuse: true }),
+    sync: () => page.evaluate(() => { dispatchEvent(new Event('online')); }),
+  };
+}
+
 /** Settings → Notifications: the relay's address, then on. @param {import('@playwright/test').Page} page @param {string} relay */
 export async function notificationsOn(page, relay) {
   await page.goto('/#/notifications');

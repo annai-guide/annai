@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { openApp, waitForServiceWorker } from './helpers.js';
-import { pushKit, fakeSubscription, notificationsOn } from './push-helpers.js';
+import { pushKit, fakeSubscription, phonePush, notificationsOn } from './push-helpers.js';
 import { key } from '../../src/core/l10n.js';
 
 /** The Driving Focus line (src/ui/screens/notifications.js), as the code says it in English. */
@@ -103,6 +103,123 @@ test('Settings → Notifications: what the relay learns, the address, on, a test
     await page.getByRole('button', { name: 'Turn off' }).click();
     await expect(page.getByRole('status').filter({ hasText: /^Off: reminders show only while annai is open, and none reaches you while it is closed\.$/ })).toBeVisible();
     expect(await kit.waiting()).toEqual([]);
+  } finally {
+    await kit.stop();
+  }
+});
+
+/** The browser says it has a connection, or none; then annai's own sync, as when one comes back. @param {import('@playwright/test').Page} page @param {boolean} on */
+const connection = (page, on) => page.evaluate((v) => {
+  Object.defineProperty(navigator, 'onLine', { value: v, configurable: true });
+  dispatchEvent(new Event('online'));
+}, on);
+
+test('the open screen shows a sync that fails by itself and one that mends it: the address being typed, the caret and what is read further down stay where they are, and the buttons ignore taps a moment', async ({ page }) => {
+  const kit = await pushKit();
+  try {
+    await fakeSubscription(page, kit.sub);
+    await openApp(page, '#/notifications');
+    await waitForServiceWorker(page);
+    await notificationsOn(page, kit.relay.origin);
+    const field = page.getByLabel('Relay address');
+    const alert = page.getByRole('alert');
+    await expect(alert).toBeHidden();
+    await field.click();
+    await field.fill('https://half.typed');
+    await field.evaluate((el) => { /** @type {any} */ (el).mine = true; });
+    const top = (/** @type {import('@playwright/test').Locator} */ l) => l.evaluate((el) => el.getBoundingClientRect().top);
+    const at = await top(field);
+    // What a finger hits at the test button: the button; and as the line comes above it, nothing to tap.
+    const before = await page.getByRole('button', { name: 'Send a test notification' }).evaluate((b) => {
+      const hit = () => {
+        const r = b.getBoundingClientRect();
+        return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.tagName ?? 'none';
+      };
+      new MutationObserver(() => { /** @type {any} */ (window).__hit ??= hit(); }).observe(/** @type {Element} */ (document.querySelector('main [role=alert]')), { attributes: true, attributeFilter: ['hidden'] });
+      return hit();
+    });
+    expect(before).toBe('BUTTON');
+    await connection(page, false);
+    await expect(alert).toContainText('connection');
+    expect(await page.evaluate(() => /** @type {any} */ (window).__hit)).toMatch(/^(DIV|MAIN)$/);
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('https://half.typed');
+    expect(await field.evaluate((el) => /** @type {any} */ (el).mine)).toBe(true);
+    expect(Math.abs(await top(field) - at)).toBeLessThan(1.5);
+    // Read further down, no caret: the line above goes, and what is read stays.
+    await field.blur();
+    const read = page.getByText(/^Each reminder is deleted at the relay once it is sent/);
+    await read.evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - 100));
+    const was = await top(read);
+    await connection(page, true);
+    await expect(alert).toBeHidden();
+    expect(Math.abs(await top(read) - was)).toBeLessThan(1.5);
+    await expect(field).toHaveValue('https://half.typed');
+  } finally {
+    await kit.stop();
+  }
+});
+
+test('a refused test notification brings Turn on notifications without leaving the screen, and the card "Notifications are off" goes with the loss', async ({ page }) => {
+  const kit = await pushKit();
+  try {
+    const phone = await phonePush(page, kit.sub);
+    await openApp(page, '#/notifications');
+    await waitForServiceWorker(page);
+    await notificationsOn(page, kit.relay.origin);
+    const on = page.getByRole('button', { name: 'Turn on notifications' });
+    const trial = page.getByRole('button', { name: 'Send a test notification' });
+    const card = page.locator('.notices .notice', { hasText: 'Notifications are off' });
+    await expect(trial).toBeVisible();
+    await expect(on).toBeHidden();
+    await phone.refuses();
+    await trial.click();
+    await expect(page.getByRole('alert')).toContainText('tap Turn on notifications');
+    await expect(on).toBeVisible();
+    await expect(trial).toBeHidden();
+    await expect(card).toHaveCount(1);
+    // Refused again: no second card. Then the phone gives one: all of it goes by itself.
+    await phone.sync();
+    await phone.takes();
+    await phone.sync();
+    await expect(card).toHaveCount(0);
+    await expect(page.getByRole('alert')).toBeHidden();
+    await expect(on).toBeHidden();
+    await expect(trial).toBeVisible();
+    // Lost again in the same run: a card again; dismissed, it doesn't come back for this loss.
+    await phone.refuses();
+    await phone.sync();
+    await expect(card).toHaveCount(1);
+    await card.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(card).toHaveCount(0);
+    await phone.sync();
+    await page.waitForTimeout(1000); // nothing to wait for: the sync asks the relay nothing, and shows nothing new
+    await expect(card).toHaveCount(0);
+    // The button the screen brought works.
+    await phone.takes();
+    await on.click();
+    await expect(page.locator('.toast', { hasText: 'Notifications are on.' })).toBeVisible();
+    await expect(trial).toBeVisible();
+  } finally {
+    await kit.stop();
+  }
+});
+
+test('the card from a loss found as annai starts goes once notifications are turned off', async ({ page }) => {
+  const kit = await pushKit();
+  try {
+    const phone = await phonePush(page, kit.sub);
+    await openApp(page, '#/notifications');
+    await waitForServiceWorker(page);
+    await notificationsOn(page, kit.relay.origin);
+    await phone.refuses();
+    await page.reload();
+    const card = page.locator('.notices .notice', { hasText: 'Notifications are off' });
+    await expect(card).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Turn on notifications' })).toBeVisible();
+    await page.getByRole('button', { name: 'Turn off', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: /^Off: / })).toBeVisible();
+    await expect(card).toHaveCount(0);
   } finally {
     await kit.stop();
   }

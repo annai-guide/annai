@@ -1,5 +1,5 @@
 {
-  "build": "73d8ec20a3be",
+  "build": "24b395263ace",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -28,7 +28,7 @@
     "/skills/replanning/SKILL.md": "ce3f3c523793",
     "/src/app/boot.js": "124ea7348d6f",
     "/src/app/claim.js": "fc9e510c391d",
-    "/src/app/main.js": "5a84ac3b4347",
+    "/src/app/main.js": "c94639045b55",
     "/src/app/version.js": "07a31129e186",
     "/src/core/after/journey.js": "7806c7929fe9",
     "/src/core/after/recap.js": "fb9496ec2180",
@@ -146,7 +146,7 @@
     "/src/core/place-editions.js": "7e22ea8b959a",
     "/src/core/plan.js": "8637b942d074",
     "/src/core/plugins.js": "2fae70c71295",
-    "/src/core/push/mirror.js": "61a0656d5cd2",
+    "/src/core/push/mirror.js": "757a45199523",
     "/src/core/push/relay-client.js": "1f0c943e28f0",
     "/src/core/push/webpush.js": "7273918284c6",
     "/src/core/reach.js": "e3fd793512a4",
@@ -271,7 +271,7 @@
     "/src/ui/screens/mcp.js": "9cc85894badd",
     "/src/ui/screens/model.js": "48bb92a9d4b4",
     "/src/ui/screens/models.js": "f52d5ddd713d",
-    "/src/ui/screens/notifications.js": "7e0e90678745",
+    "/src/ui/screens/notifications.js": "7b37501e338e",
     "/src/ui/screens/plan.js": "6b8515102354",
     "/src/ui/screens/plugin-install.js": "9856805c7cb3",
     "/src/ui/screens/plugin.js": "fed0e40118a8",

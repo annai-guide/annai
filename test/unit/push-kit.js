@@ -87,14 +87,21 @@ export async function pushKit(o) {
   const source = fakeSource(service);
   /** @type {any[]} */
   const notices = [];
-  const make = () => new PushMirror({ store: k.store, ws: k.ws, live: k.live, source, fetch: tracedFetch(k.store, SYS_DEVICE, { tool: 'push relay' }, relayFetch), clock: k.clock, notice: (n) => notices.push(n), online: () => net.online });
+  /** The cards on show: those come, less those taken down. @type {Set<any>} */
+  const cards = new Set();
+  const notice = (/** @type {any} */ n) => {
+    notices.push(n);
+    cards.add(n);
+    return () => { cards.delete(n); };
+  };
+  const make = () => new PushMirror({ store: k.store, ws: k.ws, live: k.live, source, fetch: tracedFetch(k.store, SYS_DEVICE, { tool: 'push relay' }, relayFetch), clock: k.clock, notice, online: () => net.online });
   const mirror = make();
   await mirror.start().catch(async (e) => {
     await service.stop();
     throw e;
   });
   const kit = {
-    ...k, service, env, net, source, mirror, notices,
+    ...k, service, env, net, source, mirror, notices, cards,
     key: async () => (await readVapidKey(env.VAPID_KEY)).publicKey,
     /**
      * Lets the clock and the mirror catch up, 5 s at a time, each step's syncs done: a retry the mirror

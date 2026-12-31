@@ -1393,18 +1393,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** annai hears of a new key only as it sends something. A move to another machine isn't this: the old relay keeps its key and sends what it has.
 - **Revisit when:** the next change to the relay, or a relay in use gets a new key in place. annai would then ask for the key once as it starts.
 
-### After a refused test notification the button it names shows only once the screen is opened again
-- **Kind:** deferred.
-- **What the traveller sees:** Settings → Notifications says On, but the phone has no subscription and refuses a new one. "Send a test notification" says to tap Turn on notifications, and the screen shows that button only after leaving it and coming back. The same when the card "Notifications are off" comes while that screen is open: the card's button Notifications only takes the card away, and the screen says why only after leaving the screen and coming back (unless a Save or a test that failed there has just said it).
-- **Why:** the screen isn't drawn again when the state of notifications changes under it.
-- **Revisit when:** the next change to that screen: it draws itself again when the state of notifications changes (`onChange` in `src/core/push/mirror.js` says when; `src/ui/screens/notifications.js`, a line or two, and a browser test).
-
-### The card "Notifications are off" stays after annai has mended it
-- **Kind:** deferred.
-- **What the traveller sees:** the card stays until it is dismissed, although annai has a subscription again. With reminders waiting, the notification "Notifications are on again" follows; with none, or where the phone gets its old push address back, only Settings → Notifications says On. It stays after notifications are turned off, too. And if the subscription is lost a second time in the same run of annai, no second card of the same kind comes: only the line on Settings → Notifications.
-- **Why:** annai never takes its card down, and shows each kind of it once a run.
-- **Revisit when:** the next change to that screen or its cards: the mirror takes its card down once it has a subscription again or notifications are turned off (`shell.notices.card` gives the take-down), and forgets which kinds it has shown.
-
 ### With another app in front, annai only sends its time reminders, as notifications
 - **Kind:** known limitation.
 - **What the traveller sees:** with another app in front of annai (a navigation app while driving) or the phone locked, annai doesn't follow the phone's position, give place reminders ("arrived", "nearby", "running late") or listen until it is back on screen, and then catches up. Koe · Live stops talking too; one Shiori or Koe · Chat finishes what she is saying, and can still answer a line said just before (with phone dictation, only the words written down by then) or say a reminder that comes due, where the phone lets annai play sound. Otherwise only its time reminders reach the traveller, as notifications through the relay: Shiori's reminders for a time, and the itinerary's "coming up" and "leave soon" ("leave soon" counted from where annai last saw the traveller). With Driving Focus on, iOS silences those too (it has no list of allowed apps): they come with no sound or banner until it ends. Driving Focus can be set to turn on by itself or only by hand (Settings → Focus → Driving). On an iPhone, annai's Settings → Notifications says that it silences them (src/ui/screens/notifications.js), and no more: whether it turns on by itself is the traveller's choice.
