@@ -1395,12 +1395,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** it is seen in use.
 - **Approved:** 2026-12-24, chief's decision C1203 (not the user's words), Q-IA option (a); undo: "distances for everyone, also from the air". The reminders on board such a ride: 2026-12-26, chief's decision C1487 (not the user's words); undo: "no Leave soon while a ride is under way".
 
-### A test notification says it comes though the phone's push service has dropped annai
-- **Kind:** deferred.
-- **What the traveller sees:** the push service (Apple's, Google's) has ended annai's subscription while the phone still holds it. "Send a test notification" says one comes in about 15 seconds, and none does; the reminders waiting at the relay don't come either. The next new reminder mends it, and so does Turn off, then Turn on notifications.
-- **Why:** the relay hears of it only as it sends, 15 seconds later for a test, and nobody tells annai. Older than the version it was found in (2026-12-29, tried with annai's own relay and a made-up phone). Whether an iPhone gets into this state isn't known.
-- **Revisit when:** the next change to the relay: it keeps for a while that a phone's subscription is gone and says so at its next request, and the test button then subscribes anew, as it does for a phone that has none.
-
 ### Reminders waiting at a relay whose key was changed don't come until annai next sends it something
 - **Kind:** known limitation.
 - **What the traveller sees:** whoever runs the relay gave it another key. The reminders already waiting there don't come, though Settings → Notifications says they wait. The next new reminder sends them all anew, and so does "Send a test notification".

@@ -542,7 +542,7 @@ test('a test notification that needs a new subscription (a new key at the relay,
       const sent = aheadOfEach(k);
       await k.mirror.test(); // and nothing after it: a phone locked now freezes the page
       const [tea, supper] = ['16:00', '17:00'].map((hhmm) => at(hhmm) + GRACE_MS);
-      assert.deepEqual(sent.slice(-4), [0, tea - k.clock.now(), supper - k.clock.now(), TEST_IN_MS], `${why}: "on again", what waited, then the test`);
+      assert.deepEqual(sent.slice(-4), [-MIN, tea - k.clock.now(), supper - k.clock.now(), TEST_IN_MS], `${why}: "on again", what waited, then the test`);
       const mine = (await k.waiting()).filter((x) => x.endpoint === k.source.sub.endpoint).map((x) => x.sendAt).sort();
       assert.deepEqual(mine, [k.clock.now() + TEST_IN_MS, tea, supper], why);
       assert.equal((await k.mirror.status()).waiting, 2, why);

@@ -66,7 +66,7 @@ export const NEAR_MS = 10 * 60_000;
 /** The test notification comes this long after the tap. */
 export const TEST_IN_MS = 15_000;
 const MIN = 60_000;
-/** A reminder this long past its send is not called off: it was sent, or never will be. As long as the relay goes on trying one (relay/src/relay.js RETRY_FOR; a test holds the two equal). */
+/** A reminder this long past its send needs no calling off: it was sent, or never will be. As long as the relay goes on trying one (relay/src/relay.js RETRY_FOR; a test holds the two equal). */
 export const LONG_SENT_MS = 60 * MIN;
 /** The mirror waits this long after live mode's news, so a burst of changes is one sync… */
 const SOON_MS = 500;
@@ -194,7 +194,7 @@ function stateOf(v) {
 export class PushMirror {
   /** @type {Promise<unknown>} */
   #turn = Promise.resolve();
-  /** A reminder went while a sync was sending: the rest wait for the next, which calls off first. */
+  /** The rest waits for the next sync, which calls off first: a reminder went meanwhile, or the phone is to be greeted again. */
   #dirty = false;
   /** @type {any} */
   #soonTimer = null;
@@ -387,14 +387,14 @@ export class PushMirror {
 
   /**
    * A test notification, TEST_IN_MS from now, after what waits is at the relay: the phone may be locked as soon as this resolves, which
-   * freezes the page. A sync first, and once more where it left something for the next (a new subscription after a failure, a reminder
-   * that came meanwhile). A relay that still says its key changed, or the subscription is gone, gets Turn on, and the test goes again.
+   * freezes the page. A sync first, and up to twice more where it left something for the next (a greeting, a new subscription after a
+   * failure, a reminder that came meanwhile). A relay that still says its key changed, or the subscription is gone, gets Turn on, and the test goes again.
    */
   async test() {
     this.#retries = 0; // a tap doesn't make annai's own next try wait longer
     const last = async () => {
       await this.sync();
-      if (this.#soonTimer !== null) await this.sync();
+      for (let i = 0; i < 2 && this.#soonTimer !== null; i++) await this.sync();
       await this.#run(() => this.#test());
     };
     await last().catch(async (e) => {
@@ -525,7 +525,7 @@ export class PushMirror {
         const wanted = sub ? await this.#wanted(held, st.items) : null;
         if (sub && wanted) {
           const p = plan(st.items, wanted, this.clock.now(), held);
-          for (const key of p.off) this.#offLater(st, tokens, key);
+          for (const key of p.off) this.#offLater(st, key);
           send = p.send;
         }
       }
@@ -679,15 +679,11 @@ export class PushMirror {
     return title;
   }
 
-  /** Moves a reminder from the relay's list to the calls-off; one long sent is just forgotten. @param {State} st @param {Record<string, string>} tokens @param {string} key */
-  #offLater(st, tokens, key) {
+  /** Moves a reminder from the relay's list to the calls-off. @param {State} st @param {string} key */
+  #offLater(st, key) {
     const item = st.items[key];
     if (!item) return;
     delete st.items[key];
-    if (!item.sending && item.sendAt + LONG_SENT_MS < this.clock.now()) {
-      delete tokens[item.id];
-      return;
-    }
     st.cancels.push({ id: item.id, relay: st.relay, sendAt: item.sendAt });
   }
 
@@ -700,12 +696,14 @@ export class PushMirror {
   /**
    * Calls off what waits to be, before anything is sent. A failure never holds up the sends: it stays queued and is tried again, and a
    * relay that failed isn't asked again this time. Once its reminder's time is long past, a cancel goes without a request: it was sent,
-   * or never will be. @param {State} st @param {Record<string, string>} tokens
+   * or never will be. But the phone never showed it, so while notifications are on, the relay in use is asked about one: its "unconfirmed"
+   * can mean that the push service has dropped this phone. @param {State} st @param {Record<string, string>} tokens
    * @returns {Promise<{ n: number, failed: { relay: string, error: RelayError, count: number } | null }>}
    */
   async #callOff(st, tokens) {
     const now = this.clock.now();
     let n = 0;
+    let asked = false;
     /** @type {Map<string, RelayError>} */
     const down = new Map();
     /** @type {Cancel[]} */
@@ -713,7 +711,8 @@ export class PushMirror {
     for (const c of st.cancels) {
       const token = tokens[c.id];
       const base = relayAddress(c.relay);
-      if (!token || !base || c.sendAt + LONG_SENT_MS < now) {
+      const inUse = st.on && c.relay === st.relay;
+      if (!token || !base || (c.sendAt + LONG_SENT_MS < now && (asked || !inUse))) {
         delete tokens[c.id];
         continue;
       }
@@ -722,7 +721,9 @@ export class PushMirror {
         continue;
       }
       try {
-        await this.#client(base).cancel(c.id, token);
+        const said = await this.#client(base).cancel(c.id, token);
+        if (inUse && said === 'unconfirmed') this.#greetAgain(st);
+        asked ||= inUse;
         n++;
         delete tokens[c.id];
       } catch (e) {
@@ -800,12 +801,28 @@ export class PushMirror {
     }
   }
 
-  /** The notification that confirms a subscription at the relay, sent at once. @param {State} st @param {Sub} sub @param {string} words */
+  /**
+   * The relay knows of no notification that got through to this phone: greet it again, which its push service answers, then send all that
+   * waits anew, each under the id it has. Not within a minute of the last greeting, which may still be on its way.
+   * @param {State} st @returns {boolean} whether it will be
+   */
+  #greetAgain(st) {
+    if (!st.hello || this.clock.now() - st.hello.at <= MIN) return false;
+    st.hello = null;
+    for (const item of Object.values(st.items)) item.sending = true;
+    this.#dirty = true; // #sync asks for the next after its save: a phone too full to write keeps its slow retry
+    return true;
+  }
+
+  /**
+   * The notification that confirms a subscription at the relay, sent at once. Its time is a minute back, for a phone whose clock is a little
+   * fast: only one due by the relay's own clock is answered with what the push service said. @param {State} st @param {Sub} sub @param {string} words
+   */
   async #hello(st, sub, words) {
     if (!st.key) return;
     const rand = random(16);
     const payload = await encryptPush(sub, utf8(JSON.stringify({ v: 1, key: `hello|${rand}`, title: /* en */ 'annai', body: words, test: true })), { pad: PAD });
-    await this.#client(st.relay).schedule({ endpoint: sub.endpoint, key: st.key, id: rand, token: random(32), sendAt: this.clock.now(), ttl: 600, payload });
+    await this.#client(st.relay).schedule({ endpoint: sub.endpoint, key: st.key, id: rand, token: random(32), sendAt: this.clock.now() - MIN, ttl: 600, payload });
     st.hello = { endpoint: sub.endpoint, relay: st.relay, at: this.clock.now() };
   }
 
@@ -834,8 +851,8 @@ export class PushMirror {
         e = /** @type {RelayError} */ (again);
       }
     }
-    // The "notifications are on" never arrived (the relay forgot this phone): another, next time.
-    if (e.code === 'unconfirmed' && st.hello && now - st.hello.at > MIN) st.hello = null;
+    // The "notifications are on" never arrived, or the relay has forgotten this phone.
+    if (e.code === 'unconfirmed' && this.#greetAgain(st)) return;
     const message = await withoutSecrets(this.store, e.message);
     if (e.passing || early) {
       // In the background, there is nothing for the user to do; one at an old relay says it keeps trying itself.

@@ -930,7 +930,7 @@ luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifica
 1sqfmh1	ok	Turn notifications on first.	请先开启通知。	src/core/push/mirror.js:409	
 1hoeukd	ok	A test: reminders reach this phone through the relay.	测试：提醒会通过中继送达这部手机。	src/core/push/mirror.js:416	
 1gmsel8	ok	Notifications are off	通知已关闭	src/core/push/mirror.js:598	
-14mnjz8	ok	Reminders reach you only while annai is open.	只有 annai 打开时才会收到提醒。	src/core/push/mirror.js:845	
+14mnjz8	ok	Reminders reach you only while annai is open.	只有 annai 打开时才会收到提醒。	src/core/push/mirror.js:862	
 4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中继地址必须以 https:// 开头（http:// 仅限测试用的 localhost）。	src/core/push/relay-client.js:18	
 1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	手机当前没有网络连接。恢复联网后，annai 会把提醒发送到中继。	src/core/push/relay-client.js:26	
 z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annai 的离线服务尚未启动，请稍后再试。	src/core/push/relay-client.js:27	
@@ -2079,30 +2079,31 @@ x5n8yx	ok	Notifications are blocked for annai. Touch and hold annai's icon, then
 3e712g	ok	Notifications are blocked for this site. Allow them in the browser's site settings (the icon beside the address), then come back here.	此网站的通知已被屏蔽。请在浏览器的网站设置（地址栏旁的图标）中允许通知，然后回到这里。	src/ui/screens/notifications.js:12	Note: "site settings" as the glossary's Site settings (サイトの設定 / 网站设置).
 8kqp6a#other	ok	On · # reminders waiting at the relay.	已开启 · 中继有 # 条提醒待发送。	src/ui/screens/notifications.js:30	plural; # = st.waiting; English: "On · # reminder waiting at the relay." (one), "On · # reminders waiting at the relay." (other)
 1i0bhgb	ok	Off: reminders show only while annai is open, and none reaches you while it is closed.	已关闭：提醒只在 annai 打开时显示，关闭 annai 后不会收到任何提醒。	src/ui/screens/notifications.js:31	
-d0zb7s	ok	Save address	保存地址	src/ui/screens/notifications.js:66	
-1xb9uri	ok	Asking…	正在请求…	src/ui/screens/notifications.js:88	
-1d3e9jv	ok	Turning them on…	正在开启…	src/ui/screens/notifications.js:92	
-16i4fmu	ok	Notifications are on. A first one comes now.	通知已开启，马上会收到第一条通知。	src/ui/screens/notifications.js:98	
-17uhxrj	ok	Turn on notifications	开启通知	src/ui/screens/notifications.js:102	
-140kueu	ok	Notifications are off.	通知已关闭。	src/ui/screens/notifications.js:112	
-1kvu7gr	ok	Turn off	关闭	src/ui/screens/notifications.js:116	
-9j8gut	ok	Sending what waits first, then the test…	先发送等待中的提醒，再发送测试通知…	src/ui/screens/notifications.js:120	
-2d36ml	ok	A test notification comes in about 15 seconds. Lock the phone to see it arrive.	测试通知约 15 秒后送达。锁屏后即可看到。	src/ui/screens/notifications.js:126	
-1ldta1j	ok	Send a test notification	发送测试通知	src/ui/screens/notifications.js:129	
-1gz01uq	ok	Relay	中继	src/ui/screens/notifications.js:132	
-rdqlke	ok	Relay address	中继地址	src/ui/screens/notifications.js:132	
-12r4tgf	ok	Reminders go through annai's relay, {0}, unless you run your own: its code is in annai's source, under {1}.	提醒默认经由 annai 的中继 {0} 发送，除非你自己部署了中继；中继的代码在 annai 源代码的 {1} 目录下。	src/ui/screens/notifications.js:133	{0} = 'push.annai.guide'; {1} = 'relay/'
-1xxer91	ok	On iPhone, notifications work only in the Home Screen app. In Safari, tap Share, then Add to Home Screen, and open annai from your Home Screen.	在 iPhone 上，只有主屏幕上的 App 才能使用通知。请在 Safari 浏览器中轻点“共享”，选择“添加到主屏幕”，然后从主屏幕打开 annai。	src/ui/screens/notifications.js:179	
-14jrhvb	ok	This browser can't show annai's notifications. On iPhone they need iOS 16.4 or later, in the Home Screen app.	此浏览器无法显示 annai 的通知。在 iPhone 上，需要 iOS 16.4 或更高版本，并使用主屏幕上的 App。	src/ui/screens/notifications.js:180	
-1nblypx	ok	While Driving Focus is on, iOS silences annai's reminders (it has no list of allowed apps): they come with no sound or banner until it ends.	“驾驶”专注模式不能添加允许通知的 App，因此打开期间，annai 的提醒送达时不会有声音或横幅。	src/ui/screens/notifications.js:188	Note: Apple's zh-cn "Use the Driving Focus" (108384, fetched 2026-11-17) names it “驾驶”专注模式 and lists only people for allowed notifications; 不能添加允许通知的 App says that, not that no app gets through (nav-notify-next's final review). 横幅 is iOS's word for a banner. "Until it ends" is said by 打开期间.
-1ht8xlv	ok	Shiori's reminders for a time, and the itinerary's "coming up" and "leave soon", reach you as notifications while annai is closed. Tapping one opens annai, and Shiori catches up.	annai 关闭时，Shiori 的定时提醒以及行程的“即将开始”和“该出发了”会以通知形式送达。轻点通知会打开 annai，Shiori 也会跟上进度。	src/ui/screens/notifications.js:193	
-mkq4y8	ok	What the relay learns	中继会知道什么	src/ui/screens/notifications.js:199	
-u3pgdz	ok	annai encrypts every reminder on this phone, and makes each the same size: the relay can't read it, or tell a long one from a short one.	annai 会在这部手机上加密每条提醒，并把它们补成相同大小，所以中继既无法读取内容，也分不出长短。	src/ui/screens/notifications.js:200	
-1jsdzhi	ok	It learns this phone's push address (at Apple, Google or Mozilla, whose service delivers it), when each reminder is due, and how many are waiting. Like any server, it sees the internet address the phone connects from.	它会知道这部手机的推送地址（由负责送达的 Apple、Google 或 Mozilla 提供）、每条提醒的发送时间，以及有多少条在等待。和其他服务器一样，它也能看到手机连接时的 IP 地址。	src/ui/screens/notifications.js:201	
-3lfrho	ok	Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.	地点提醒（到达、离开、附近）不会发送到中继。行程中的“该出发了”提醒会连同时间一起发送到中继。这个时间是根据 annai 最后一次查看时你所在的位置算出的，所以如果有人同时知道你的行程，就能大致推算出你当时离得多远。中继并不知道你的行程。	src/ui/screens/notifications.js:202	
-1c35hsw	ok	Each reminder is deleted at the relay once it is sent, at the latest an hour after its time, or when you cancel it, turn notifications off, or remove its trip.	每条提醒发送后就会从中继删除，最迟在预定时间一小时后删除；在你取消提醒、关闭通知、移除所属旅行时，也会删除。	src/ui/screens/notifications.js:203	
-zpatxa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off. If you lock the phone or switch to another app before it has, the reminder comes as a notification at once.	annai 在屏幕上打开时会直接说出提醒，并取消中继发送的那一条。如果还没说出就锁定了屏幕或切换到其他 App，提醒会马上以通知的形式送达。	src/ui/screens/notifications.js:204	
-qkddms	ok	Every request to the relay is in Trace, under System · This device.	发往中继的每个请求都可以在“记录”的“系统 · 这台设备”下查看。	src/ui/screens/notifications.js:205	Note: The Trace's own list name, "System · {0}" with the scope "This device" (这台设备).
+5n7ipw	ok	If a test notification doesn't come, tap Turn off, then Turn on notifications.	如果没收到测试通知，请先轻点“关闭”，再轻点“开启通知”。	src/ui/screens/notifications.js:46	Note: the two buttons' own words, Turn off and Turn on notifications.
+d0zb7s	ok	Save address	保存地址	src/ui/screens/notifications.js:68	
+1xb9uri	ok	Asking…	正在请求…	src/ui/screens/notifications.js:90	
+1d3e9jv	ok	Turning them on…	正在开启…	src/ui/screens/notifications.js:94	
+16i4fmu	ok	Notifications are on. A first one comes now.	通知已开启，马上会收到第一条通知。	src/ui/screens/notifications.js:100	
+17uhxrj	ok	Turn on notifications	开启通知	src/ui/screens/notifications.js:104	
+140kueu	ok	Notifications are off.	通知已关闭。	src/ui/screens/notifications.js:114	
+1kvu7gr	ok	Turn off	关闭	src/ui/screens/notifications.js:118	
+9j8gut	ok	Sending what waits first, then the test…	先发送等待中的提醒，再发送测试通知…	src/ui/screens/notifications.js:122	
+2d36ml	ok	A test notification comes in about 15 seconds. Lock the phone to see it arrive.	测试通知约 15 秒后送达。锁屏后即可看到。	src/ui/screens/notifications.js:128	
+1ldta1j	ok	Send a test notification	发送测试通知	src/ui/screens/notifications.js:131	
+1gz01uq	ok	Relay	中继	src/ui/screens/notifications.js:134	
+rdqlke	ok	Relay address	中继地址	src/ui/screens/notifications.js:134	
+12r4tgf	ok	Reminders go through annai's relay, {0}, unless you run your own: its code is in annai's source, under {1}.	提醒默认经由 annai 的中继 {0} 发送，除非你自己部署了中继；中继的代码在 annai 源代码的 {1} 目录下。	src/ui/screens/notifications.js:135	{0} = 'push.annai.guide'; {1} = 'relay/'
+1xxer91	ok	On iPhone, notifications work only in the Home Screen app. In Safari, tap Share, then Add to Home Screen, and open annai from your Home Screen.	在 iPhone 上，只有主屏幕上的 App 才能使用通知。请在 Safari 浏览器中轻点“共享”，选择“添加到主屏幕”，然后从主屏幕打开 annai。	src/ui/screens/notifications.js:182	
+14jrhvb	ok	This browser can't show annai's notifications. On iPhone they need iOS 16.4 or later, in the Home Screen app.	此浏览器无法显示 annai 的通知。在 iPhone 上，需要 iOS 16.4 或更高版本，并使用主屏幕上的 App。	src/ui/screens/notifications.js:183	
+1nblypx	ok	While Driving Focus is on, iOS silences annai's reminders (it has no list of allowed apps): they come with no sound or banner until it ends.	“驾驶”专注模式不能添加允许通知的 App，因此打开期间，annai 的提醒送达时不会有声音或横幅。	src/ui/screens/notifications.js:191	Note: Apple's zh-cn "Use the Driving Focus" (108384, fetched 2026-11-17) names it “驾驶”专注模式 and lists only people for allowed notifications; 不能添加允许通知的 App says that, not that no app gets through (nav-notify-next's final review). 横幅 is iOS's word for a banner. "Until it ends" is said by 打开期间.
+1ht8xlv	ok	Shiori's reminders for a time, and the itinerary's "coming up" and "leave soon", reach you as notifications while annai is closed. Tapping one opens annai, and Shiori catches up.	annai 关闭时，Shiori 的定时提醒以及行程的“即将开始”和“该出发了”会以通知形式送达。轻点通知会打开 annai，Shiori 也会跟上进度。	src/ui/screens/notifications.js:196	
+mkq4y8	ok	What the relay learns	中继会知道什么	src/ui/screens/notifications.js:202	
+u3pgdz	ok	annai encrypts every reminder on this phone, and makes each the same size: the relay can't read it, or tell a long one from a short one.	annai 会在这部手机上加密每条提醒，并把它们补成相同大小，所以中继既无法读取内容，也分不出长短。	src/ui/screens/notifications.js:203	
+1jsdzhi	ok	It learns this phone's push address (at Apple, Google or Mozilla, whose service delivers it), when each reminder is due, and how many are waiting. Like any server, it sees the internet address the phone connects from.	它会知道这部手机的推送地址（由负责送达的 Apple、Google 或 Mozilla 提供）、每条提醒的发送时间，以及有多少条在等待。和其他服务器一样，它也能看到手机连接时的 IP 地址。	src/ui/screens/notifications.js:204	
+3lfrho	ok	Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.	地点提醒（到达、离开、附近）不会发送到中继。行程中的“该出发了”提醒会连同时间一起发送到中继。这个时间是根据 annai 最后一次查看时你所在的位置算出的，所以如果有人同时知道你的行程，就能大致推算出你当时离得多远。中继并不知道你的行程。	src/ui/screens/notifications.js:205	
+1c35hsw	ok	Each reminder is deleted at the relay once it is sent, at the latest an hour after its time, or when you cancel it, turn notifications off, or remove its trip.	每条提醒发送后就会从中继删除，最迟在预定时间一小时后删除；在你取消提醒、关闭通知、移除所属旅行时，也会删除。	src/ui/screens/notifications.js:206	
+zpatxa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off. If you lock the phone or switch to another app before it has, the reminder comes as a notification at once.	annai 在屏幕上打开时会直接说出提醒，并取消中继发送的那一条。如果还没说出就锁定了屏幕或切换到其他 App，提醒会马上以通知的形式送达。	src/ui/screens/notifications.js:207	
+qkddms	ok	Every request to the relay is in Trace, under System · This device.	发往中继的每个请求都可以在“记录”的“系统 · 这台设备”下查看。	src/ui/screens/notifications.js:208	Note: The Trace's own list name, "System · {0}" with the scope "This device" (这台设备).
 tctj7k	ok	Open a trip to see its itinerary.	打开旅行后即可查看行程。	src/ui/screens/plan.js:40	
 ow5t4g	ok	No time yet ({0})	未定时间（{0}）	src/ui/screens/plan.js:70	{0} = num(untimed.length)
 u71m40	ok	Nothing planned this day.	这一天没有安排。	src/ui/screens/plan.js:128	
