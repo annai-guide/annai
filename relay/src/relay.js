@@ -86,7 +86,11 @@ export function pushEndpointAllowed(endpoint, extra = []) {
   return u.protocol === 'https:' && u.port === '' && PUSH_SERVICES.some(([host, shape]) => host.test(u.hostname) && shape.test(rest));
 }
 
-/** Requests a minute from one address (choice 5): annai keeps at most 150 of a phone's reminders here, so all of them called off and sent anew take 5 minutes. */
+/**
+ * Requests a minute from one address (choice 5): annai keeps at most 150 of a phone's reminders here, so all of them called off and sent
+ * anew take 5 minutes. It holds what one address gets through to 86,400 a day, under the 100,000 a day of Cloudflare's Free plan. The
+ * Node relay, which has no such plan, takes more (relay/serve.mjs).
+ */
 export const PER_MINUTE = 60;
 
 /**

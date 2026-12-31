@@ -36,11 +36,12 @@ import { thrownWords } from '../errors.js';
  * @typedef {{ lang: string, fallback: string, soon: string, now: string, ago: string }} Words
  *   the words sw.js shows a reminder with, in the screens' language: a reminder it can't read, and a "coming up" with the minutes
  *   left ({0}) and the item ({1})
- * @typedef {{ on: boolean, relay: string, key: string | null, endpoint: string | null, hello: { endpoint: string, relay: string, at: number } | null,
+ * @typedef {{ on: boolean, relay: string, key: string | null, endpoint: string | null, made?: string, hello: { endpoint: string, relay: string, at: number } | null,
  *   items: Record<string, Item>, cancels: Cancel[], problem: Problem | null, words?: Words }} State
  *   words: written while notifications are on (this device's own scope never travels in a backup)
  * @typedef {{ id: string, relay: string, sendAt: number }} Cancel  a reminder to call off at a relay; sendAt: when that relay would send it
- *   key, endpoint: what the phone subscribed with; hello: the "notifications are on" sent for that endpoint, through that relay
+ *   key, endpoint: what the phone subscribed with (endpoint: kept through Turn off); made: a digest of the public key that what waits
+ *   was encrypted for; hello: the "notifications are on" sent (or, in a sync, about to be) for that endpoint, through that relay
  */
 
 /** Whether this subscription had its "notifications are on" through this relay: each relay confirms it once. @param {State} st @param {Sub} sub */
@@ -175,6 +176,7 @@ function stateOf(v) {
     relay,
     key: typeof o.key === 'string' ? o.key : null,
     endpoint: typeof o.endpoint === 'string' ? o.endpoint : null,
+    ...(typeof o.made === 'string' ? { made: o.made } : {}),
     // A hello kept before it named its relay was through the relay in use then.
     hello: o.hello && typeof o.hello.endpoint === 'string' && Number.isFinite(o.hello.at) ? { endpoint: o.hello.endpoint, relay: typeof o.hello.relay === 'string' ? o.hello.relay : relay, at: o.hello.at } : null,
     items: Object.fromEntries(Object.entries(items).filter(([, i]) => i && typeof i.id === 'string' && Number.isFinite(i.sendAt) && Number.isFinite(i.due))),
@@ -251,8 +253,9 @@ export class PushMirror {
 
   /**
    * Erase: this phone's subscription ends, so none of the reminders waiting at the relay shows here again, with or without a connection. They
-   * aren't called off one by one, which takes a connection and a request each (a relay takes 60 a minute): the relay forgets them all at the
-   * first one the push service refuses, and each an hour after its time at the latest. Rejects when the subscription couldn't be ended.
+   * aren't called off one by one, which takes a connection and a request each (and a relay takes only so many a minute): the relay forgets
+   * them all at the first one the push service refuses, and each an hour after its time at the latest. Rejects when the subscription
+   * couldn't be ended.
    */
   async erase() {
     this.#erased = true; // no sync begins any more, whatever asks for one
@@ -322,23 +325,22 @@ export class PushMirror {
     const base = relayAddress(relay ?? st.relay);
     if (!base) throw new Error(ADDRESS);
     const key = await this.#client(base).vapid();
-    if (base !== st.relay) this.#moveAll(st); // the old relay's copies are called off there
+    if (base !== st.relay) this.#moveAll(st); // the old relay's copies are called off there, unless a new endpoint is made below
     const had = await this.source.get().catch(() => null);
     /** @type {Sub} */
     let sub;
     if (had && had.endpoint === st.endpoint && st.key === key && st.on) {
       sub = had;
     } else {
-      this.#soon(); // a sync follows whatever fails from here on: what the ended subscription had is sent again
+      this.#soon(); // a sync follows whatever fails from here on, and sends again what no longer fits
       if (had) await this.source.unsubscribe().catch(() => {});
-      this.#moveAll(st);
       sub = await this.#subscribe(key);
-      st.hello = null;
+      await this.#fits(st, tokens, sub);
+      st.hello = null; // a Turn on greets, on the same endpoint too
     }
     st.on = true;
     st.relay = base;
     st.key = key;
-    st.endpoint = sub.endpoint;
     st.problem = null;
     if (!greeted(st, sub)) await this.#hello(st, sub, hello());
     await this.#save(st, tokens);
@@ -357,8 +359,7 @@ export class PushMirror {
       await this.#save(st, tokens);
       await this.#callOff(st, tokens); // what fails waits, and goes at the next sync
       await this.source.unsubscribe().catch(() => {});
-      st.endpoint = null;
-      st.key = null;
+      st.key = null; // the endpoint stays: where it lives on and is handed back, what couldn't be called off still is
       await this.#save(st, tokens);
       this.#tell();
     });
@@ -383,20 +384,29 @@ export class PushMirror {
   }
 
   /**
-   * A test notification, TEST_IN_MS from now. A relay with a new key, or a phone with no subscription, gets a new one first, as with a
-   * reminder; what waits follows the test.
+   * A test notification, TEST_IN_MS from now, after what waits is at the relay: the phone may be locked as soon as this resolves, which
+   * freezes the page. A sync first, and once more where it left something for the next (a new subscription after a failure, a reminder
+   * that came meanwhile). A relay that still says its key changed, or the subscription is gone, gets Turn on, and the test goes again.
    */
-  test() {
-    return this.#run(() => this.#test().catch(async (e) => {
+  async test() {
+    this.#retries = 0; // a tap doesn't make annai's own next try wait longer
+    const last = async () => {
+      await this.sync();
+      if (this.#soonTimer !== null) await this.sync();
+      await this.#run(() => this.#test());
+    };
+    await last().catch(async (e) => {
       if (!(e instanceof RelayError) || (e.code !== 'key' && e.code !== 'gone')) throw e;
-      await this.#turnOn();
-      await this.#test();
-    }));
+      await this.#run(async () => { if ((await this.#read()).on) await this.#turnOn(); }); // a Turn off tapped meanwhile stays
+      await last();
+    });
   }
 
   async #test() {
     const st = await this.#read();
     if (!st.on || !st.key) throw new Error(t`Turn notifications on first.`);
+    // A sync that failed in passing is tried again later: what waits may not be at the relay, so no test.
+    if (st.problem?.again) throw new RelayError({ .../** @type {import('./relay-client.js').Said} */ (st.problem.said), message: st.problem.message });
     const sub = await this.source.get();
     // None is no word from the phone: test() makes one, and only a refusal of that says notifications are off.
     if (!sub) throw new RelayError({ code: 'gone', message: /* en */ 'The phone has no push subscription.' });
@@ -507,7 +517,7 @@ export class PushMirror {
       /** @type {Sub | null} */
       let sub = null;
       if (st.on) {
-        sub = await this.#subscription(st);
+        sub = await this.#subscription(st, tokens);
         /** @type {Set<string>} */
         const held = new Set();
         const wanted = sub ? await this.#wanted(held, st.items) : null;
@@ -541,8 +551,8 @@ export class PushMirror {
     if (this.#dirty) this.#soon('prompt');
   }
 
-  /** The phone's subscription, renewed by itself when it is gone, or was made with another key, and permission stays. @param {State} st */
-  async #subscription(st) {
+  /** The phone's subscription, renewed by itself when it is gone, or was made with another key, and permission stays. @param {State} st @param {Record<string, string>} tokens */
+  async #subscription(st, tokens) {
     /** @type {Sub | null} */
     let sub;
     try {
@@ -552,24 +562,24 @@ export class PushMirror {
       throw new RelayError({ code: 'offline', why: 'service', message: /* en */ `The phone's push subscription can't be read yet: ${thrownWords(e)}` });
     }
     if (sub && !otherKey(sub, st)) {
-      if (sub.endpoint !== st.endpoint) this.#renewed(st, sub);
+      await this.#fits(st, tokens, sub);
       return sub;
     }
     if (this.#erased) return null; // ended on purpose: no card says so
-    // Made with another key, as after a Save that failed: nothing the kept relay sends would reach it, so it is ended and made anew.
+    // None, or one made with another key, as after a Save that failed (nothing the kept relay sends would reach it): it is made anew.
     if (sub) await this.source.unsubscribe().catch(() => {});
     /** @type {RelayError | null} */
     let failed = null;
     if (this.source.permission() === 'granted' && st.key) {
       try {
         const again = await this.#subscribe(st.key);
-        this.#renewed(st, again);
+        await this.#fits(st, tokens, again);
         return again;
       } catch (e) {
         failed = /** @type {RelayError} */ (e);
       }
     }
-    this.#moveAll(st);
+    this.#moveAll(st); // no subscription: nothing waits
     if (failed?.passing) throw failed; // tried again by itself (#trouble): nothing says the phone turned them off
     const off = offByPhone();
     st.problem = { message: off.message, said: off.said, at: this.clock.now(), needsYou: true };
@@ -584,11 +594,21 @@ export class PushMirror {
     this.notice({ title: t`Notifications are off`, body });
   }
 
-  /** A new subscription: what waited for the old one is called off, and all is sent again. @param {State} st @param {Sub} sub */
-  #renewed(st, sub) {
-    this.#moveAll(st);
-    st.endpoint = sub.endpoint;
-    st.hello = null;
+  /**
+   * What waits holds only for the subscription it was encrypted for, address and keys, however the phone came by the one it has now. Another
+   * address: the one before is over (a phone has one at a time), so what waited can't show here, and is forgotten with its tokens (calling
+   * it off would use up the relay's limit). The same address with new keys, as WebKit can hand it out: the phone can't read what waited, so
+   * it is called off, to be sent anew. @param {State} st @param {Record<string, string>} tokens @param {Sub} sub
+   */
+  async #fits(st, tokens, sub) {
+    const made = await digest(toBase64Url(sub.p256dh));
+    if (sub.endpoint !== st.endpoint) {
+      st.endpoint = sub.endpoint;
+      st.hello = null;
+      st.items = {};
+      for (const id of Object.keys(tokens)) delete tokens[id];
+    } else if (st.made && st.made !== made) this.#moveAll(st);
+    st.made = made;
   }
 
   /**
@@ -724,12 +744,15 @@ export class PushMirror {
    */
   async #send(st, tokens, sub, list) {
     if (!greeted(st, sub)) {
-      await this.#save(st, tokens); // a phone that can't write says nothing: else each try would greet it again
-      await this.#hello(st, sub, helloAgain());
+      // Written down before it is sent: a phone that can't write says nothing, else each try would greet it again. One that didn't go is
+      // unwritten (#sync saves that); a page closed before it went is met by the relay's "unconfirmed" (#trouble).
+      st.hello = { endpoint: sub.endpoint, relay: st.relay, at: this.clock.now() };
+      await this.#save(st, tokens).then(() => this.#hello(st, sub, helloAgain())).catch((e) => { st.hello = null; throw e; });
     }
     const name = await subscriptionName(sub.endpoint);
     for (const w of list) {
-      if (w.reuse) continue;
+      // One written down whose token never was (annai closed between #save's two writes) was never sent: it gets a new id and token.
+      if (w.reuse && tokens[st.items[w.m.key].id]) continue;
       const id = `${name}.${random(16)}`;
       tokens[id] = random(32);
       st.items[w.m.key] = { id, due: w.m.due, sendAt: w.sendAt, hash: w.hash, scope: w.m.scope, says: w.says, sending: true };
@@ -778,7 +801,8 @@ export class PushMirror {
 
   /**
    * What a failure means: a new relay key or a gone subscription, subscribe again, at most once a minute (refused again sooner, it is waited
-   * out as a passing one); passing, try again later with growing waits; otherwise, note it for the user. @param {State} st @param {RelayError} e
+   * out as a passing one); passing, try again later with growing waits; otherwise, note it for the user.
+   * @param {State} st @param {RelayError} e
    */
   async #trouble(st, e) {
     const now = this.clock.now();
@@ -790,10 +814,11 @@ export class PushMirror {
         if (!key) throw e;
         this.#renewedAt = now;
         await this.source.unsubscribe().catch(() => {});
+        this.#moveAll(st); // a relay that said so holds nothing that can arrive: all goes anew, also where no new one can be made just now
+        st.hello = null;
         st.key = key; // the old one is of no use now: a try after a subscribe that failed subscribes with this one
-        const sub = await this.#subscribe(key);
-        this.#renewed(st, sub);
-        this.#soon();
+        await this.#subscribe(key);
+        this.#soon(); // it finds the new one, and sends all of it
         return;
       } catch (again) {
         e = /** @type {RelayError} */ (again);

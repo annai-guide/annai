@@ -377,10 +377,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Only the trip in play reminds
 - **Kind:** known limitation.
-- **What the user sees:** with two trips happening at once, the other's itinerary and location reminders wait until the user talks in it; opening it isn't enough. An itinerary reminder whose moment passes meanwhile doesn't come later. "Tell me when I get to (or leave) a place" is told then, however late, if they are still there (or still away). Time watches fire for both, and copies already at the relay still push. A stop changed meanwhile loses its copy, and has no reminder until they talk in that trip.
+- **What the user sees:** with two trips happening at once, the other's itinerary and location reminders wait until the user talks in it; opening it isn't enough. An itinerary reminder whose moment passes meanwhile doesn't come later. "Tell me when I get to (or leave) a place" is told then, however late, if they are still there (or still away). Time watches fire for both, and copies already at the relay still push. A stop changed meanwhile loses its copy, and has no reminder until they talk in that trip. When the phone has to subscribe anew, those copies are gone too, until they talk in that trip.
 - **Why:** one plan is followed at a time.
 - **Revisit when:** someone misses one.
-- **Approved:** 2026-11-05, the user picked "Only the one in play (Recommended)". The wider wording: 2026-11-06, the user picked "Yes, widen it (Recommended)". Until they talk in it, not until it's opened: 2026-11-06, the user picked "Talking moves it". A changed stop's copy goes: 2026-11-06, the user picked "Call it off (Recommended)". Wider words 2026-12-25: chief's decision C1399 (not the user's words).
+- **Approved:** 2026-11-05, the user picked "Only the one in play (Recommended)". The wider wording: 2026-11-06, the user picked "Yes, widen it (Recommended)". Until they talk in it, not until it's opened: 2026-11-06, the user picked "Talking moves it". A changed stop's copy goes: 2026-11-06, the user picked "Call it off (Recommended)". Wider words 2026-12-25: chief's decision C1399 (not the user's words). The copies a new subscription takes: 2026-12-29, chief's decision C1820 (not the user's words), Q-KI option (a); undo: "the mirror keeps the words of such a copy on the phone, to send it anew".
 
 ### A turn cut by a failed open doesn't resume on its own
 - **Kind:** known limitation.
@@ -1386,6 +1386,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** the push service (Apple's, Google's) has ended annai's subscription while the phone still holds it. "Send a test notification" says one comes in about 15 seconds, and none does; the reminders waiting at the relay don't come either. The next new reminder mends it, and so does Turn off, then Turn on notifications.
 - **Why:** the relay hears of it only as it sends, 15 seconds later for a test, and nobody tells annai. Older than the version it was found in (2026-12-29, tried with annai's own relay and a made-up phone). Whether an iPhone gets into this state isn't known.
 - **Revisit when:** the next change to the relay: it keeps for a while that a phone's subscription is gone and says so at its next request, and the test button then subscribes anew, as it does for a phone that has none.
+
+### Reminders waiting at a relay whose key was changed don't come until annai next sends it something
+- **Kind:** deferred.
+- **What the traveller sees:** whoever runs the relay gave it another key. The reminders already waiting there don't come, though Settings → Notifications says they wait. The next new reminder sends them all anew, and so does "Send a test notification".
+- **Why:** annai hears of a new key only as it sends something. A move to another machine isn't this: the old relay keeps its key and sends what it has.
+- **Revisit when:** the next change to the relay, or a relay in use gets a new key in place. annai would then ask for the key once as it starts.
 
 ### After a refused test notification the button it names shows only once the screen is opened again
 - **Kind:** deferred.

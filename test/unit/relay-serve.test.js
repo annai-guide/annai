@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { startRelay, PER_DAY } from '../../relay/serve.mjs';
+import { startRelay, PER_DAY, PER_MINUTE } from '../../relay/serve.mjs';
 import { subscriptionName } from '../../relay/src/relay.js';
 import { memoryNamespace } from '../../relay/memory.js';
 import { newVapidJwk } from '../../relay/src/vapid.js';
 import { toB64u } from '../../relay/src/b64.js';
-import { bytes, token } from './relay-kit.js';
+import { bytes, token, T0 } from './relay-kit.js';
 import { startPushService } from '../fakes/push-service.js';
 import { encryptPush } from '../../src/core/push/webpush.js';
 import { utf8 } from '../../src/core/bytes.js';
@@ -102,7 +102,8 @@ test('wrangler.toml: one SQLite-backed Durable Object class per subscription, th
   const readme = await readFile(new URL('../../relay/README.md', import.meta.url), 'utf8');
   assert.match(readme, /100,000/, 'the Free plan\'s daily caps, in plain words');
   assert.match(readme, /Workers Paid plan/);
-  assert.match(readme, /60 requests a minute/);
+  assert.match(readme, /60 requests a minute on Cloudflare/);
+  assert.ok(readme.includes(`${PER_MINUTE} requests a minute in Node`));
   assert.ok(readme.includes(`${PER_DAY.toLocaleString('en-US')} requests a day from one address`));
   const mod = await import('../../relay/src/index.js');
   assert.equal(typeof mod.default.fetch, 'function');
@@ -345,6 +346,17 @@ test('a reminder called off while another is being sent: that one is sent once, 
     assert.deepEqual(sent, ['1', '3']);
   } finally {
     answer();
+    await r.close();
+  }
+});
+
+test("one address has 300 requests a minute here: annai's whole list of 150, called off and sent anew, goes through at once", async () => {
+  const r = await startRelay({ jwk: await newVapidJwk(), now: () => T0, timers: false });
+  try {
+    let ok = 0;
+    for (let i = 0; i <= PER_MINUTE; i++) if ((await fetch(`${r.origin}/v1/vapid`)).status === 200) ok++;
+    assert.deepEqual([PER_MINUTE, ok], [300, 300]);
+  } finally {
     await r.close();
   }
 });
