@@ -1,5 +1,7 @@
 import { tunePersonality } from './personalities.js';
 import { toolList, definitions, runTool, toolSwitches, TALK, Stuck } from './tools.js';
+import { webVia } from './via.js';
+import { readAppSettings } from '../settings.js';
 import { record, storedTexts, inputText } from './log.js';
 import { blobBytes } from '../reach.js';
 import { photoStub } from './compaction.js';
@@ -43,8 +45,12 @@ export function selfTools(agent) {
       },
       run: async (/** @type {{ prompt: string, tools?: string[], reasoning?: string }} */ i, /** @type {any} */ call) => {
         const taskId = newId('task');
-        const all = toolList({ registry: agent.registry, switches: await toolSwitches(agent.ws), loop: [] })
-          .filter((t) => !TALK.includes(t.name) && !SELF.includes(t.name));
+        const switches = await toolSwitches(agent.ws);
+        // Settings → Tools → Search via and Fetch via: Off takes annai's tool from her helper too. No model: her helper's request turns on no model's own
+        // search or fetch, so with those chosen it keeps annai's tools (else it would have none).
+        const { hide } = webVia({ web: (await readAppSettings(agent.ws)).web ?? {}, model: null, switches });
+        const all = toolList({ registry: agent.registry, switches, loop: [] })
+          .filter((t) => !TALK.includes(t.name) && !SELF.includes(t.name) && !hide.includes(t.name));
         const tools = i.tools?.length ? all.filter((t) => i.tools?.includes(t.name)) : all;
         /** @type {import('../llm/contract.js').Message[]} */
         const messages = [{ role: 'user', parts: [{ type: 'text', text: i.prompt }] }];
