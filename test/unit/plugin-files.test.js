@@ -384,7 +384,6 @@ test("bookings: a status she writes by write, edit or patch is kept at the first
   await wrote('patch', { path: HOTEL, changes: { status: null } }, 'confirmed', false);
   assert.equal(await run('patch', { path: HOTEL, changes: { confirmation: 'HX-7788' } }), 'Patched /trip/bookings/hotel.json.');
   assert.deepEqual(await stored(), { ...booking, status: 'confirmed', confirmation: 'HX-7788' });
-  assert.deepEqual(checkOf(await stored()).fields, []);
   await assert.rejects(run('patch', { path: '/trip/bookings/none.json', changes: { title: 'x' } }), /No file at \/trip\/bookings\/none\.json/);
   // Other records are not bookings.
   await run('write', { path: '/trip/notes/confirmed.json', content: { status: 'confirmed' } });

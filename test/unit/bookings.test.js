@@ -22,7 +22,8 @@ test("shioriBooking: status is annai's own: unverified, or confirmed where the s
   };
   const { status: _, ...none } = b;
   /** What is stored before, and the status annai keeps there. @type {[any, string][]} */
-  const cases = [[undefined, 'unverified'], [b, 'unverified'], [{ ...b, status: 'confirmed' }, 'confirmed']];
+  const cases = [[undefined, 'unverified'], [b, 'unverified'], [{ ...b, status: 'confirmed' }, 'confirmed'],
+    [none, 'unverified'], [{ ...b, status: 'Confirmed' }, 'unverified']]; // the last two: only an import made by hand can hold them
   for (const [before, kept] of cases) {
     for (const word of ['unverified', 'confirmed', 'verified', null, 7]) {
       const at = `${word} over ${before?.status}`;
