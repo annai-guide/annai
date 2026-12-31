@@ -145,9 +145,11 @@ export function activate(annai) {
           const got = await step(call, async (signal) => {
             const res = await call.fetch(href, { signal, redirect: 'follow' });
             // The address that answered, the one a redirect led to: it names the page, and each relative link on the page is written out with it.
-            // Past TAG_MAX characters, the longest tag a link is read from, it gives way to the front address, which names the same site.
-            const at = res.url || href;
-            const page = at.length > TAG_MAX ? new URL('/', at).href : at;
+            // Past TAG_MAX characters, the longest tag a link is read from, it goes without its query, which no relative link takes over; still past that, the front
+            // address names the site.
+            let page = res.url || href;
+            if (page.length > TAG_MAX) page = page.split(/[?#]/)[0];
+            if (page.length > TAG_MAX) page = new URL('/', page).href;
             return res.ok ? { read: await readResponse(res, page, from, 'read directly') } : { status: res.status };
           });
           if ('read' in got) return got.read;

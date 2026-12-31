@@ -76,11 +76,12 @@ test("fetch: after a redirect, the Source line and the page's relative links nam
   await assert.rejects(run('fetch', { url: 'https://old.test/leaflet' }, () => answeredFrom('https://new.test/not-found', new Response('', { status: 404 }))), /there's no page at https:\/\/old\.test\/leaflet\./);
 });
 
-test("fetch: an address that answered is used up to 4,000 characters; past that the site's front address names the page and its links", async () => {
+test("fetch: an address that answered is used up to 4,000 characters; past that without its query, its links as before; a path past that gives way to the site's front address", async () => {
   const { run } = await setup();
   const read = (/** @type {string} */ at) => run('fetch', { url: 'https://old.test/go' }, () => answeredFrom(at, html('<p><a href="map">Map</a></p>')));
   const longest = 'https://new.test/town/'.padEnd(4000, 'a');
   assert.equal(await read(longest), `Source: ${longest} (read directly)\nTitle: T\n\nMap (https://new.test/town/map)`);
+  assert.equal(await read(`https://new.test/town/list?q=${'a'.repeat(4000)}#top`), 'Source: https://new.test/town/list (read directly)\nTitle: T\n\nMap (https://new.test/town/map)');
   assert.equal(await read(`${longest}a`), 'Source: https://new.test/ (read directly)\nTitle: T\n\nMap (https://new.test/map)');
 });
 

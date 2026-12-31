@@ -1,5 +1,5 @@
 {
-  "build": "57d2cd6bc9c9",
+  "build": "63676f606fcd",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -210,7 +210,7 @@
     "/src/plugins/voice-browser/player-worklet.js": "f57ca4ed8415",
     "/src/plugins/voice-browser/index.js": "95c4100ea648",
     "/src/plugins/web/free.js": "ee7b2271c610",
-    "/src/plugins/web/index.js": "9bd2307a428f",
+    "/src/plugins/web/index.js": "1348442783db",
     "/src/ui/base.css": "1e2a3caeb9d0",
     "/src/ui/cards.js": "63112a14bbb5",
     "/src/ui/composer.js": "9cff1aa2afb6",
@@ -310,8 +310,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "c49243d54495",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "d298dcf06e74",
-    "/l10n/zh-Hans.json": "a5ecd4c6e184",
-    "/l10n/zh-Hant.json": "af15c52e8d67"
+    "/l10n/ja.json": "5d876e06fe4a",
+    "/l10n/zh-Hans.json": "9860647cd303",
+    "/l10n/zh-Hant.json": "91ab645019f1"
   }
 }
