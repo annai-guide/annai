@@ -818,14 +818,14 @@ test('milestone 4 done: a pass and a calendar are added, Shiori writes the booki
     ]);
     await expect(page.getByText('Added 2 files, and 1 itinerary item from the calendar')).toBeVisible();
 
-    // Shiori is woken once, reads the pass, writes the booking and its plan item, can't confirm it, and shows it.
+    // Shiori is woken once, reads the pass, writes the booking and its plan item, can't confirm it (her patch is taken, the status stays annai's), and shows it.
     await page.goto('/#/talk');
     await expect(page.locator('.convo .card-title').last()).toHaveText('UA 123 SFO → EWR', { timeout: 20_000 });
     const first = JSON.stringify(llm.bodies('/b/v1/messages')[0]);
     expect(first).toContain('The user added 2 files to the trip');
     expect(first).toContain('annai made 1 plan item from the calendar');
     expect(JSON.stringify(llm.bodies('/b/v1/messages')[1])).toContain('Example Air');
-    expect(JSON.stringify(llm.bodies('/b/v1/messages')[2])).toContain('Only the user confirms a booking');
+    expect(JSON.stringify(llm.bodies('/b/v1/messages')[2])).toContain("A booking's status is annai's own, so yours didn't change it.");
     expect(llm.bodies('/b/v1/messages').length).toBe(3);
 
     // The card opens the booking's details: what she read and its pass, with nothing for the user to confirm (she was sure of it all).
@@ -850,11 +850,11 @@ test('milestone 4 done: a pass and a calendar are added, Shiori writes the booki
     expect(saved).toContain('SUMMARY:UA 123 to Newark');
     expect(saved).toContain('SUMMARY:Thanksgiving dinner');
 
-    // The trace has the read of the pass and the refused confirmation, and no key.
+    // The trace has the read of the pass and the confirmation that changed nothing, and no key.
     await goToHash(page, '#/trace');
     await filterTrace(page, { kind: 'Tools' });
     await expect(page.getByText(/^read \{"path":"\/trip\/files\/flight\.pkpass"/)).toBeVisible();
-    await expect(page.getByText(/^patch · error · .*Only the user confirms a booking/)).toBeVisible();
+    await expect(page.getByText(/^patch · ok · .*A booking's status is annai's own/)).toBeVisible();
     for (const summary of await page.locator('ol.trace summary').all()) await summary.click();
     expect(await page.locator('ol.trace').innerText()).not.toContain('sk-test-secret');
   } finally {

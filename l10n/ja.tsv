@@ -928,8 +928,8 @@ bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fi
 luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知はオンになっていません。ネットワーク接続を確認してから、もう一度「通知をオンにする」をタップしてください。	src/core/push/mirror.js:157	Note: the button's own words, Turn on notifications.
 1sqfmh1	ok	Turn notifications on first.	先に通知をオンにしてください。	src/core/push/mirror.js:409	
 1hoeukd	ok	A test: reminders reach this phone through the relay.	テスト通知です。リマインダーは中継を通してこの端末に届きます。	src/core/push/mirror.js:416	
-1gmsel8	ok	Notifications are off	通知がオフになっています	src/core/push/mirror.js:597	
-14mnjz8	ok	Reminders reach you only while annai is open.	リマインダーはannaiを開いている間しか届きません。	src/core/push/mirror.js:844	
+1gmsel8	ok	Notifications are off	通知がオフになっています	src/core/push/mirror.js:598	
+14mnjz8	ok	Reminders reach you only while annai is open.	リマインダーはannaiを開いている間しか届きません。	src/core/push/mirror.js:845	
 4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中継のアドレスは https:// で始めてください（http:// はテスト用のlocalhostのみ）。	src/core/push/relay-client.js:18	
 1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	この端末はオフラインです。接続が戻ったら、リマインダーを中継に送ります。	src/core/push/relay-client.js:26	
 z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annaiのオフライン用サービスがまだ動いていません。少ししてからもう一度お試しください。	src/core/push/relay-client.js:27	
@@ -1936,12 +1936,12 @@ jurxnc	ok	annai won't say it by itself any more.	annaiは自動では読み上�
 1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annaiが画面に表示されていてGPSがオンのときに、自動で読み上げます。	src/ui/screens/item.js:117	
 39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	どの声も再生できませんでした。各声の応答は「記録」で確認できます。「設定 → モデル」で声を確認してください。	src/ui/screens/item.js:128	
 kki4a5	ok	What Shiori says here	ここでShioriが話すこと	src/ui/screens/item.js:136	
-1bi4ul0	ok	Hours	営業時間	src/ui/screens/item.js:154	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
-18duij8	ok	checked {0}	{0}時点	src/ui/screens/item.js:156	{0} = day(hours.checked, true)
-1kthpo7	ok	Other places	ほかの候補	src/ui/screens/item.js:171	
-18lvyqy	ok	{0} is the plan now. {1} is under Other places.	{0}に変更しました。{1}は「ほかの候補」にあります。	src/ui/screens/item.js:182	{0} = nameOf(after); {1} = nameOf(before)
-1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	この場所の情報が更新されたか、候補から外れたため、変更できませんでした。	src/ui/screens/item.js:184	
-p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:190	
+1bi4ul0	ok	Hours	営業時間	src/ui/screens/item.js:155	Note: the opening hours Shiori noted for a place; her text and "noted by Shiori on" a day follow it on the line. They are her notes, and annai can't tell whether she looked them up: no word for checked, looked up or as of.
+nuhr1p	ok	noted by Shiori on {0}	Shioriが{0}に記入	src/ui/screens/item.js:157	{0} = day(hours.checked, true); Note: after a place's opening hours, the day Shiori wrote them down; who first, as Shioriが追加; not メモ, the heading of the item's notes just below; not 調べ, 確認 or 時点, which say more than annai knows.
+1kthpo7	ok	Other places	ほかの候補	src/ui/screens/item.js:172	
+18lvyqy	ok	{0} is the plan now. {1} is under Other places.	{0}に変更しました。{1}は「ほかの候補」にあります。	src/ui/screens/item.js:183	{0} = nameOf(after); {1} = nameOf(before)
+1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	この場所の情報が更新されたか、候補から外れたため、変更できませんでした。	src/ui/screens/item.js:185	
+p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:191	
 1xtp0n4	ok	Headers, kept on this device	ヘッダー（この端末に保存）	src/ui/screens/mcp.js:5	
 2gygat	ok	Its key isn't on this device: remove the server and add it again.	このサーバーのキーはこの端末にありません。サーバーを削除してから、追加し直してください。	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	キーなし	src/ui/screens/mcp.js:5	
@@ -2078,30 +2078,30 @@ x5n8yx	ok	Notifications are blocked for annai. Touch and hold annai's icon, then
 3e712g	ok	Notifications are blocked for this site. Allow them in the browser's site settings (the icon beside the address), then come back here.	このサイトの通知がブロックされています。ブラウザのサイトの設定（アドレスの横のアイコン）で許可してから、ここに戻ってください。	src/ui/screens/notifications.js:12	Note: "site settings" as the glossary's Site settings (サイトの設定 / 网站设置).
 8kqp6a#other	ok	On · # reminders waiting at the relay.	オン · 中継で#件のリマインダーが待機中です。	src/ui/screens/notifications.js:30	plural; # = st.waiting; English: "On · # reminder waiting at the relay." (one), "On · # reminders waiting at the relay." (other)
 1i0bhgb	ok	Off: reminders show only while annai is open, and none reaches you while it is closed.	オフ：リマインダーはannaiを開いている間だけ表示され、閉じている間は届きません。	src/ui/screens/notifications.js:31	
-d0zb7s	ok	Save address	アドレスを保存	src/ui/screens/notifications.js:67	
-1xb9uri	ok	Asking…	確認しています…	src/ui/screens/notifications.js:84	
+d0zb7s	ok	Save address	アドレスを保存	src/ui/screens/notifications.js:66	
+1xb9uri	ok	Asking…	確認しています…	src/ui/screens/notifications.js:88	
 1d3e9jv	ok	Turning them on…	オンにしています…	src/ui/screens/notifications.js:92	
-16i4fmu	ok	Notifications are on. A first one comes now.	通知をオンにしました。最初の通知がすぐ届きます。	src/ui/screens/notifications.js:95	
-17uhxrj	ok	Turn on notifications	通知をオンにする	src/ui/screens/notifications.js:103	
-140kueu	ok	Notifications are off.	通知をオフにしました。	src/ui/screens/notifications.js:110	
-1kvu7gr	ok	Turn off	オフにする	src/ui/screens/notifications.js:117	
-9j8gut	ok	Sending what waits first, then the test…	待っているリマインダーを先に送ってから、テストを送ります…	src/ui/screens/notifications.js:121	
-2d36ml	ok	A test notification comes in about 15 seconds. Lock the phone to see it arrive.	約15秒後にテスト通知が届きます。端末をロックして、届くのを確認してください。	src/ui/screens/notifications.js:124	
-1ldta1j	ok	Send a test notification	テスト通知を送る	src/ui/screens/notifications.js:130	
-1gz01uq	ok	Relay	中継	src/ui/screens/notifications.js:133	
-rdqlke	ok	Relay address	中継のアドレス	src/ui/screens/notifications.js:133	
-12r4tgf	ok	Reminders go through annai's relay, {0}, unless you run your own: its code is in annai's source, under {1}.	自分で中継を運用していなければ、リマインダーはannaiの中継サーバー（{0}）を経由します。その中継のコードは、annaiのソースの{1}にあります。	src/ui/screens/notifications.js:134	{0} = 'push.annai.guide'; {1} = 'relay/'
-1xxer91	ok	On iPhone, notifications work only in the Home Screen app. In Safari, tap Share, then Add to Home Screen, and open annai from your Home Screen.	iPhoneでは、通知はホーム画面のアプリでのみ使えます。Safariで「共有」→「ホーム画面に追加」をタップし、ホーム画面からannaiを開いてください。	src/ui/screens/notifications.js:175	Note: the platform's buttons in 「」, as the install steps quote them.
-14jrhvb	ok	This browser can't show annai's notifications. On iPhone they need iOS 16.4 or later, in the Home Screen app.	このブラウザではannaiの通知を表示できません。iPhoneの場合は、iOS 16.4以降でホーム画面のアプリから使う必要があります。	src/ui/screens/notifications.js:176	
-1nblypx	ok	While Driving Focus is on, iOS silences annai's reminders (it has no list of allowed apps): they come with no sound or banner until it ends.	「運転」の集中モードには通知を許可するアプリを選ぶ設定がないため、オンの間はannaiのリマインダーも音やバナーなしで届きます。	src/ui/screens/notifications.js:184	Note: Apple's ja-jp "Use the Driving Focus" (108384, fetched 2026-11-17) names it 「運転」の集中モード, and lists only people for allowed notifications: 通知を許可するアプリを選ぶ設定がない says that, not that no app gets through (nav-notify-next's final review). 音やバナーなしで届きます as 通知が消音になる (Apple's words), said as people say it. "Until it ends" is said by オンの間は. A fact only, no advice on turning it off (the main session, 2026-11-17).
-1ht8xlv	ok	Shiori's reminders for a time, and the itinerary's "coming up" and "leave soon", reach you as notifications while annai is closed. Tapping one opens annai, and Shiori catches up.	Shioriの時刻指定のリマインダーと、旅程の「まもなく」「そろそろ出発」は、annaiを閉じていても通知で届きます。通知をタップするとannaiが開き、Shioriがその間の状況を確認します。	src/ui/screens/notifications.js:189	
-mkq4y8	ok	What the relay learns	中継に伝わる情報	src/ui/screens/notifications.js:194	
-u3pgdz	ok	annai encrypts every reminder on this phone, and makes each the same size: the relay can't read it, or tell a long one from a short one.	すべてのリマインダーはこの端末で暗号化され、同じサイズにそろえられます。中継は内容を読めず、長さの違いも分かりません。	src/ui/screens/notifications.js:195	
-1jsdzhi	ok	It learns this phone's push address (at Apple, Google or Mozilla, whose service delivers it), when each reminder is due, and how many are waiting. Like any server, it sees the internet address the phone connects from.	中継に伝わるのは、この端末のプッシュ通知用のアドレス（配信を担うApple、Google、Mozillaのもの）、各リマインダーの予定時刻、送信待ちの件数です。また、ほかのサーバーと同様に、端末の接続元のIPアドレスも見えます。	src/ui/screens/notifications.js:196	
-3lfrho	ok	Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.	場所のリマインダー（到着、出発、近く）は中継には送られません。旅程の「そろそろ出発」のリマインダーは、時刻とともに中継へ送られます。この時刻はannaiが最後に確認したときの現在地から計算するため、旅程も知っている人には、そのときおよそどれくらい離れていたかが分かります。中継は旅程を知りません。	src/ui/screens/notifications.js:197	
-1c35hsw	ok	Each reminder is deleted at the relay once it is sent, at the latest an hour after its time, or when you cancel it, turn notifications off, or remove its trip.	リマインダーは、送信された時点で、遅くとも予定時刻の1時間後には中継から削除されます。取り消したとき、通知をオフにしたとき、その旅を削除したときも削除されます。	src/ui/screens/notifications.js:198	
-zpatxa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off. If you lock the phone or switch to another app before it has, the reminder comes as a notification at once.	annaiを画面に開いているときは、annaiがその場でリマインダーを伝え、中継からの通知は取り消されます。伝える前に画面をロックしたり、ほかのアプリに切り替えたりすると、リマインダーはすぐに通知で届きます。	src/ui/screens/notifications.js:199	
-qkddms	ok	Every request to the relay is in Trace, under System · This device.	中継へのリクエストはすべて、「記録」の「システム · この端末」で確認できます。	src/ui/screens/notifications.js:200	Note: "This device" is the system scope's title, made by core (scopes.js); kept here as its drafts will say it.
+16i4fmu	ok	Notifications are on. A first one comes now.	通知をオンにしました。最初の通知がすぐ届きます。	src/ui/screens/notifications.js:98	
+17uhxrj	ok	Turn on notifications	通知をオンにする	src/ui/screens/notifications.js:102	
+140kueu	ok	Notifications are off.	通知をオフにしました。	src/ui/screens/notifications.js:112	
+1kvu7gr	ok	Turn off	オフにする	src/ui/screens/notifications.js:116	
+9j8gut	ok	Sending what waits first, then the test…	待っているリマインダーを先に送ってから、テストを送ります…	src/ui/screens/notifications.js:120	
+2d36ml	ok	A test notification comes in about 15 seconds. Lock the phone to see it arrive.	約15秒後にテスト通知が届きます。端末をロックして、届くのを確認してください。	src/ui/screens/notifications.js:126	
+1ldta1j	ok	Send a test notification	テスト通知を送る	src/ui/screens/notifications.js:129	
+1gz01uq	ok	Relay	中継	src/ui/screens/notifications.js:132	
+rdqlke	ok	Relay address	中継のアドレス	src/ui/screens/notifications.js:132	
+12r4tgf	ok	Reminders go through annai's relay, {0}, unless you run your own: its code is in annai's source, under {1}.	自分で中継を運用していなければ、リマインダーはannaiの中継サーバー（{0}）を経由します。その中継のコードは、annaiのソースの{1}にあります。	src/ui/screens/notifications.js:133	{0} = 'push.annai.guide'; {1} = 'relay/'
+1xxer91	ok	On iPhone, notifications work only in the Home Screen app. In Safari, tap Share, then Add to Home Screen, and open annai from your Home Screen.	iPhoneでは、通知はホーム画面のアプリでのみ使えます。Safariで「共有」→「ホーム画面に追加」をタップし、ホーム画面からannaiを開いてください。	src/ui/screens/notifications.js:179	Note: the platform's buttons in 「」, as the install steps quote them.
+14jrhvb	ok	This browser can't show annai's notifications. On iPhone they need iOS 16.4 or later, in the Home Screen app.	このブラウザではannaiの通知を表示できません。iPhoneの場合は、iOS 16.4以降でホーム画面のアプリから使う必要があります。	src/ui/screens/notifications.js:180	
+1nblypx	ok	While Driving Focus is on, iOS silences annai's reminders (it has no list of allowed apps): they come with no sound or banner until it ends.	「運転」の集中モードには通知を許可するアプリを選ぶ設定がないため、オンの間はannaiのリマインダーも音やバナーなしで届きます。	src/ui/screens/notifications.js:188	Note: Apple's ja-jp "Use the Driving Focus" (108384, fetched 2026-11-17) names it 「運転」の集中モード, and lists only people for allowed notifications: 通知を許可するアプリを選ぶ設定がない says that, not that no app gets through (nav-notify-next's final review). 音やバナーなしで届きます as 通知が消音になる (Apple's words), said as people say it. "Until it ends" is said by オンの間は. A fact only, no advice on turning it off (the main session, 2026-11-17).
+1ht8xlv	ok	Shiori's reminders for a time, and the itinerary's "coming up" and "leave soon", reach you as notifications while annai is closed. Tapping one opens annai, and Shiori catches up.	Shioriの時刻指定のリマインダーと、旅程の「まもなく」「そろそろ出発」は、annaiを閉じていても通知で届きます。通知をタップするとannaiが開き、Shioriがその間の状況を確認します。	src/ui/screens/notifications.js:193	
+mkq4y8	ok	What the relay learns	中継に伝わる情報	src/ui/screens/notifications.js:199	
+u3pgdz	ok	annai encrypts every reminder on this phone, and makes each the same size: the relay can't read it, or tell a long one from a short one.	すべてのリマインダーはこの端末で暗号化され、同じサイズにそろえられます。中継は内容を読めず、長さの違いも分かりません。	src/ui/screens/notifications.js:200	
+1jsdzhi	ok	It learns this phone's push address (at Apple, Google or Mozilla, whose service delivers it), when each reminder is due, and how many are waiting. Like any server, it sees the internet address the phone connects from.	中継に伝わるのは、この端末のプッシュ通知用のアドレス（配信を担うApple、Google、Mozillaのもの）、各リマインダーの予定時刻、送信待ちの件数です。また、ほかのサーバーと同様に、端末の接続元のIPアドレスも見えます。	src/ui/screens/notifications.js:201	
+3lfrho	ok	Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.	場所のリマインダー（到着、出発、近く）は中継には送られません。旅程の「そろそろ出発」のリマインダーは、時刻とともに中継へ送られます。この時刻はannaiが最後に確認したときの現在地から計算するため、旅程も知っている人には、そのときおよそどれくらい離れていたかが分かります。中継は旅程を知りません。	src/ui/screens/notifications.js:202	
+1c35hsw	ok	Each reminder is deleted at the relay once it is sent, at the latest an hour after its time, or when you cancel it, turn notifications off, or remove its trip.	リマインダーは、送信された時点で、遅くとも予定時刻の1時間後には中継から削除されます。取り消したとき、通知をオフにしたとき、その旅を削除したときも削除されます。	src/ui/screens/notifications.js:203	
+zpatxa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off. If you lock the phone or switch to another app before it has, the reminder comes as a notification at once.	annaiを画面に開いているときは、annaiがその場でリマインダーを伝え、中継からの通知は取り消されます。伝える前に画面をロックしたり、ほかのアプリに切り替えたりすると、リマインダーはすぐに通知で届きます。	src/ui/screens/notifications.js:204	
+qkddms	ok	Every request to the relay is in Trace, under System · This device.	中継へのリクエストはすべて、「記録」の「システム · この端末」で確認できます。	src/ui/screens/notifications.js:205	Note: "This device" is the system scope's title, made by core (scopes.js); kept here as its drafts will say it.
 tctj7k	ok	Open a trip to see its itinerary.	旅を開くと、旅程が表示されます。	src/ui/screens/plan.js:40	
 ow5t4g	ok	No time yet ({0})	時刻未定（{0}）	src/ui/screens/plan.js:70	{0} = num(untimed.length)
 u71m40	ok	Nothing planned this day.	この日の予定はありません。	src/ui/screens/plan.js:128	
