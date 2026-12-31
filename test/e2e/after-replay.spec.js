@@ -71,7 +71,7 @@ test("the replay of a trip planned weeks before opens as the trip begins, with i
   await expect(page.locator('.trip-files')).toContainText('Test Harbour Inn');
   await page.getByRole('link', { name: 'Replay' }).click();
   const timeline = page.getByRole('list', { name: 'Timeline' });
-  await expect(timeline.getByRole('button')).toHaveCount(7); // the morning's own, as in the test above
+  await expect(timeline.getByRole('button')).toHaveCount(8); // the morning's own, as in the test above
   await expect(timeline).not.toContainText('Plan us a weekend');
   await expect(timeline).not.toContainText('Ticket office');
   await expect(timeline).not.toContainText('confirmation');
@@ -97,7 +97,7 @@ test('a photo with no date, added after the trip, is listed after its timeline a
     store.close();
   }, trip);
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/replay`);
-  await expect(page.getByRole('list', { name: 'Timeline' }).getByRole('button')).toHaveCount(7); // the morning's own
+  await expect(page.getByRole('list', { name: 'Timeline' }).getByRole('button')).toHaveCount(8); // the morning's own
   await page.getByRole('region', { name: 'Photos with no date' }).getByRole('link', { name: 'friend.png' }).click();
   await expect(page.locator('.preview img')).toHaveAttribute('src', /^blob:/);
   await page.locator('.crumbs').getByRole('link', { name: 'Replay' }).click();

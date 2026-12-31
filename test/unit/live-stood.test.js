@@ -243,7 +243,8 @@ test('a flight is no walk and no drive, whatever annai saw beside it: the walk t
   await went(both, HALL, 0, 350, 4.5, at('12:35') + 3000);
   await open(both, at('13:20'));
   await rest(both, off(HALL, 12_000, 0), at('13:20') + 3000);
-  assert.deepEqual((await road(both)).slice(1, 5), ['09:42 Walked 0.2 mi · 4 min', '09:46–12:35 Went on · 2 hr, 49 min unseen', '12:35 Walked 0.2 mi · 5 min', '12:39–13:20 Went on · 40 min unseen']);
+  // The walk in the hall is told from the second position annai kept there, twenty seconds and 25 meters in.
+  assert.deepEqual((await road(both)).slice(1, 5), ['09:42 Walked 0.2 mi · 4 min', '09:46–12:35 Went on · 2 hr, 49 min unseen', '12:35 Walked 0.2 mi · 4 min', '12:39–13:20 Went on · 40 min unseen']);
   const taxi = await boarded(0, at('12:50'));
   await taxied(taxi, at('12:50'));
   assert.deepEqual((await road(taxi)).slice(1, 3), ['09:40–12:50 Went on · 3 hr, 10 min unseen', '12:50 Drove 7.3 mi · 18 min']);
@@ -273,8 +274,46 @@ test("a night flight: the first day ends with it, and the next begins with its o
   const [first, next] = ['2026-11-27', NEXT].map((day) => /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(j, day)));
   assert.deepEqual(rowsOf(first).slice(1), ['23:32 Walked 0.2 mi · 4 min', '23:36–06:10 Went on · 6 hr, 34 min unseen']);
   assert.deepEqual(rowsOf(next), ['06:10 Walked 0.1 mi · 2 min', '06:12–06:35 A stop · 23 min']);
-  assert.deepEqual([first.km, next.km], [0.3, 0.2]);
+  assert.deepEqual([first.km, next.km], [0.3, 0.1]); // the morning's from the second position kept in the hall
   assert.match(recapText(j), /^2026-11-27\t23:36\t2026-11-28 06:10\twent on [^\n]*\n2026-11-28\t06:10\t06:12\twalked\t/m);
+});
+
+test('a look of under a minute is told: a drive looked at for 45 seconds every 75 minutes, the day beginning with one, keeps its "Drove" and its distance', async () => {
+  const k = await kit({ start: at('09:00') });
+  /** Where a car going 90 km/h east from the inn since 9:00 is at a time. */
+  const car = (/** @type {number} */ t) => off(RIVER_INN, (25 * (t - at('09:00'))) / 1000, 0);
+  for (const hm of ['09:00', '10:15', '11:30']) {
+    const t = at(hm);
+    await open(k, t);
+    await k.drive(car(t + 2000), car(t + 45_000), t + 2000, t + 45_000, 3);
+    await lock(k, t + 46_000);
+  }
+  await open(k, at('12:45'));
+  await rest(k, car(at('12:45')), at('12:45') + 3000);
+  const r = /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(await journey(k)));
+  assert.deepEqual(rowsOf(r), ['09:00 Drove 0.6 mi · less than a minute', '09:00–10:15 Went on · 1 hr, 14 min unseen', '10:15 Drove 0.6 mi · less than a minute', '10:15–11:30 Went on · 1 hr, 14 min unseen',
+    '11:30 Drove 0.6 mi · less than a minute', '11:30–12:45 Went on · 1 hr, 14 min unseen', '12:45–13:05 A stop · 20 min']);
+  assert.match(r.words, /^1\.9 mi on the road, /);
+});
+
+test('the first position on opening again is often a rough one: no drive comes of it, in the arrival hall after a flight or in a walk', async () => {
+  // Landed: a cell tower's position 1.3 km off, then 350 m walked in the hall.
+  const hall = await boarded(0, at('12:55'));
+  await hall.fix(at('12:55') + 1000, off(HALL, 0, -1300), { accuracy: 900, speed: null });
+  await hall.drive(HALL, off(HALL, 350, 0), at('12:55') + 4000, at('13:00'), 5);
+  await rest(hall, off(HALL, 350, 0), at('13:00') + 3000);
+  assert.deepEqual((await road(hall)).slice(1, 3), ['09:40–12:55 Went on · 3 hr, 15 min unseen', '12:55 Walked 0.1 mi · 2 min']);
+  // A walk, the phone locked for 12 minutes of it, and the first position on opening again 1 km on from where they are.
+  const k = await kit({ start: at('09:00') });
+  await k.stay(RIVER_INN, at('09:00'), at('09:20'), 10);
+  await went(k, RIVER_INN, 0, 1000, 4.5, at('09:20') + 5000);
+  const t = at('09:45:30');
+  await open(k, t);
+  await k.fix(t + 1000, off(RIVER_INN, 2900, 0), { accuracy: 900, speed: null });
+  await k.drive(off(RIVER_INN, 1900, 0), off(RIVER_INN, 2600, 0), t + 4000, at('09:55'), 5);
+  await rest(k, off(RIVER_INN, 2600, 0), at('09:55') + 3000);
+  // The rough one still makes the lock too fast for a walk, so that stretch says only that they went on.
+  assert.deepEqual((await road(k)).slice(1, 4), ['09:22 Walked 0.5 mi · 11 min', '09:33–09:45 Went on · 12 min unseen', '09:45 Walked 0.3 mi · 7 min']);
 });
 
 test('a drive with the phone locked for 47 minutes, and again and again for a quarter of an hour, is one row', async () => {

@@ -229,7 +229,7 @@ test('a way annai saw under 100 m of, to a place farther off than a stop reaches
   assert.deepEqual(ways(visit(-8000, -60, -52), inn, visit(7000, 100, 103)), [['unseen', -52, 0], ['unseen', 30, 100]]);
 });
 
-test('what annai saw does not tell an hour unseen, nor a walk a jump too fast for it: each is a leg of its own, and the ways before and after it are told by themselves, when they lasted a minute', () => {
+test('what annai saw does not tell an hour unseen, nor a walk a jump too fast for it: each is a leg of its own, and the ways before and after it are told by themselves, the one after it from a second position that came within a minute', () => {
   const ways = (/** @type {any[]} */ ...points) => legsOf(points).filter((l) => l.kind !== 'stay').map((l) => [l.kind === 'move' ? l.mode + (l.gap ? ' (partly unseen)' : '') : l.kind, Math.round(l.from / MIN), Math.round(l.to / MIN)]);
   const inn = visit(0, 0, 30);
   /** Seen from a place on, from a minute to another, at so many meters a minute. @param {number} m @param {number} from @param {number} to @param {number} speed */
@@ -250,8 +250,12 @@ test('what annai saw does not tell an hour unseen, nor a walk a jump too fast fo
   assert.deepEqual(ways(inn, ...seen(100, 31, 51, walk), ...seen(12_000, 71, 72, 600), ...seen(25_000, 92, 93, 600)), [['walk', 32, 51], ['unseen', 51, 71], ['drive (partly unseen)', 71, 93]]);
   // The first position after the hour was a rough one, 300 m off for ten seconds: no way of its own.
   assert.deepEqual(ways(inn, ...walked, visit(90_300, 100), visit(90_000, 100.2, 130)), [['walk', 32, 36], ['unseen', 36, 100]]);
-  // Nor one before it: out of the stop for half a minute, seen 210 m on, and then locked.
-  assert.deepEqual(ways(inn, visit(10, 30.1), visit(210, 30.5), visit(90_000, 100, 130)), [['unseen', 31, 100]]);
+  // Nor does it make a drive of the walk after it, 1.3 km off for twelve seconds.
+  assert.deepEqual(ways(inn, ...walked, visit(91_300, 100), ...seen(90_000, 100.2, 105.2, walk)), [['walk', 32, 36], ['unseen', 36, 100], ['walk', 100, 105]]);
+  // Opened for one position and locked again: the jump on from it is a row of its own, not left out with the step to a second position.
+  assert.deepEqual(ways(inn, ...walked, visit(90_000, 100), ...seen(99_000, 130, 135, walk)), [['walk', 32, 36], ['unseen', 36, 100], ['unseen', 100, 130], ['walk', 130, 135]]);
+  // What annai saw before it is told, however short: out of the stop for half a minute, seen 210 m on, and then locked.
+  assert.deepEqual(ways(inn, visit(10, 30.1), visit(210, 30.5), visit(90_000, 100, 130)), [['walk', 30, 31], ['unseen', 31, 100]]);
 });
 
 test('a road of 50,000 points with 5,000 hours unseen is told in pieces quickly, each point read a few times', () => {
