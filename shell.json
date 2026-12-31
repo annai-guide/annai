@@ -1,5 +1,5 @@
 {
-  "build": "ada063debbac",
+  "build": "93a3f323903d",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -198,7 +198,7 @@
     "/src/core/workspace.js": "0cdfa290fea3",
     "/src/core/zip.js": "076aa5a45fec",
     "/src/plugins/core-schemas/index.js": "4427d3773490",
-    "/src/plugins/core-schemas/schemas.js": "370384d50b15",
+    "/src/plugins/core-schemas/schemas.js": "ea67666f07b7",
     "/src/plugins/files/index.js": "234d97611616",
     "/src/plugins/go/index.js": "037b48127801",
     "/src/plugins/mcp/client.js": "9cfa261ee79a",
@@ -211,7 +211,7 @@
     "/src/plugins/voice-browser/index.js": "95c4100ea648",
     "/src/plugins/web/free.js": "c7f9d95958be",
     "/src/plugins/web/index.js": "73208d359636",
-    "/src/ui/base.css": "ea575c4c03f4",
+    "/src/ui/base.css": "9fa901d3d9ac",
     "/src/ui/cards.js": "63112a14bbb5",
     "/src/ui/composer.js": "9cff1aa2afb6",
     "/src/ui/credits.js": "18a978a19298",
@@ -267,7 +267,7 @@
     "/src/ui/screens/ext.js": "2bf551b1f41f",
     "/src/ui/screens/file.js": "2892b2602c74",
     "/src/ui/screens/import.js": "ff61aa781dcd",
-    "/src/ui/screens/item.js": "24789f46a35e",
+    "/src/ui/screens/item.js": "dd6133f29da4",
     "/src/ui/screens/mcp.js": "9cc85894badd",
     "/src/ui/screens/model.js": "48bb92a9d4b4",
     "/src/ui/screens/models.js": "f52d5ddd713d",
@@ -310,8 +310,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "c49243d54495",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "cab5034bb9df",
-    "/l10n/zh-Hans.json": "940876b5f3f8",
-    "/l10n/zh-Hant.json": "adb915e2b2d2"
+    "/l10n/ja.json": "d31e10a99088",
+    "/l10n/zh-Hans.json": "3943b8145150",
+    "/l10n/zh-Hant.json": "10623ae034c4"
   }
 }

@@ -1936,12 +1936,12 @@ jurxnc	ok	annai won't say it by itself any more.	annai 不會再自動朗讀。	
 1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annai 顯示在螢幕上且 GPS 開啟時，會自動朗讀。	src/ui/screens/item.js:117	
 39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	所有聲音都無法朗讀。各聲音的回應見「記錄」，請在設定 → 模型中檢查。	src/ui/screens/item.js:128	
 kki4a5	ok	What Shiori says here	Shiori 在這裡會說的話	src/ui/screens/item.js:136	
-1bi4ul0	ok	Hours	營業時間	src/ui/screens/item.js:154	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
-18duij8	ok	checked {0}	查詢於{0}	src/ui/screens/item.js:156	{0} = day(hours.checked, true)
-1kthpo7	ok	Other places	其他選擇	src/ui/screens/item.js:171	
-18lvyqy	ok	{0} is the plan now. {1} is under Other places.	已改為「{0}」，「{1}」已移到「其他選擇」。	src/ui/screens/item.js:182	{0} = nameOf(after); {1} = nameOf(before)
-1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	這個地點已有變動，或已不在清單中，無法更換。	src/ui/screens/item.js:184	
-p0ysy9	ok	Go here instead	改去這裡	src/ui/screens/item.js:190	
+1bi4ul0	ok	Hours	營業時間	src/ui/screens/item.js:155	Note: the opening hours Shiori noted for a place; her text and "noted by Shiori on" a day follow it on the line. They are her notes, and annai can't tell whether she looked them up: no word for checked, looked up or as of.
+nuhr1p	ok	noted by Shiori on {0}	Shiori 記錄於{0}	src/ui/screens/item.js:157	{0} = day(hours.checked, true); Note: after a place's opening hours, the day Shiori wrote them down; who first, as Shiori 新增; 記錄於 as apps date an entry (記於 reads as a diary's signature); not 查詢 or 確認, which say more than annai knows. No space before {0}: it is a Chinese date (4月1日週四).
+1kthpo7	ok	Other places	其他選擇	src/ui/screens/item.js:172	
+18lvyqy	ok	{0} is the plan now. {1} is under Other places.	已改為「{0}」，「{1}」已移到「其他選擇」。	src/ui/screens/item.js:183	{0} = nameOf(after); {1} = nameOf(before)
+1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	這個地點已有變動，或已不在清單中，無法更換。	src/ui/screens/item.js:185	
+p0ysy9	ok	Go here instead	改去這裡	src/ui/screens/item.js:191	
 1xtp0n4	ok	Headers, kept on this device	請求標頭（儲存在本裝置上）	src/ui/screens/mcp.js:5	
 2gygat	ok	Its key isn't on this device: remove the server and add it again.	此裝置上沒有它的金鑰：請先移除這個伺服器，再新增一次。	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	無金鑰	src/ui/screens/mcp.js:5	

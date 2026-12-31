@@ -644,7 +644,7 @@ Then tell the user in one sentence what you wrote: name each spot you added, nam
   last call; the median run took 209 s), and the sign's "Thinking…" beside its Stop is the job's progress meanwhile (§4.2; Open question 1,
   (a)). The walk's first line is main's (part 1's real check), with "other places" added since skill-words-next (8c1cf6a12): "Preparing a
   day means writing plan items, pieces and other places; talking about the day is not preparing it."
-- **What it doesn't say:** a second ask doesn't check the stored hours again (part 3: hours carry the date she checked them; asked in words,
+- **What it doesn't say:** a second ask doesn't check the stored hours again (part 3: hours carry the date she noted them; asked in words,
   she checks again). "Write them all again" is the traveller's to say in words. The drives not looked along (no run covered all four long
   drives) wait for the named model's rerun: step 2 already says "for each drive".
 - Part 4 added 345 characters (7,233 before it, 7,578 on main); skill-words-next adds 766 more (8,344 characters, 8,362 bytes), and its

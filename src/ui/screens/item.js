@@ -20,7 +20,7 @@ import { tripZoneOf } from '../../core/trip-files.js';
 
 /**
  * A plan item's details (the bookings-and-trips design, goal 6): its title and kind, when (each end in its own zone, or All day), where,
- * her line on why and the hours she checked (plan ahead, part 3), its notes as written, what Shiori says there (plan ahead: its piece, when annai
+ * her line on why and the hours she noted (plan ahead, part 3), its notes as written, what Shiori says there (plan ahead: its piece, when annai
  * says it, and Say it), its other places with Go here instead (part 3), the booking it stands for (with its place, when the item's is another), the file it
  * came from with Open the original, then Ask Shiori about this and Change it (the raw form). Never the raw JSON first.
  * @param {any} ctx @param {{ parts: string[], params: Record<string, string> }} route
@@ -143,7 +143,8 @@ async function pieceSection(ctx, id, path, item, booked, tz, mine) {
 
 /**
  * A place's line on why and its hours (plan ahead, part 3, §4.1), the item's own and each other place's alike: her words, marked as hers, then
- * "Hours · her text · checked Thu, Apr 1", the day she checked them where the trip is. Nothing for what isn't stored: no "checked, none".
+ * "Hours · her text · noted by Shiori on Thu, Apr 1", the day she gave where the trip is. Never "checked": annai can't tell whether she looked
+ * them up (docs/limitations.md). Nothing for what isn't stored: no "noted, none".
  * @param {Record<string, any>} x the item, or one of its other places @param {(text: string) => Record<string, any>} mine
  */
 function placeLines(x, mine) {
@@ -153,7 +154,7 @@ function placeLines(x, mine) {
     why ? h('p', { ...mine(why), class: 'why', text: why }) : null,
     hours ? h('p', { class: 'sub hours' }, t`Hours`, ' · ', h('span', { ...mine(hours.text), text: hours.text.trim() }),
       // A date the format check refused (an imported file) shows no day rather than stop the screen.
-      ...(typeof hours.checked === 'string' && isDate(hours.checked) ? [' · ', t`checked ${day(hours.checked, true)}`] : [])) : null,
+      ...(typeof hours.checked === 'string' && isDate(hours.checked) ? [' · ', t`noted by Shiori on ${day(hours.checked, true)}`] : [])) : null,
   ];
 }
 

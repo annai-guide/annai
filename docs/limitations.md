@@ -806,6 +806,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a closing claims a write after a refusal that already shows the shape (a trace or a real-model run shows it).
 - **Approved:** 2026-12-12, chief's decision C662 (Q-DV option (a), not the user's words); to undo: "note refused writes at the turn's end". Widened 2026-12-16 by chief's decision C887 (Q-FB option (a), not the user's words) to a plan item's time refused for an offset its zone doesn't have; to undo: "note a refused time's write at the turn's end".
 
+### A prepared place's opening hours can be ones Shiori didn't look up
+- **Kind:** known limitation.
+- **What the traveller sees:** a prepared item and its other places show hours "noted by Shiori on" a day. On some models a few of them were never looked up: remembered, or another place's. gemini-3-flash-preview: 5 of 17 (2026-12-31), one wrong by an hour and one another restaurant's; gemini-3.5-flash-lite: 13 of 49 (2026-12-02), where one run's 10 lines also carried the wrong day; Claude Opus 5.5: 0 of 48 (2026-12-21). Shiori may say such hours as plain fact, and pick a place to switch to by them. Open in Maps opens the place in the phone's maps app.
+- **Why:** her skill already says never to write hours she didn't find. annai can't check them against her look-ups: a model's own search doesn't give annai its text, a real address doesn't show that the hours were on that page, and comparing times also refuses right ones.
+- **Revisit when:** a traveller reports a closed place shown as open, or a recommended model writes hours it didn't look up.
+- **Approved:** 2026-12-31, chief's decision C1898 (not the user's words), Q-KO option (a); undo: "say checked again".
+
 ### A place changed in an item's text keeps the old place's why, hours, piece, other places and point
 - **Kind:** known limitation.
 - **What the traveller sees:** a plan item saved as whole text is stored as written. In the item's Change it, another place's name typed over the old one's shows, under the new name, the old place's line on why, its dated hours and its other places (which Go here instead and her switch when it is full offer); Open in Maps and the arrival go to the old place's point, and the old place's piece is said there. The same when Shiori writes or edits the whole item and doesn't take off what her result names as still the old place's. Her patch of the place takes them off unless it gives them again, except on an item with no place (taken out of its text, or never given one): her patch giving it a place keeps its line on why, hours, other places and piece, and her result names them as maybe another place's.
