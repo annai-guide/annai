@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pushKit, RELAY, at, iso } from './push-kit.js';
 import { TEST_IN_MS, GRACE_MS, TTL_S } from '../../src/core/push/mirror.js';
+import { StorageFullError } from '../../src/core/errors.js';
+import { SYS_DEVICE } from '../../src/core/scopes.js';
 import { makeRelay } from '../../relay/src/relay.js';
 import { memoryNamespace } from '../../relay/memory.js';
 import { newVapidJwk } from '../../relay/src/vapid.js';
@@ -91,9 +93,9 @@ async function add(k, min) {
   return t;
 }
 
-/** The traveller takes the 10:00 one off. @param {Kit} k */
-async function takeOff(k) {
-  const line = (await k.live.listWatches(k.trip)).split('\n').find((l) => l.includes('At 10:00.'));
+/** The traveller takes one off, the 10:00 one where none is named. @param {Kit} k @param {string} [hour] */
+async function takeOff(k, hour = '10:00') {
+  const line = (await k.live.listWatches(k.trip)).split('\n').find((l) => l.includes(`At ${hour}.`));
   await k.live.cancelWatch(k.trip, /** @type {string} */ (line?.split('\t')[0]));
 }
 
@@ -125,6 +127,21 @@ test('one taken off and the test tapped at once, the subscription gone: all that
   });
 });
 
+test('two taken off and the test tapped on a slow link, the subscription gone: all that is left waits as the tap resolves', async () => {
+  await forgotten(async (k) => {
+    await takeOff(k);
+    await takeOff(k, '12:00');
+    const through = k.mirror.fetch;
+    // 600 ms a request by the phone's clock: more than the mirror's half second, which would run out while the tap's syncs are at work
+    k.mirror.fetch = async (url, init) => {
+      await k.clock.advanceTo(k.clock.now() + 600, k.settle);
+      return through(url, init);
+    };
+    await k.mirror.test();
+    await allWait(k, LEFT.slice(1));
+  });
+});
+
 test("a new reminder 2 hours ahead, the subscription gone and the phone's clock 2 s fast: it and all the others wait at the relay", async () => {
   await forgotten(async (k) => {
     const asked = count(k);
@@ -147,6 +164,31 @@ test('one called off at a relay that has lost what it held, the phone alive: it 
   });
 });
 
+test("one called off at a relay that has lost what it held, on a phone too full to write: annai asks twice a minute, not again and again, and with room all wait", async () => {
+  await fiveWait(async (k) => {
+    k.env.RELAY.objects.clear();
+    const write = k.ws.write.bind(k.ws);
+    k.ws.write = /** @type {any} */ (async (/** @type {any[]} */ ...a) => {
+      if (a[1] === '/push.json') throw new StorageFullError();
+      return /** @type {any} */ (write)(...a);
+    });
+    const warn = console.warn;
+    console.warn = () => {}; // each sync that can't write says so
+    try {
+      await takeOff(k);
+      await pass(k, MIN, 500); // steps of half a second, so that a sync asked for that soon runs
+      const asked = count(k);
+      await pass(k, 5 * MIN, 500);
+      assert.ok(asked() <= 10, `${asked()} requests in 5 minutes`);
+    } finally {
+      console.warn = warn;
+    }
+    k.ws.write = write;
+    await pass(k, MIN);
+    await allWait(k, LEFT);
+  });
+});
+
 /** Notifications are on, and nothing was sent for 61 days: longer than the relay remembers that one got through. @param {(k: Kit) => Promise<void>} body */
 const idle = (body) => phone(async (k) => {
   await close(k);
@@ -160,6 +202,8 @@ test("a phone the relay hasn't reached for 61 days: it is greeted at once, so a 
     const t = await add(k, 120);
     await pass(k, 5000, 500);
     await allWait(k, [t]);
+    const failed = (await k.events(['push.sync'], SYS_DEVICE)).map((e) => e.data.error).filter(Boolean);
+    assert.deepEqual(failed, [], 'the word that asks for a greeting is no failure to say');
     await close(k);
     await k.deliver(t + GRACE_MS);
     assert.equal(came(k).at(-1), 'New.');
@@ -271,6 +315,20 @@ for (const dead of [false, true]) {
     });
   });
 }
+
+test('a dropped phone opened after a missed reminder with no connection: the question about that one is asked again once there is, and all wait', async () => {
+  await fiveWait(async (k) => {
+    k.service.drop(k.source.sub.endpoint);
+    await close(k);
+    await k.deliver(at('10:00') + GRACE_MS);
+    await k.deliver(at('11:30'));
+    k.net.offline = true;
+    await open(k);
+    k.net.offline = false;
+    await pass(k, 3 * MIN);
+    await allWait(k, LEFT);
+  });
+});
 
 for (const [what, leave] of /** @type {[string, (k: Kit) => Promise<void>][]} */ ([
   ['at an old relay', async (k) => { await k.mirror.setRelay('https://relay.example'); }],

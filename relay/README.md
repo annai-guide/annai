@@ -209,17 +209,18 @@ A release never starts a relay that is disabled, at home or on the server: disab
 
 **Moving the relay to another machine.** Copy nothing: each reminder stays at the relay it was handed to, and that one sends it.
 
-1. Start the new relay with a key of its own (it makes one at its first start), and check it at an address of its own
-   (`node scripts/check-relay.mjs <address>`).
+1. Start the new relay with a key of its own (it makes one at its first start; with the old relay's key, while both run, each
+   reminder still waiting would ring twice), and check it at an address of its own (`node scripts/check-relay.mjs <address>`).
 2. When nothing waits at the old one, point the relay's name at the new one. Nothing waits when, as root,
    `grep -l '"m:' /var/lib/private/annai-relay/relay.json.d/*.json` names no file (that path is the one of the unit above; a phone's
    file itself stays for up to 60 days after its last notification).
 3. Leave the old one on for 30 days, the furthest ahead a reminder can be. The way back is the name again; leave the new one on
    too, as it sends what it was given.
 
-At its next reminder, or the next one it calls off, a phone finds the new key, subscribes again by itself (one more notification
-that they are on), and hands the new relay every reminder. Why step 2 waits for a moment with nothing waiting: a phone whose annai
-is closed in the middle of that has its reminders at neither relay until annai is opened.
+At its next reminder, or the next one it calls off while others wait, a phone finds the new key, subscribes again by itself (one
+more notification that they are on), and hands the new relay every reminder. Why step 2 waits for a moment with nothing waiting: the
+last one a phone has waiting, called off after the change, still comes from the old relay; and a phone whose annai is closed in the
+middle of that has its reminders at neither relay until annai is opened.
 
 ### Going back to an older release
 

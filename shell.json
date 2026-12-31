@@ -1,5 +1,5 @@
 {
-  "build": "d2fa0939fb78",
+  "build": "871921056395",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -146,7 +146,7 @@
     "/src/core/place-editions.js": "7e22ea8b959a",
     "/src/core/plan.js": "8637b942d074",
     "/src/core/plugins.js": "2fae70c71295",
-    "/src/core/push/mirror.js": "923a18fd1d4a",
+    "/src/core/push/mirror.js": "6fe16e4c7257",
     "/src/core/push/relay-client.js": "345ec339182c",
     "/src/core/push/webpush.js": "7273918284c6",
     "/src/core/reach.js": "e3fd793512a4",
@@ -271,7 +271,7 @@
     "/src/ui/screens/mcp.js": "9cc85894badd",
     "/src/ui/screens/model.js": "48bb92a9d4b4",
     "/src/ui/screens/models.js": "f52d5ddd713d",
-    "/src/ui/screens/notifications.js": "682c2c66be41",
+    "/src/ui/screens/notifications.js": "9e4896382d59",
     "/src/ui/screens/plan.js": "6b8515102354",
     "/src/ui/screens/plugin-install.js": "9856805c7cb3",
     "/src/ui/screens/plugin.js": "fed0e40118a8",

@@ -2079,7 +2079,7 @@ x5n8yx	ok	Notifications are blocked for annai. Touch and hold annai's icon, then
 3e712g	ok	Notifications are blocked for this site. Allow them in the browser's site settings (the icon beside the address), then come back here.	這個網站的通知已被封鎖。請在瀏覽器的網站設定（網址列旁的圖示）中允許通知，然後回到這裡。	src/ui/screens/notifications.js:12	Note: "site settings" as the glossary's Site settings (サイトの設定 / 網站設定).
 8kqp6a#other	ok	On · # reminders waiting at the relay.	已開啟 · 中繼有 # 則提醒待傳送。	src/ui/screens/notifications.js:30	plural; # = st.waiting; English: "On · # reminder waiting at the relay." (one), "On · # reminders waiting at the relay." (other)
 1i0bhgb	ok	Off: reminders show only while annai is open, and none reaches you while it is closed.	已關閉：提醒只在 annai 開啟時顯示，關閉 annai 後不會收到任何提醒。	src/ui/screens/notifications.js:31	
-5n7ipw	draft	If a test notification doesn't come, tap Turn off, then Turn on notifications.	如果沒收到測試通知，請先點一下「關閉」，再點一下「開啟通知」。	src/ui/screens/notifications.js:46	Note: the two buttons' own words, Turn off and Turn on notifications.
+5n7ipw	ok	If a test notification doesn't come, tap Turn off, then Turn on notifications.	如果沒收到測試通知，請先點一下「關閉」，再點一下「開啟通知」。	src/ui/screens/notifications.js:46	Note: the two buttons' own words, Turn off and Turn on notifications.
 d0zb7s	ok	Save address	儲存網址	src/ui/screens/notifications.js:68	
 1xb9uri	ok	Asking…	正在請求…	src/ui/screens/notifications.js:90	
 1d3e9jv	ok	Turning them on…	正在開啟…	src/ui/screens/notifications.js:94	

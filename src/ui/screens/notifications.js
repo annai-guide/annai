@@ -159,8 +159,8 @@ export async function renderNotifications(ctx) {
     if (!busy) {
       const text = statusText(st);
       if (status.textContent !== text) status.textContent = text; // the same words again would be read out again
-      missed.hidden = !st.on;
       const shown = buttonsFor(st);
+      missed.hidden = !shown.includes('test');
       for (const [name, b] of buttons) {
         if (b.hidden !== shown.includes(name)) continue;
         b.hidden = !b.hidden;

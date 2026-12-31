@@ -194,7 +194,7 @@ function stateOf(v) {
 export class PushMirror {
   /** @type {Promise<unknown>} */
   #turn = Promise.resolve();
-  /** A reminder went while a sync was sending: the rest wait for the next, which calls off first. */
+  /** The rest waits for the next sync, which calls off first: a reminder went meanwhile, or the phone is to be greeted again. */
   #dirty = false;
   /** @type {any} */
   #soonTimer = null;
@@ -810,7 +810,7 @@ export class PushMirror {
     if (!st.hello || this.clock.now() - st.hello.at <= MIN) return false;
     st.hello = null;
     for (const item of Object.values(st.items)) item.sending = true;
-    this.#soon();
+    this.#dirty = true; // #sync asks for the next after its save: a phone too full to write keeps its slow retry
     return true;
   }
 

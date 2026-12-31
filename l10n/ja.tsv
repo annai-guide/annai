@@ -2079,7 +2079,7 @@ x5n8yx	ok	Notifications are blocked for annai. Touch and hold annai's icon, then
 3e712g	ok	Notifications are blocked for this site. Allow them in the browser's site settings (the icon beside the address), then come back here.	このサイトの通知がブロックされています。ブラウザのサイトの設定（アドレスの横のアイコン）で許可してから、ここに戻ってください。	src/ui/screens/notifications.js:12	Note: "site settings" as the glossary's Site settings (サイトの設定 / 网站设置).
 8kqp6a#other	ok	On · # reminders waiting at the relay.	オン · 中継で#件のリマインダーが待機中です。	src/ui/screens/notifications.js:30	plural; # = st.waiting; English: "On · # reminder waiting at the relay." (one), "On · # reminders waiting at the relay." (other)
 1i0bhgb	ok	Off: reminders show only while annai is open, and none reaches you while it is closed.	オフ：リマインダーはannaiを開いている間だけ表示され、閉じている間は届きません。	src/ui/screens/notifications.js:31	
-5n7ipw	draft	If a test notification doesn't come, tap Turn off, then Turn on notifications.	テスト通知が届かないときは、「オフにする」をタップしてから「通知をオンにする」をタップしてください。	src/ui/screens/notifications.js:46	Note: the two buttons' own words, Turn off and Turn on notifications.
+5n7ipw	ok	If a test notification doesn't come, tap Turn off, then Turn on notifications.	テスト通知が届かないときは、「オフにする」をタップしてから「通知をオンにする」をタップしてください。	src/ui/screens/notifications.js:46	Note: the two buttons' own words, Turn off and Turn on notifications.
 d0zb7s	ok	Save address	アドレスを保存	src/ui/screens/notifications.js:68	
 1xb9uri	ok	Asking…	確認しています…	src/ui/screens/notifications.js:90	
 1d3e9jv	ok	Turning them on…	オンにしています…	src/ui/screens/notifications.js:94	
