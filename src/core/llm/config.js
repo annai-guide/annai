@@ -384,7 +384,7 @@ export function koeModeOf(cfg) {
 
 /**
  * Every chat, Koe and speech role with its level, keeping only models that exist and, in a speech
- * list, its own stand-ins. A speech list never saved holds the defaults; one the user emptied stays empty.
+ * list, its own stand-ins. A speech list never saved holds the defaults, as does a speech-out list whose every voice is gone; one the user emptied stays empty.
  * chosen: the Koe mode saved, or the one an old Koe list implies.
  * @param {any} saved @param {ModelConfig} cfg @returns {{ roles: Roles, chosen: KoeMode | null }}
  */
@@ -421,8 +421,11 @@ function rolesFrom(saved, cfg) {
     const r = s[role] ?? {};
     const speech = SPEECH_ROLES.includes(role);
     const kept = (/** @type {any} */ id) => typeof id === 'string' && (Boolean(models[id]) || (speech && STAND_INS[id]?.role === role));
+    const list = Array.isArray(r.models) ? r.models.filter(kept) : null;
+    // Her voices all gone (a provider ended them), not taken out by the user: she goes on with the phone's own, never silent.
+    const gone = role === 'speech-out' && !list?.length && r.models?.length;
     out[role] = {
-      models: Array.isArray(r.models) ? r.models.filter(kept) : speech ? [...SPEECH_DEFAULTS[role]] : [],
+      models: list && !gone ? list : speech ? [...SPEECH_DEFAULTS[role]] : [],
       level: LEVELS.includes(r.level) ? r.level : /** @type {Record<string, string>} */ (ROLE_LEVELS)[role] ?? 'off',
       ...(Number.isInteger(r.firstOutputSeconds) && r.firstOutputSeconds >= 1 ? { firstOutputSeconds: r.firstOutputSeconds } : {}),
     };
