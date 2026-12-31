@@ -70,8 +70,8 @@ const answeredFrom = (at, res) => Object.defineProperties(res, { url: { value: a
 
 test("fetch: after a redirect, the Source line and the page's relative links name the site that answered; a missing page is told by the address asked for", async () => {
   const { run, asked } = await setup();
-  const out = await run('fetch', { url: 'https://old.test/go' }, () => answeredFrom('https://new.test/town/hall', html('<p><a href="map">Map</a></p>')));
-  assert.equal(out, 'Source: https://new.test/town/hall (read directly)\nTitle: T\n\nMap (https://new.test/town/map)');
+  const out = await run('fetch', { url: 'https://old.test/go' }, () => answeredFrom('https://new.test/town/hall?id=5', html('<p><a href="map">Map</a></p>')));
+  assert.equal(out, 'Source: https://new.test/town/hall?id=5 (read directly)\nTitle: T\n\nMap (https://new.test/town/map)');
   assert.deepEqual(asked.map((a) => a.url), ['https://old.test/go']);
   await assert.rejects(run('fetch', { url: 'https://old.test/leaflet' }, () => answeredFrom('https://new.test/not-found', new Response('', { status: 404 }))), /there's no page at https:\/\/old\.test\/leaflet\./);
 });
