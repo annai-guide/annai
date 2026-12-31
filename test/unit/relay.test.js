@@ -138,7 +138,7 @@ test('DELETE with the cancel token removes it, and nothing of it stays; another 
   assert.equal(await k.alarm(), null);
   const again = await k.call('DELETE', `/v1/schedule/${body.id}`, { token: tok });
   assert.equal(again.status, 404);
-  assert.equal(again.body.error, 'missing');
+  assert.equal(again.body.error, 'unconfirmed', 'nothing has got through to this phone yet');
   assert.equal((await k.call('DELETE', '/v1/schedule/not-an-id', { token: tok })).status, 404);
   assert.equal((await k.call('DELETE', `/v1/schedule/${'A'.repeat(43)}.${'B'.repeat(22)}`, { token: tok })).status, 404);
 });

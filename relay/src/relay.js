@@ -347,11 +347,11 @@ export function makeRelay({ now = () => Date.now(), send = (url, init) => fetch(
       return reply(201, { id: m.id, sendAt: m.sendAt });
     }
 
-    /** @param {string} id @param {string} token */
+    /** One that isn't there, for a phone nothing has got through to (or not since its push service said it was gone), is "unconfirmed", as in schedule. @param {string} id @param {string} token */
     async cancel(id, token) {
       /** @type {Waiting | undefined} */
       const had = await this.storage.get(`m:${id}`);
-      if (!had) return fail(404, 'missing', MISSING);
+      if (!had) return fail(404, (await this.storage.get('confirmed')) ? 'missing' : 'unconfirmed', MISSING);
       if (!same(had.token, token)) return fail(403, 'token', "That isn't this reminder's cancel token.");
       await this.storage.delete([`m:${id}`, `p:${id}`]);
       await this.rewake();

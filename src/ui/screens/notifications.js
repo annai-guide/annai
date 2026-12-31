@@ -42,6 +42,8 @@ export async function renderNotifications(ctx) {
   const status = h('p', { class: 'sub', role: 'status' });
   const alert = h('p', { class: 'error', role: 'alert', hidden: true });
   const denied = h('p', { class: 'sub', hidden: true, text: deniedHelp(where) });
+  // The phone's push service can have dropped annai, and the relay hears so only as it sends.
+  const missed = h('p', { class: 'sub', text: t`If a test notification doesn't come, tap Turn off, then Turn on notifications.` });
   /** @param {string} text none: the line goes @param {string} [words] the language of its words, where they aren't the screens' */
   const say = (text, words) => {
     alert.textContent = text;
@@ -157,6 +159,7 @@ export async function renderNotifications(ctx) {
     if (!busy) {
       const text = statusText(st);
       if (status.textContent !== text) status.textContent = text; // the same words again would be read out again
+      missed.hidden = !st.on;
       const shown = buttonsFor(st);
       for (const [name, b] of buttons) {
         if (b.hidden !== shown.includes(name)) continue;
@@ -194,7 +197,7 @@ export async function renderNotifications(ctx) {
     status, help && h('p', { text: help }),
     st.supported === 'yes' ? acts : null,
     driving,
-    alert, denied, // under the buttons, which no line that comes or goes then moves, and beside Relay, in sight as an address is refused
+    missed, alert, denied, // under the buttons, which no line that comes or goes then moves, and beside Relay, in sight as an address is refused
     relay,
     section(t`What the relay learns`, h('ul', { class: 'where' },
       h('li', { text: t`annai encrypts every reminder on this phone, and makes each the same size: the relay can't read it, or tell a long one from a short one.` }),

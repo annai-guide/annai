@@ -145,11 +145,11 @@ export function relayClient({ base, fetch }) {
       });
       if (res.status !== 201) throw failure(res, body);
     },
-    /** Calls a reminder off. "gone": it was sent already, or isn't there. @param {string} id @param {string} token @returns {Promise<'cancelled' | 'gone'>} */
+    /** Calls a reminder off. "gone": it was sent already, or isn't there; "unconfirmed": it isn't there, and the relay knows of no notification that got through to this phone. @param {string} id @param {string} token @returns {Promise<'cancelled' | 'gone' | 'unconfirmed'>} */
     async cancel(id, token) {
       const { res, body } = await call(`/v1/schedule/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Authorization: /* en */ `Bearer ${token}` } });
       if (res.status === 204) return 'cancelled';
-      if (res.status === 404 || res.status === 403) return 'gone';
+      if (res.status === 404 || res.status === 403) return body?.error === 'unconfirmed' ? 'unconfirmed' : 'gone';
       throw failure(res, body);
     },
   };
