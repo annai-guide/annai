@@ -1395,9 +1395,9 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### The card "Notifications are off" stays after annai has mended it
 - **Kind:** deferred.
-- **What the traveller sees:** the card stays until it is dismissed, although annai has a subscription again. With reminders waiting, the notification "Notifications are on again" follows; with none, only Settings → Notifications says On. And if the subscription is lost a second time in the same run of annai, no second card comes: only the line on Settings → Notifications.
+- **What the traveller sees:** the card stays until it is dismissed, although annai has a subscription again. With reminders waiting, the notification "Notifications are on again" follows; with none, only Settings → Notifications says On. It stays after notifications are turned off, too. And if the subscription is lost a second time in the same run of annai, no second card of the same kind comes: only the line on Settings → Notifications.
 - **Why:** annai never takes its card down, and shows each kind of it once a run.
-- **Revisit when:** the next change to that screen or its cards: the mirror takes its card down once it has a subscription again (`shell.notices.card` gives the take-down), and forgets which kinds it has shown.
+- **Revisit when:** the next change to that screen or its cards: the mirror takes its card down once it has a subscription again or notifications are turned off (`shell.notices.card` gives the take-down), and forgets which kinds it has shown.
 
 ### With another app in front, annai only sends its time reminders, as notifications
 - **Kind:** known limitation.
