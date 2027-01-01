@@ -94,13 +94,13 @@ function gapNotes(given, patched, out, before) {
 }
 
 /**
- * A booking's "fields+" with an object is merged into "fields" where it only adds: no null, and no other value for a key the booking would hold,
+ * A booking's "fields+" with an object is merged into "fields" where it only adds: no other value, and no null, for a key the booking would hold,
  * her "fields" counted. Else it stays, written last: appended to an object or to nothing, it makes a list, which the format refuses.
  * @param {Record<string, any>} changes her patch's, as renamed @param {any} stored the booking's fields @returns {Record<string, any>}
  */
 const fieldsAdded = ({ 'fields+': add, ...rest }, stored) => {
   const had = { ...stored, ...rest.fields };
-  const adds = record(add) && record(rest.fields ?? {}) && Object.entries(add).every(([k, v]) => v !== null && eq(had[k] ?? v, v));
+  const adds = record(add) && record(rest.fields ?? {}) && Object.entries(add).every(([k, v]) => eq(had[k] ?? v, v));
   return adds ? { ...rest, fields: { ...rest.fields, ...add } } : { ...rest, ...(add !== undefined && { 'fields+': add }) };
 };
 

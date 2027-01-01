@@ -522,7 +522,7 @@ async function flightWithFields() {
   const put = (/** @type {any} */ b = full) => ws.write(trip, '/bookings/an124.json', b, { author: 'user' });
   const stored = () => ws.readJSON(trip, '/bookings/an124.json');
   const patch = (/** @type {any} */ changes) => run('patch', { path, changes });
-  return { at, fields, flight, full, put, stored, patch };
+  return { at, fields, flight, full, put, stored, patch, run };
 }
 
 test('a booking\'s "fields+" with an object that only adds is merged (the test talks got "$.fields: expected object, got array", nothing was written, and she tried again); a list still appends', async () => {
@@ -542,8 +542,10 @@ test('a booking\'s "fields+" with an object that only adds is merged (the test t
 });
 
 test('a booking\'s "fields+" that would write over what it holds, or take something off, is refused as before, and so are "place+", "cost+" and "start+": nothing is written', async () => {
-  const { at, full, flight, put, stored, patch } = await flightWithFields();
+  const { at, full, flight, put, stored, patch, run } = await flightWithFields();
   await put();
+  // A whole write has no appends: its "fields+" is no booking field, as before.
+  await assert.rejects(run('write', { path: '/trip/bookings/an124.json', content: { ...flight, 'fields+': { bag: '1' } } }), /"fields\+" isn't a booking field/);
   for (const changes of [
     { 'fields+': { notes: 'Checked bag paid' } }, // a stored note
     { 'fields+': { passengers: ['Ben Okoro'] } }, // a list: "fields+" is no append to it
