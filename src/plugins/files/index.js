@@ -8,10 +8,11 @@ import { photoLine, healRegion, sourceOf } from '../../core/request-photos.js';
 import { readPass } from '../../core/pkpass.js';
 import { fileText } from '../../core/mail.js';
 import { isBookingPath, shioriBooking, unalias, checkNote, eq, checkTimes } from '../../core/bookings.js';
+import { tripZoneOf } from '../../core/trip-files.js';
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
 import { DIR as PACK_DIR } from '../../core/pack/download.js';
-import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record, lacks, pieceOf, alternativesOf } from '../../core/plan.js';
+import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record, lacks, pieceOf, alternativesOf, standing, bookingRef } from '../../core/plan.js';
 import { mergePatch } from '../../core/patch.js';
 
 export const manifest = {
@@ -129,6 +130,16 @@ export function activate(annai) {
     return e;
   };
   /**
+   * What names the plan items of a booking that would still remind once it is cancelled (standing), as she names files. Read before the write,
+   * which changes no plan item. @param {string} scope @param {string} path the booking @returns {Promise<(booking: any) => string>}
+   */
+  const stillOf = async (scope, path) => {
+    const read = (await ws.list(scope, '/plan/')).filter((f) => PLAN_FILE.test(f.path)).map(async (f) => ({ path: f.path, item: await ws.readJSON(scope, f.path).catch(() => null) }));
+    const linked = (await Promise.all(read)).filter((x) => bookingRef(x.item?.booking) === path);
+    const o = { fallbackTz: await tripZoneOf(ws, scope) };
+    return (booking) => standing(linked, new Map([[path, booking]]), o).map(({ path: p, item }) => `/trip${p} (${[item.title, item.start?.at].filter(Boolean).join(', ')})`).join(', ');
+  };
+  /**
    * Shiori's rule for bookings (spec §4.4), as a guard the workspace runs inside the file's lock, on what is stored and on the value as
    * it will be read, so no wording of the text and no timing gets around it. The booking schema in force is the one the format check
    * uses. A plan item's: a start or end the write changes is checked against its own zone, and their order, as a booking's are (checkTimes), so the clock the
@@ -137,9 +148,9 @@ export function activate(annai) {
    * notes say what of its place she should know (placeNotes), and what a write that gives a piece or other places leaves it still lacking
    * (gapNotes). Anything else: none.
    * @param {string} scope @param {string} path @param {any} changes a patch's, as renamed; none for a whole write @param {string[]} notes the result's
-   * @returns {((before: any, next: any) => any) | undefined}
+   * @returns {Promise<((before: any, next: any) => any) | undefined>}
    */
-  const guardOf = (scope, path, changes, notes) => {
+  const guardOf = async (scope, path, changes, notes) => {
     if (kindOf(scope) === 'trip' && PLAN_FILE.test(path)) {
       return (before, next) => {
         checkTimes(before, next);
@@ -150,7 +161,8 @@ export function activate(annai) {
     }
     if (!isBookingPath(scope, path)) return undefined;
     const schema = ws.schemaFor(scope, path);
-    return (before, next) => shioriBooking(before, next, { schema, changes, notes });
+    const still = await stillOf(scope, path);
+    return (before, next) => shioriBooking(before, next, { schema, changes, notes, still });
   };
   /**
    * What renames this write's own keys written under other names, before it is merged (the drive-test follow-ups, section 3), with the
@@ -300,7 +312,7 @@ export function activate(annai) {
         recordPlace(scope, path);
         /** @type {string[]} */
         const notes = [];
-        const guard = guardOf(scope, path, undefined, notes);
+        const guard = await guardOf(scope, path, undefined, notes);
         // JSON text (as Gemini writes it) is renamed as the value it is; text that isn't JSON is the format check's.
         let value = i.content;
         try {
@@ -333,7 +345,7 @@ export function activate(annai) {
         if (n > 1) throw new Error(`That text appears ${n} times in ${i.path}, so it wasn't changed. Give more of it, so it appears once.`);
         /** @type {string[]} */
         const notes = [];
-        await ws.write(scope, path, now.replace(old, () => next), { author: 'shiori', guard: guardOf(scope, path, undefined, notes), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
+        await ws.write(scope, path, now.replace(old, () => next), { author: 'shiori', guard: await guardOf(scope, path, undefined, notes), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
         return [`Edited ${i.path}.`, ...notes].join(' ');
       }),
     },
@@ -350,7 +362,7 @@ export function activate(annai) {
         /** @type {string[]} */
         const notes = [];
         const changes = (await ownOf(scope, path))(i.changes, { append: true, notes });
-        await ws.patch(scope, path, changes, { author: 'shiori', append: true, create: path === NAMES_FILE, guard: guardOf(scope, path, changes, notes), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
+        await ws.patch(scope, path, changes, { author: 'shiori', append: true, create: path === NAMES_FILE, guard: await guardOf(scope, path, changes, notes), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
         return [`Patched ${i.path}.`, ...notes].join(' ');
       }),
     },

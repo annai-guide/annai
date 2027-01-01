@@ -1,7 +1,7 @@
 import { h, crumb, t, tc, twoStep } from '../dom.js';
 import { bookingFacts, BOOKING_KINDS, fileHref, bookingHref, itemHref, day, fileLine, wording } from '../format.js';
 import { cancelled, checkOf } from '../../core/bookings.js';
-import { partName, pieceWords, standing } from '../../core/plan.js';
+import { partName, pieceWords } from '../../core/plan.js';
 import { readAppSettings } from '../../core/settings.js';
 import { normPath, inTrip, isGivenFile } from '../../core/paths.js';
 import { readTripFiles, fileDetails } from '../../core/trip-files.js';
@@ -70,7 +70,7 @@ export async function renderBooking(ctx, route) {
   const blockViews = blocks.map((b, i) => {
     const facts = bookingFacts(b.booking, { fallbackTz: all.fallbackTz });
     const title = titleOf(b);
-    const items = standing(b.items, new Map([[b.path, b.booking]]), { fallbackTz: all.fallbackTz });
+    const items = b.items.filter((x) => !b.off?.includes(x.path)); // of a cancelled booking, what stays after its Delete
     /** @type {HTMLElement | null} */
     let top = null;
     if (many) {

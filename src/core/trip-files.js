@@ -2,7 +2,8 @@ import { shortName, readNames, NAME_MAX } from './names.js';
 import { cut } from './web-search.js';
 import { isPhotoType } from './photos.js';
 import { sortWords } from './intl.js';
-import { bookingRef, record, planRows, BOOKING_FILE, PLAN_FILE } from './plan.js';
+import { bookingRef, record, planRows, standing, BOOKING_FILE, PLAN_FILE } from './plan.js';
+import { cancelled } from './bookings.js';
 import { filesToRead } from './handover.js';
 import { validZone, deviceZone, dayIn, instantAt } from './time.js';
 import { inTrip, isGivenFile } from './paths.js';
@@ -21,7 +22,7 @@ import { timedOf } from './live/plan-watches.js';
  * @typedef {{ files: import('./types.js').FileEntry[], bookings: { path: string, booking: any }[],
  *   items: { path: string, item: any, source?: string }[], names: Record<string, string>, toRead: string[], fallbackTz: string }} TripFiles
  * @typedef {{ path: string, item: Record<string, any>, at: number | null, day: string | null }} Planned
- * @typedef {{ path: string, booking: Record<string, any>, at: number | null, day: string | null, items: Planned[] }} Block
+ * @typedef {{ path: string, booking: Record<string, any>, at: number | null, day: string | null, items: Planned[], off?: string[] }} Block  off: of a cancelled booking, the items that are off with it
  * @typedef {{ file: FileRow | null, blocks: Block[], made: Planned[], focus: string | null }} Details
  */
 
@@ -200,6 +201,19 @@ export async function waitingCount(ws, store, id) {
 }
 
 /**
+ * A block with its plan items; a cancelled booking's with those that are off because of it (standing), linked or, its ride with the link gone, not.
+ * @param {TripFiles} t @param {Block} b @returns {Block}
+ */
+function withItems(t, b) {
+  b.items = itemsOf(t, b.path);
+  if (!cancelled(b.booking)) return b;
+  // Asked of this booking alone, so nothing another one puts off is counted; an item that links another booking is that one's.
+  const kept = new Set(standing(t.items, new Map([[b.path, b.booking]]), { fallbackTz: t.fallbackTz }));
+  b.off = t.items.filter((x) => !kept.has(x) && (bookingRef(record(x.item)?.booking) ?? b.path) === b.path).map((x) => x.path);
+  return b;
+}
+
+/**
  * What a details screen shows for `path`: a file under /files/ (with its bookings and plan items), or a booking (its file's screen at its
  * block when the file is there, else its block alone). Null when it is neither.
  * @param {TripFiles} t @param {string} path @returns {Details | null}
@@ -209,8 +223,7 @@ export function fileDetails(t, path) {
   if (isGivenFile(p)) {
     const file = t.files.find((f) => f.path === p);
     if (!file) return null;
-    const blocks = blocksOf(t, p);
-    for (const b of blocks) b.items = itemsOf(t, b.path);
+    const blocks = blocksOf(t, p).map((b) => withItems(t, b));
     const shown = new Set(blocks.flatMap((b) => b.items.map((i) => i.path)));
     return { file: rowOf(t, file), blocks, made: madeFrom(t, p).filter((i) => !shown.has(i.path)), focus: null };
   }
@@ -220,18 +233,19 @@ export function fileDetails(t, path) {
   const source = inTrip(booking.source);
   const own = isGivenFile(source) && t.files.some((f) => f.path === source) ? fileDetails(t, source) : null;
   if (own) return { ...own, focus: p };
-  return { file: null, blocks: [{ path: p, booking, ...whenOf(booking.start, t.fallbackTz), items: itemsOf(t, p) }], made: [], focus: null };
+  return { file: null, blocks: [withItems(t, { path: p, booking, ...whenOf(booking.start, t.fallbackTz), items: [] })], made: [], focus: null };
 }
 
 /**
- * What Delete removes for a details screen: the file, each booking, every plan item shown, once each.
+ * What Delete removes for a details screen: the file, each booking, every plan item shown, once each. Of a cancelled booking only the items that are off
+ * with it: what still stands stays and reminds.
  * @param {Details} d @returns {{ file: string | null, bookings: string[], items: string[] }}
  */
 export function deletionOf(d) {
   return {
     file: d.file?.path ?? null,
     bookings: d.blocks.map((b) => b.path),
-    items: [...new Set([...d.blocks.flatMap((b) => b.items.map((i) => i.path)), ...d.made.map((i) => i.path)])],
+    items: [...new Set([...d.blocks.flatMap((b) => b.off ?? b.items.map((i) => i.path)), ...d.made.map((i) => i.path)])],
   };
 }
 
