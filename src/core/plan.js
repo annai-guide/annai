@@ -472,7 +472,7 @@ export function standing(items, bookings, { fallbackTz }) {
   const rides = [...bookings.values()].filter((b) => cancelled(b) && CARRIERS.has(kindOf(null, b)));
   return items.filter(({ item: it }) => {
     const start = at(it?.start);
-    const b = bookings.get(bookingRef(it?.booking) ?? '') ?? rides.find((x) => kindWord(it?.kind) === kindOf(null, x) && start === at(x.start));
+    const b = bookings.get(bookingRef(it?.booking) ?? '') ?? rides.find((x) => isRide(it, null, kindOf(null, x), start, at(x.start)));
     if (!cancelled(b) || otherKind(it, b)) return true;
     const kind = kindOf(null, b);
     // A time that isn't by the cancelled one's is another's: later (than its end, for a stay or a car that has one), or where the booking has none.
