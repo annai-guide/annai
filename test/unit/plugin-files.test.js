@@ -392,7 +392,7 @@ test("bookings: a status she writes by write, edit or patch is kept at the first
 });
 
 /** What the result says of a mark that is taken: what falls silent, the way back, then what names it and still reminds. @param {string} silent @param {string} [still] */
-const cancelledSaid = (silent, still) => `It is cancelled: its code stays, and annai no longer reminds them of ${silent}. If it or a part of it is on after all, patch status to null. If an item here is on without it, patch that item's booking to null.${still ? ` These plan items name it and still remind: ${still}. Delete each that is off too.` : ''}`;
+const cancelledSaid = (silent, still) => `It is cancelled: its code stays, and annai no longer reminds them of ${silent}. If it, or at least its first part, is on after all, patch status to null. If an item here is on without it, patch that item's booking to null.${still ? ` These plan items name it and still remind: ${still}. Delete each that is off too.` : ''}`;
 const AN124 = '/trip/bookings/an124.json (AN 124, 2027-04-10T09:05:00-07:00)';
 const ON = 'It is on again, and annai reminds from its plan items: if it has none, add one; if the time changed, move or delete each.';
 
