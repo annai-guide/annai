@@ -575,6 +575,30 @@ test("bookings: a way home that never had an item, where the booking ends later 
   assert.deepEqual([await stored(), await reminds()], ['cancelled', []]);
 });
 
+test("bookings: a write that says cancelled and in the same breath takes the booking's end off, or cuts it to the way out's, is held by the end as stored: the way out stays and reminds", async () => {
+  const { path, flight, at } = await roundTrip();
+  const { end: _, ...open } = flight;
+  /** @type {[string, any][]} */
+  const writes = [['patch', { path, changes: { status: 'cancelled', end: null } }], ['write', { path, content: { ...open, status: 'cancelled' } }], ['patch', { path, changes: { status: 'cancelled', end: at('11:20') } }]];
+  for (const [name, input] of writes) {
+    const { run, out, put, stored, reminds } = await roundTrip();
+    await put(out);
+    assert.ok((await run(name, input)).endsWith(` ${oneLeft(named('/trip/plan/out.json', out))}`), JSON.stringify(input));
+    assert.deepEqual([await stored(), await reminds()], ['unverified', ['out']], JSON.stringify(input));
+  }
+});
+
+test('bookings: still taken at the one write: a flight retimed earlier or later and cancelled with it, and one that only lands later', async () => {
+  const { at } = await roundTrip();
+  for (const times of [{ start: at('08:00'), end: at('10:15') }, { start: at('10:00'), end: at('12:15') }, { end: at('11:50') }]) {
+    const { run, path, flight, out, put, stored, reminds } = await roundTrip(true);
+    const fly = { ...out, ...times };
+    await put(fly);
+    assert.ok((await run('patch', { path, changes: { status: 'cancelled', ...times } })).endsWith(` ${marked({ ...flight, ...times })} ${tookOff(fly)}`), JSON.stringify(times));
+    assert.deepEqual([await stored(), await reminds()], ['cancelled', []], JSON.stringify(times));
+  }
+});
+
 test("bookings, the plain case: a flight alone on its booking is marked at the first write, however she writes it, and annai takes its item off the plan, saying what it held; so too where one of them says no end, the item has no link, or the same end is in another zone", async () => {
   const day = await roundTrip(true);
   const { end: _, ...open } = day.out;
@@ -681,6 +705,23 @@ test("delete: only a plan item or a booking says what it held, and only a ride's
   await run('delete', { path });
   await put(out);
   assert.equal(await drop('out'), `Deleted /trip/plan/out.json, which held ${JSON.stringify(out)}.`, 'its booking is gone');
+});
+
+test("delete: nothing is said of a booking where a fixed item left in the plan is its ride, as for a friend's flight at that minute or two items on one booking; a flexible one doesn't stand for it", async () => {
+  const { run, path, flight, out, item, put, drop } = await roundTrip(true);
+  const held = (/** @type {any} */ x) => `Deleted /trip/plan/${x.id}.json, which held ${JSON.stringify(x)}.`;
+  const { booking: _, ...kei } = item('kei', "Kei's flight", out.start, { end: out.end });
+  const seat = item('seat', "Kei's seat", out.start, { end: out.end });
+  await put(out, kei, seat);
+  assert.equal(await drop('kei'), held(kei), "the friend's, with no link");
+  assert.equal(await drop('seat'), held(seat), 'two on one booking');
+  await put({ ...seat, fixed: false });
+  assert.equal(await drop('out'), `${held(out)} ${stillBooked(path)}`);
+  // The friend has a booking of their own, listed first, and its item; the traveller's has no link: its delete names the traveller's booking, not the friend's.
+  await run('write', { path: '/trip/bookings/a-kei.json', content: { ...flight, id: 'a-kei', title: 'AN 130' } });
+  const mine = { ...out, booking: undefined };
+  await put(item('seat', "Kei's flight", out.start, { booking: '/trip/bookings/a-kei.json' }), mine);
+  assert.ok((await drop('out')).endsWith(` ${stillBooked(path)}`));
 });
 
 /**
