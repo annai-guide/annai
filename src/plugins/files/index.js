@@ -12,7 +12,7 @@ import { tripZoneOf } from '../../core/trip-files.js';
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
 import { DIR as PACK_DIR } from '../../core/pack/download.js';
-import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record, lacks, pieceOf, alternativesOf, standing, bookingRef } from '../../core/plan.js';
+import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record, lacks, pieceOf, alternativesOf, standing, twoRides, bookingRef } from '../../core/plan.js';
 import { mergePatch } from '../../core/patch.js';
 
 export const manifest = {
@@ -130,14 +130,19 @@ export function activate(annai) {
     return e;
   };
   /**
-   * What names the plan items of a booking that would still remind once it is cancelled (standing), as she names files. Read before the write,
-   * which changes no plan item. @param {string} scope @param {string} path the booking @returns {Promise<(booking: any) => string>}
+   * What a booking's mark asks of the plan items that link it (shioriBooking), each named as she names files: the rides that keep it from being marked
+   * (twoRides), and those that would still remind once it is (standing). Read before the write, which changes no plan item.
+   * @param {string} scope @param {string} path the booking
    */
-  const stillOf = async (scope, path) => {
+  const linkedOf = async (scope, path) => {
     const read = (await ws.list(scope, '/plan/')).filter((f) => PLAN_FILE.test(f.path)).map(async (f) => ({ path: f.path, item: await ws.readJSON(scope, f.path).catch(() => null) }));
     const linked = (await Promise.all(read)).filter((x) => bookingRef(x.item?.booking) === path);
     const o = { fallbackTz: await tripZoneOf(ws, scope) };
-    return (booking) => standing(linked, new Map([[path, booking]]), o).map(({ path: p, item }) => `/trip${p} (${[item.title, item.start?.at].filter(Boolean).join(', ')})`).join(', ');
+    const named = (/** @type {typeof linked} */ xs) => xs.map(({ path: p, item }) => `/trip${p} (${[item.title, item.start?.at].filter(Boolean).join(', ')})`);
+    return {
+      rides: (/** @type {any} */ booking) => named(twoRides(linked, booking, o)).join(' and '),
+      still: (/** @type {any} */ booking) => named(standing(linked, new Map([[path, booking]]), o)).join(', '),
+    };
   };
   /**
    * Shiori's rule for bookings (spec §4.4), as a guard the workspace runs inside the file's lock, on what is stored and on the value as
@@ -161,8 +166,8 @@ export function activate(annai) {
     }
     if (!isBookingPath(scope, path)) return undefined;
     const schema = ws.schemaFor(scope, path);
-    const still = await stillOf(scope, path);
-    return (before, next) => shioriBooking(before, next, { schema, changes, notes, still });
+    const linked = await linkedOf(scope, path);
+    return (before, next) => shioriBooking(before, next, { schema, changes, notes, ...linked });
   };
   /**
    * What renames this write's own keys written under other names, before it is merged (the drive-test follow-ups, section 3), with the

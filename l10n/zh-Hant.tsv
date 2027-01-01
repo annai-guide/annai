@@ -906,8 +906,8 @@ sksosh	ok	Car	租車	src/core/plan.js:84	Note: A kind of booking: a car, nearly 
 1rqiggj	ok	Check in · {0}	入住 · {0}	src/core/plan.js:420	{0} = name; Note: Taiwan wording: 入住, as hotels say; a stay's first row on the Plan.
 jn2a2i	ok	Pick up · {0}	取車 · {0}	src/core/plan.js:420	{0} = name; Note: Taiwan wording; a rental car's pick-up, its first row on the Plan.
 eowjb5	ok	Cancelled · {0}	已取消 · {0}	src/core/plan.js:421	{0} = name; Note: what a cancelled booking is, not a button (取消 alone is the Cancel button); {0} is the booking's name, or its kind and day.
-1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	無法辨識時區「{0}」，改以 {1} 顯示。	src/core/plan.js:527	{0} = String(own ?? ''); {1} = fallbackTz
-vveb0v	ok	Its date or time is missing.	時間不明。	src/core/plan.js:708	Note: Taiwan wording; under a booking in "Not on a day" whose departure, check-in or start is missing.
+1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	無法辨識時區「{0}」，改以 {1} 顯示。	src/core/plan.js:539	{0} = String(own ?? ''); {1} = fallbackTz
+vveb0v	ok	Its date or time is missing.	時間不明。	src/core/plan.js:720	Note: Taiwan wording; under a booking in "Not on a day" whose departure, check-in or start is missing.
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	「{0}」已被 annai 自身的某個部分使用，不能用作技能名稱。	src/core/plugins.js:212	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	與 annai 內建外掛程式的 ID 相同。	src/core/plugins.js:213	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名稱「{0}」與 annai 或其某個部分的名稱相同。請聯絡作者改名。	src/core/plugins.js:217	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.

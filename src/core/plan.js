@@ -463,8 +463,9 @@ const otherKind = (it, booking) => {
  * The plan items left once what is cancelled is off: one answer for the Itinerary's rows, the reminders, the recap, the saved calendar and Delete. An item
  * goes when it links the cancelled booking, or is its flight, train or ride at the very minute with the link gone (a model took it off), unless it is
  * another kind of thing (a hotel on the flight's booking) or has another time (a new flight or a new table written over the old item; a time within a
- * stay or a rental is its own, as a check-out or a return is). What comes before a ride without being one goes with it (a bag drop). A ride booking
- * that holds two rides, the way back or a second leg, takes neither: which one is off annai can't tell. The Itinerary draws a line for each that goes.
+ * stay or a rental is its own, as a check-out or a return is). What comes before a ride without being one goes with it (a bag drop). A later ride on the
+ * same booking stays, as any later item does; a booking that holds two isn't marked while the first has its item (twoRides). The Itinerary draws a line
+ * for each that goes.
  * @template {{ item: any }} T @param {T[]} items @param {Map<string, any>} bookings by path @param {{ fallbackTz: string }} o @returns {T[]}
  */
 export function standing(items, bookings, { fallbackTz }) {
@@ -480,12 +481,23 @@ export function standing(items, bookings, { fallbackTz }) {
     if (!Number.isNaN(start) && !(start <= until)) return true;
     const early = start < at(b.start);
     if (!CARRIERS.has(kind)) return early;
-    // Of a ride: what is no ride goes. Another ride's word (a replacement bus) and an earlier one stay, and so does all of a booking with a second ride,
-    // told by an item that says it is one: a taxi with no kind of its own after the flight is none.
+    // Of a ride: what is no ride goes. Another ride's word (a replacement bus) and an earlier one stay.
     const own = kindOf(it, b);
-    return CARRIERS.has(own) && (own !== kind || early
-      || items.some(({ item: x }) => kindWord(x?.kind) === kind && bookings.get(bookingRef(x.booking) ?? '') === b && at(x.start) > at(b.start)));
+    return CARRIERS.has(own) && (own !== kind || early);
   });
+}
+/**
+ * The rides that keep a new mark from being taken: where an item of a ride booking is at its start and another is later (the way back, a second leg), the
+ * mark would silence the first while only one of them may be off. Those items, the ones at its start first, or []. At its start one with no kind word of
+ * its own is the ride, as for standing; a later one says it is one: a taxi with no word after the flight is none.
+ * @template {{ item: any }} T @param {T[]} items those that link the booking @param {any} booking @param {{ fallbackTz: string }} o @returns {T[]}
+ */
+export function twoRides(items, booking, { fallbackTz }) {
+  const kind = kindOf(null, booking);
+  const after = (/** @type {T} */ x) => momentOf(x.item.start, fallbackTz) - momentOf(booking.start, fallbackTz);
+  const first = items.filter((x) => after(x) === 0 && kindOf(x.item, booking) === kind);
+  const later = items.filter((x) => after(x) > 0 && kindWord(x.item.kind) === kind);
+  return CARRIERS.has(kind) && first.length && later.length ? [...first, ...later] : [];
 }
 /**
  * Whether a plan item's place is at an airport: a flight's own, and that of what stands on a flight's booking (a bag drop, a lounge, breakfast there, the flight

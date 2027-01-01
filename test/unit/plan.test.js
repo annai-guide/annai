@@ -1806,17 +1806,14 @@ test("standing: what stands for a cancelled booking goes with it, and what is an
     ['another inn, not booked, checked in at the same hour', { title: 'Gull Inn', kind: 'lodging', start: on26('26T15:00') }, true],
   ];
   for (const [what, item, stays] of cases) assert.equal(standing([{ item }], live, { fallbackTz: LA }).length === 1, stays, what);
-  // One booking for the way out and the way back: whichever is off annai can't tell, so neither goes, its link taken off or not. A bag drop still does.
+  // A later ride on a booking that is marked stays, whatever else links it: the first goes, its link taken off or not, and its bag drop. (A new mark on
+  // a booking that holds both isn't taken at all: twoRides, in plugin-files.)
   const out = { item: { title: 'AN 124 out', kind: 'flight', start: on26('26T09:05'), ...on('an124') } };
   const back = { item: { title: 'AN 125 back', kind: 'flight', start: on26('28T17:20'), ...on('an124') } };
   const bags = { item: { title: 'Bag drop', start: on26('26T08:05'), ...on('an124') } };
-  assert.deepEqual(standing([out, back, bags], live, { fallbackTz: LA }), [out, back]);
+  assert.deepEqual(standing([out, back, bags], live, { fallbackTz: LA }), [back]);
   const loose = { item: { title: 'AN 124 out', kind: 'flight', start: on26('26T09:05') } };
-  assert.deepEqual(standing([loose, back], live, { fallbackTz: LA }), [loose, back]);
-  // A taxi after the flight with no kind of its own is no second ride, nor is a friend's later flight: the cancelled one goes.
-  const taxi = { item: { title: 'Taxi to the inn', start: on26('26T11:40'), ...on('an124') } };
-  const friend = { item: { kind: 'flight', start: on26('28T17:20'), ...on('mine') } };
-  assert.deepEqual(standing([out, taxi, friend], live, { fallbackTz: LA }), [taxi, friend]);
+  assert.deepEqual(standing([loose, back], live, { fallbackTz: LA }), [back]);
   // Nothing cancelled: every item, odd ones too, as given.
   assert.deepEqual(standing(items, new Map(bookings.map((b) => [b.path, b.booking])), { fallbackTz: NY }), items);
 });

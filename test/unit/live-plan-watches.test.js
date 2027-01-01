@@ -2214,8 +2214,8 @@ test("a cancelled flight is not reminded of, whatever became of its plan item, a
   // A bag drop for it, its booking's link left too, is at the airport as any bag drop is: its circle.
   const again = planWatches(/** @type {any} */ ([fly('AN 130', '18:40', link), onPlan('bags', { kind: 'other', start: { at: iso('17:40'), tz: LA }, place: SFO_, ...link })]), new Map([OFF]), { fallbackTz: LA });
   assert.equal(/** @type {any} */ (again.find((w) => w.id === 'plan:bags:arrived')).when.radius, 2000);
-  // One booking for the way out and the way back, marked: which is off annai can't tell, so both are still said.
-  assert.deepEqual(said([fly('out', '14:05', link), fly('back', '21:40', link)], [OFF]), ['Leave soon: out at 14:05, SFO.', 'Leave soon: back at 21:40, SFO.']);
+  // A later ride on a booking that is marked is still said, and the one at its time isn't: a replacement added as a second item brings nothing back.
+  assert.deepEqual(said([fly('out', '14:05', link), fly('back', '21:40', link)], [OFF]), ['Leave soon: Flight back departs 21:40, SFO.']);
   // Two bookings of one flight, one of them cancelled: the other reminds, whichever comes first.
   const other = ticket('mine', '14:05', '16:30', { title: 'AN 124 (Kei)', place: SFO_ });
   for (const bookings of [[OFF, other], [other, OFF]]) assert.deepEqual(said([fly('fly', '14:05', link)], bookings), ['Leave soon: Flight AN 124 (Kei) departs 14:05, SFO.']);

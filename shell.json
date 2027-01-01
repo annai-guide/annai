@@ -1,5 +1,5 @@
 {
-  "build": "ac3181c15094",
+  "build": "ef61da709297",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -64,7 +64,7 @@
     "/src/core/backup.js": "fedafe2b871b",
     "/src/core/backup-auto.js": "3413efe132cd",
     "/src/core/backup-targets.js": "8e4494d30cd3",
-    "/src/core/bookings.js": "b18e046c751a",
+    "/src/core/bookings.js": "7d8036343121",
     "/src/core/bytes.js": "dc68d0182727",
     "/src/core/catalog-facts.js": "3b27021930f3",
     "/src/core/crc32.js": "0bfef7a8eb00",
@@ -144,7 +144,7 @@
     "/src/core/wiki.js": "a8d9880cd5d0",
     "/src/core/paths.js": "5e352c868ea6",
     "/src/core/place-editions.js": "7e22ea8b959a",
-    "/src/core/plan.js": "bf8847f3f442",
+    "/src/core/plan.js": "04ebeb268c94",
     "/src/core/plugins.js": "2fae70c71295",
     "/src/core/push/mirror.js": "6fe16e4c7257",
     "/src/core/push/relay-client.js": "345ec339182c",
@@ -199,7 +199,7 @@
     "/src/core/zip.js": "076aa5a45fec",
     "/src/plugins/core-schemas/index.js": "4427d3773490",
     "/src/plugins/core-schemas/schemas.js": "ae4286b7b948",
-    "/src/plugins/files/index.js": "d4b50d421211",
+    "/src/plugins/files/index.js": "7ff3e794dcf6",
     "/src/plugins/go/index.js": "037b48127801",
     "/src/plugins/mcp/client.js": "9cfa261ee79a",
     "/src/plugins/mcp/index.js": "921a2e54ef0d",
