@@ -631,9 +631,12 @@ for (const [what, opts, start] of /** @type {[string, any, (k: any) => unknown][
   test(`row 16, ${what}: her second line with nothing new is her last, with no card, and their next line wakes her`, async (t) => {
     useClock(t);
     const k = await agentKit([[only('One?'), only('Two?'), only('Three?'), { toolCalls: [sleep] }]], opts);
+    let tries = 0; // the microphone's: one a line, and none for a window after her turn
+    const mic = k.platform?.mic;
+    if (mic) { const open = mic.open.bind(mic); mic.open = (/** @type {any} */ o) => { tries += 1; return open(o); }; }
     await start(k);
     await idleAtOnce(k);
-    assert.deepEqual([await lines(k), k.requests.length, await ends(k), k.agent.state.name], [['One?', 'Two?'], 2, ['turn.end:null'], 'sleeping']);
+    assert.deepEqual([await lines(k), k.requests.length, await ends(k), k.agent.state.name, tries], [['One?', 'Two?'], 2, ['turn.end:null'], 'sleeping', mic ? 2 : 0]);
     assert.deepEqual(k.notices.filter((/** @type {any} */ n) => /Shiori/.test(n.title)), []);
     k.agent.send('In Carmel Valley.');
     await idleAtOnce(k);
