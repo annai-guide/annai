@@ -432,7 +432,9 @@ function checkCard(card, registry) {
     name: capped(place.name, CAPS.place), ...(words(place.address) ? { address: capped(place.address, CAPS.place) } : {}),
     ...(Number.isFinite(place.lat) && Number.isFinite(place.lng) ? { lat: place.lat, lng: place.lng } : {}),
   } : null;
-  const go = (Array.isArray(links) ? links : []).filter((l) => webLink(l) && l.url.length <= CAPS.url).slice(0, CAPS.buttons)
+  // A web address holds no raw `"` (there it is %22): what follows one is the rest of her own call, which a small model writes on into the address.
+  const go = (Array.isArray(links) ? links : []).map((l) => (typeof l?.url === 'string' ? { ...l, url: l.url.split('"')[0] } : l))
+    .filter((l) => webLink(l) && l.url.length <= CAPS.url).slice(0, CAPS.buttons)
     .map((l) => ({ label: capped(words(l.label) ? l.label : l.url, CAPS.label), url: l.url }));
   const tap = (Array.isArray(choice) ? choice : []).filter((c) => words(c) && c.length <= CAPS.label).slice(0, CAPS.buttons);
   const shown = {
