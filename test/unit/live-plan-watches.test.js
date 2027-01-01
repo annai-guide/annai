@@ -1359,7 +1359,14 @@ test("a booked flight with no item, on the live engine: its reminder comes, the 
   const copies = async () => (await k.live.reminders())?.map((r) => [r.watch, r.due, r.shown]);
   assert.deepEqual(await copies(), [['plan:/bookings/ua:leave', at('11:35'), 'Leave soon: Flight UA 512 departs 14:05.'], ['plan:/bookings/ua:coming-up', at('13:50'), 'In 15 min: Flight UA 512 departs 14:05.']]);
   assert.match(String(await k.live.listWatches(k.trip)), /plan:\/bookings\/ua:leave\tsystem/);
-  await assert.rejects(k.live.cancelWatch(k.trip, 'plan:/bookings/ua:leave'), /To move it, change the plan item's time, and its booking's too .* \(the booking alone where there is no item\)\. .* Only a booked flight, train, ferry, bus, coach or taxi is still reminded of from its booking; .* tell them it will still come\./);
+  await assert.rejects(k.live.cancelWatch(k.trip, 'plan:/bookings/ua:leave'), /To move it, change the plan item's time, and its booking's too .* \(the booking alone where there is no item\)\. .* Only a booked flight, train, ferry, bus, coach or taxi is still reminded of from its booking: one that is cancelled stops when you patch the booking's status to cancelled, any other only when its booking is removed, .* tell them it will still come\./);
+  // Cancelled, the relay's copies are called off; on again, they are made again.
+  await k.ws.patch(k.trip, '/bookings/ua.json', { status: 'cancelled' }, { author: 'shiori' });
+  await k.settle();
+  assert.deepEqual(await copies(), []);
+  await k.ws.patch(k.trip, '/bookings/ua.json', { status: 'unverified' }, { author: 'shiori' });
+  await k.settle();
+  assert.deepEqual((await copies())?.map(([w]) => w), ['plan:/bookings/ua:leave', 'plan:/bookings/ua:coming-up']);
   await k.ws.write(k.trip, '/plan/fly.json', { id: 'fly', title: 'UA 512 to Denver', kind: 'flight', fixed: true, booking: '/trip/bookings/ua.json', start: flight.start }, { author: 'shiori' });
   await k.settle();
   assert.deepEqual((await copies())?.map(([w]) => w), ['plan:fly:leave', 'plan:fly:coming-up']);
@@ -2190,4 +2197,26 @@ test("a wait at the gate, 800 m from the airport's point, isn't off the plan onc
   const wait = (/** @type {(id: string) => boolean} */ fired) => PLAN.check(linger, here(gate, at('13:00', '2026-11-29'), { stop: { ...gate, since: at('12:40', '2026-11-29') }, fired }), { home: MONTEREY });
   assert.equal(wait((id) => id === 'plan:flight:arrived')?.quiet, true);
   assert.match(wait(() => false)?.text ?? '', /isn't on the plan/);
+});
+
+test("a cancelled flight is not reminded of, whatever became of its plan item, and what was made in its place is: main said \"Leave soon\" for the cancelled one in 11 of 15 test talks", () => {
+  const OFF = ticket('an124', '14:05', '16:30', { status: 'cancelled', title: 'AN 124', place: SFO_ });
+  const link = { booking: '/trip/bookings/an124.json' };
+  const fly = (/** @type {string} */ id, /** @type {string} */ from, /** @type {any} */ o = {}) => onPlan(id, { kind: 'flight', start: { at: iso(from), tz: LA }, place: SFO_, ...o });
+  const said = (/** @type {any[]} */ items, /** @type {[string, any][]} */ bookings) => planWatches(/** @type {any} */ (items), new Map(bookings), { fallbackTz: LA }).filter((w) => w.when.event === 'leave').map((w) => w.fallback);
+  for (const items of [[fly('fly', '14:05', link)], [], [fly('fly', '14:05')], [fly('fly', '14:05', { ...link, fixed: false })], [fly('fly', '14:05', link), onPlan('bags', { kind: 'other', start: { at: iso('13:05'), tz: LA }, place: SFO_, ...link })]]) {
+    assert.deepEqual(planWatches(/** @type {any} */ (items), new Map([OFF]), { fallbackTz: LA }), [], JSON.stringify(items.map((x) => x.item.id)));
+  }
+  // Leaving just after the cancelled one would have landed, the new flight was taken for its connection, and nothing said to leave for it.
+  assert.deepEqual(said([], [OFF, ticket('an130', '16:35', '18:50', { title: 'AN 130', place: SFO_ })]), ['Leave soon: Flight AN 130 departs 16:35, SFO.']);
+  // Written over the old item, its booking's link left: the new flight's own name, never the cancelled one's.
+  assert.deepEqual(said([fly('AN 130', '18:40', link)], [OFF]), ['Leave soon: Flight AN 130 departs 18:40, SFO.']);
+  // Two bookings of one flight, one of them cancelled: the other reminds, whichever comes first.
+  const other = ticket('mine', '14:05', '16:30', { title: 'AN 124 (Kei)', place: SFO_ });
+  for (const bookings of [[OFF, other], [other, OFF]]) assert.deepEqual(said([fly('fly', '14:05', link)], bookings), ['Leave soon: Flight AN 124 (Kei) departs 14:05, SFO.']);
+  // A taxi booked alone, and a place only it had: no "In 15 min", and no place of the plan.
+  assert.deepEqual(ids([], [ticket('cab', '12:20', '12:50', { kind: 'car', status: 'cancelled' })]), []);
+  const lunch = onPlan('lunch', { start: { at: iso('12:00'), tz: LA }, place: { name: 'Cafe', ...BIXBY } });
+  const linger = planWatches(/** @type {any} */ ([lunch]), new Map([OFF]), { fallbackTz: LA }).find((w) => w.id === 'plan:linger');
+  assert.deepEqual([linger?.when.places.map((/** @type {any} */ p) => p.name), linger?.when.upcoming.map((/** @type {any} */ x) => x.title)], [['Cafe'], ['lunch']]);
 });

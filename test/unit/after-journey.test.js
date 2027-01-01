@@ -399,3 +399,14 @@ test("the recap's plan counts a spot whose circle fired as visited: a spot is pa
   assert.deepEqual(j.plan.map((p) => [p.title, p.visited, p.kind]), [['Kestrel Bridge', true, 'spot'], ['Gull Point', false, 'spot']]);
   assert.deepEqual(j.stamps, []); // a passed spot earns no stamp: only an arrival does
 });
+
+test("the recap's plan leaves out what was cancelled, as the Itinerary does: it isn't told as something they missed", async () => {
+  const tour = { id: 'tour', kind: 'event', title: 'Hearst Castle tour', start: PLAN.hearst.start, place: PLAN.hearst.place, unsure: [] };
+  const plan = { ...PLAN, hearst: { ...PLAN.hearst, booking: '/trip/bookings/tour.json' } };
+  const titles = async (/** @type {string} */ status) => {
+    const k = await liveKit({ live: false, plan, bookings: { tour: { ...tour, status } } });
+    return (await readJourney({ store: k.store, ws: k.ws, trip: k.trip })).plan.map((p) => p.title);
+  };
+  assert.deepEqual(await titles('confirmed'), ['Bixby Bridge photo stop', 'Hearst Castle tour', 'Dinner in Cambria']);
+  assert.deepEqual(await titles('cancelled'), ['Bixby Bridge photo stop', 'Dinner in Cambria']);
+});

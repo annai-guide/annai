@@ -945,7 +945,7 @@ test("her instructions' line on unsure is pinned and names no old shape: when th
 test("her instructions say what of a booking the user is asked to check: only what annai marks, the note read puts after it, by what it is, of a booking she read; never a field's name or the status; none of a booking's own fields or shapes (booking-say's fix 2 and 3: the check comes in the read result, whose test is in plugin-files)", async () => {
   const { checkWords } = await import('../../src/core/bookings.js');
   const line = CORE.split('\n').find((l) => l.startsWith('- What you ask the user to check of a booking'));
-  assert.equal(line, "- What you ask the user to check of a booking is only what annai marks: the note read puts after it says what, each said by what it is (in the example, the check-out time), never by a field's name. A booking you read with no note has nothing marked. Never tell them a booking's status, in any words.");
+  assert.equal(line, "- What you ask the user to check of a booking is only what annai marks: the note read puts after it says what, each said by what it is (in the example, the check-out time), never by a field's name. A booking you read with no note has nothing marked. Never tell them a booking's status, in any words, unless it is cancelled.");
   // It follows the format's lines, and its example is the part the views name for the example booking (bookings.js checkWords).
   const lines = CORE.split('\n');
   assert.ok(lines[lines.indexOf(line) - 1].startsWith('- Write each booking with unsure naming just the fields you are not sure of'));
@@ -961,8 +961,8 @@ test("her instructions say what of a booking the user is asked to check: only wh
 
 test("Koe's instructions, chat and live, say a booking's status is annai's own and never the hotel's word: never told, and whether a booking is confirmed is Kokoro's to answer (booking-say's runs: \"its status is unverified\" for \"Is my hotel booking confirmed?\")", async () => {
   const { KOE_CORE, KOE_LIVE } = await import('../../src/core/koe/instructions.js');
-  // It quotes no word of the field's (a small model repeats words it is shown), and Koe has no other line about bookings.
-  const want = "- A booking's status is annai's own bookkeeping, not the hotel's word: never tell the user it, in any words. Whether a booking is confirmed is Kokoro's to answer: pass the question on.";
+  // It quotes no word of the field's but the one that is news to tell (a small model repeats words it is shown), and Koe has no other line about bookings.
+  const want = "- A booking's status is annai's own bookkeeping, not the hotel's word: never tell the user it, in any words, unless it is cancelled. Whether a booking is confirmed is Kokoro's to answer: pass the question on.";
   for (const k of [KOE_CORE, KOE_LIVE]) {
     assert.equal(k.split('\n').filter((l) => l === want).length, 1);
     const lines = k.split('\n');

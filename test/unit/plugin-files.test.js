@@ -390,6 +390,36 @@ test("bookings: a status she writes by write, edit or patch is kept at the first
   assert.deepEqual(await ws.readJSON(trip, '/notes/confirmed.json'), { status: 'confirmed' });
 });
 
+test("bookings: one she marks cancelled, by patch, edit or write, is kept so with its code; null, another word or a whole write without it takes the mark back, and so does a new start; the traveller's own edit holds the word too", async () => {
+  const { ws, trip, run } = await setup();
+  const LA = 'America/Los_Angeles';
+  const flight = { id: 'an124', kind: 'flight', status: 'unverified', title: 'AN 124', start: { at: '2027-04-10T09:05:00-07:00', tz: LA }, confirmation: 'QH7L2M', unsure: [] };
+  const path = '/trip/bookings/an124.json';
+  const stored = () => ws.readJSON(trip, '/bookings/an124.json');
+  const OFF = 'It is cancelled: annai no longer reminds them of it, nor of the plan item for it, so nothing needs deleting, and its code stays. If it is on after all, patch status to null.';
+  const ON = 'It is on again, so annai reminds them of it.';
+  await run('write', { path, content: flight });
+  const marks = [['patch', { path, changes: { status: 'Canceled' } }], ['edit', { path, old: '"unverified"', new: '"cancelled"' }], ['write', { path, content: { ...flight, status: 'cancelled' } }]];
+  const { status: _, ...none } = flight;
+  const back = [['patch', { path, changes: { status: null } }], ['patch', { path, changes: { status: 'confirmed' } }], ['write', { path, content: none }]];
+  for (const [k, [name, input]] of marks.entries()) {
+    assert.ok((await run(/** @type {string} */ (name), input)).includes(` ${OFF}`), `${name}`);
+    assert.deepEqual(await stored(), { ...flight, status: 'cancelled' });
+    assert.ok((await run('patch', { path, changes: { fields: { seat: '14C' } } })).includes(` ${OFF}`), 'changed in something else: still off');
+    await run('patch', { path, changes: { fields: null } });
+    const [how, change] = back[k];
+    assert.ok((await run(/** @type {string} */ (how), change)).includes(` ${ON}`), `${how}`);
+    assert.deepEqual(await stored(), flight);
+  }
+  // Rebooked over the old record: the new time is another flight, which reminds.
+  await run('patch', { path, changes: { status: 'cancelled' } });
+  assert.ok((await run('patch', { path, changes: { title: 'AN 130', start: { at: '2027-04-10T18:40:00-07:00' } } })).includes(` ${ON}`));
+  assert.deepEqual([(await stored()).status, (await stored()).title], ['unverified', 'AN 130']);
+  // By hand, in Change it, the format takes the word as it is.
+  await ws.write(trip, '/bookings/an124.json', { ...flight, status: 'cancelled' }, { author: 'user' });
+  assert.equal((await stored()).status, 'cancelled');
+});
+
 test("bookings: Shiori's new booking from a file with no unsure is stored with none marked; the schema takes a list of names", async () => {
   const { ws, trip, run } = await setup();
   const booking = { id: 'flight', kind: 'flight', status: 'unverified', source: '/files/flight.pdf', title: 'ANNAI AIR AN 123' };
