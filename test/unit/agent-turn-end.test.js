@@ -649,12 +649,13 @@ test('row 17: a recap they asked to hear with voice off is told to its end, a pa
   assert.deepEqual([await lines(k), await ends(k), k.notices], [['Friday.', 'Saturday.', 'Sunday.'], ['turn.end:null'], []]);
 });
 
-test('row 18: a look-up, a call beside a line and parts in one reply start the count of her lines anew', async (t) => {
+test('row 18: a look-up, a line that failed, a call beside a line and parts in one reply start the count of her lines anew', async (t) => {
   useClock(t);
-  const k = await agentKit([[only('Let me look.'), { toolCalls: [list] }, only('Found it.'), { toolCalls: [list, speak('And more:')] }, { toolCalls: [speak('Part one.'), speak('Part two.')] }, { toolCalls: [list] }, say('Done.')]]);
+  const failed = { toolCalls: [{ name: 'speak', input: {} }] };
+  const k = await agentKit([[only('Let me look.'), { toolCalls: [list] }, only('Found it.'), failed, failed, only('Sorry.'), { toolCalls: [list, speak('And more:')] }, { toolCalls: [speak('Part one.'), speak('Part two.')] }, { toolCalls: [list] }, say('Done.')]]);
   k.agent.send('What have we got on Sunday?');
   await idleAtOnce(k);
-  assert.deepEqual(await lines(k), ['Let me look.', 'Found it.', 'And more:', 'Part one.', 'Part two.', 'Done.']);
+  assert.deepEqual(await lines(k), ['Let me look.', 'Found it.', 'Sorry.', 'And more:', 'Part one.', 'Part two.', 'Done.']);
 });
 
 test('row 19: a line they type while she thinks, and a note that cuts her request, start it anew too', async (t) => {
