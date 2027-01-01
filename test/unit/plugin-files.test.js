@@ -598,6 +598,13 @@ test('bookings, marked: the result names what falls silent, so a way out that st
   await r.item('dinner', 'Dinner at The Blue Door', r.at('19:00'), { kind: 'restaurant', booking: undefined });
   assert.equal(await r.run('patch', { path: table, changes: { status: 'cancelled' } }), taken(table, `${table} (Dinner at The Blue Door, 2027-04-10T19:00:00-07:00)`));
   assert.ok((await r.reminds()).includes('dinner'));
+  // A friend's seat on the same flight, booked apart, is theirs: it is not named, and reminds.
+  r = await ridesTrip();
+  const kei = '/trip/bookings/kei.json';
+  await r.run('write', { path: kei, content: { id: 'kei', kind: 'flight', title: 'AN 124 for Kei', start: r.at('09:05'), unsure: [] } });
+  await r.item('kei', 'Kei flies', r.at('09:05'), { booking: kei });
+  assert.equal(await r.word('cancelled'), taken(r.path, AN124));
+  assert.ok((await r.reminds()).includes('kei'));
   // A flight's item whose link leads to no booking, at its minute, falls silent too: it is named.
   r = await ridesTrip();
   await r.item('stale', 'Fly out', r.at('09:05'), { booking: '/trip/bookings/an-124.json' });
