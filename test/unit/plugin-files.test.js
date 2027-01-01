@@ -555,14 +555,16 @@ test('bookings: rebooked on the same booking and cancelled again, the flight goe
   assert.deepEqual([await stored(), await reminds()], ['cancelled', []]);
 });
 
-test("bookings: one already marked keeps its mark when its ride is written back into the plan: the item reminds, and each result says so", async () => {
-  const { run, path, flight, out, word, stored, reminds } = await roundTrip();
-  await word('cancelled');
-  assert.ok((await run('write', { path: '/trip/plan/out.json', content: out })).endsWith(` ${STILL}`));
-  const [patch, , write] = waysToCancel(path, flight);
-  for (const [name, input] of [patch, write, /** @type {[string, any]} */ (['patch', { path, changes: { fields: { seat: '14C' } } }])]) {
-    assert.ok((await run(name, input)).includes(` ${marked(flight, named('/trip/plan/out.json', out))}`), name);
-    assert.deepEqual([await stored(), await reminds()], ['cancelled', ['out']], name);
+test("bookings: one already marked keeps its mark when its ride is written back into the plan, with or without a link to it: the item stays and reminds, and each write to the booking says so", async () => {
+  for (const booking of ['/trip/bookings/an124.json', undefined]) {
+    const { run, path, flight, out, word, stored, reminds } = await roundTrip();
+    await word('cancelled');
+    assert.equal((await run('write', { path: '/trip/plan/out.json', content: { ...out, booking } })).endsWith(` ${STILL}`), Boolean(booking));
+    const [patch, , write] = waysToCancel(path, flight);
+    for (const [name, input] of [patch, write, /** @type {[string, any]} */ (['patch', { path, changes: { fields: { seat: '14C' } } }])]) {
+      assert.ok((await run(name, input)).includes(` ${marked(flight, named('/trip/plan/out.json', out))}`), name);
+      assert.deepEqual([await stored(), await reminds()], ['cancelled', ['out']], name);
+    }
   }
 });
 
@@ -620,8 +622,8 @@ test('plan items: a write to one says that annai still reminds of it where she w
   assert.equal(await says('patch', { changes: { booking: null } }), false, 'no booking');
 });
 
-for (const [what, day] of /** @type {[string, boolean][]} */ ([['a round trip', false], ['a day return, its booking ending as the way out does', true]])) {
-  test(`${what} on one booking, every order of up to three of her writes: no item in the plan is ever silent, and the way out is silent only where the word was written after its own item was deleted, or after the way home was taken off the booking`, async () => {
+for (const [what, day] of /** @type {[string, boolean][]} */ ([['a round trip on one booking', false], ['a day return on one booking, which ends as the way out does', true]])) {
+  test(`${what}: every order of up to three of her writes: no item in the plan is ever silent, and the way out is silent only where the word was written after its own item was deleted, or after the way home was taken off the booking`, async () => {
     const patch = (/** @type {string} */ path, /** @type {any} */ changes) => ['patch', { path, changes }];
     const { at, path, flight, out, back } = await roundTrip(day);
     /** @type {Record<string, any>} */
