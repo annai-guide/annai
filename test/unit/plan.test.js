@@ -1755,10 +1755,14 @@ const CANCELLED = {
   inn: { kind: 'lodging', title: 'Cypress Lantern Inn', start: on26('26T15:00'), end: on26('28T11:00'), place: INN },
   car: { kind: 'car', title: 'Rental', start: on26('26T12:00'), end: on26('28T12:00'), place: { name: 'Airport desk' } },
   table: { kind: 'restaurant', title: 'Dinner at Harbor Grill', start: on26('26T19:00'), place: { name: 'Harbor Grill' } },
+  train: { kind: 'rail', title: 'Coast Line 11', start: on26('26T10:00'), end: on26('26T12:00') },
+  ferry: { kind: 'ferry', title: 'Bay ferry', start: on26('26T14:00') },
+  cab: { kind: 'car', title: 'Cab to the pier', start: on26('26T06:00') },
+  room: { kind: 'lodging', title: 'Room with no check-out', start: on26('26T15:00') },
   undated: { kind: 'flight', title: 'AN 9' },
 };
 
-test("standing: what stands for a cancelled booking goes with it, and what has become something else stays; in doubt an item stays", () => {
+test("standing: what stands for a cancelled booking goes with it, and what is another kind of thing or at another time stays", () => {
   const all = new Map(Object.entries(CANCELLED).map(([k, b]) => [`/bookings/${k}.json`, { id: k, status: 'cancelled', unsure: [], ...b }]));
   const live = new Map([['/bookings/mine.json', { ...all.get('/bookings/an124.json'), status: 'confirmed' }], ...all]);
   const on = (/** @type {string} */ k) => ({ booking: `/trip/bookings/${k}.json` });
@@ -1770,7 +1774,15 @@ test("standing: what stands for a cancelled booking goes with it, and what has b
     ['the flight, its link taken off by a model', { kind: 'flight', start: on26('26T09:05') }, false],
     ['the flight, its link to a booking since renamed', { kind: 'flight', start: on26('26T09:05'), ...on('gone') }, false],
     ['the flight with no time', { kind: 'flight', ...on('an124') }, false],
-    ['the flight with a time its booking lacks', { kind: 'flight', start: on26('26T09:05'), ...on('undated') }, false],
+    ['the flight with a time its booking lacks: none to tell it by, so it stays and her result names it', { kind: 'flight', start: on26('26T09:05'), ...on('undated') }, true],
+    ['the train itself', { kind: 'rail', start: on26('26T10:00'), ...on('train') }, false],
+    ['a replacement bus at its minute, over its item', { kind: 'bus', title: 'Replacement bus', start: on26('26T10:00'), ...on('train') }, true],
+    ["a coach with no link at a cancelled ferry's minute", { kind: 'coach', title: 'Coach in its place', start: on26('26T14:00') }, true],
+    ['the ferry itself, its link taken off', { kind: 'ferry', start: on26('26T14:00') }, false],
+    ['the cancelled taxi itself, which had no end', { kind: 'car', start: on26('26T06:00'), ...on('cab') }, false],
+    ['a later taxi over it', { kind: 'car', start: on26('26T14:00'), ...on('cab') }, true],
+    ['the check-in of a stay with no check-out', { kind: 'lodging', start: on26('26T15:00'), ...on('room') }, false],
+    ['a later night over it', { kind: 'lodging', start: on26('27T15:00'), ...on('room') }, true],
     ['a bag drop before it', { kind: 'other', start: on26('26T08:05'), place: SEA_TAC, ...on('an124') }, false],
     ['a new flight that day, over the old item', { kind: 'flight', start: on26('26T18:40'), ...on('an124') }, true],
     ['an earlier flight, over the old item', { kind: 'flight', start: on26('26T06:40'), ...on('an124') }, true],
@@ -1783,35 +1795,55 @@ test("standing: what stands for a cancelled booking goes with it, and what has b
     ['the check-in', { kind: 'lodging', start: on26('26T15:00'), place: INN, ...on('inn') }, false],
     ['the check-in later that day', { kind: 'lodging', start: on26('26T21:30'), ...on('inn') }, false],
     ['the check-out', { kind: 'lodging', start: on26('28T11:00'), place: INN, ...on('inn') }, false],
-    ['another inn, over the old item', { kind: 'lodging', start: on26('26T15:00'), place: { name: 'Gull Inn' }, ...on('inn') }, true],
+    ['another inn at the same hour, over the old item: its line names it', { kind: 'lodging', start: on26('26T15:00'), place: { name: 'Gull Inn' }, ...on('inn') }, false],
     ['the same inn from the day it ended', { kind: 'lodging', start: on26('28T15:00'), place: INN, ...on('inn') }, true],
     ["the car's return", { kind: 'car', start: on26('28T12:00'), ...on('car') }, false],
     ['the dinner, its place in other letters', { kind: 'meal', start: on26('26T19:00'), place: { name: 'harbor  grill' }, ...on('table') }, false],
-    ['dinner at another place, over the old item', { kind: 'meal', start: on26('26T19:00'), place: { name: 'Blue Door' }, ...on('table') }, true],
+    ['dinner at another place at the same hour, over the old item: its line names it', { kind: 'meal', start: on26('26T19:00'), place: { name: 'Blue Door' }, ...on('table') }, false],
+    ["a picnic at the cancelled dinner's hour", { title: 'Picnic on the beach', start: on26('26T19:00'), ...on('table') }, false],
     ['a later table there, over the old item', { kind: 'meal', start: on26('26T20:30'), place: { name: 'Harbor Grill' }, ...on('table') }, true],
     ['an earlier table there, over the old item', { kind: 'meal', start: on26('26T17:30'), place: { name: 'Harbor Grill' }, ...on('table') }, true],
     ['another inn, not booked, checked in at the same hour', { title: 'Gull Inn', kind: 'lodging', start: on26('26T15:00') }, true],
   ];
   for (const [what, item, stays] of cases) assert.equal(standing([{ item }], live, { fallbackTz: LA }).length === 1, stays, what);
+  // One booking for the way out and the way back: whichever is off annai can't tell, so neither goes, its link taken off or not. A bag drop still does.
+  const out = { item: { title: 'AN 124 out', kind: 'flight', start: on26('26T09:05'), ...on('an124') } };
+  const back = { item: { title: 'AN 125 back', kind: 'flight', start: on26('28T17:20'), ...on('an124') } };
+  const bags = { item: { title: 'Bag drop', start: on26('26T08:05'), ...on('an124') } };
+  assert.deepEqual(standing([out, back, bags], live, { fallbackTz: LA }), [out, back]);
+  const loose = { item: { title: 'AN 124 out', kind: 'flight', start: on26('26T09:05') } };
+  assert.deepEqual(standing([loose, back], live, { fallbackTz: LA }), [loose, back]);
+  // A taxi after the flight with no kind of its own is no second ride, nor is a friend's later flight: the cancelled one goes.
+  const taxi = { item: { title: 'Taxi to the inn', start: on26('26T11:40'), ...on('an124') } };
+  const friend = { item: { kind: 'flight', start: on26('28T17:20'), ...on('mine') } };
+  assert.deepEqual(standing([out, taxi, friend], live, { fallbackTz: LA }), [taxi, friend]);
   // Nothing cancelled: every item, odd ones too, as given.
   assert.deepEqual(standing(items, new Map(bookings.map((b) => [b.path, b.booking])), { fallbackTz: NY }), items);
 });
 
-test("a cancelled booking is one quiet line on its day, and all of it: no Arrive, no nights, no number, no leg, no time to be next; with no time it is under Not on a day", () => {
+test("a cancelled booking and each plan item that goes with it is a quiet line on its day: no Arrive, no nights, no number, no leg, no time to be next; with no time it is under Not on a day", () => {
   const rowsOf = (/** @type {any[]} */ plan, /** @type {string[]} */ which) => planRows(plan, which.map((k) => ({ path: `/bookings/${k}.json`, booking: { id: k, status: 'cancelled', ...CANCELLED[k] } })), { fallbackTz: LA });
-  const fly = { path: '/plan/fly.json', item: { id: 'fly', title: 'AN 124', kind: 'flight', fixed: true, start: on26('26T09:05'), place: SEA_TAC, booking: '/trip/bookings/an124.json' } };
+  const fly = { path: '/plan/fly.json', item: { id: 'fly', title: 'Fly to Monterey', kind: 'flight', fixed: true, start: on26('26T09:05'), place: SEA_TAC, booking: '/trip/bookings/an124.json' } };
+  const linked = (/** @type {string} */ id, /** @type {string} */ title, /** @type {string} */ at, /** @type {string} */ to) => ({ path: `/plan/${id}.json`, item: { id, title, start: on26(at), booking: `/trip/bookings/${to}.json` } });
+  const bags = linked('bags', 'Bag drop', '26T08:05', 'an124');
+  const picnic = linked('picnic', 'Picnic on the beach', '26T19:00', 'table');
+  const leave = linked('leave', 'Leave the inn', '28T11:00', 'inn');
   const walk = { path: '/plan/walk.json', item: { id: 'walk', title: 'Walk', fixed: false, piece: 'Look up.', start: on26('26T17:00'), place: { ...INN, name: 'Pier' } } };
-  const drawn = rowsOf([fly, walk], ['an124', 'inn', 'car', 'table', 'undated']);
+  const drawn = rowsOf([fly, bags, picnic, leave, walk], ['an124', 'inn', 'car', 'table', 'undated']);
   const { days, untimed, notOnDay } = planDays(drawn, { start: '2026-11-26', end: '2026-11-28' });
   const names = (/** @type {any[]} */ rs) => rs.map((r) => rowName(r));
+  // A booking's own line stands only where no item's line is at its start: the flight's and the table's are their items'.
   assert.deepEqual(days.map((d) => [d.key, names(d.rows)]), [
-    ['2026-11-26', ['Cancelled · AN 124', 'Cancelled · Cypress Lantern Inn', 'Cancelled · Dinner at Harbor Grill', 'Cancelled · Rental', 'Walk']], ['2026-11-27', []], ['2026-11-28', []]]);
+    ['2026-11-26', ['Cancelled · Bag drop', 'Cancelled · Cypress Lantern Inn', 'Cancelled · Fly to Monterey', 'Cancelled · Picnic on the beach', 'Cancelled · Rental', 'Walk']], ['2026-11-27', []], ['2026-11-28', ['Cancelled · Leave the inn']]]);
   assert.deepEqual([names(untimed), names(notOnDay)], [[], ['Cancelled · AN 9']]);
-  // The line opens the booking, where its code is, and marks nothing to check (no `unsure` here: an old booking, which would mark every part).
-  const line = drawn.find((r) => r.bookingPath === '/bookings/an124.json');
-  assert.ok(line);
-  assert.equal(detailsHref('t', line), '#/trip/t/booking?path=%2Fbookings%2Fan124.json');
-  assert.deepEqual(line.checkFields, []);
+  // A line opens the booking it links, where its code is, and marks nothing to check (no `unsure` here: an old booking, which would mark every part).
+  const lines = drawn.filter((r) => r.from === 'line');
+  const opened = (/** @type {string} */ name) => detailsHref('t', /** @type {any} */ (lines.find((r) => rowName(r) === `Cancelled · ${name}`)));
+  assert.deepEqual(['Fly to Monterey', 'Picnic on the beach', 'Leave the inn', 'Cypress Lantern Inn'].map(opened), ['an124', 'table', 'inn', 'inn'].map((b) => `#/trip/t/booking?path=%2Fbookings%2F${b}.json`));
+  assert.deepEqual(lines.flatMap((r) => r.checkFields), []);
+  // An item with no link opens itself, and the booking keeps its own line, which has the code.
+  const loose = { path: '/plan/loose.json', item: { id: 'loose', title: 'The flight', kind: 'flight', start: on26('26T09:05') } };
+  assert.deepEqual(rowsOf([loose], ['an124']).map((r) => [rowName(r), detailsHref('t', r)]), [['Cancelled · The flight', '#/trip/t/item?path=%2Fplan%2Floose.json'], ['Cancelled · AN 124', '#/trip/t/booking?path=%2Fbookings%2Fan124.json']]);
   assert.deepEqual([...stopNumbers(drawn).keys()].map((r) => r.item.title), ['Walk']);
   assert.deepEqual(upcoming(drawn, Date.parse('2026-11-26T08:00:00-08:00')).map((r) => r.item.title), ['Walk']);
   // What was written over the old item is its own: it keeps its end, overnight its Arrive too, and a tap opens it, not the cancelled booking.

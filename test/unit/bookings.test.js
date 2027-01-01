@@ -54,27 +54,45 @@ test("shioriBooking: status is annai's own: unverified, or confirmed where the s
   assert.equal(shioriBooking(b, 'text'), 'text');
 });
 
-test("shioriBooking: cancelled is hers to write, in the spellings models use; it holds until she gives another word or none, or moves the start, since a flight at another time is another flight and must remind; the result says which", () => {
+test("shioriBooking: cancelled is hers to write, in the spellings models use; a patch that says it is believed, else it ends with another word or none, or a start moved to another instant, since a flight at another time is another flight and must remind; the result says which, and names what still reminds", () => {
   const LA = 'America/Los_Angeles';
   const flight = { id: 'an124', kind: 'flight', title: 'AN 124', start: { at: '2026-11-26T09:05:00-08:00', tz: LA }, unsure: [] };
   const off = { ...flight, status: 'cancelled' };
-  /** The status annai keeps, and what the result says of it. @param {any} before @param {any} next */
-  const write = (before, next) => {
+  /** The status annai keeps, and what the result says of it. @param {any} before @param {any} next @param {any} [changes] a patch's; none for a whole write */
+  const write = (before, next, changes) => {
     /** @type {string[]} */
     const notes = [];
-    const { status } = shioriBooking(before, next, { changes: {}, notes });
+    const { status } = shioriBooking(before, next, { changes, notes });
     return [status, notes.map((n) => /^(It is cancelled|It is on again|A booking's status is annai's own)/.exec(n)?.[1]).filter(Boolean).join()];
   };
   for (const before of [undefined, { ...flight, status: 'unverified' }, { ...flight, status: 'confirmed' }]) {
     for (const word of ['cancelled', 'canceled', ' Cancelled ', 'CANCELED']) assert.deepEqual(write(before, { ...flight, status: word }), ['cancelled', 'It is cancelled'], word);
     for (const word of ['void', 'refunded', 'not cancelled']) assert.deepEqual(write(before, { ...flight, status: word }), [before?.status ?? 'unverified', "A booking's status is annai's own"], word);
   }
-  // Changed in anything else, its start written another way too, it stays; a new title and code alone are no new flight, and the result says it is still off.
-  for (const next of [off, { ...off, confirmation: 'QH7L2M' }, { ...off, start: { at: '2026-11-26T09:05', tz: LA } }]) assert.deepEqual(write(off, next), ['cancelled', 'It is cancelled']);
+  // Changed in anything else it stays, its start written another way too, in another zone or offset as well; a new title and code alone are no new flight, and the result says it is still off.
+  const written = [{ at: '2026-11-26T09:05', tz: LA }, { at: '2026-11-26T12:05:00-05:00', tz: 'America/New_York' }, { at: '2026-11-26T17:05:00Z', tz: 'UTC' }];
+  for (const next of [off, { ...off, confirmation: 'QH7L2M' }, ...written.map((start) => ({ ...off, start }))]) assert.deepEqual(write(off, next), ['cancelled', 'It is cancelled'], JSON.stringify(next.start));
+  // A start filled in where there was none moves nothing.
+  const { start: _, ...undated } = off;
+  assert.deepEqual(write(undated, off), ['cancelled', 'It is cancelled']);
   // Back on: another word, none, or another start, whatever stands in status.
   for (const next of [{ ...off, status: 'unverified' }, { ...off, status: 'confirmed' }, flight, { ...off, start: { at: '2026-11-26T18:40:00-08:00', tz: LA } }]) assert.deepEqual(write(off, next), ['unverified', 'It is on again']);
-  // Marked and moved in one write: what she says now counts.
-  assert.deepEqual(write({ ...flight, status: 'unverified' }, { ...off, start: { at: '2026-11-26T18:40:00-08:00', tz: LA } }), ['cancelled', 'It is cancelled']);
+  // Marked and moved in one write, or moved by a patch that says it again: what she says now counts. A whole write that only carries the word along ends it, as above.
+  const later = { start: { at: '2026-11-26T18:40:00-08:00', tz: LA } };
+  assert.deepEqual(write({ ...flight, status: 'unverified' }, { ...off, ...later }), ['cancelled', 'It is cancelled']);
+  assert.deepEqual(write(off, { ...off, ...later }, { status: 'cancelled', ...later }), ['cancelled', 'It is cancelled']);
+  assert.deepEqual(write(off, { ...off, ...later }, later), ['unverified', 'It is on again']);
+  // What names it and still reminds goes into the result, before the way back; with none, no such words.
+  const said = (/** @type {string} */ named) => {
+    /** @type {string[]} */
+    const notes = [];
+    shioriBooking(flight, { ...flight, status: 'cancelled' }, { notes, still: (b) => (b.status === 'cancelled' ? named : 'asked of a booking that isn\'t cancelled') });
+    return notes;
+  };
+  const head = 'It is cancelled: annai no longer reminds them of it, nor of its plan item, and its code stays.';
+  const tail = 'If it is on after all, patch status to null.';
+  assert.deepEqual(said(''), [`${head} ${tail}`]);
+  assert.deepEqual(said('/trip/plan/inn.json (Gull Inn)'), [`${head} These plan items name it and still remind: /trip/plan/inn.json (Gull Inn). Delete each that is off too. ${tail}`]);
 });
 
 test("checkWords: a booking's check as a model is shown it, from what the screens mark (checkOf); nothing when nothing is marked", () => {

@@ -395,7 +395,8 @@ test("a cancelled flight on the screens: the Itinerary's one line for it opens i
   const plan = await renderPlan(k.ctx, { parts: ['trip', k.trip, 'plan'] });
   const line = plan.querySelector('.night').querySelector('a');
   const at = (/** @type {any} */ a) => Object.fromEntries(new URLSearchParams(String(a.href ?? a.getAttribute('href')).split('?')[1]));
-  assert.deepEqual([line.textContent, at(line).path], ['Cancelled · AN 124', '/bookings/an124.json']);
+  // The plain case is one line, named by its item, and its tap is the booking, where the code is.
+  assert.deepEqual([plan.querySelectorAll('.night').length, line.textContent, at(line).path], [1, 'Cancelled · Fly to Monterey', '/bookings/an124.json']);
   assert.deepEqual(plan.querySelectorAll('.what').map((/** @type {any} */ a) => a.querySelector('.name').textContent), ['Lunch', 'Gull Inn']);
   const details = await renderBooking(k.ctx, { parts: ['trip', k.trip, 'booking'], params: { path: '/bookings/an124.json' } });
   assert.match(details.textContent, /Cancelled · Flight · Fri, Nov 27.*QH7L2M/);

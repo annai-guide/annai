@@ -396,8 +396,8 @@ test("bookings: one she marks cancelled, by patch, edit or write, is kept so wit
   const flight = { id: 'an124', kind: 'flight', status: 'unverified', title: 'AN 124', start: { at: '2027-04-10T09:05:00-07:00', tz: LA }, confirmation: 'QH7L2M', unsure: [] };
   const path = '/trip/bookings/an124.json';
   const stored = () => ws.readJSON(trip, '/bookings/an124.json');
-  const OFF = 'It is cancelled: annai no longer reminds them of it, nor of the plan item for it, so nothing needs deleting, and its code stays. If it is on after all, patch status to null.';
-  const ON = 'It is on again, so annai reminds them of it.';
+  const OFF = 'It is cancelled: annai no longer reminds them of it, nor of its plan item, and its code stays. If it is on after all, patch status to null.';
+  const ON = 'It is on again. Look at its plan item: if the time changed, move it; if it has none, add one.';
   await run('write', { path, content: flight });
   const marks = [['patch', { path, changes: { status: 'Canceled' } }], ['edit', { path, old: '"unverified"', new: '"cancelled"' }], ['write', { path, content: { ...flight, status: 'cancelled' } }]];
   const { status: _, ...none } = flight;
@@ -411,13 +411,34 @@ test("bookings: one she marks cancelled, by patch, edit or write, is kept so wit
     assert.ok((await run(/** @type {string} */ (how), change)).includes(` ${ON}`), `${how}`);
     assert.deepEqual(await stored(), flight);
   }
-  // Rebooked over the old record: the new time is another flight, which reminds.
+  // Rebooked over the old record: the new time is another flight, which reminds, and its item, left at the old time, would too: the result says to move it.
   await run('patch', { path, changes: { status: 'cancelled' } });
   assert.ok((await run('patch', { path, changes: { title: 'AN 130', start: { at: '2027-04-10T18:40:00-07:00' } } })).includes(` ${ON}`));
   assert.deepEqual([(await stored()).status, (await stored()).title], ['unverified', 'AN 130']);
   // By hand, in Change it, the format takes the word as it is.
   await ws.write(trip, '/bookings/an124.json', { ...flight, status: 'cancelled' }, { author: 'user' });
   assert.equal((await stored()).status, 'cancelled');
+});
+
+test("bookings: marked cancelled, the result names the plan items that link it and still remind, as her tools name files: none where only its own item does; then a later flight written over it; both rides of a booking that holds two; the hotel booked with it", async () => {
+  const { ws, trip, run } = await setup();
+  const LA = 'America/Los_Angeles';
+  const at = (/** @type {string} */ t) => ({ at: `2027-04-10T${t}:00-07:00`, tz: LA });
+  const path = '/trip/bookings/an124.json';
+  await run('write', { path, content: { id: 'an124', kind: 'flight', title: 'AN 124', start: at('09:05'), unsure: [] } });
+  const item = (/** @type {string} */ id, /** @type {string} */ title, /** @type {string} */ kind, /** @type {string} */ start) => ws.write(trip, `/plan/${id}.json`, { id, title, kind, fixed: true, start: at(start), booking: path }, { author: 'shiori' });
+  const marked = async () => String(await run('patch', { path, changes: { status: 'cancelled' } })).replace(/^.*?its code stays\. |\s*If it is on after all.*$/g, '');
+  await item('fly', 'Fly to Monterey', 'flight', '09:05');
+  await ws.write(trip, '/plan/walk.json', { id: 'walk', title: 'Walk', kind: 'other', fixed: false, start: at('17:00') }, { author: 'shiori' });
+  assert.equal(await marked(), '', 'the item at its own time goes, and an item that links nothing is not asked');
+  await item('fly', 'AN 130', 'flight', '18:40');
+  assert.equal(await marked(), 'These plan items name it and still remind: /trip/plan/fly.json (AN 130, 2027-04-10T18:40:00-07:00). Delete each that is off too.');
+  await item('fly', 'Fly to Monterey', 'flight', '09:05');
+  await item('later', 'Fly home', 'flight', '18:40');
+  assert.equal(await marked(), 'These plan items name it and still remind: /trip/plan/fly.json (Fly to Monterey, 2027-04-10T09:05:00-07:00), /trip/plan/later.json (Fly home, 2027-04-10T18:40:00-07:00). Delete each that is off too.');
+  await ws.delete(trip, '/plan/later.json', { author: 'shiori' });
+  await item('inn', 'Gull Inn', 'lodging', '15:00');
+  assert.equal(await marked(), 'These plan items name it and still remind: /trip/plan/inn.json (Gull Inn, 2027-04-10T15:00:00-07:00). Delete each that is off too.');
 });
 
 test("bookings: Shiori's new booking from a file with no unsure is stored with none marked; the schema takes a list of names", async () => {

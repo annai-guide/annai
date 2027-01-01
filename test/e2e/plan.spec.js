@@ -303,7 +303,7 @@ test("today's tab of a trip happening now starts with where you are and Driving;
   await expect(page.locator('.today-top .now-place')).toBeVisible();
 });
 
-test('a cancelled flight: one quiet line on its day that opens its booking and its code; home, Driving and the saved calendar pass it over; Restore this version brings it back; the line is a tap tall, in Japanese too', async ({ page }, testInfo) => {
+test('a cancelled flight: one quiet line on its day, named by its plan item, that opens its booking and its code; home, Driving and the saved calendar pass it over; Restore this version brings it back; the line is a tap tall, in Japanese too', async ({ page }, testInfo) => {
   await page.clock.setFixedTime(NOON);
   await openApp(page);
   const trip = await happeningTrip(page, 'Testville');
@@ -316,10 +316,10 @@ test('a cancelled flight: one quiet line on its day that opens its booking and i
   await expect(page.locator('.next')).toHaveText('Next: 13:00 Testville Bridge');
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/plan`);
   const day = page.getByRole('tabpanel');
-  const line = day.getByRole('link', { name: 'Cancelled · Aster Air AN 124 Seattle to Monterey' });
+  const line = day.getByRole('link', { name: 'Cancelled · Fly to Monterey' });
   await expect(day.locator('.plan-row')).toHaveCount(3);
   await expect(day).not.toContainText('Arrive');
-  await expect(day).not.toContainText('Fly to Monterey');
+  await expect(day).not.toContainText('Aster Air'); // one line, not the booking's beside its item's
   expect((await line.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Add to calendar' }).click();
@@ -346,7 +346,7 @@ test('a cancelled flight: one quiet line on its day that opens its booking and i
   await writeRecords(page, trip, { patch: { '/bookings/an124.json': { status: 'cancelled' } }, author: 'shiori' });
   await page.evaluate(() => localStorage.setItem('annai.ui', 'ja'));
   await page.reload();
-  const ja = day.getByRole('link', { name: 'キャンセル済み · Aster Air AN 124 Seattle to Monterey' });
+  const ja = day.getByRole('link', { name: 'キャンセル済み · Fly to Monterey' });
   await expect(ja).toBeVisible(FIRST_DRAW);
   expect((await ja.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await page.screenshot({ path: `.superpowers/evidence/booking-off/itinerary-ja-${testInfo.project.name}.png`, fullPage: true });
