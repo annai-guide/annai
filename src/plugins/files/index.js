@@ -8,7 +8,7 @@ import { photoLine, healRegion, sourceOf } from '../../core/request-photos.js';
 import { readPass } from '../../core/pkpass.js';
 import { fileText } from '../../core/mail.js';
 import { isBookingPath, cancelled, CANCELLED, shioriBooking, unalias, checkNote, eq, checkTimes } from '../../core/bookings.js';
-import { tripZoneOf, earlierItems } from '../../core/trip-files.js';
+import { tripZoneOf, earlierItems, deletesOf } from '../../core/trip-files.js';
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
 import { DIR as PACK_DIR } from '../../core/pack/download.js';
@@ -92,6 +92,17 @@ function gapNotes(given, patched, out, before) {
   /* en */
   return [gap.piece ? 'It still has no piece: patch one in before your closing, or name it in your closing, and why.' : 'It still has no other places: patch them in before your closing, or name it in your closing, and why.'];
 }
+
+/**
+ * A booking's "fields+" with an object is merged into "fields" where it only adds: no other value, and no null, for a key the booking would hold,
+ * her "fields" counted. Else it stays, written last: appended to an object or to nothing, it makes a list, which the format refuses.
+ * @param {Record<string, any>} changes her patch's, as renamed @param {any} stored the booking's fields @returns {Record<string, any>}
+ */
+const fieldsAdded = ({ 'fields+': add, ...rest }, stored) => {
+  const had = { ...stored, ...rest.fields };
+  const adds = record(add) && record(rest.fields ?? {}) && Object.entries(add).every(([k, v]) => eq(had[k] ?? v, v));
+  return adds ? { ...rest, fields: { ...rest.fields, ...add } } : { ...rest, ...(add !== undefined && { 'fields+': add }) };
+};
 
 /** @param {any} annai */
 export function activate(annai) {
@@ -197,17 +208,17 @@ export function activate(annai) {
   };
   /**
    * What renames this write's own keys written under other names, before it is merged (the drive-test follow-ups, section 3), with the
-   * trip's time zones and the stored booking's kind; what it leaves out that Shiori should hear of goes into notes, which the result
-   * says. Not a booking: nothing is renamed.
+   * trip's time zones and the stored booking's kind, and reads a patch's "fields+" (fieldsAdded); what it leaves out that Shiori should
+   * hear of goes into notes, which the result says. Not a booking: nothing is renamed.
    * @param {string} scope @param {string} path
    * @returns {Promise<(v: any, o: { append?: boolean, notes: string[] }) => any>}
    */
   const ownOf = async (scope, path) => {
     if (!isBookingPath(scope, path)) return (v) => v;
     const zones = (await ws.readJSON(scope, '/trip.json').catch(() => null))?.timezones;
-    const kind = (await ws.readJSON(scope, path).catch(() => undefined))?.kind;
-    const o = { zones: Array.isArray(zones) ? zones.filter((z) => typeof z === 'string') : [], schema: ws.schemaFor(scope, path), kind };
-    return (v, { append = false, notes }) => unalias(v, { ...o, append, notes });
+    const was = await ws.readJSON(scope, path).catch(() => undefined);
+    const o = { zones: Array.isArray(zones) ? zones.filter((z) => typeof z === 'string') : [], schema: ws.schemaFor(scope, path), kind: was?.kind };
+    return (v, { append = false, notes }) => (append ? fieldsAdded(unalias(v, { ...o, append, notes }), was?.fields) : unalias(v, { ...o, notes }));
   };
   /** @param {string} scope @param {string} prefix @param {string} shown the root as Shiori sees it */
   const listed = async (scope, prefix, shown) => (await ws.list(scope, prefix)).map((/** @type {any} */ f) => ({ ...f, shown: `${shown}${f.path}` }));
@@ -450,13 +461,21 @@ export function activate(annai) {
       description: 'Delete a file. Its history is kept, so the user can restore it.',
       input: { type: 'object', properties: { path: PATH }, required: ['path'] },
       /** @param {{ path: string }} i @param {any} call */
-      // Not case-tolerant: for a delete, "no file" is the true answer.
+      // Not case-tolerant: a delete never takes another file than the one named.
       run: (async (i, call) => {
         const { scope, path } = where(i.path, call);
         writable(scope, path);
         const booking = isBookingPath(scope, path);
         const was = booking || (kindOf(scope) === 'trip' && PLAN_FILE.test(path)) ? await ws.readJSON(scope, path).catch(() => undefined) : undefined;
-        await ws.delete(scope, path, { author: 'shiori', ...turnOf(call) });
+        try {
+          await ws.delete(scope, path, { author: 'shiori', ...turnOf(call) });
+        } catch (e) {
+          // What is gone is what she wants: a result, not an error she tries again. Only where the path's newest delete in the log is no move: a name
+          // the log never had is a slip, and a file moved away is elsewhere.
+          const last = e instanceof NotFoundError && (await deletesOf(ws.store, scope)).findLast((x) => x.data?.path === path);
+          if (!last || last.data?.moved) throw e;
+          return `Nothing at ${i.path}: it is gone already.`;
+        }
         // What a plan item or a booking held, as data: what is on after all she can write back whole (a dinner came back with no place and no fixed time).
         // She may delete a booking the user confirmed, but she hears that they had, so she can say so if it was a mistake.
         return `Deleted ${i.path}${was ? `, which held ${JSON.stringify(was)}` : ''}.${booking && was?.status === 'confirmed' ? ' The user had confirmed this booking. If deleting it was a mistake, tell them: its history keeps it, so they can restore it.' : ''}${was && !booking ? await stillBooked(scope, was) : ''}`;

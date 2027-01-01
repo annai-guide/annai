@@ -17,6 +17,7 @@ import { exportArchive, peekArchive, importArchive, PRESETS } from '../../src/co
 import { readTripFiles, fileDetails, fileRows } from '../../src/core/trip-files.js';
 import { planOf } from '../../src/core/live/plan-watches.js';
 import { undoHandover } from '../../src/core/handover.js';
+import { moveFile } from '../../src/core/waiting.js';
 import { outlook, bookingSite, b64 } from './mail-kit.js';
 
 /** A call's input as its tool gets it, or the refusal thrown. @param {any} tool @param {any} input */
@@ -1123,7 +1124,7 @@ test("the case fallback never stands in for a file that existed: a deleted path 
   await ws.write(trip, '/notes/Hotel.md', 'Hotel A', { author: 'user' });
   await ws.write(trip, '/notes/hotel.md', 'Hotel B', { author: 'user' });
   await run('delete', { path: '/trip/notes/Hotel.md' });
-  await assert.rejects(run('delete', { path: '/trip/notes/Hotel.md' }));
+  assert.equal(await run('delete', { path: '/trip/notes/Hotel.md' }), 'Nothing at /trip/notes/Hotel.md: it is gone already.');
   assert.equal((await ws.read(trip, '/notes/hotel.md'))?.entry.size, 7, 'the other file stays');
   await assert.rejects(run('read', { path: '/trip/notes/Hotel.md' }), /No file at \/trip\/notes\/Hotel\.md/);
   await ws.write(trip, '/plan/dinner.json', { id: 'dinner', title: 'Dinner B', fixed: true, tags: [] }, { author: 'user' });
@@ -1134,6 +1135,63 @@ test("the case fallback never stands in for a file that existed: a deleted path 
   // A path that never was: the fallback still helps, but delete says there's no file.
   await assert.rejects(run('delete', { path: '/trip/NOTES/HOTEL.md' }));
   assert.ok(await ws.read(trip, '/notes/hotel.md'));
+});
+
+test("delete of what is gone is a result, not an error (test talks: annai had taken a cancelled flight's item off and she deleted it too, and tried again); a name that never was a file is still an error", async () => {
+  const { ws, trip, run } = await setup();
+  const at = (/** @type {string} */ t) => ({ at: `2027-04-10T${t}:00-07:00`, tz: 'America/Los_Angeles' });
+  const flight = { id: 'an124', kind: 'flight', status: 'confirmed', title: 'Aster Air AN 124 Seattle to Monterey', start: at('09:05'), end: at('11:20'), confirmation: 'QH7L2M', unsure: [] };
+  const fly = { id: 'flight-to-monterey', title: 'Flight AN 124 to Monterey', kind: 'flight', fixed: true, start: at('09:05'), end: at('11:20'), booking: '/trip/bookings/an124.json' };
+  await ws.write(trip, '/bookings/an124.json', flight, { author: 'user' });
+  await ws.write(trip, '/plan/flight-to-monterey.json', fly, { author: 'user' });
+  const gone = '/trip/plan/flight-to-monterey.json';
+  // The writes of a test talk, as recorded: the item annai took off, then names for it that never were.
+  assert.match(await run('patch', { path: '/trip/bookings/an124.json', changes: { status: 'cancelled' } }), /annai took its plan item off the plan: /);
+  for (let n = 0; n < 2; n++) assert.equal(await run('delete', { path: gone }), `Nothing at ${gone}: it is gone already.`);
+  for (const path of ['/trip/plan/arriving-an124.json', '/trip/plan/Flight-To-Monterey.json', '/trip/plan/flight-to-monterey']) await assert.rejects(run('delete', { path }), /doesn't exist/, path);
+  const deletes = await ws.store.tx(['events'], 'readonly', (t) => t.listEvents(trip, { types: ['file.delete'] }));
+  assert.deepEqual(deletes.map((e) => e.data.path), ['/plan/flight-to-monterey.json'], "annai's own, and no other");
+  // Written again, it is deleted as any file is.
+  await ws.write(trip, '/plan/flight-to-monterey.json', fly, { author: 'user' });
+  // A delete that fails for another reason says so, though this path was deleted before: the file is still there.
+  const del = ws.delete;
+  ws.delete = async () => { throw new Error('The phone is full.'); };
+  await assert.rejects(run('delete', { path: gone }), /The phone is full/);
+  ws.delete = del;
+  assert.match(await run('delete', { path: gone }), /^Deleted /);
+});
+
+test('delete of a file moved to another trip is not "gone already", as it is there: the path\'s newest delete in the log decides', async () => {
+  const { ws, trip, run } = await setup();
+  const other = await createTrip(ws, { title: 'Kyoto' });
+  const path = '/trip/files/visa.pdf';
+  const put = () => ws.write(trip, '/files/visa.pdf', 'visa', { author: 'user' });
+  const move = () => moveFile(ws, { scope: trip, path: '/files/visa.pdf' }, other, { author: 'shiori' });
+  await put();
+  await move();
+  await assert.rejects(run('delete', { path }), /\/files\/visa\.pdf doesn't exist/);
+  await put();
+  await run('delete', { path });
+  assert.equal(await run('delete', { path }), `Nothing at ${path}: it is gone already.`, 'moved once, deleted since');
+  await put();
+  await move();
+  await assert.rejects(run('delete', { path }), /doesn't exist/, 'deleted once, moved since');
+});
+
+test('a plan item\'s "place+", "hours+" and "start+" are refused as before and write nothing; "alternatives+" with one entry or several appends', async () => {
+  const { ws, trip, run } = await setup();
+  const at = (/** @type {string} */ t) => ({ at: `2027-04-10T${t}:00-07:00`, tz: 'America/Los_Angeles' });
+  const other = (/** @type {string} */ name) => ({ title: `Dinner at ${name}`, place: { name } });
+  const dinner = { id: 'dinner', title: 'Dinner', fixed: false, place: { name: 'Lido' }, start: at('19:00'), tags: ['food'] };
+  await ws.write(trip, '/plan/dinner.json', dinner, { author: 'user' });
+  const path = '/trip/plan/dinner.json';
+  for (const [key, value] of [['place', { name: 'Bar Ten' }], ['hours', { text: 'closed Monday' }], ['start', { at: at('19:30').at }]]) {
+    await assert.rejects(run('patch', { path, changes: { [`${key}+`]: value } }), new RegExp(`\\$\\.${key}: expected object.*, got array`), String(key));
+  }
+  assert.deepEqual(await ws.readJSON(trip, '/plan/dinner.json'), dinner);
+  await run('patch', { path, changes: { 'alternatives+': other('Bar Ten') } });
+  await run('patch', { path, changes: { 'alternatives+': [other('Nook'), other('Cove')] } });
+  assert.deepEqual((await ws.readJSON(trip, '/plan/dinner.json')).alternatives, [other('Bar Ten'), other('Nook'), other('Cove')]);
 });
 
 test("Shiori's file tools put the turn's hand-over on what they write and delete, the plan item a booking's mark takes off too: Undo of it gives both back", async () => {
