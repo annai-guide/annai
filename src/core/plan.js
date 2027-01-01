@@ -446,7 +446,7 @@ export const isRide = (it, booking, kind, at, booked) => {
 };
 /**
  * The plan items that are a booked flight, train or ride itself, at its very start, linked to it or to none; [] for any other booking. They go off the plan
- * as the booking is marked cancelled; where it holds another ride too (otherRides, goesOn), the mark waits until they are deleted (shioriBooking).
+ * as the booking is marked cancelled; where it may hold another ride too (otherRides, goesOn), the mark waits until they are deleted (shioriBooking).
  * @template {{ item: any }} T @param {T[]} items the trip's @param {string} path the booking's @param {any} booking @param {{ fallbackTz: string }} o @returns {T[]}
  */
 export function ridesOf(items, path, booking, { fallbackTz }) {
@@ -463,8 +463,15 @@ export function ridesOf(items, path, booking, { fallbackTz }) {
  */
 export const otherRides = (items, path, booking, { fallbackTz }) => items.filter(({ item: it }) => bookingRef(it?.booking) === path
   && CARRIERS.has(kindOf(it, booking)) && momentOf(it.start, fallbackTz) !== momentOf(booking.start, fallbackTz));
-/** Whether a booking and its ride's item both say an end, and not the same: it may hold more than that ride. @param {any} it @param {any} booking @param {{ fallbackTz: string }} o */
-export const goesOn = (it, booking, { fallbackTz }) => Math.abs(momentOf(it?.end, fallbackTz) - momentOf(booking?.end, fallbackTz)) > 0;
+/**
+ * Whether a booking may hold more than the ride this item is: both say an end and not the same, or the booking itself lasts longer than a day
+ * (RIDE_MAX_MS: a round trip, whatever the item says of its end).
+ * @param {any} it @param {any} booking @param {{ fallbackTz: string }} o
+ */
+export const goesOn = (it, booking, { fallbackTz }) => {
+  const end = momentOf(booking?.end, fallbackTz);
+  return Math.abs(momentOf(it?.end, fallbackTz) - end) > 0 || end - momentOf(booking?.start, fallbackTz) > RIDE_MAX_MS;
+};
 /** The kinds with a day, a place and an end of their own: a plan item of one on a booking of another is not that booking's (anotherThing). */
 const THINGS = new Set(['flight', 'rail', 'car', 'lodging']);
 /**

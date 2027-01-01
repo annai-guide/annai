@@ -265,9 +265,9 @@ export function deletedFiles(deletes, files) {
 
 /** A trip's file.delete entries, oldest first. @param {import('./types.js').Store} store @param {string} id */
 export const deletesOf = (store, id) => store.tx(['events'], 'readonly', (t) => t.listEvents(id, { types: ['file.delete'] }));
-/** The plan items deleted from a trip, as the log keeps them. @param {import('./types.js').Store} store @param {string} id @returns {Promise<{ path: string, item: any }[]>} */
-export const deletedItems = async (store, id) => Promise.all((await deletesOf(store, id)).filter((e) => PLAN_FILE.test(e.data?.path))
-  .map(async (e) => ({ path: e.data.path, item: await blobJSON(store, id, e.data.old, { named: e, quiet: true }) })));
+/** Every earlier version of a trip's plan items, written over or deleted, as the log keeps them. @param {import('./types.js').Store} store @param {string} id @returns {Promise<{ path: string, item: any }[]>} */
+export const earlierItems = async (store, id) => Promise.all((await store.tx(['events'], 'readonly', (t) => t.listEvents(id, { types: ['file.write', 'file.delete'] })))
+  .filter((e) => PLAN_FILE.test(e.data?.path) && e.data.old).map(async (e) => ({ path: e.data.path, item: await blobJSON(store, id, e.data.old, { named: e, quiet: true }) })));
 
 /**
  * What a file's newest Delete took: its entry first, then each entry of the paths that went with it (the deletes marked with the file,

@@ -7,8 +7,8 @@ import { ValidationError, NotFoundError } from '../../core/workspace.js';
 import { photoLine, healRegion, sourceOf } from '../../core/request-photos.js';
 import { readPass } from '../../core/pkpass.js';
 import { fileText } from '../../core/mail.js';
-import { isBookingPath, cancelled, shioriBooking, unalias, checkNote, eq, checkTimes } from '../../core/bookings.js';
-import { tripZoneOf, deletedItems } from '../../core/trip-files.js';
+import { isBookingPath, cancelled, CANCELLED, shioriBooking, unalias, checkNote, eq, checkTimes } from '../../core/bookings.js';
+import { tripZoneOf, earlierItems } from '../../core/trip-files.js';
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
 import { DIR as PACK_DIR } from '../../core/pack/download.js';
@@ -133,21 +133,21 @@ export function activate(annai) {
   const stored = async (scope, folder) => Promise.all((await ws.list(scope, folder)).map(async (/** @type {any} */ f) => ({ path: f.path, item: await ws.readJSON(scope, f.path).catch(() => null) })));
   /**
    * What the plan holds of a booking, asked as she writes "cancelled" on it (shioriBooking), named as she names files. Before a new mark, while the ride's own item
-   * (ridesOf) is in the plan: that item and the other rides, where the booking holds or held one (otherRides; the log keeps a deleted one) or ends at another
-   * time (goesOn); else the own item goes into `gone`. Then the items that are left.
+   * (ridesOf) is in the plan: that item and the other rides, where the booking holds or held one (otherRides, in the plan or in an earlier version of an item)
+   * or may hold more than that ride (goesOn); else the own item goes into `gone`. Then the items that are left.
    * @param {string} scope @param {string} path the booking @param {{ path: string, item: any }[]} gone for takeOff
    */
   const plannedOf = async (scope, path, gone) => {
     const plan = await stored(scope, '/plan/');
-    const deleted = await deletedItems(ws.store, scope);
+    const earlier = await earlierItems(ws.store, scope);
     const o = { fallbackTz: await tripZoneOf(ws, scope) };
     const named = (/** @type {typeof plan} */ xs) => xs.map((x) => `/trip${x.path} (${[x.item.title, x.item.start?.at].filter(Boolean).join(', ')})`).join(' and ');
     return (/** @type {any} */ booking, /** @type {boolean} */ marked) => {
       const own = ridesOf(plan, path, booking, o);
       if (own.length && !marked) {
         const others = otherRides(plan, path, booking, o);
-        // Its own file, deleted at an earlier time and written again (a rebooking), was no other ride.
-        const held = otherRides(deleted, path, booking, o).some((x) => !own.some((y) => y.path === x.path));
+        // Its own file's earlier versions, at another time (a rebooking), were no other ride.
+        const held = otherRides(earlier, path, booking, o).some((x) => !own.some((y) => y.path === x.path));
         if (others.length || held || own.some((x) => goesOn(x.item, booking, o))) return { ride: named(own), others: named(others) };
         gone.push(...own.filter((x) => own.length === 1 || bookingRef(x.item.booking))); // of several, one with no link may be a friend's, which goes
       }
@@ -190,8 +190,10 @@ export function activate(annai) {
     }
     if (!isBookingPath(scope, path)) return undefined;
     const schema = ws.schemaFor(scope, path);
-    const planned = await plannedOf(scope, path, gone);
-    return (before, next) => shioriBooking(before, next, { schema, changes, notes, planned: (booking) => planned(booking, cancelled(before)) });
+    return async (before, next) => {
+      const planned = CANCELLED.test(next?.status) ? await plannedOf(scope, path, gone) : undefined; // the plan and its log are read for the word alone
+      return shioriBooking(before, next, { schema, changes, notes, planned: planned && ((booking) => planned(booking, cancelled(before))) });
+    };
   };
   /**
    * What renames this write's own keys written under other names, before it is merged (the drive-test follow-ups, section 3), with the

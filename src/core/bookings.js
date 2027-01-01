@@ -499,7 +499,7 @@ export function unalias(own, { zones = [], schema, kind, append = false, notes =
 }
 
 /** "Cancelled" as models spell it. */
-const CANCELLED = /^\s*cancell?ed\s*$/i;
+export const CANCELLED = /^\s*cancell?ed\s*$/i;
 
 /** A start's instant, NaN where there is none. @param {any} t */
 const instantOfStart = (t) => instantAt(t?.at, validZone(t?.tz) ? t.tz : 'UTC');
@@ -512,7 +512,7 @@ const startMoved = (a, b) => Math.abs(instantOfStart(a) - instantOfStart(b)) > 0
  * again), else `unverified`, whatever she gave or left out, and the result says so when she gave another word. But `cancelled` is hers to say: a
  * patch that says it is believed; else it ends with another word or none, or with a start that moves to another instant, as that is another flight
  * or table, which must remind. It silences the booking alone, never a plan item: a flight's, a train's or a ride's own item goes off the plan with it, any
- * other when she deletes it. Where the booking holds another ride too, which may be the one that is off, it isn't taken while that own item is in the plan. Either way
+ * other when she deletes it. Where the booking may hold another ride too, which may be the one that is off, it isn't taken while that own item is in the plan. Either way
  * the result names the items in question. A top-level key her write
  * brings that the booking schema in force doesn't list is refused: nothing would read it. Keys already stored never block her. The schema
  * itself stays open, so the user's own edits, Undo, Restore and imports work as before; a plugin adds fields in `fields`, or as properties

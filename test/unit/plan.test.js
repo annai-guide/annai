@@ -1793,12 +1793,18 @@ test('otherRides: the plan items that are another ride on the booking: linked to
   for (const [what, item, is] of cases) assert.equal(otherRides([{ item }], '/bookings/b.json', an124, { fallbackTz: LA }).length === 1, is, what);
 });
 
-test("goesOn: a booking ends at another time than its ride's item only where both say when; the same moment in another zone is the same", () => {
+test("goesOn: a booking may hold more than its ride's item where both say an end and not the same (the same moment in another zone is the same), or where the booking lasts longer than a day, whatever the item says", () => {
   const ends = (/** @type {any} */ item, /** @type {any} */ booking) => goesOn({ end: item }, { end: booking }, { fallbackTz: LA });
   assert.equal(ends(on26('26T11:20'), on26('28T19:40')), true);
   assert.equal(ends(on26('28T19:40'), on26('26T11:20')), true);
   assert.equal(ends(on26('26T11:20'), { at: '2026-11-26T14:20:00-05:00', tz: NY }), false);
   for (const [item, booking] of [[undefined, on26('28T19:40')], [on26('26T11:20'), undefined], [undefined, undefined]]) assert.equal(ends(item, booking), false);
+  const lasts = (/** @type {any} */ item, /** @type {any} */ start, /** @type {any} */ end) => goesOn({ end: item }, { start, end }, { fallbackTz: LA });
+  assert.equal(lasts(undefined, on26('26T09:05'), on26('28T19:40')), true);
+  assert.equal(lasts(on26('28T19:40'), on26('26T09:05'), on26('28T19:40')), true, 'one item for the whole trip');
+  assert.equal(lasts(undefined, on26('26T09:05'), on26('27T09:05')), false, 'a day at most');
+  assert.equal(lasts(undefined, on26('26T09:05'), on26('27T09:06')), true);
+  assert.equal(lasts(undefined, undefined, on26('28T19:40')), false);
 });
 
 test("a cancelled booking is one quiet line on its day, named by it: no Arrive, no nights, no number, no leg, no time to be next; with no time it is under Not on a day. Its plan items are drawn as any item, and a tap on one opens it", () => {
