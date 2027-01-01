@@ -683,6 +683,27 @@ test("delete: only a plan item or a booking says what it held, and only a ride's
   assert.equal(await drop('out'), `Deleted /trip/plan/out.json, which held ${JSON.stringify(out)}.`, 'its booking is gone');
 });
 
+test("delete: nothing is said of a booking where a fixed item left in the plan is its ride, as for a friend's flight at that minute or two items on one booking; a flexible one doesn't stand for it", async () => {
+  const { run, path, flight, out, item, put, drop } = await roundTrip(true);
+  const held = (/** @type {any} */ x) => `Deleted /trip/plan/${x.id}.json, which held ${JSON.stringify(x)}.`;
+  const { booking: _, ...kei } = item('kei', "Kei's flight", out.start, { end: out.end });
+  const seat = item('seat', "Kei's seat", out.start, { end: out.end });
+  await put(out, kei, seat);
+  assert.equal(await drop('kei'), held(kei), "the friend's, with no link");
+  assert.equal(await drop('seat'), held(seat), 'two on one booking');
+  await put({ ...seat, fixed: false });
+  assert.equal(await drop('out'), `${held(out)} ${stillBooked(path)}`);
+  // The friend has a booking of their own, listed first, and its item; the traveller's has no link: its delete names the traveller's booking, not the friend's.
+  await run('write', { path: '/trip/bookings/a-kei.json', content: { ...flight, id: 'a-kei', title: 'AN 130' } });
+  const mine = { ...out, booking: undefined };
+  await put(item('seat', "Kei's flight", out.start, { booking: '/trip/bookings/a-kei.json' }), mine);
+  assert.ok((await drop('out')).endsWith(` ${stillBooked(path)}`));
+  // And the friend's item deleted beside the traveller's with no link, whose ride goes: nothing is said of the friend's booking.
+  const theirs = item('seat', "Kei's flight", out.start, { booking: '/trip/bookings/a-kei.json' });
+  await put(theirs, mine);
+  assert.equal(await drop('seat'), held(theirs));
+});
+
 /**
  * A booked ride, a taxi unless `booked` says else, and its own plan item, written by her as in a test talk, on the real file tools; `reminds` asks the real planOf.
  * @param {any} [booked] over the booking @param {any} [written] over the item
