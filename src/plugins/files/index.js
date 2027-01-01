@@ -12,7 +12,7 @@ import { tripZoneOf, earlierItems, deletesOf } from '../../core/trip-files.js';
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
 import { DIR as PACK_DIR } from '../../core/pack/download.js';
-import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record, lacks, pieceOf, alternativesOf, ridesOf, otherRides, goesOn, bookingRef, momentOf, CARRIERS } from '../../core/plan.js';
+import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record, lacks, pieceOf, alternativesOf, ridesOf, otherRides, goesOn, bookingRef, CARRIERS } from '../../core/plan.js';
 import { mergePatch } from '../../core/patch.js';
 
 export const manifest = {
@@ -145,8 +145,7 @@ export function activate(annai) {
   /**
    * What the plan holds of a booking, asked as she writes "cancelled" on it (shioriBooking), named as she names files. Before a carrier's new mark, if its own item
    * (ridesOf) is in the plan: that item and the other rides, where the booking holds or held one (otherRides, in the plan or in an earlier version of an item)
-   * or may hold more than that ride (goesOn, of the booking as written, and as stored where the write takes the end off or cuts it); else the own item goes into
-   * `gone`. Then the items that are left.
+   * or may hold more than that ride (goesOn); else the own item goes into `gone`. Then the items that are left.
    * @param {string} scope @param {string} path the booking @param {{ path: string, item: any }[]} gone for takeOff
    */
   const plannedOf = async (scope, path, gone) => {
@@ -154,15 +153,13 @@ export function activate(annai) {
     const earlier = await earlierItems(ws.store, scope);
     const o = { fallbackTz: await tripZoneOf(ws, scope) };
     const named = (/** @type {typeof plan} */ xs) => xs.map((x) => `/trip${x.path} (${[x.item.title, x.item.start?.at].filter(Boolean).join(', ')})`).join(' and ');
-    return (/** @type {any} */ booking, /** @type {any} */ before) => {
+    return (/** @type {any} */ booking, /** @type {boolean} */ marked) => {
       const own = ridesOf(plan, path, booking, o);
-      if (own.length && !cancelled(before) && CARRIERS.has(booking.kind)) {
+      if (own.length && !marked && CARRIERS.has(booking.kind)) {
         const others = otherRides(plan, path, booking, o);
         // Its own file's earlier versions, at another time (a rebooking), were no other ride.
         const held = otherRides(earlier, path, booking, o).some((x) => !own.some((y) => y.path === x.path));
-        // The end as stored counts too where this write takes it off or cuts it, for an item that was its ride as stored (a retimed one wasn't).
-        const cut = !(momentOf(booking.end, o.fallbackTz) >= momentOf(before?.end, o.fallbackTz));
-        if (others.length || held || own.some((x) => goesOn(x.item, booking, o) || (cut && goesOn(x.item, before, o) && ridesOf([x], path, before, o).length))) return { ride: named(own), others: named(others) };
+        if (others.length || held || own.some((x) => goesOn(x.item, booking, o))) return { ride: named(own), others: named(others) };
         gone.push(...own.filter((x) => own.length === 1 || bookingRef(x.item.booking))); // of several, one with no link may be a friend's, which goes
       }
       return { items: named(plan.filter((x) => !gone.includes(x) && (own.includes(x) || bookingRef(x.item?.booking) === path))) };
@@ -210,7 +207,7 @@ export function activate(annai) {
     const schema = ws.schemaFor(scope, path);
     return async (before, next) => {
       const planned = CANCELLED.test(next?.status) ? await plannedOf(scope, path, gone) : undefined; // the plan and its log are read for the word alone
-      return shioriBooking(before, next, { schema, changes, notes, planned: planned && ((booking) => planned(booking, before)) });
+      return shioriBooking(before, next, { schema, changes, notes, planned: planned && ((booking) => planned(booking, cancelled(before))) });
     };
   };
   /**

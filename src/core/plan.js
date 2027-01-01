@@ -53,7 +53,7 @@ export const BOOKING_FILE = /^\/bookings\/[^/]+\.json$/;
 export const fixedWords = (fixed, { unsure, kind, booked }) => /* en */ [isSpot({ kind }) ? 'spot, passed on the road' : '', fixed ? (booked && !unsure ? 'booked for this time' : "can't be moved") : fixed === null ? 'booked' : '', unsure ? 'not sure the time was read right' : ''].filter(Boolean).join('; ');
 
 /** A stored time as an instant: in its own zone when annai knows it, else the fallback's. @param {any} t @param {string} fallbackTz */
-export const momentOf = (t, fallbackTz) => instantAt(t?.at, validZone(t?.tz) ? t.tz : fallbackTz);
+const momentOf = (t, fallbackTz) => instantAt(t?.at, validZone(t?.tz) ? t.tz : fallbackTz);
 
 /**
  * Whether a time a plan row shows is one Shiori isn't sure of, as the screens mark it (checkOf): one of those times is the same moment as
