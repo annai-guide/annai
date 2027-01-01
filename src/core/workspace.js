@@ -26,7 +26,7 @@ export function notJSON(e) {
  *   each entry of one operation over several files (Delete in Files: the file, its bookings and plan items), so Restore brings them all back; name: what the user knew the file by (its short name), on its delete, as the name goes with the file
  *   over: the version this write may take the place of, by its hash (null: none), checked in the write's own transaction: another there stops it (ChangedError);
  *   guard: for a JSON file, called inside the path's lock with what is stored (undefined if nothing, or not JSON) and the
- *   value about to be stored, read as the format check reads it; what it returns is stored, and what it throws stops the write
+ *   value about to be stored, read as the format check reads it; what it returns, or resolves to, is stored, and what it throws stops the write
  * @typedef {{ op: 'write'|'delete', scope: string, path: string, entry?: FileEntry }} Change
  * @typedef {{ hash: string, type: string, size: number, bytes?: Uint8Array }} Version
  * @typedef {{ seq: number, ts: number, actor: string, type: string, old: string | null, new: string | null, was?: { old?: string, new?: string } }} HistoryEntry
@@ -301,7 +301,7 @@ export class Workspace {
     if (opts.guard && type === 'application/json') {
       // Inside the path's lock (write and patch hold it), so nothing changes the file between this read and the write.
       const next = parseJSON(path, bytes);
-      const value = opts.guard(await this.readJSON(scope, path).catch(() => undefined), next);
+      const value = await opts.guard(await this.readJSON(scope, path).catch(() => undefined), next);
       if (value !== next) bytes = contentBytes(value);
     }
     if (type === 'application/json') this.#validateJSON(scope, path, bytes);

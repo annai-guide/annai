@@ -80,7 +80,7 @@ export const BOOKING_SCHEMA = {
     id: { type: 'string', minLength: 1 },
     // A ferry, a bus and a coach are kinds of their own (booking-next), so a booked ride ends where it arrives, as a train's does.
     kind: { enum: ['flight', 'lodging', 'car', 'rail', 'ferry', 'bus', 'coach', 'event', 'restaurant', 'other'] },
-    status: { enum: ['unverified', 'confirmed'] },
+    status: { enum: ['unverified', 'confirmed', 'cancelled'] }, // the last is the traveller's word, through Shiori (bookings.js cancelled)
     source: { type: 'string', pattern: '^/' }, // the file it was read from, if any
     title: { type: 'string' },
     start: TIME,

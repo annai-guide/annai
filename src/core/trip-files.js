@@ -3,9 +3,11 @@ import { cut } from './web-search.js';
 import { isPhotoType } from './photos.js';
 import { sortWords } from './intl.js';
 import { bookingRef, record, planRows, BOOKING_FILE, PLAN_FILE } from './plan.js';
+import { cancelled } from './bookings.js';
 import { filesToRead } from './handover.js';
 import { validZone, deviceZone, dayIn, instantAt } from './time.js';
 import { inTrip, isGivenFile } from './paths.js';
+import { blobJSON } from './reach.js';
 import { isDate } from './schema.js';
 import { NotFoundError, notJSON } from './workspace.js';
 import { timedOf } from './live/plan-watches.js';
@@ -224,14 +226,15 @@ export function fileDetails(t, path) {
 }
 
 /**
- * What Delete removes for a details screen: the file, each booking, every plan item shown, once each.
+ * What Delete removes for a details screen: the file, each booking, every plan item shown, once each; none of a cancelled booking's, as what is still
+ * in the plan reminds (a new flight on the old link).
  * @param {Details} d @returns {{ file: string | null, bookings: string[], items: string[] }}
  */
 export function deletionOf(d) {
   return {
     file: d.file?.path ?? null,
     bookings: d.blocks.map((b) => b.path),
-    items: [...new Set([...d.blocks.flatMap((b) => b.items.map((i) => i.path)), ...d.made.map((i) => i.path)])],
+    items: [...new Set([...d.blocks.flatMap((b) => (cancelled(b.booking) ? [] : b.items.map((i) => i.path))), ...d.made.map((i) => i.path)])],
   };
 }
 
@@ -262,6 +265,9 @@ export function deletedFiles(deletes, files) {
 
 /** A trip's file.delete entries, oldest first. @param {import('./types.js').Store} store @param {string} id */
 export const deletesOf = (store, id) => store.tx(['events'], 'readonly', (t) => t.listEvents(id, { types: ['file.delete'] }));
+/** Every earlier version of a trip's plan items, written over or deleted, as the log keeps them. @param {import('./types.js').Store} store @param {string} id @returns {Promise<{ path: string, item: any }[]>} */
+export const earlierItems = async (store, id) => Promise.all((await store.tx(['events'], 'readonly', (t) => t.listEvents(id, { types: ['file.write', 'file.delete'] })))
+  .filter((e) => PLAN_FILE.test(e.data?.path) && e.data.old).map(async (e) => ({ path: e.data.path, item: await blobJSON(store, id, e.data.old, { named: e, quiet: true }) })));
 
 /**
  * What a file's newest Delete took: its entry first, then each entry of the paths that went with it (the deletes marked with the file,

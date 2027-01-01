@@ -112,6 +112,12 @@ test('deletionOf: the file, its bookings, and every plan item shown, once each',
   assert.deepEqual(deletionOf(/** @type {any} */ (fileDetails(two, '/files/trip.ics'))), { file: '/files/trip.ics', bookings: [], items: ['/plan/ics-a-1.json'] });
 });
 
+test('deletionOf, a cancelled booking: it and its file go, and none of its plan items, as what is still in the plan reminds; of the other bookings of that file all goes', () => {
+  const off = { ...two, bookings: two.bookings.map((b) => (b.path === '/bookings/out.json' ? { ...b, booking: { ...b.booking, status: 'cancelled' } } : b)),
+    items: [...two.items, { path: '/plan/fly-out.json', item: { title: 'AN 130', kind: 'flight', booking: '/trip/bookings/out.json' } }] };
+  assert.deepEqual(deletionOf(/** @type {any} */ (fileDetails(off, '/files/flight.pdf'))), { file: '/files/flight.pdf', bookings: ['/bookings/out.json', '/bookings/back.json'], items: ['/plan/fly-home.json'] });
+});
+
 test('a date-only start is that day, whatever the zone', () => {
   const t = { ...two, fallbackTz: 'America/Los_Angeles', bookings: [], items: [{ path: '/plan/x.json', item: { title: 'Day trip', start: { at: '2026-11-23' } }, source: '/files/trip.ics' }] };
   assert.deepEqual(fileDetails(t, '/files/trip.ics')?.made.map((p) => p.day), ['2026-11-23']);

@@ -553,7 +553,7 @@ export class Live {
 
   /** Cancels one of her watches (spec §7.2 watch.cancel). @param {string} scope @param {string} id @returns {Promise<string>} */
   async cancelWatch(scope, id) {
-    if (String(id).startsWith('plan:')) throw new Error(/* en */ `${id} is one of the plan's own reminders: it follows the plan. To move it, change the plan item's time, and its booking's too for a booked flight, train or ride (the booking alone where there is no item). To stop it, remove the plan item. Only a booked flight, train, ferry, bus, coach or taxi is still reminded of from its booking; removing the booking is all that stops that, so if the booking stays, tell them it will still come.`);
+    if (String(id).startsWith('plan:')) throw new Error(/* en */ `${id} is one of the plan's own reminders: it follows the plan. To move it, change the plan item's time, and its booking's too for a booked flight, train or ride (the booking alone where there is no item). To stop it, remove the plan item. Only a booked flight, train, ferry, bus, coach or taxi is still reminded of from its booking: one they say is cancelled stops when you patch the booking's status to cancelled, any other only when its booking is removed, so if the booking stays as it is, tell them it will still come.`);
     return this.#run(async () => {
       const w = (await this.#hers(scope)).find((x) => x.id === id);
       if (!w) throw new Error(/* en */ `There is no watch ${id} here. watch_list shows them.`);

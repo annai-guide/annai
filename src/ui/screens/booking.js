@@ -1,7 +1,7 @@
 import { h, crumb, t, tc, twoStep } from '../dom.js';
 import { bookingFacts, BOOKING_KINDS, fileHref, bookingHref, itemHref, day, fileLine, wording } from '../format.js';
-import { checkOf } from '../../core/bookings.js';
-import { pieceWords } from '../../core/plan.js';
+import { cancelled, checkOf } from '../../core/bookings.js';
+import { partName, pieceWords } from '../../core/plan.js';
 import { readAppSettings } from '../../core/settings.js';
 import { normPath, inTrip, isGivenFile } from '../../core/paths.js';
 import { readTripFiles, fileDetails } from '../../core/trip-files.js';
@@ -44,7 +44,10 @@ export async function renderBooking(ctx, route) {
   /** @param {import('../../core/trip-files.js').Block} b */
   const unsureTitle = (b) => checkOf(b.booking).fields.includes('title');
   /** @param {import('../../core/trip-files.js').Block} b */
-  const kindDay = (b) => [kindOf(b), b.day ? day(b.day, true) : null].filter(Boolean).join(' · ');
+  const kindDay = (b) => {
+    const words = [kindOf(b), b.day ? day(b.day, true) : null].filter(Boolean).join(' · ');
+    return cancelled(b.booking) ? partName(words, { kind: '', part: 'off' }) : words;
+  };
   const heading = file?.name ?? (titleOf(blocks[0]) || kindOf(blocks[0])); // no file means the one booking it is
   /** Her words, marked with their language: a piece on an item (plan ahead). */
   const mine = wording(await readAppSettings(ctx.ws), true);

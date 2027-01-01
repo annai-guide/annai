@@ -385,6 +385,52 @@ test("a read that fails on an item's or a booking's details is said as an error,
   k.live.dispose();
 });
 
+test("a cancelled flight on the screens: the Itinerary's one line for it opens its booking, whose code stays; its plan item is next, in Driving and in the saved calendar while it is there, its own screen calling it booked as any item's, and in none of them once it is deleted", async (t) => {
+  const AIRPORT = { name: 'Test Airport', ...MONTEREY };
+  const booking = { id: 'an124', kind: 'flight', status: 'cancelled', title: 'AN 124', start: { at: iso('10:00'), tz: LA }, place: AIRPORT, confirmation: 'QH7L2M', unsure: [] };
+  const fly = item('10:00', null, { title: 'Fly to Monterey', kind: 'flight', fixed: true, place: AIRPORT, piece: 'Sit on the left.', booking: '/trip/bookings/an124.json' });
+  // A hotel booked with the flight, which still stands, links the same booking.
+  const inn = item('15:00', null, { title: 'Gull Inn', kind: 'lodging', fixed: true, place: { name: 'Gull Inn', ...RIVER_INN }, booking: '/trip/bookings/an124.json' });
+  const k = await kit({ plan: { fly, lunch: LUNCH, inn }, bookings: { an124: booking } });
+  const own = await renderItem(k.ctx, { parts: ['trip', k.trip, 'item'], params: { path: '/plan/fly.json' } });
+  assert.match(own.textContent, /annai says it by itself while it is on screen, with GPS on\..*Booked: AN 124/);
+  assert.doesNotMatch(own.textContent, /Cancelled/);
+  const next = /** @type {any} */ (await nextLine(k.ctx, k.trip));
+  assert.equal(next.textContent, 'Next: 10:00 Fly to Monterey');
+  assert.deepEqual(road(await renderDrive(k.ctx)).stops, ['1 Test Airport', '2 Cliffside Diner', '3 Gull Inn']);
+  await k.ws.delete(k.trip, '/plan/fly.json', { author: 'shiori' });
+  await until(() => next.textContent === 'Next: 12:00 Lunch', `deleted: ${next.textContent}`);
+  assert.deepEqual(road(await renderDrive(k.ctx)).stops, ['Cliffside Diner', 'Gull Inn']);
+  const plan = await renderPlan(k.ctx, { parts: ['trip', k.trip, 'plan'] });
+  const line = plan.querySelector('.night').querySelector('a');
+  const at = (/** @type {any} */ a) => Object.fromEntries(new URLSearchParams(String(a.href ?? a.getAttribute('href')).split('?')[1]));
+  assert.deepEqual([plan.querySelectorAll('.night').length, line.textContent, at(line).path], [1, 'Cancelled · AN 124', '/bookings/an124.json']);
+  assert.deepEqual(plan.querySelectorAll('.what').map((/** @type {any} */ a) => a.querySelector('.name').textContent), ['Lunch', 'Gull Inn']);
+  const details = await renderBooking(k.ctx, { parts: ['trip', k.trip, 'booking'], params: { path: '/bookings/an124.json' } });
+  assert.match(details.textContent, /Cancelled · Flight · Fri, Nov 27.*QH7L2M/);
+  assert.deepEqual(details.querySelectorAll('li').map((/** @type {any} */ li) => li.querySelector('a').textContent), ['Gull Inn · Fri, Nov 27']);
+  /** @type {File[]} */
+  const shared = [];
+  for (const [name, value] of /** @type {const} */ ([['canShare', () => true], ['share', async (/** @type {{ files: File[] }} */ x) => { shared.push(...x.files); }]])) Object.defineProperty(navigator, name, { value, configurable: true });
+  t.after(() => { for (const name of ['canShare', 'share']) delete /** @type {any} */ (navigator)[name]; });
+  await plan.querySelectorAll('button').find((/** @type {any} */ b) => b.textContent === 'Add to calendar').tap();
+  assert.deepEqual((await shared[0].text()).match(/SUMMARY:.*/g)?.map((x) => x.trim()).sort(), ['SUMMARY:Gull Inn', 'SUMMARY:Lunch']);
+  // On after all: the flight is next again, from its booking.
+  await k.ws.patch(k.trip, '/bookings/an124.json', { status: 'unverified' }, { author: 'shiori' });
+  await until(() => next.textContent === 'Next: 10:00 AN 124', `back: ${next.textContent}`);
+  k.live.dispose();
+});
+
+test("the way home that still goes isn't called cancelled on its own screen: one booking holds both ways and is marked for the way out, and the way home's item calls it booked", async () => {
+  const booking = { id: 'an124', kind: 'flight', status: 'cancelled', title: 'AN 124 and AN 125', start: { at: iso('10:00'), tz: LA }, confirmation: 'QH7L2M', unsure: [] };
+  const back = item('17:20', null, { title: 'Fly home', kind: 'flight', fixed: true, booking: '/trip/bookings/an124.json' });
+  const k = await kit({ plan: { back }, bookings: { an124: booking } });
+  const own = await renderItem(k.ctx, { parts: ['trip', k.trip, 'item'], params: { path: '/plan/back.json' } });
+  assert.match(own.textContent, /Booked: AN 124 and AN 125/);
+  assert.doesNotMatch(own.textContent, /Cancelled/);
+  k.live.dispose();
+});
+
 test("Driving doesn't size the dock: the shell does, by the address on show, so a Driving left while it was still being built leaves no big dock behind", async () => {
   const k = await kit({ plan: { lunch: LUNCH } });
   await renderDrive(k.ctx);

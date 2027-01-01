@@ -132,6 +132,17 @@ test("the compact view lists today's ends of things over several days at their t
   assert.doesNotMatch(view, /Pick up|day \d of/);
 });
 
+test("a cancelled booking is no part of the plan Koe is told, but a plan item still there is; and her list of bookings says that it is cancelled, but for what is still on the plan, beside its code, in place of what to check", async () => {
+  const k = await agentKit([[{ text: '' }]], { open: true });
+  const write = (/** @type {string} */ path, /** @type {any} */ v) => k.ws.write(k.trip, path, v, { author: 'user' });
+  await write('/bookings/an124.json', { id: 'an124', kind: 'flight', status: 'cancelled', unsure: ['start'], title: 'AN 124', start: at('2026-11-26T14:00:00'), confirmation: 'QH7L2M' });
+  await write('/plan/fly.json', { id: 'fly', title: 'Fly home', kind: 'flight', fixed: true, booking: '/trip/bookings/an124.json', start: at('2026-11-26T17:00:00') });
+  const view = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null });
+  assert.match(view, /\ntime\tkind\ttitle\tcheck\tconfirmation\n14:00\tflight\tAN 124\tcancelled, but for what is still on the plan\tQH7L2M\n/);
+  assert.match(view, /\n17:00\tFly home\t/);
+  assert.equal(view.match(/AN 124/g)?.length, 1);
+});
+
 test("a car rental of kind car on a flight's booking with no times ends as a car in Koe's view, as on the Plan and in the reminders: \"Return · Car rental\" at its place, not a flight's \"Arrive\" with none", async () => {
   const k = await agentKit([[{ text: '' }]], { open: true });
   const write = (/** @type {string} */ path, /** @type {any} */ v) => k.ws.write(k.trip, path, v, { author: 'user' });

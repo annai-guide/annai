@@ -54,6 +54,50 @@ test("shioriBooking: status is annai's own: unverified, or confirmed where the s
   assert.equal(shioriBooking(b, 'text'), 'text');
 });
 
+test("shioriBooking: cancelled is hers to write, in the spellings models use; a patch that says it is believed, else it ends with another word or none, or a start moved to another instant, since a flight at another time is another flight and must remind; the result says which, and names what still reminds; it isn't taken where the plan says that the mark would silence a ride that may be on", () => {
+  const LA = 'America/Los_Angeles';
+  const flight = { id: 'an124', kind: 'flight', title: 'AN 124', start: { at: '2026-11-26T09:05:00-08:00', tz: LA }, unsure: [] };
+  const off = { ...flight, status: 'cancelled' };
+  /** The status annai keeps, and what the result says of it. @param {any} before @param {any} next @param {any} [changes] a patch's; none for a whole write */
+  const write = (before, next, changes) => {
+    /** @type {string[]} */
+    const notes = [];
+    const { status } = shioriBooking(before, next, { changes, notes });
+    return [status, notes.map((n) => /^(It is cancelled|It is on again|A booking's status is annai's own)/.exec(n)?.[1]).filter(Boolean).join()];
+  };
+  for (const before of [undefined, { ...flight, status: 'unverified' }, { ...flight, status: 'confirmed' }]) {
+    for (const word of ['cancelled', 'canceled', ' Cancelled ', 'CANCELED']) assert.deepEqual(write(before, { ...flight, status: word }), ['cancelled', 'It is cancelled'], word);
+    for (const word of ['void', 'refunded', 'not cancelled']) assert.deepEqual(write(before, { ...flight, status: word }), [before?.status ?? 'unverified', "A booking's status is annai's own"], word);
+  }
+  // Changed in anything else it stays, its start written another way too, in another zone or offset as well; a new title and code alone are no new flight, and the result says it is still off.
+  const written = [{ at: '2026-11-26T09:05', tz: LA }, { at: '2026-11-26T12:05:00-05:00', tz: 'America/New_York' }, { at: '2026-11-26T17:05:00Z', tz: 'UTC' }];
+  for (const next of [off, { ...off, confirmation: 'QH7L2M' }, ...written.map((start) => ({ ...off, start }))]) assert.deepEqual(write(off, next), ['cancelled', 'It is cancelled'], JSON.stringify(next.start));
+  // A start filled in where there was none moves nothing.
+  const { start: _, ...undated } = off;
+  assert.deepEqual(write(undated, off), ['cancelled', 'It is cancelled']);
+  // Back on: another word, none, or another start, whatever stands in status.
+  for (const next of [{ ...off, status: 'unverified' }, { ...off, status: 'confirmed' }, flight, { ...off, start: { at: '2026-11-26T18:40:00-08:00', tz: LA } }]) assert.deepEqual(write(off, next), ['unverified', 'It is on again']);
+  // Marked and moved in one write, or moved by a patch that says it again: what she says now counts. A whole write that only carries the word along ends it, as above.
+  const later = { start: { at: '2026-11-26T18:40:00-08:00', tz: LA } };
+  assert.deepEqual(write({ ...flight, status: 'unverified' }, { ...off, ...later }), ['cancelled', 'It is cancelled']);
+  assert.deepEqual(write(off, { ...off, ...later }, { status: 'cancelled', ...later }), ['cancelled', 'It is cancelled']);
+  assert.deepEqual(write(off, { ...off, ...later }, later), ['unverified', 'It is on again']);
+  // What the plan holds of it goes into the result: with the ride's own item and another ride on it the mark isn't taken, and the ride is named, with the others still in the plan; else what is left is named, if anything.
+  const said = (/** @type {any} */ before, /** @type {any} */ plan) => {
+    /** @type {string[]} */
+    const notes = [];
+    const { status } = shioriBooking(before, off, { notes, planned: () => plan });
+    return [status, notes[0]];
+  };
+  const head = 'It is cancelled: its code stays, and annai reminds them of nothing from the booking itself (AN 124, 2026-11-26T09:05:00-08:00).';
+  assert.deepEqual(said(flight, { items: '' }), ['cancelled', head]);
+  assert.deepEqual(said(flight, { items: '/trip/plan/a.json (A)' }), ['cancelled', `${head} It still reminds them of /trip/plan/a.json (A). Delete the item of each that is off.`]);
+  for (const before of [undefined, flight]) {
+    assert.deepEqual(said(before, { ride: '/trip/plan/a.json (A)', others: '/trip/plan/b.json (B)' }), ['unverified', 'Not marked cancelled: it holds the rides /trip/plan/a.json (A) and /trip/plan/b.json (B), and the mark would silence the first. Delete the item of each that is off. If the first is off, then write cancelled again, or annai goes on reminding of it.']);
+    assert.deepEqual(said(before, { ride: '/trip/plan/a.json (A)', others: '' }), ['unverified', 'Not marked cancelled: it holds more than the ride /trip/plan/a.json (A), and the mark would silence that one. If it is on, nothing more is needed. If it is off, delete its item, then write cancelled again, or annai goes on reminding of it.']);
+  }
+});
+
 test("checkWords: a booking's check as a model is shown it, from what the screens mark (checkOf); nothing when nothing is marked", () => {
   assert.equal(checkWords({ status: 'confirmed' }), '');
   assert.equal(checkWords({ status: 'unverified', unsure: [] }), '', 'one of hers she is sure of');
