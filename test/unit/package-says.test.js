@@ -91,7 +91,8 @@ test('the install screen of another place names the providers that installing fr
   const counted = [];
   const llm = { keptCount: async (/** @type {any} */ o) => { counted.push(o); return { turns: 2, waiting: 0, days: 55, who: ['Maple'] }; } };
   const lines = await shown(() => renderPluginInstall({ plugins: k.host, llm, go() {} }));
-  assert.ok(lines.some((l) => l.endsWith('Installing fresh also removes Maple LLM and Maple LLM (2), with their keys and models.')), lines.join('\n'));
+  // In the order of their ids: two made in one millisecond, as here, may stand either way round.
+  assert.ok(lines.some((l) => /Installing fresh also removes (Maple LLM and Maple LLM \(2\)|Maple LLM \(2\) and Maple LLM), with their keys and models\.$/.test(l)), lines.join('\n'));
   assert.ok(lines.includes("First, annai asks Maple to delete the 2 turns of your conversations it keeps; any it can't in 10 seconds, Maple keeps until they expire, up to 55 days."), lines.join('\n'));
   assert.deepEqual(counted, [{ plugin: 'maple-llm' }]);
 });

@@ -1451,19 +1451,33 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a real trip hits it.
 - **Approved:** 2026-12-23, chief's decision C1164 (not the user's words), Q-HP option (a); undo: "the plan item's time wins". Reworded 2026-12-25: chief's decision C1399 (not the user's words). annai's line at an item's end: 2026-12-26, chief's decision C1487 (not the user's words). Driving's list: 2026-12-31, chief's decision C1934 (not the user's words); undo: "build it: Driving leaves out a departure whose item says it has gone".
 
-### A cancelled flight's booking left in place still speaks
+### A flight the traveller says is cancelled can still be reminded of
 - **Kind:** known limitation.
-- **What the traveller sees:** the flight is rebooked and the old booking stays beside the new one: the old one's reminders come beside the new one's. If neither has a plan item and the new one leaves less than two hours after the old one would land (or would leave, when it has no end), it is read as a connection, with no "Leave soon" for it. A plan item that is no flight and starts after the old one would land waits for that landing, so its "Leave soon" can come late. The same rule between two real bookings: where only one of a flight and its connection has a plan item, the connection gets "Leave soon" while the traveller is still in the air (3 of 12 test runs of a change of planes on Gemini 3.5 Flash-Lite, none on Claude, 2026-12-23). A booked flight that isn't the traveller's own counts too: a plan item to meet it gets no "Leave soon" before it lands.
-- **Why:** a booking has no cancelled state, and a booked ride with no plan item waits, as a connection, only for other booked rides with none, so that a flight's own item left at its old time can't silence the new one.
-- **Revisit when:** a booking gets a cancelled state.
-- **Approved:** 2026-12-23, chief's decision C1165 (not the user's words), Q-HQ option (a); undo: "build the cancelled state for bookings". Its last two cases (a connection where only one of the two flights has a plan item; a flight that isn't the traveller's): C1175, the same day, chief's too; undo for the second: "annai must know whose flight it is".
+- **What the traveller sees:** a flight, a train or another ride they said is cancelled is still reminded of where Shiori didn't mark its booking, or stopped halfway; taking it off the Itinerary and telling her once more ends it. In the plain case one write of hers is enough (test talks, 2027-01-01, on a small free model: 0 of 30 still reminded). Where one booking holds two rides, there and back or a change of planes, and only one is off, she has to take that one's plan item off: on the small model the cancelled one still reminded in 19 of 50 talks; the one that still goes was reminded of in every talk. The same goes for a single ride of more than a day, and for a booking that another ride's plan item was once linked to. Where two bookings hold the same flight, one for each traveller, annai reminds until both are marked. A cancelled dinner, tour or taxi is reminded of while its plan item stays; where a taxi's item links no booking and she only deletes the item, it is reminded of from its booking, without a word to her. On an older annai, which doesn't know the word, the reminders come again.
+- **Why:** annai takes the word only from her or the traveller, never from a mail or a pass by itself; and where a booking doesn't say which of its rides is off, it goes on reminding rather than fall silent about one that goes.
+- **Revisit when:** a traveller is sent off to a cancelled ride, or a count shows her finishing it.
+- **Approved:** 2027-01-01, chief's decision C1998 (not the user's words), Q-LA part 1, in place of "A cancelled flight's booking left in place still speaks" (C1165); undo: "a booking with two rides: she finishes the cancellation on small models too".
+
+### Marking a booking cancelled can take off something that is still on
+- **Kind:** known limitation.
+- **What the traveller sees:** where one booking holds two rides, the other ride has no plan item linked to the booking and had none that this phone's log knows of (a trip sent by someone comes without its log), and the booking doesn't show that it goes on (it gives no later arrival, or within a day the first ride's plan item gives no end, or one plan item stands for both), marking it takes the first ride off the Itinerary, though it still goes; where the first ride has no plan item of its own on the Itinerary (it never had one, or it was written over), its reminder stops. A new ride that leaves at the very same minute as the cancelled one, written in before the mark, goes with it. None of the 445 booked rides of the kept test runs is so. And she can mark a booking they didn't name: in 1 of 610 test talks, told of a cancelled train, she marked the hotel's too and didn't say so. Its check-out and its nights, and a check-in with no plan item of its own, are then no longer on the Itinerary; a line "Cancelled · …" stands on its first day and opens the booking with its code. Where one booking holds seats for two and only one of them is cancelled, marking it silences the ride for both. Telling her, or Restore this version in its History, brings it back.
+- **Why:** the booking doesn't say that it holds a second ride, and nothing else does either. A word more in the result would be read at each right mark too, and a rewording had made her stop halfway in 8 of 10 talks where the words before it had not (2027-01-01).
+- **Revisit when:** a traveller misses a ride this way, or a count shows her marking the wrong booking more often.
+- **Approved:** 2027-01-01, chief's decision C1999 (not the user's words; the user is told), Q-LA part 2; undo: "a cancelled mark takes nothing off the Itinerary without asking".
+
+### A connection can be told to leave while the traveller is in the air
+- **Kind:** known limitation.
+- **What the traveller sees:** where only one of a flight and its connection has a plan item, the connection gets "Leave soon" while they are still in the air (3 of 12 test runs of a change of planes on Gemini 3.5 Flash-Lite, none on Claude, 2026-12-23). A booked flight that isn't the traveller's own counts too: a plan item to meet it gets no "Leave soon" before it lands.
+- **Why:** a booked ride with no plan item waits, as a connection, only for other booked rides with none, so that a flight's own item left at its old time can't silence the new one; and nothing in a booking says whose flight it is.
+- **Revisit when:** a traveller is told to leave while in the air.
+- **Approved:** 2026-12-23, chief's decision C1175 (not the user's words); as an entry of its own 2027-01-01, chief's decision C2000, Q-LA part 3; undo: "annai must know whose flight it is".
 
 ### A booked ride you keep can't be silenced
 - **Kind:** known limitation.
-- **What the traveller sees:** a booked flight, train, ferry, bus, coach or taxi is reminded of from its booking when no plan item stands for it, so taking its item off the plan, or making it flexible, no longer stops its reminders. Only removing the booking does; Shiori is told so when she tries to cancel the reminder.
+- **What the traveller sees:** a booked flight, train, ferry, bus, coach or taxi is reminded of from its booking when no plan item stands for it, so taking its item off the plan, or making it flexible, no longer stops its reminders. Only removing the booking does, or telling Shiori that it is cancelled; she is told so when she tries to cancel the reminder.
 - **Why:** silencing one reminder of a booking is not built.
 - **Revisit when:** somebody asks for it.
-- **Approved:** 2026-12-23, chief's decision C1166 (not the user's words), Q-HR option (a); undo: "let me silence a booked ride".
+- **Approved:** 2026-12-23, chief's decision C1166 (not the user's words), Q-HR option (a); undo: "let me silence a booked ride". The clause on a cancelled one 2027-01-01, chief's decision C2001, Q-LA part 4.
 
 ### A booked train, ferry or coach with no plan item and no place says only "In 15 min"
 - **Kind:** known limitation.
