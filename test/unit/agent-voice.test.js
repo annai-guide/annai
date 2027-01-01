@@ -3782,7 +3782,7 @@ test('controls for speak then ask: with sleep in the reply, and with voice off, 
   const off = await agentKit([[{ toolCalls: speakAsk }, say('Lunch it is.')]], { voice: { mode: 'off' } });
   off.agent.send('Lunch?');
   await until(() => off.agent.pendingId !== null);
-  assert.equal((await results(off, 'speak'))[0].data.content, "Shown on screen. Voice is off, so you didn't listen; the user may type.");
+  assert.equal((await results(off, 'speak'))[0].data.content, 'Shown on screen. Voice is off, so nothing listens: what they type next wakes you. Call sleep if you have nothing left to do, also when you asked them something.');
   off.agent.answer(/** @type {string} */ (off.agent.pendingId), 'Yes');
   await idleAtOnce(off);
   assert.equal((await results(off, 'ask'))[0].data.content, 'The user chose: Yes');
@@ -3880,4 +3880,36 @@ test("Try again, a while after the card, is waited for as the line was: an uploa
   const sent = k.requests[before].messages.flatMap((/** @type {any} */ m) => m.parts).map((/** @type {any} */ p) => p.text ?? '').join('\n');
   assert.match(sent, /what was said/);
   assert.ok(!sent.includes(NOT_TRANSCRIBED), sent);
+});
+
+// What comes between two lines of hers with voice on starts anew the count that ends her turn at the second (spec §6.6): words of theirs, the same each time too.
+for (const way of ['said', 'typed into her listening']) {
+  test(`one Shiori, voice on, the same words ${way} after each line: she goes on answering them`, async (t) => {
+    useClock(t);
+    const speak = (/** @type {string} */ text) => ({ toolCalls: [{ name: 'speak', input: { text } }] });
+    const k = await agentKit([[speak('Tacos?'), speak('The first one?'), speak('Shall I add it?'), say('Added.')]], { voice: { speechIn: ['m-hear'], hears: ['yes'] } });
+    k.agent.send('Where should we eat?');
+    for (let i = 1; i <= 3; i++) {
+      await until(() => k.agent.state.name === 'listening' && k.requests.length === i);
+      if (way === 'said') await hear(k, 'first-one');
+      else k.agent.send('yes', { typed: true });
+      await until(() => k.requests.length === i + 1);
+    }
+    await idleAtOnce(k);
+    assert.deepEqual([(await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text), k.notices], [['Tacos?', 'The first one?', 'Shall I add it?', 'Added.'], []]);
+  });
+}
+
+// "I've added your flight" beside a write that failed: silence ended her turn before she read the error, and nothing was saved (spec §7.1, §10.4).
+test('one Shiori, voice on: a line after a call of its reply failed doesn\'t listen, and she reads the error at once; after calls that went through it listens', async (t) => {
+  useClock(t);
+  const speak = (/** @type {string} */ text) => ({ name: 'speak', input: { text } });
+  const run = async (/** @type {any} */ first) => {
+    const k = await agentKit([[{ toolCalls: [first, speak('Added your flight.')] }, { toolCalls: [speak('It did not save.')] }]], { voice: {} });
+    k.agent.send('Our flight.');
+    await idleAtOnce(k);
+    return [k.requests.length, ...(await results(k, 'speak')).map((/** @type {any} */ e) => e.data.content)];
+  };
+  assert.deepEqual(await run({ name: 'write', input: { path: '/nowhere/x.json', content: '{}' } }), [2, 'Said aloud.', 'Said aloud. Heard nothing (20 seconds).']);
+  assert.deepEqual(await run({ name: 'list', input: { path: '/trip/' } }), [1, 'Said aloud. Heard nothing (20 seconds).']);
 });

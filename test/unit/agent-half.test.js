@@ -263,7 +263,7 @@ test("a half that may no longer use the voice doesn't play a speak streaming in,
   await idleAtOnce(k);
   assert.deepEqual(k.platform.log.filter((/** @type {string} */ l) => l.startsWith('play ') || l.startsWith('mic ')), []);
   const [speak] = (await k.events(['tool.result'])).filter((e) => e.data.name === 'speak');
-  assert.equal(speak.data.content, "Shown on screen. Voice is off, so you didn't listen; the user may type.");
+  assert.equal(speak.data.content, 'Shown on screen. Voice is off, so nothing listens: what they type next wakes you. Call sleep if you have nothing left to do, also when you asked them something.');
   // Taken while it speaks: it says the rest, and doesn't listen.
   mine = true;
   const k2 = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Bixby Bridge is ahead.' } }] }, { toolCalls: [{ name: 'sleep', input: {} }] }]], {
