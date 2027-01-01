@@ -303,6 +303,55 @@ test("today's tab of a trip happening now starts with where you are and Driving;
   await expect(page.locator('.today-top .now-place')).toBeVisible();
 });
 
+test('a cancelled flight: one quiet line on its day that opens its booking and its code; home, Driving and the saved calendar pass it over; Restore this version brings it back; the line is a tap tall, in Japanese too', async ({ page }, testInfo) => {
+  await page.clock.setFixedTime(NOON);
+  await openApp(page);
+  const trip = await happeningTrip(page, 'Testville');
+  const booking = { id: 'an124', kind: 'flight', status: 'unverified', title: 'Aster Air AN 124 Seattle to Monterey', confirmation: 'QH7L2M', unsure: [], start: { at: '2030-11-27T12:30:00Z', tz: 'UTC' }, end: { at: '2030-11-27T14:30:00Z', tz: 'UTC' }, place: { name: 'Test Airport', lat: 36.4, lng: -121.9 } };
+  const fly = { id: 'fly', title: 'Fly to Monterey', kind: 'flight', fixed: true, start: booking.start, place: booking.place, booking: '/trip/bookings/an124.json' };
+  await records(page, trip, { write: { ...HAPPENING.write, '/bookings/an124.json': booking, '/plan/fly.json': fly } });
+  await writeRecords(page, trip, { patch: { '/bookings/an124.json': { status: 'cancelled' } }, author: 'shiori' });
+  await page.reload(); // written outside the app's own files layer: live mode reads the plan again as it starts
+  await goHome(page);
+  await expect(page.locator('.next')).toHaveText('Next: 13:00 Testville Bridge');
+  await page.goto(`/#/trip/${encodeURIComponent(trip)}/plan`);
+  const day = page.getByRole('tabpanel');
+  const line = day.getByRole('link', { name: 'Cancelled · Aster Air AN 124 Seattle to Monterey' });
+  await expect(day.locator('.plan-row')).toHaveCount(3);
+  await expect(day).not.toContainText('Arrive');
+  await expect(day).not.toContainText('Fly to Monterey');
+  expect((await line.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Add to calendar' }).click();
+  const saved = await readFile(/** @type {string} */ (await (await downloading).path()), 'utf8');
+  expect(saved).toContain('SUMMARY:Testville Bridge');
+  expect(saved).not.toContain('SUMMARY:Fly to Monterey');
+  await goToHash(page, '#/drive');
+  await expect(page.locator('.route-strip')).toContainText('Testville Bridge');
+  await expect(page.locator('.route-strip')).not.toContainText('Test Airport');
+  await page.goBack();
+  await line.click();
+  await expect(page.getByText('Cancelled · Flight · Wed, Nov 27')).toBeVisible();
+  await expect(page.getByText('QH7L2M')).toBeVisible();
+  await expect(page.getByText('On the itinerary')).toHaveCount(0);
+  // By hand, with no model: Change it, History, the version before she marked it.
+  await page.getByRole('link', { name: 'Change it' }).click();
+  await page.getByRole('button', { name: 'Restore this version' }).click();
+  await expect(page.getByText('Version restored')).toBeVisible();
+  await page.goto(`/#/trip/${encodeURIComponent(trip)}/plan`);
+  await expect(day.getByRole('link', { name: /Fly to Monterey/ })).toBeVisible();
+  await expect(day.getByRole('link', { name: /Arrive · Aster Air AN 124/ })).toBeVisible();
+  await expect(day).not.toContainText('Cancelled');
+  // In Japanese, for a look.
+  await writeRecords(page, trip, { patch: { '/bookings/an124.json': { status: 'cancelled' } }, author: 'shiori' });
+  await page.evaluate(() => localStorage.setItem('annai.ui', 'ja'));
+  await page.reload();
+  const ja = day.getByRole('link', { name: 'キャンセル済み · Aster Air AN 124 Seattle to Monterey' });
+  await expect(ja).toBeVisible(FIRST_DRAW);
+  expect((await ja.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await page.screenshot({ path: `.superpowers/evidence/booking-off/itinerary-ja-${testInfo.project.name}.png`, fullPage: true });
+});
+
 test("today's top keeps up after its tab is left and come back to", async ({ page, context }) => {
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: 36.3715, longitude: -121.9017, accuracy: 10 });

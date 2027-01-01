@@ -1790,7 +1790,7 @@ test("standing: what stands for a cancelled booking goes with it, and what has b
     ['dinner at another place, over the old item', { kind: 'meal', start: on26('26T19:00'), place: { name: 'Blue Door' }, ...on('table') }, true],
     ['a later table there, over the old item', { kind: 'meal', start: on26('26T20:30'), place: { name: 'Harbor Grill' }, ...on('table') }, true],
     ['an earlier table there, over the old item', { kind: 'meal', start: on26('26T17:30'), place: { name: 'Harbor Grill' }, ...on('table') }, true],
-    ['another dinner then, not booked', { kind: 'restaurant', start: on26('26T19:00'), place: { name: 'Blue Door' } }, true],
+    ['another inn, not booked, checked in at the same hour', { title: 'Gull Inn', kind: 'lodging', start: on26('26T15:00') }, true],
   ];
   for (const [what, item, stays] of cases) assert.equal(standing([{ item }], live, { fallbackTz: LA }).length === 1, stays, what);
   // Nothing cancelled: every item, odd ones too, as given.
