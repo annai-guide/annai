@@ -1692,7 +1692,7 @@ export class Halves {
       this.kokoro.endCard();
       if (e.data.chose) this.#cards = this.#cards.filter((c) => !c.choice.includes(String(words.text ?? '').trim())); // they have answered it: no word about it is asked (asked, Koe · Live put the question again after 3 of 8 taps)
     }
-    if (reaches(e)) this.#unsaid = false; // Koe reached the user (never by a cut line): what it was told is passed on
+    if (reaches(e) && !this.koe.holdsNote) this.#unsaid = false; // Koe reached the user (never by a cut line), and holds no note still to tell: what it was told is passed on
     if (e.type === 'heard' && !e.data?.dismissed) this.#heardNow();
     if (typed) this.#input.at = Date.now(); // the quiet counts from the written line: one written late (its photos' copies, annai just started) goes to her only after this
     // Koe didn't answer something at the user's own level (the second-drive design, section 2): Kokoro hears now, not at the review. Lyrics, quieter, cost no call;

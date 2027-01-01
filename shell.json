@@ -1,5 +1,5 @@
 {
-  "build": "3f9d72dc07a0",
+  "build": "55c6f293931a",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -40,11 +40,11 @@
     "/src/core/agent/budgets.js": "e6d6e0afb55c",
     "/src/core/agent/compaction.js": "8278d74e89f4",
     "/src/core/agent/context.js": "66c523fc566f",
-    "/src/core/agent/halves.js": "038c5f8868c6",
+    "/src/core/agent/halves.js": "1eec78ea3000",
     "/src/core/agent/instructions.js": "7eff2d5fb0df",
     "/src/core/agent/listen.js": "c2a0a301d7b0",
     "/src/core/agent/log.js": "200f9d833473",
-    "/src/core/agent/loop.js": "57a8bb6ac816",
+    "/src/core/agent/loop.js": "218fb8cb0f9a",
     "/src/core/agent/reading.js": "ece7a7ee3944",
     "/src/core/agent/personalities.js": "f2d3a9eb82c7",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
