@@ -129,6 +129,7 @@ Chosen from the Deferred entries, two at most side by side, on branches.
 
 | Row | State | What it is |
 |---|---|---|
+| **48. A card's booking link ends where its address ends** | being built since 2027-01-01 (link-tail-next, a Sonnet 5.6 agent) | seen in test talks on the small free model: 38 of about 1,400 booking links held the rest of her own call, so a tap led to no search |
 | **47. A reminder that was called off doesn't come because another request was lost** | being fixed since 2027-01-01 (call-off-first-next): what may still come is called off first | an outside reader's finding on row 32, reproduced: with an older missed reminder still to ask about, and that request lost on a weak signal, a reminder taken off a minute before its time still rang |
 | **46. After a delete, annai's word never points at a ride that still goes** | built on a branch (ride-on-next, 2027-01-01, a Sonnet 5.6 agent), read by Opus 5.6 and Sonnet 5.6; its second half, "cancelled" written together with a shorter end, is taken out again: each time it was seen in test talks, the mark was right, and a rule for it holds right marks back | an outside reader's findings on row 38, reproduced, in none of the kept test talks: a word after a delete that can point at a booking whose ride still goes |
 | **44. In the car or with headphones, her answer isn't cut at its first word** | being built since 2027-01-01 (held-sound-next, a Sonnet 5.6 agent) | an outside reader's finding on an older build, reproduced: what she looked up started while a sound was just beginning, and was cut at once; beside it, a second note of Kokoro's could be lost behind a card |
@@ -218,7 +219,7 @@ No question of ours is open on their card (the last four answered on 2027-01-01)
 
 One question is with chief:
 
-- **Q-LC, for chief: two sentences in limitation texts, from an outside reader's findings of 2027-01-01.** Nothing waits on it. No words or picks of the user's are touched. Options: (a) **both as they stand (recommended);** (b) build the one or the other instead: a rule that keeps the booking's stored end when she marks it, which would also hold back marks that are right (each of the 5 such writes seen in 758 was); a relay that takes a phone's clock 6 minutes behind instead of 5, which needs the relay changed on its server.
+- **Q-LC, for chief: three limitation texts, the first two from an outside reader's findings of 2027-01-01.** Nothing waits on it. No words or picks of the user's are touched. Options: (a) **all three as they stand (recommended);** (b) build one of the first two instead: a rule that keeps the booking's stored end when she marks it, which would also hold back marks that are right (each of the 5 such writes seen in 758 was); a relay that takes a phone's clock 6 minutes behind instead of 5, which needs the relay changed on its server.
   **1. One clause in "Marking a booking cancelled can take off something that is still on"** (chief's C1999): "(it gives no later arrival, or within a day …" becomes "(it gives no later arrival, or she takes it off or shortens it as she marks it, or within a day …".
   **2. New:**
 
@@ -227,6 +228,15 @@ One question is with chief:
   > - **What the traveller sees:** Settings says that the relay refused it (400), and nothing says that the clock is why; with notifications on already, reminders stop where the relay has to hear from the phone anew, after two months without one, say. It lasts until the clock is right. Only a clock set by hand is so far off.
   > - **Why:** the first notification is dated a minute back, so that a phone a little fast takes it, and the relay takes nothing older than five minutes.
   > - **Revisit when:** a traveller reports the 400.
+  > - **Approved:** (chief)
+
+  **3. New** (a fresh Opus 5.6 designer looked at links on 2027-01-01 and would build nothing: such a link is the official page as often as not, and its site's name stands under it already):
+
+  > ### A link Shiori shows can lead to a page she hasn't read
+  > - **Kind:** known limitation.
+  > - **What the traveller sees:** she reads only the pages they typed or a search found, but may show a link to another. Its site's name stands under it. What the page says she can't tell until they tell her.
+  > - **Why:** such links are often the official page they need.
+  > - **Revisit when:** a traveller reports a link that led somewhere they didn't want.
   > - **Approved:** (chief)
 
 - **Decided and answered questions** (chief's decisions and the user's answers, each with what was written and its undo words), withdrawn ones, and notes told to the user: `docs/progress-answered.md`, newest first, moved there word for word on 2026-12-19 (the user, 2026-12-19: "cleanup / archive their progress file so they don't explode their context"). Open work any of them left has its own row above.
