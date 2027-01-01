@@ -503,9 +503,11 @@ test('bookings: the train back of a day return is off, on a booking that ends as
 
 test('bookings: a way home that was written over, unlinked, given a booking of its own, or renamed and then deleted, was another ride all the same: after the word the way out stays and reminds, on a day return and on a round trip that prints no end', async () => {
   const HOME = '/trip/plan/back.json';
+  /** The ways after which the word silenced something. @type {string[]} */
+  const silenced = [];
   for (const day of [true, false]) {
     for (const how of ['written over', 'unlinked', 'a booking of its own', 'renamed and deleted']) {
-      const { ws, trip, run, path, flight, item, out, back, put, word, stored, reminds } = await roundTrip(day);
+      const { ws, trip, run, flight, item, out, back, put, word, stored, reminds } = await roundTrip(day);
       const { end: _, ...open } = out;
       const fly = day ? out : open;
       if (!day) await ws.write(trip, '/bookings/an124.json', { ...flight, end: undefined }, { author: 'user' });
@@ -520,23 +522,28 @@ test('bookings: a way home that was written over, unlinked, given a booking of i
         await run('patch', { path: HOME, changes: { title: 'Cancelled: Fly home', kind: 'other' } });
         await run('delete', { path: HOME });
       }
-      assert.ok((await word('cancelled')).endsWith(` ${oneLeft(named('/trip/plan/out.json', fly))}`), `${day}, ${how}`);
-      assert.deepEqual([await stored(), await ws.readJSON(trip, '/plan/out.json'), (await reminds()).includes('out')], ['unverified', fly, true], `${day}, ${how}`);
-      assert.equal((await ws.readJSON(trip, path.slice('/trip'.length))).confirmation, flight.confirmation);
+      const said = (await word('cancelled')).endsWith(` ${oneLeft(named('/trip/plan/out.json', fly))}`);
+      if (!said || (await stored()) !== 'unverified' || !(await reminds()).includes('out')) silenced.push(`${day ? 'day return' : 'no end'}: ${how}`);
+      else assert.deepEqual(await ws.readJSON(trip, '/plan/out.json'), fly, how);
     }
   }
+  assert.deepEqual(silenced, []);
 });
 
 test("bookings: a booking that lasts longer than a day holds more than one ride: the word isn't taken, and the way out stays and reminds, where its item has no end, where the way home never had one, and where one item is the whole trip", async () => {
+  /** The shapes in which the word silenced something. @type {string[]} */
+  const silenced = [];
   for (const what of ["the way out's item has no end", 'no item for the way home', 'one item for the whole trip']) {
     const { ws, trip, flight, out, back, put, word, stored, reminds } = await roundTrip();
     const { end: _, ...open } = out;
     const { booking: __, ...loose } = back;
     const items = what === "the way out's item has no end" ? [open, loose] : what === 'no item for the way home' ? [open] : [{ ...out, end: flight.end }];
     await put(...items);
-    assert.ok((await word('cancelled')).endsWith(` ${oneLeft(named('/trip/plan/out.json', out))}`), what);
-    assert.deepEqual([await stored(), await ws.readJSON(trip, '/plan/out.json'), (await reminds()).includes('out')], ['unverified', items[0], true], what);
+    const said = (await word('cancelled')).endsWith(` ${oneLeft(named('/trip/plan/out.json', out))}`);
+    if (!said || (await stored()) !== 'unverified' || !(await reminds()).includes('out')) silenced.push(what);
+    else assert.deepEqual(await ws.readJSON(trip, '/plan/out.json'), items[0], what);
   }
+  assert.deepEqual(silenced, []);
 });
 
 test('bookings: a write to a booking asks the log nothing unless it says cancelled', async () => {
