@@ -263,12 +263,12 @@ function refusedBy(attempts) {
 /* en */ const OPEN = (/** @type {string[]} */ asks) => `[annai] They have had no answer yet to ${asks.map((x) => quote(capped(x, 120))).join(' and ')}: tell what you found or did for it now. If they took it back, say nothing of it.`;
 /** A sleep in a reply whose call failed: the turn goes on, so the error is hers to act on (a malformed card ended a turn with nothing shown). */
 const AWAKE = /* en */ 'Not asleep: a call in this reply failed (its error is above), so your turn goes on.';
-/** How often a turn goes on past a sleep beside a failed call: a booking took Haiku two failed writes at most in the reruns (8 hand-overs). */
+/** How often a turn goes on past a sleep or a silence beside a failed call: a booking took Haiku two failed writes at most in the reruns (8 hand-overs). */
 const AWAKE_MAX = 2;
 /** A sleep in a reply whose question came back: the turn goes on, so what the user answered (or why it closed) is hers to answer (3 of Sonnet's 9 replies with an ask had a sleep in them; the answer was never read). */
 const ANSWERED = /* en */ 'Not asleep: your question came back answered or closed (its result is above), so your turn goes on.';
 /**
- * Whether a call's result keeps her turn going past its reply's sleep: it failed, and it isn't a sleep or a note to the other half, whose
+ * Whether a call's result keeps her turn going past its reply's sleep or silence: it failed, and it isn't a sleep or a note to the other half, whose
  * failures have their own rules (an unsent tell_koe tells no one and is nudged, or, where she tells the user herself, keeps her awake; a tell_kokoro the user's
  * Stop holds back stays held).
  * @param {string} name @param {boolean} failed
@@ -556,7 +556,7 @@ export class Agent {
   #toldDeaf = false;
   /** The user stopped her during this step: nothing more is said until she has listened. */
   #cut = false;
-  /** A call of this step ended her turn (endTurn: her window passed in silence or nothing could listen, or it was Koe's wait where Kokoro tells the user itself): no window opens after it. */
+  /** This step ended her turn with no sleep (a silence or no way to listen, Koe's wait where Kokoro tells the user itself, her third line with nothing new): no window opens after it. */
   #wentToSleep = false;
   /** The speak whose words play as the reply streams in; a later speak in the reply plays after this one has listened. */
   #streaming = '';
@@ -2979,8 +2979,8 @@ export class Agent {
       return taken;
     };
     let wrote = false;
-    /** What came back to her last reply, when it only spoke (below). @type {string | null} */
-    let spoke = null;
+    /** Her replies in a row that only spoke: no other or failed call, no words of theirs (heard, or typed: answeredAt), no search of her model's. */
+    let spoke = 0;
     this.#noteOwed = () => notes.length > 0 && this.#reached === reached;
     this.#owedNow = () => {
       settle();
@@ -3009,7 +3009,7 @@ export class Agent {
      * it began with (the Conversation's Undo line follows it from there). @param {Wake[]} more @param {boolean} [first]
      */
     const join = async (more, first = false) => {
-      spoke = null; // something new to answer
+      spoke = 0; // something new to answer
       this.#taken = this.transcript.to;
       if (!first) this.#half.joined?.(wakeId);
       const had = this.#handover;
@@ -3074,7 +3074,7 @@ export class Agent {
     let failed = false;
     /** Calls of this turn sent with a tool call required while she hadn't reached the user. */
     let forced = 0;
-    /** How often her turn went on past a sleep beside a failed call: AWAKE_MAX at most, so a model repeating one can't loop. */
+    /** How often her turn went on past a sleep or a silence beside a failed call: AWAKE_MAX at most, so a model repeating one can't loop. */
     let woke = 0;
     /** What the turn's requests keep from its first step (the keep-reasoning design §3). @type {Frozen | null} */
     let frozen = null;
@@ -3292,6 +3292,8 @@ export class Agent {
       await this.#applyTurn(result.reply, wakeId, keep);
       if (thinking && (keptSent += this.transcript.keptBytes()) > KEPT_SENT_MAX) stopThinking();
       await this.#grounded(result.reply.attribution, wakeId);
+      let only = !Object.values(result.reply.usage?.serverTools ?? {}).some(Number); // her provider's own search, in no call of hers
+      if (!only) spoke = 0; // at once: a paused reply goes no further
       const calls = result.reply.parts.filter((/** @type {any} */ p) => p.type === 'tool_call');
       this.#half.replied?.(calls.map((/** @type {any} */ c) => c.name));
       if (!calls.length) {
@@ -3314,9 +3316,7 @@ export class Agent {
       }
       let stop = false;
       let endTurn = false;
-      /** What came back to a reply that only spoke: with another call, a failed one or words of theirs (heard, or typed: answeredAt) it is none. @type {string | null} */
-      let got = '';
-      /** A call of this reply failed: its sleep doesn't end the turn (AWAKE_MAX a turn), so she reads the error and has another step. */
+      /** A call of this reply failed: neither its sleep nor a silence ends the turn (AWAKE_MAX a turn), so she reads the error and has another step. */
       let broke = false;
       /** This step's readings: two reads of one file in one reply read it once. @type {Map<string, Promise<import('./reading.js').Reading>>} */
       const reads = new Map();
@@ -3325,9 +3325,8 @@ export class Agent {
       for (const [i, c] of ordered.entries()) {
         const rest = ordered.slice(i + 1);
         // speak doesn't listen when a call after it does (spec §7.1, §10.7): right after it, her question with buttons or a wait; for Koe (listenLast), any later wait or tell_kokoro.
-        // Nor when a call before it in the reply failed: she reads the error at once. A silence would end her turn on "I've added it" with nothing saved.
         const next = rest[0]?.name;
-        const more = broke || next === 'ask' || next === 'wait' || (Boolean(this.#half.listenLast) && rest.some((/** @type {any} */ x) => x.name === 'tell_kokoro' || x.name === 'wait'));
+        const more = next === 'ask' || next === 'wait' || (Boolean(this.#half.listenLast) && rest.some((/** @type {any} */ x) => x.name === 'tell_kokoro' || x.name === 'wait'));
         // Her question still to come, before any wait: a line a tap cut listens first, whatever else is in the reply (#say).
         const asks = rest.find((/** @type {any} */ x) => x.name === 'ask' || x.name === 'wait')?.name === 'ask';
         const goesOn = broke && woke < AWAKE_MAX;
@@ -3347,14 +3346,15 @@ export class Agent {
           this.#facts.told = false;
         }
         if (abort.signal.aborted && output.isError && c.name !== 'sleep') cutCall = true;
-        if (output.endTurn) endTurn = this.#wentToSleep = true;
+        if (output.endTurn && goesOn && c.name === 'speak') woke++; // a silence would end her turn on "I've added it", the error unread
+        else if (output.endTurn) endTurn = this.#wentToSleep = true;
         if (stuck.see(c.name, c.input, output.content)) stop = true;
-        got = got !== null && c.name === 'speak' && !output.isError && !output.heard && this.#facts.answeredAt !== this.#reached ? output.content : null;
+        only &&= c.name === 'speak' && !output.isError && !output.heard && this.#facts.answeredAt !== this.#reached;
       }
       if (stuck.cut(calls)) stop = true;
-      // Her second reply in a row that only spoke, with the same back to both: she has said it, so her turn ends as with a sleep. Not a recap's, which she tells in parts.
-      if (got && got === spoke && !this.#facts.kinds.includes('recap')) endTurn = this.#wentToSleep = true;
-      spoke = got;
+      spoke = only ? spoke + 1 : 0;
+      // Her third reply in a row that only spoke ends her turn, as with a sleep. Not a recap's, which she tells in parts.
+      if (spoke >= 3 && !this.#facts.kinds.includes('recap')) endTurn = this.#wentToSleep = true;
       const asleep = sleeping && !this.#asked && !(broke && woke < AWAKE_MAX);
       if (sleeping && broke) woke++;
       if (asleep) this.#facts.slept = true;
@@ -4402,7 +4402,7 @@ export class Agent {
     if (call.sleeping && !first) return spoken.cut && voice.on ? `${before} The microphone is open: what they say next wakes you.` : before;
     if (call.more && !first) return before;
     /* en */
-    if (this.#aloudOnly) return `${before} Voice mode is off, so you didn't listen; the user may type.`;
+    if (this.#aloudOnly) return `${before} Voice mode is off, so you didn't listen; the user may type. Call sleep when you have told it all.`;
     const got = await this.#listenFor(call, 'wait', silenceSeconds);
     const answer = await this.#answer(before, got, call, /* en */ `Heard nothing (${silenceSeconds} seconds).`);
     // Its window passed in silence, or nothing listened, with Keep my music playing (a tap's microphone would have) or out of view: she would only call

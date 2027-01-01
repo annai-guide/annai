@@ -290,5 +290,5 @@ test('voice off, a turn asked aloud that gets the voice mid-turn says it aloud a
   mine = true; // the voice is this half's now
   await idleAtOnce(k);
   assert.deepEqual(k.platform.log.filter((/** @type {string} */ l) => l.startsWith('play ') || l.startsWith('mic ')), ['play m-say:We drove the coast.']);
-  assert.equal((await k.events(['tool.result'])).find((e) => e.data.name === 'speak')?.data.content, "Said aloud. Voice mode is off, so you didn't listen; the user may type.");
+  assert.equal((await k.events(['tool.result'])).find((e) => e.data.name === 'speak')?.data.content, "Said aloud. Voice mode is off, so you didn't listen; the user may type. Call sleep when you have told it all.");
 });

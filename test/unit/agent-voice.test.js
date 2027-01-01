@@ -3882,7 +3882,7 @@ test("Try again, a while after the card, is waited for as the line was: an uploa
   assert.ok(!sent.includes(NOT_TRANSCRIBED), sent);
 });
 
-// What comes between two lines of hers with voice on starts anew the count that ends her turn at the second (spec §6.6): words of theirs, the same each time too.
+// What comes between two lines of hers with voice on starts anew the count that ends her turn at the third (spec §6.6): words of theirs, the same each time too.
 for (const way of ['said', 'typed into her listening']) {
   test(`one Shiori, voice on, the same words ${way} after each line: she goes on answering them`, async (t) => {
     useClock(t);
@@ -3900,16 +3900,42 @@ for (const way of ['said', 'typed into her listening']) {
   });
 }
 
-// "I've added your flight" beside a write that failed: silence ended her turn before she read the error, and nothing was saved (spec §7.1, §10.4).
-test('one Shiori, voice on: a line after a call of its reply failed doesn\'t listen, and she reads the error at once; after calls that went through it listens', async (t) => {
+// "I've added your flight" beside a write that failed: a silence ended her turn before she read the error, and nothing was saved (spec §7.1, §10.4).
+const refused = { name: 'write', input: { path: '/nowhere/x.json', content: '{}' } };
+const beside = (/** @type {string} */ text, /** @type {any} */ call = refused) => ({ toolCalls: [call, { name: 'speak', input: { text } }] });
+
+test('one Shiori, voice on: a write that fails in every reply: a silence ends nothing twice, so three lines; with voice off a line uses up none of that', async (t) => {
   useClock(t);
-  const speak = (/** @type {string} */ text) => ({ name: 'speak', input: { text } });
-  const run = async (/** @type {any} */ first) => {
-    const k = await agentKit([[{ toolCalls: [first, speak('Added your flight.')] }, { toolCalls: [speak('It did not save.')] }]], { voice: {} });
+  const run = async (/** @type {any[]} */ script, /** @type {any} */ opts) => {
+    const k = await agentKit([script], opts);
     k.agent.send('Our flight.');
     await idleAtOnce(k);
-    return [k.requests.length, ...(await results(k, 'speak')).map((/** @type {any} */ e) => e.data.content)];
+    return [(await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text), k.requests.length, k.notices];
   };
-  assert.deepEqual(await run({ name: 'write', input: { path: '/nowhere/x.json', content: '{}' } }), [2, 'Said aloud.', 'Said aloud. Heard nothing (20 seconds).']);
-  assert.deepEqual(await run({ name: 'list', input: { path: '/trip/' } }), [1, 'Said aloud. Heard nothing (20 seconds).']);
+  const added = beside('Added.');
+  assert.deepEqual(await run([added, added, added, added, added, sleep], { voice: {} }), [['Added.', 'Added.', 'Added.'], 3, []]);
+  assert.deepEqual(await run([beside('Added.', { name: 'list', input: { path: '/trip/' } }), sleep], { voice: {} }), [['Added.'], 1, []]);
+  assert.deepEqual(await run([added, added, { toolCalls: [refused, { name: 'sleep', input: {} }] }, say('It did not save.')], {}), [['Added.', 'Added.', 'It did not save.'], 4, []]);
+});
+
+test('one Shiori, voice on: a question beside a failed call is heard and answered', async (t) => {
+  useClock(t);
+  const k = await agentKit([[beside('Two places. Which one?'), say('The first it is.')]], { voice: { speechIn: ['m-hear'], hears: ['the first one'] } });
+  k.agent.send('Dinner?');
+  await until(() => k.agent.state.name === 'listening');
+  await hear(k, 'first-one');
+  await idleAtOnce(k);
+  assert.equal((await results(k, 'speak'))[0].data.content, 'Said aloud. The user said:');
+});
+
+test('one Shiori, voice on: a tap on a line beside a failed call, and what they say comes back in its result', async (t) => {
+  useClock(t);
+  const k = await agentKit([[beside('Added your flight to Sunday.'), say('The sixteenth, then.')]], { voice: { playMs: 60, speechIn: ['m-hear'], hears: ['no, the sixteenth'] } });
+  k.agent.send('Our flight.');
+  await until(() => plays(k).length === 1);
+  assert.equal(k.agent.tap(), 'cut');
+  await until(() => k.agent.state.name === 'listening');
+  await hear(k, 'first-one');
+  await idleAtOnce(k);
+  assert.match((await results(k, 'speak'))[0].data.content, /^The user stopped you after: ".+"\. The user said:$/);
 });
