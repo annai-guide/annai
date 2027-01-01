@@ -464,17 +464,19 @@ export function activate(annai) {
       run: (async (i, call) => {
         const { scope, path } = where(i.path, call);
         writable(scope, path);
-        // What is gone is what she wants: a result, not an error she tries again. A file that differs only by its case or its ending, or one in a
-        // folder of that name, is named instead and nothing is said to be gone.
-        if (!(await ws.read(scope, path))) {
+        const booking = isBookingPath(scope, path);
+        const was = booking || (kindOf(scope) === 'trip' && PLAN_FILE.test(path)) ? await ws.readJSON(scope, path).catch(() => undefined) : undefined;
+        try {
+          await ws.delete(scope, path, { author: 'shiori', ...turnOf(call) });
+        } catch (e) {
+          // What is gone is what she wants: a result, not an error she tries again. A file that differs only by its case or its ending, or one in
+          // a folder of that name, is named instead and nothing is said to be gone.
+          if (!(e instanceof NotFoundError)) throw e;
           const stem = (/** @type {string} */ p) => `${p.replace(/\.[^./]*$/, '')}/`.toLowerCase();
           const near = (await ws.list(scope, '/')).find((/** @type {any} */ f) => stem(f.path).startsWith(stem(path)));
           if (near) throw new Error(`No file at ${i.path}, so nothing was changed: there is ${rootOf(i.path)}${near.path}.`);
           return `Nothing at ${i.path}: it is gone already.`;
         }
-        const booking = isBookingPath(scope, path);
-        const was = booking || (kindOf(scope) === 'trip' && PLAN_FILE.test(path)) ? await ws.readJSON(scope, path).catch(() => undefined) : undefined;
-        await ws.delete(scope, path, { author: 'shiori', ...turnOf(call) });
         // What a plan item or a booking held, as data: what is on after all she can write back whole (a dinner came back with no place and no fixed time).
         // She may delete a booking the user confirmed, but she hears that they had, so she can say so if it was a mistake.
         return `Deleted ${i.path}${was ? `, which held ${JSON.stringify(was)}` : ''}.${booking && was?.status === 'confirmed' ? ' The user had confirmed this booking. If deleting it was a mistake, tell them: its history keeps it, so they can restore it.' : ''}${was && !booking ? await stillBooked(scope, was) : ''}`;
