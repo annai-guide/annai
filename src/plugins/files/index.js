@@ -8,11 +8,11 @@ import { photoLine, healRegion, sourceOf } from '../../core/request-photos.js';
 import { readPass } from '../../core/pkpass.js';
 import { fileText } from '../../core/mail.js';
 import { isBookingPath, cancelled, shioriBooking, unalias, checkNote, eq, checkTimes } from '../../core/bookings.js';
-import { tripZoneOf } from '../../core/trip-files.js';
+import { tripZoneOf, deletedItems } from '../../core/trip-files.js';
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
 import { DIR as PACK_DIR } from '../../core/pack/download.js';
-import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record, lacks, pieceOf, alternativesOf, ridesOf, endsWith, bookingRef } from '../../core/plan.js';
+import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record, lacks, pieceOf, alternativesOf, ridesOf, otherRides, goesOn, bookingRef } from '../../core/plan.js';
 import { mergePatch } from '../../core/patch.js';
 
 export const manifest = {
@@ -132,22 +132,29 @@ export function activate(annai) {
   /** The JSON files of a folder of the trip, as stored. @param {string} scope @param {string} folder @returns {Promise<{ path: string, item: any }[]>} */
   const stored = async (scope, folder) => Promise.all((await ws.list(scope, folder)).map(async (/** @type {any} */ f) => ({ path: f.path, item: await ws.readJSON(scope, f.path).catch(() => null) })));
   /**
-   * What the plan holds of a booking (shioriBooking): the ride's own item (ridesOf) and every item that links it, named as she names files. Read before
-   * the write, which changes no plan item.
-   * @param {string} scope @param {string} path the booking
+   * What the plan holds of a booking, asked as she writes "cancelled" on it (shioriBooking), named as she names files. Before a new mark, while the ride's own item
+   * (ridesOf) is in the plan: that item and the other rides, where the booking holds or held one (otherRides; the log keeps a deleted one) or ends at another
+   * time (goesOn); else the own item goes into `gone`. Then the items that are left.
+   * @param {string} scope @param {string} path the booking @param {{ path: string, item: any }[]} gone for takeOff
    */
-  const plannedOf = async (scope, path) => {
+  const plannedOf = async (scope, path, gone) => {
     const plan = await stored(scope, '/plan/');
+    const deleted = await deletedItems(ws.store, scope);
     const o = { fallbackTz: await tripZoneOf(ws, scope) };
-    return (/** @type {any} */ booking) => {
-      const rides = ridesOf(plan, path, booking, o);
-      const items = plan.filter((x) => rides.includes(x) || bookingRef(x.item?.booking) === path);
-      // only: the plain case, its one item, which ends when it does, so the booking holds no more than that ride.
-      const only = items.length === 1 && rides.length && endsWith(rides[0].item, booking, o) ? rides[0] : undefined;
-      return { ride: rides.length > 0, only, items: items.map((x) => `/trip${x.path} (${[x.item.title, x.item.start?.at].filter(Boolean).join(', ')})`).join(' and ') };
+    const named = (/** @type {typeof plan} */ xs) => xs.map((x) => `/trip${x.path} (${[x.item.title, x.item.start?.at].filter(Boolean).join(', ')})`).join(' and ');
+    return (/** @type {any} */ booking, /** @type {boolean} */ marked) => {
+      const own = ridesOf(plan, path, booking, o);
+      if (own.length && !marked) {
+        const others = otherRides(plan, path, booking, o);
+        // Its own file, deleted at an earlier time and written again (a rebooking), was no other ride.
+        const held = otherRides(deleted, path, booking, o).some((x) => !own.some((y) => y.path === x.path));
+        if (others.length || held || own.some((x) => goesOn(x.item, booking, o))) return { ride: named(own), others: named(others) };
+        gone.push(...own);
+      }
+      return { items: named(plan.filter((x) => !gone.includes(x) && (own.includes(x) || bookingRef(x.item?.booking) === path))) };
     };
   };
-  /** After a write that marked a booking cancelled: its one plan item, the ride itself from start to end, goes off the plan with it. @param {string} scope @param {{ path: string, item: any }[]} gone guardOf's @param {any} call */
+  /** After a write that marked a booking cancelled: the ride's own plan item goes off the plan. @param {string} scope @param {{ path: string, item: any }[]} gone plannedOf's @param {any} call */
   const takeOff = async (scope, gone, call) => {
     for (const x of gone) await ws.delete(scope, x.path, { author: 'shiori', ...turnOf(call) });
     /* en */ return gone.map((x) => `annai took its plan item off the plan: /trip${x.path}, which held ${JSON.stringify(x.item)}.`);
@@ -183,13 +190,8 @@ export function activate(annai) {
     }
     if (!isBookingPath(scope, path)) return undefined;
     const schema = ws.schemaFor(scope, path);
-    const planned = await plannedOf(scope, path);
-    return (before, next) => shioriBooking(before, next, { schema, changes, notes, planned: (booking) => {
-      const { only, ...plan } = planned(booking);
-      if (!only || cancelled(before)) return plan;
-      gone.push(only); // asked only where she says cancelled, so the mark is taken
-      return { ride: false, items: '' };
-    } });
+    const planned = await plannedOf(scope, path, gone);
+    return (before, next) => shioriBooking(before, next, { schema, changes, notes, planned: (booking) => planned(booking, cancelled(before)) });
   };
   /**
    * What renames this write's own keys written under other names, before it is merged (the drive-test follow-ups, section 3), with the

@@ -7,6 +7,7 @@ import { cancelled } from './bookings.js';
 import { filesToRead } from './handover.js';
 import { validZone, deviceZone, dayIn, instantAt } from './time.js';
 import { inTrip, isGivenFile } from './paths.js';
+import { blobJSON } from './reach.js';
 import { isDate } from './schema.js';
 import { NotFoundError, notJSON } from './workspace.js';
 import { timedOf } from './live/plan-watches.js';
@@ -264,6 +265,9 @@ export function deletedFiles(deletes, files) {
 
 /** A trip's file.delete entries, oldest first. @param {import('./types.js').Store} store @param {string} id */
 export const deletesOf = (store, id) => store.tx(['events'], 'readonly', (t) => t.listEvents(id, { types: ['file.delete'] }));
+/** The plan items deleted from a trip, as the log keeps them. @param {import('./types.js').Store} store @param {string} id @returns {Promise<{ path: string, item: any }[]>} */
+export const deletedItems = async (store, id) => Promise.all((await deletesOf(store, id)).filter((e) => PLAN_FILE.test(e.data?.path))
+  .map(async (e) => ({ path: e.data.path, item: await blobJSON(store, id, e.data.old, { named: e, quiet: true }) })));
 
 /**
  * What a file's newest Delete took: its entry first, then each entry of the paths that went with it (the deletes marked with the file,

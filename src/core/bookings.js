@@ -511,16 +511,16 @@ const startMoved = (a, b) => Math.abs(instantOfStart(a) - instantOfStart(b)) > 0
  * words. `status` is annai's own: `confirmed` where the stored booking is confirmed (with no confirming step, nothing would clear it
  * again), else `unverified`, whatever she gave or left out, and the result says so when she gave another word. But `cancelled` is hers to say: a
  * patch that says it is believed; else it ends with another word or none, or with a start that moves to another instant, as that is another flight
- * or table, which must remind. It silences the booking alone, never a plan item, which goes when she deletes it. So on a flight, a train or a ride it
- * isn't taken while the ride's own item is in the plan: the booking may hold another ride, the one that is off. Either way the result names the items
- * that are left. A top-level key her write
+ * or table, which must remind. It silences the booking alone, never a plan item: a flight's, a train's or a ride's own item goes off the plan with it, any
+ * other when she deletes it. Where the booking holds another ride too, which may be the one that is off, it isn't taken while that own item is in the plan. Either way
+ * the result names the items in question. A top-level key her write
  * brings that the booking schema in force doesn't list is refused: nothing would read it. Keys already stored never block her. The schema
  * itself stays open, so the user's own edits, Undo, Restore and imports work as before; a plugin adds fields in `fields`, or as properties
  * of a booking schema it registers.
  * @param {any} before the booking as stored, or undefined @param {any} next what she would store
- * @param {{ schema?: any, changes?: any, notes?: string[], planned?: (booking: any) => { ride: boolean, items: string } }} [o] the booking schema in
+ * @param {{ schema?: any, changes?: any, notes?: string[], planned?: (booking: any) => { ride?: string, others?: string, items?: string } }} [o] the booking schema in
  * force; a patch's changes (as renamed), which say what it says itself and decide what of a renamed place is stale; the result's notes; and what the plan
- * holds of the booking: whether the ride's own item (ridesOf), and its items, named as her tools name files ('' for none)
+ * holds of the booking, named as her tools name files ('' for none): the ride's own item and the other rides where the mark isn't taken, else the items left
  * @returns {any}
  */
 export function shioriBooking(before, next, { schema, changes, notes = [], planned } = {}) {
@@ -529,12 +529,12 @@ export function shioriBooking(before, next, { schema, changes, notes = [], plann
   // Filled, never refused (models wrote other words); the same object where she gave what is kept, so her bytes are stored.
   const said = CANCELLED.test(next.status) && (CANCELLED.test(changes?.status) || !(cancelled(old) && startMoved(old?.start, next.start)));
   const plan = said ? planned?.(next) : undefined;
-  const held = !cancelled(old) && plan?.ride;
+  const held = plan?.ride;
   const off = said && !held;
   const status = off ? 'cancelled' : old?.status === 'confirmed' ? 'confirmed' : 'unverified';
   const other = 'status' in next && next.status !== status;
   if (next.status !== status) next = { ...next, status };
-  /* en */ if (held) notes.push(`Not marked cancelled, as annai still reminds them of ${plan?.items}. Delete the item of each that is off, and leave what is on.`);
+  /* en */ if (held) notes.push(`Not marked cancelled: it holds ${plan?.others ? `the rides ${held} and ${plan.others}, and the mark would silence the first. Delete the item of each that is off. If the first is off, then` : `more than the ride ${held}, and the mark would silence that one. If it is on, nothing more is needed. If it is off, delete its item, then`} write cancelled again, or annai goes on reminding of it.`);
   /* en */ else if (off) notes.push(`It is cancelled: its code stays, and annai reminds them of nothing from the booking itself (${[next.title, next.start?.at].filter(Boolean).join(', ')}).${plan?.items ? ` It still reminds them of ${plan.items}. Delete the item of each that is off.` : ''}`);
   /* en */ else if (cancelled(old)) notes.push('It is on again. If you deleted its plan item, write it back whole, at the time it has now.');
   /* en */ else if (other) notes.push("A booking's status is annai's own, so yours didn't change it.");

@@ -445,8 +445,8 @@ export const isRide = (it, booking, kind, at, booked) => {
   return at === booked && (own === kind || (RIDES.has(own) && RIDES.has(kind)));
 };
 /**
- * The plan items that are a booked flight, train or ride itself, at its very start, linked to it or to none; [] for any other booking. While one is in
- * the plan, "cancelled" isn't taken on the booking (shioriBooking): the same booking may hold a second ride, and only the item says which one is off.
+ * The plan items that are a booked flight, train or ride itself, at its very start, linked to it or to none; [] for any other booking. They go off the plan
+ * as the booking is marked cancelled; where it holds another ride too (otherRides, goesOn), the mark waits until they are deleted (shioriBooking).
  * @template {{ item: any }} T @param {T[]} items the trip's @param {string} path the booking's @param {any} booking @param {{ fallbackTz: string }} o @returns {T[]}
  */
 export function ridesOf(items, path, booking, { fallbackTz }) {
@@ -456,8 +456,15 @@ export function ridesOf(items, path, booking, { fallbackTz }) {
     return (!ref || ref === path) && isRide(it, ref ? booking : null, kind, momentOf(it?.start, fallbackTz), momentOf(booking.start, fallbackTz));
   }) : [];
 }
-/** Whether a ride's item and its booking both say when it ends, and say the same. @param {any} it @param {any} booking @param {{ fallbackTz: string }} o */
-export const endsWith = (it, booking, { fallbackTz }) => momentOf(it?.end, fallbackTz) === momentOf(booking?.end, fallbackTz); // no time is NaN, which equals none
+/**
+ * Of these plan items, the other rides on a booking: each that links it, is a flight, a train or a ride of any kind (kindOf), and isn't at its start: the way
+ * back, a second leg.
+ * @template {{ item: any }} T @param {T[]} items @param {string} path the booking's @param {any} booking @param {{ fallbackTz: string }} o @returns {T[]}
+ */
+export const otherRides = (items, path, booking, { fallbackTz }) => items.filter(({ item: it }) => bookingRef(it?.booking) === path
+  && CARRIERS.has(kindOf(it, booking)) && momentOf(it.start, fallbackTz) !== momentOf(booking.start, fallbackTz));
+/** Whether a booking and its ride's item both say an end, and not the same: it may hold more than that ride. @param {any} it @param {any} booking @param {{ fallbackTz: string }} o */
+export const goesOn = (it, booking, { fallbackTz }) => Math.abs(momentOf(it?.end, fallbackTz) - momentOf(booking?.end, fallbackTz)) > 0;
 /** The kinds with a day, a place and an end of their own: a plan item of one on a booking of another is not that booking's (anotherThing). */
 const THINGS = new Set(['flight', 'rail', 'car', 'lodging']);
 /**

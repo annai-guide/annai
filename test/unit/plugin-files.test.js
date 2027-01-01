@@ -393,22 +393,27 @@ test("bookings: a status she writes by write, edit or patch is kept at the first
 
 /** A booking's or an item's name in a result. @param {string} path @param {any} x */
 const named = (path, x) => `${path} (${x.title}, ${x.start.at})`;
-/** What the result says where "cancelled" isn't taken, where it is, where it ends, after the delete of a ride's own item, and after a write to an item. @param {string} items */
-const notMarked = (items) => `Not marked cancelled, as annai still reminds them of ${items}. Delete the item of each that is off, and leave what is on.`;
-const marked = (/** @type {any} */ booking, items = '') => `It is cancelled: its code stays, and annai reminds them of nothing from the booking itself (${booking.title}, ${booking.start.at}).${items && ` It still reminds them of ${items}. Delete the item of each that is off.`}`;
+/** What the result says where "cancelled" isn't taken, of two rides in the plan and of one, where it is, where the ride's item goes with it, where it ends, after the delete of a ride's own item, and after a write to an item. */
+const twoRides = (/** @type {string} */ first, /** @type {string} */ other) => `Not marked cancelled: it holds the rides ${first} and ${other}, and the mark would silence the first. Delete the item of each that is off. If the first is off, then write cancelled again, or annai goes on reminding of it.`;
+const oneLeft = (/** @type {string} */ ride) => `Not marked cancelled: it holds more than the ride ${ride}, and the mark would silence that one. If it is on, nothing more is needed. If it is off, delete its item, then write cancelled again, or annai goes on reminding of it.`;
+const tookOff = (/** @type {any} */ item) => `annai took its plan item off the plan: /trip/plan/${item.id}.json, which held ${JSON.stringify(item)}.`;
+const marked =(/** @type {any} */ booking, items = '') => `It is cancelled: its code stays, and annai reminds them of nothing from the booking itself (${booking.title}, ${booking.start.at}).${items && ` It still reminds them of ${items}. Delete the item of each that is off.`}`;
 const ON = 'It is on again. If you deleted its plan item, write it back whole, at the time it has now.';
 const stillBooked = (/** @type {string} */ path) => `annai still reminds them of it from its booking: if they said it is cancelled, patch the status of ${path} to cancelled.`;
 const STILL = 'annai still reminds them of this plan item: if it is off, delete it.';
 
-/** A round trip on one booking, which starts as the way out does, its two plan items not written yet, on the real file tools; `reminds` asks the real planOf. */
-async function roundTrip() {
+/**
+ * A round trip on one booking, which starts as the way out does, its two plan items not written yet, on the real file tools; `reminds` asks the real planOf.
+ * @param {boolean} [day] a day return, whose booking ends as the way out does; else it is home two days later, and the booking ends as the way home does
+ */
+async function roundTrip(day = false) {
   const { ws, trip, run } = await setup();
-  const at = (/** @type {string} */ t, day = '10') => ({ at: `2027-04-${day}T${t}:00-07:00`, tz: 'America/Los_Angeles' });
+  const at = (/** @type {string} */ t, d = '10') => ({ at: `2027-04-${d}T${t}:00-07:00`, tz: 'America/Los_Angeles' });
   const path = '/trip/bookings/an124.json';
-  const flight = { id: 'an124', kind: 'flight', status: 'unverified', title: 'AN 124 and AN 125', start: at('09:05'), end: at('19:40', '12'), confirmation: 'QH7L2M', unsure: [] };
+  const flight = { id: 'an124', kind: 'flight', status: 'unverified', title: 'AN 124 and AN 125', start: at('09:05'), end: day ? at('11:20') : at('19:40', '12'), confirmation: 'QH7L2M', unsure: [] };
   const item = (/** @type {string} */ id, /** @type {string} */ title, /** @type {any} */ start, /** @type {any} */ o = {}) => ({ id, title, kind: 'flight', fixed: true, start, place: { name: 'SEA', lat: 47.4502, lng: -122.3088 }, booking: path, ...o });
-  const out = item('out', 'Fly out', at('09:05'));
-  const back = item('back', 'Fly home', at('17:20', '12'));
+  const out = item('out', 'Fly out', at('09:05'), { end: at('11:20') });
+  const back = item('back', 'Fly home', at('17:20', day ? '10' : '12'));
   const put = (/** @type {any[]} */ ...items) => Promise.all(items.map((x) => ws.write(trip, `/plan/${x.id}.json`, x, { author: 'shiori' })));
   const drop = (/** @type {string} */ id) => run('delete', { path: `/trip/plan/${id}.json` });
   const word = (/** @type {string | null} */ status, to = path) => run('patch', { path: to, changes: { status } });
@@ -445,18 +450,17 @@ test("bookings: one she marks cancelled, by patch, edit or write, is kept so wit
   assert.equal(await stored(), 'cancelled');
 });
 
-test("bookings: \"cancelled\" isn't taken on a flight while its own item is in the plan, however she writes it and however often: the result names the booking's items, both are still said, and the way home that is off goes with its item alone", async () => {
+test("bookings: \"cancelled\" isn't taken while two rides of the booking are in the plan, however she writes it: the result names both and both are still said; the way home that is off goes with its item alone, and the word written again, however often, silences nothing", async () => {
   const { ws, trip, run, path, flight, out, back, put, drop, word, reminds } = await roundTrip();
   await put(out, back);
   const [OUT, HOME] = [named('/trip/plan/out.json', out), named('/trip/plan/back.json', back)];
   for (const [name, input] of waysToCancel(path, flight)) {
-    assert.ok((await run(name, input)).endsWith(` ${notMarked(`${HOME} and ${OUT}`)}`), name);
+    assert.ok((await run(name, input)).endsWith(` ${twoRides(OUT, HOME)}`), name);
     assert.deepEqual(await ws.readJSON(trip, '/bookings/an124.json'), flight, name);
   }
   assert.deepEqual(await reminds(), ['back', 'out']);
-  // The way home is off: its item goes, nothing more is asked of her, and the word written again silences nothing.
   assert.equal(await drop('back'), `Deleted /trip/plan/back.json, which held ${JSON.stringify(back)}.`);
-  for (let k = 0; k < 2; k++) assert.ok((await word('cancelled')).endsWith(` ${notMarked(OUT)}`));
+  for (let k = 0; k < 2; k++) assert.ok((await word('cancelled')).endsWith(` ${oneLeft(OUT)}`));
   assert.deepEqual([await ws.readJSON(trip, '/bookings/an124.json'), await reminds()], [flight, ['out']]);
   // A confirmed one stays confirmed.
   await ws.write(trip, '/bookings/an124.json', { ...flight, status: 'confirmed' }, { author: 'user' });
@@ -470,7 +474,7 @@ test("bookings: the way out is off: the delete of its item says that the booking
     const mine = { ...out, booking };
     await put(mine, back);
     const HOME = named('/trip/plan/back.json', back);
-    assert.ok((await word('cancelled')).endsWith(` ${notMarked(`${HOME} and ${named('/trip/plan/out.json', out)}`)}`));
+    assert.ok((await word('cancelled')).endsWith(` ${twoRides(named('/trip/plan/out.json', out), HOME)}`));
     assert.equal(await drop('out'), `Deleted /trip/plan/out.json, which held ${JSON.stringify(mine)}. ${stillBooked(path)}`);
     assert.deepEqual([await stored(), await reminds()], ['unverified', ['/bookings/an124', 'back']]);
     assert.ok((await word('cancelled')).endsWith(` ${marked(flight, HOME)}`));
@@ -480,29 +484,75 @@ test("bookings: the way out is off: the delete of its item says that the booking
   }
 });
 
-test("bookings, the plain case: where the ride's item is the booking's only one and both end at the same time, the word is taken at once, however she writes it, and annai takes the item off the plan, saying what it held; with another end, none, or another item on the booking it isn't", async () => {
-  for (const k of [0, 1, 2]) {
-    const { ws, trip, run, at, path, flight, out, put, drop, word, stored, reminds } = await roundTrip();
-    const one = { ...flight, title: 'AN 124', end: at('11:20') };
-    const fly = { ...out, end: { at: '2027-04-10T14:20:00-04:00', tz: 'America/New_York' } };
-    await run('write', { path, content: one });
-    await put(fly);
-    const [name, input] = waysToCancel(path, one)[k];
-    assert.ok((await run(name, input)).endsWith(` annai took its plan item off the plan: /trip/plan/out.json, which held ${JSON.stringify(fly)}.`), name);
-    assert.deepEqual([await stored(), await ws.readJSON(trip, '/plan/out.json'), await reminds()], ['cancelled', undefined, []], name);
-    // Written back into the plan, it stays there whatever she writes to the booking after: only a new mark takes it off.
-    await put(fly);
-    assert.ok((await word('cancelled')).includes(` ${marked(one, named('/trip/plan/out.json', fly))}`));
-    assert.deepEqual(await reminds(), ['out']);
-    await drop('out');
+test('bookings: the train back of a day return is off, on a booking that ends as the way out does, or says no end: with the word written first and again, or its item deleted first, the morning train stays in the plan and reminds', async () => {
+  for (const end of [true, false]) {
+    for (const first of [true, false]) {
+      const { ws, trip, flight, out, back, put, drop, word, reminds } = await roundTrip(true);
+      const booking = end ? flight : { ...flight, end: undefined };
+      await ws.write(trip, '/bookings/an124.json', booking, { author: 'user' });
+      await put(out, back);
+      const [OUT, HOME] = [named('/trip/plan/out.json', out), named('/trip/plan/back.json', back)];
+      if (first) assert.ok((await word('cancelled')).endsWith(` ${twoRides(OUT, HOME)}`));
+      await drop('back');
+      for (let k = 0; k < 2; k++) assert.ok((await word('cancelled')).endsWith(` ${oneLeft(OUT)}`));
+      assert.deepEqual([await ws.readJSON(trip, '/plan/out.json'), await reminds()], [out, ['out']]);
+    }
   }
-  const { ws, trip, at, flight, out, back, put, word, reminds } = await roundTrip();
-  for (const [end, items] of /** @type {[any, any[]][]} */ ([[undefined, [out]], [at('11:20'), [out]], [at('11:20'), [{ ...out, end: at('11:20') }, back]]])) {
-    await ws.write(trip, '/bookings/an124.json', { ...flight, end }, { author: 'user' });
-    await put(...items);
-    assert.match(await word('cancelled'), / Not marked cancelled, /);
-    assert.ok((await reminds()).includes('out'));
+});
+
+test("bookings: a way home that never had an item, where the booking ends later than the way out: the way out isn't silenced by the word; if it is off, its item goes first", async () => {
+  const { path, flight, out, put, drop, word, stored, reminds } = await roundTrip();
+  await put(out);
+  assert.ok((await word('cancelled')).endsWith(` ${oneLeft(named('/trip/plan/out.json', out))}`));
+  assert.deepEqual([await stored(), await reminds()], ['unverified', ['out']]);
+  assert.ok((await drop('out')).endsWith(` ${stillBooked(path)}`));
+  assert.ok((await word('cancelled')).endsWith(` ${marked(flight)}`));
+  assert.deepEqual([await stored(), await reminds()], ['cancelled', []]);
+});
+
+test("bookings, the plain case: a flight alone on its booking is marked at the first write, however she writes it, and annai takes its item off the plan, saying what it held; so too where one of them says no end, the item has no link, or the same end is in another zone", async () => {
+  const day = await roundTrip(true);
+  const { end: _, ...open } = day.out;
+  /** @type {[string, any, any][]} */
+  const shapes = [
+    ['the same end', day.out, day.flight],
+    ['in another zone', { ...day.out, end: { at: '2027-04-10T14:20:00-04:00', tz: 'America/New_York' } }, day.flight],
+    ['an item with no end', open, day.flight],
+    ['a booking with no end', day.out, { ...day.flight, end: undefined }],
+    ['an item with no link', { ...day.out, booking: undefined }, day.flight],
+  ];
+  for (const [what, fly, booking] of shapes) {
+    for (const [name, input] of waysToCancel(day.path, booking)) {
+      const { ws, trip, run, put, stored, reminds } = await roundTrip(true);
+      await ws.write(trip, '/bookings/an124.json', booking, { author: 'user' });
+      await put(fly);
+      assert.ok((await run(name, input)).includes(` ${marked(booking)} ${tookOff(fly)}`), `${what}, ${name}`);
+      assert.deepEqual([await stored(), await ws.readJSON(trip, '/plan/out.json'), await reminds()], ['cancelled', undefined, []], `${what}, ${name}`);
+    }
   }
+});
+
+test('bookings: with a cancelled flight its own item alone goes off the plan: a bag drop, a taxi and a hotel linked to its booking stay as they were, and the result names them', async () => {
+  const { ws, trip, at, flight, item, out, put, word, reminds } = await roundTrip(true);
+  const beside = [item('bags', 'Bag drop', at('08:05'), { kind: 'other' }), item('inn', 'Airport inn', at('15:00'), { kind: 'lodging' }), item('taxi', 'Taxi to the inn', at('11:40'), { kind: 'car' })];
+  await put(out, ...beside);
+  const names = beside.map((x) => named(`/trip/plan/${x.id}.json`, x)).join(' and ');
+  assert.ok((await word('cancelled')).endsWith(` ${marked(flight, names)} ${tookOff(out)}`));
+  for (const x of beside) assert.deepEqual(await ws.readJSON(trip, `/plan/${x.id}.json`), x);
+  assert.deepEqual(await reminds(), ['bags', 'inn', 'taxi']);
+});
+
+test('bookings: rebooked on the same booking and cancelled again, the flight goes off the plan at the one write again: its own item, at the earlier time, was no other ride', async () => {
+  const { at, run, path, flight, out, put, word, stored, reminds } = await roundTrip(true);
+  await put(out);
+  assert.ok((await word('cancelled')).endsWith(` ${tookOff(out)}`));
+  const later = { title: 'AN 130', start: at('18:40'), end: at('20:55') };
+  assert.ok((await run('patch', { path, changes: later })).endsWith(` ${ON}`));
+  const fly = { ...out, ...later };
+  await put(fly);
+  assert.deepEqual([await stored(), await reminds()], ['unverified', ['out']]);
+  assert.ok((await word('cancelled')).endsWith(` ${marked({ ...flight, ...later })} ${tookOff(fly)}`));
+  assert.deepEqual([await stored(), await reminds()], ['cancelled', []]);
 });
 
 test("bookings: one already marked keeps its mark when its ride is written back into the plan: the item reminds, and each result says so", async () => {
@@ -564,51 +614,51 @@ test('plan items: a write to one says that annai still reminds of it where she w
   assert.equal(await says('write', { content: out }), false, 'its booking is on');
   await drop('out');
   await word('cancelled');
-  assert.equal(await says('write', { content: { ...out, title: 'AN 130', start: at('18:40') } }), true);
+  assert.equal(await says('write', { content: { ...out, title: 'AN 130', start: at('18:40'), end: at('20:55') } }), true);
   assert.equal(await says('edit', { old: '"AN 130"', new: '"Fly out at last"' }), true);
   assert.deepEqual(await reminds(), ['out']);
   assert.equal(await says('patch', { changes: { booking: null } }), false, 'no booking');
 });
 
-test('a round trip on one booking, every order of up to three of her writes: no item in the plan is ever silent, and the way out is silent only where its item was deleted and the word written after that', async () => {
-  const patch = (/** @type {string} */ path, /** @type {any} */ changes) => ['patch', { path, changes }];
-  const first = await roundTrip();
-  const { path, flight, out, back } = first;
-  /** @type {Record<string, any>} */
-  const writes = {
-    'mark it': patch(path, { status: 'cancelled' }),
-    'write it whole, cancelled': ['write', { path, content: { ...flight, status: 'canceled' } }],
-    'on again': patch(path, { status: null }),
-    'cut it to the way out': patch(path, { title: 'AN 124', end: first.at('11:20') }),
-    'delete the way out': ['delete', { path: '/trip/plan/out.json' }],
-    'delete the way home': ['delete', { path: '/trip/plan/back.json' }],
-    'cancelled on the way out': patch('/trip/plan/out.json', { status: 'cancelled' }),
-    'cancelled on the way home': patch('/trip/plan/back.json', { status: 'cancelled' }),
-    'unlink the way out': patch('/trip/plan/out.json', { booking: null }),
-    'unlink the way home': patch('/trip/plan/back.json', { booking: null }),
-    'a booking of its own for the way home, cancelled': ['write', { path: '/trip/bookings/an125.json', content: { ...flight, id: 'an125', title: 'AN 125', status: 'cancelled', start: back.start } }],
-  };
-  /** @type {string[][]} */
-  let orders = [[]];
-  let silent = 0;
-  for (let n = 0; n < 3; n++) {
-    orders = orders.flatMap((o) => Object.keys(writes).map((w) => [...o, w]));
-    for (const order of orders) {
-      const t = await roundTrip();
-      await t.put({ ...out, end: t.at('11:20') }, back);
-      for (const w of order) await t.run(writes[w][0], writes[w][1]).catch(() => {}); // an item that is gone can't be patched
-      const { watches } = await planOf(t.ws, t.trip, 'America/Los_Angeles');
-      const reminds = (/** @type {any} */ x) => watches.some((w) => /** @type {any} */ (w.when).at === Date.parse(x.start.at));
-      for (const x of [out, back]) if (await t.ws.readJSON(t.trip, `/plan/${x.id}.json`)) assert.ok(reminds(x), `${x.title}: ${order.join(' > ')}`);
-      if (reminds(out)) continue;
-      silent++;
-      const gone = order.indexOf('delete the way out');
-      if (order.includes('cut it to the way out')) continue; // she said the booking is that flight alone, so its word takes the item off
-      assert.ok(gone >= 0 && order.slice(gone).some((w) => w === 'mark it' || w === 'write it whole, cancelled'), order.join(' > '));
+for (const [what, day] of /** @type {[string, boolean][]} */ ([['a round trip', false], ['a day return, its booking ending as the way out does', true]])) {
+  test(`${what} on one booking, every order of up to three of her writes: no item in the plan is ever silent, and the way out is silent only where the word was written after its own item was deleted, or after the way home was taken off the booking`, async () => {
+    const patch = (/** @type {string} */ path, /** @type {any} */ changes) => ['patch', { path, changes }];
+    const { at, path, flight, out, back } = await roundTrip(day);
+    /** @type {Record<string, any>} */
+    const writes = {
+      'mark it': patch(path, { status: 'cancelled' }),
+      'write it whole, cancelled': ['write', { path, content: { ...flight, status: 'canceled' } }],
+      'on again': patch(path, { status: null }),
+      'cut it to the way out': patch(path, { title: 'AN 124', end: at('11:20') }),
+      'delete the way out': ['delete', { path: '/trip/plan/out.json' }],
+      'delete the way home': ['delete', { path: '/trip/plan/back.json' }],
+      'cancelled on the way out': patch('/trip/plan/out.json', { status: 'cancelled' }),
+      'cancelled on the way home': patch('/trip/plan/back.json', { status: 'cancelled' }),
+      'unlink the way out': patch('/trip/plan/out.json', { booking: null }),
+      'unlink the way home': patch('/trip/plan/back.json', { booking: null }),
+      'a booking of its own for the way home, cancelled': ['write', { path: '/trip/bookings/an125.json', content: { ...flight, id: 'an125', title: 'AN 125', status: 'cancelled', start: back.start } }],
+    };
+    /** @type {string[][]} */
+    let orders = [[]];
+    let silent = 0;
+    for (let n = 0; n < 3; n++) {
+      orders = orders.flatMap((o) => Object.keys(writes).map((w) => [...o, w]));
+      for (const order of orders) {
+        const t = await roundTrip(day);
+        await t.put(out, back);
+        for (const w of order) await t.run(writes[w][0], writes[w][1]).catch(() => {}); // an item that is gone can't be patched
+        const { watches } = await planOf(t.ws, t.trip, 'America/Los_Angeles');
+        const reminds = (/** @type {any} */ x) => watches.some((w) => /** @type {any} */ (w.when).at === Date.parse(x.start.at));
+        for (const x of [out, back]) if (await t.ws.readJSON(t.trip, `/plan/${x.id}.json`)) assert.ok(reminds(x), `${x.title}: ${order.join(' > ')}`);
+        if (reminds(out)) continue;
+        silent++;
+        const marked = order.findLastIndex((w) => w === 'mark it' || w === 'write it whole, cancelled');
+        assert.ok(['delete the way out', 'unlink the way home'].some((w) => order.slice(0, Math.max(marked, 0)).includes(w)), order.join(' > '));
+      }
     }
-  }
-  assert.ok(silent > 0);
-});
+    assert.ok(silent > 0);
+  });
+}
 
 test("bookings: Shiori's new booking from a file with no unsure is stored with none marked; the schema takes a list of names", async () => {
   const { ws, trip, run } = await setup();

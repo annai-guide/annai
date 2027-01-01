@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bookingRef, planRows, planDays, legKm, PLAN_FILE, BOOKING_FILE, beforeShiori, shioriUndos, NIGHTS_MAX, fixedWords, timeUnsure, timeBooked, KINDS, kindOf, isSpot, pieceOf, pieceWords, pieceMoment, pieceSaid, stopNumbers, gapsShown, heardPieces, prepares, lacks, ridesOf } from '../../src/core/plan.js';
+import { bookingRef, planRows, planDays, legKm, PLAN_FILE, BOOKING_FILE, beforeShiori, shioriUndos, NIGHTS_MAX, fixedWords, timeUnsure, timeBooked, KINDS, kindOf, isSpot, pieceOf, pieceWords, pieceMoment, pieceSaid, stopNumbers, gapsShown, heardPieces, prepares, lacks, ridesOf, otherRides, goesOn } from '../../src/core/plan.js';
 import { upcoming } from '../../src/core/now.js';
 import { detailsHref } from '../../src/ui/format.js';
 import { tripPlan } from '../../src/core/trip-files.js';
@@ -1770,6 +1770,35 @@ test("ridesOf: the plan items that are a booked flight, train or ride itself, at
     ['a check-in', { kind: 'lodging', start: on26('26T15:00') }, { kind: 'lodging', start: on26('26T15:00'), ...link }, false],
   ];
   for (const [what, booking, item, is] of cases) assert.equal(ridesOf([{ item }], '/bookings/b.json', booking, { fallbackTz: LA }).length === 1, is, what);
+});
+
+test('otherRides: the plan items that are another ride on the booking: linked to it, a flight, a train or a ride of any kind, and not at its start', () => {
+  const an124 = { kind: 'flight', title: 'AN 124', start: on26('26T09:05') };
+  const link = { booking: '/trip/bookings/b.json' };
+  /** What the plan has, the item, and whether it is another ride. @type {[string, any, boolean][]} */
+  const cases = [
+    ['the flight itself', { kind: 'flight', start: on26('26T09:05'), ...link }, false],
+    ['at the same moment in another zone', { kind: 'flight', start: { at: '2026-11-26T12:05:00-05:00', tz: NY }, ...link }, false],
+    ['the flight home', { kind: 'flight', start: on26('28T17:20'), ...link }, true],
+    ['with no kind of its own', { start: on26('28T17:20'), ...link }, true],
+    ['with no time', { kind: 'flight', ...link }, true],
+    ['a bus leg', { kind: 'bus', start: on26('26T12:00'), ...link }, true],
+    ['with no link', { kind: 'flight', start: on26('28T17:20') }, false],
+    ['on a booking of its own', { kind: 'flight', start: on26('28T17:20'), booking: '/trip/bookings/home.json' }, false],
+    ['a bag drop with no kind', { title: 'Bag drop', start: on26('26T08:05'), ...link }, false],
+    ['a taxi', { kind: 'car', start: on26('26T11:40'), ...link }, false],
+    ['the hotel booked with it', { kind: 'lodging', start: on26('26T15:00'), ...link }, false],
+    ['not an item', null, false],
+  ];
+  for (const [what, item, is] of cases) assert.equal(otherRides([{ item }], '/bookings/b.json', an124, { fallbackTz: LA }).length === 1, is, what);
+});
+
+test("goesOn: a booking ends at another time than its ride's item only where both say when; the same moment in another zone is the same", () => {
+  const ends = (/** @type {any} */ item, /** @type {any} */ booking) => goesOn({ end: item }, { end: booking }, { fallbackTz: LA });
+  assert.equal(ends(on26('26T11:20'), on26('28T19:40')), true);
+  assert.equal(ends(on26('28T19:40'), on26('26T11:20')), true);
+  assert.equal(ends(on26('26T11:20'), { at: '2026-11-26T14:20:00-05:00', tz: NY }), false);
+  for (const [item, booking] of [[undefined, on26('28T19:40')], [on26('26T11:20'), undefined], [undefined, undefined]]) assert.equal(ends(item, booking), false);
 });
 
 test("a cancelled booking is one quiet line on its day, named by it: no Arrive, no nights, no number, no leg, no time to be next; with no time it is under Not on a day. Its plan items are drawn as any item, and a tap on one opens it", () => {
