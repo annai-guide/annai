@@ -1625,8 +1625,8 @@ export class Agent {
     return out;
   }
 
-  /** A note of Kokoro's for the user waits for a turn, or the running turn still owes one: a line of hers made without it doesn't tell it. */
-  get holdsNote() { return this.#noteOwed() || this.#queue.some(isForUser); }
+  /** A note of Kokoro's for the user waits for a turn, or the running turn still owes one: a line of hers made without it doesn't tell it. A card's ask that waits is annai's own, no such note. */
+  get holdsNote() { return this.#noteOwed() || this.#queue.some((w) => isForUser(w) && w.why !== 'card'); }
 
   /** A note of the other half's waits for a turn, or the running turn has taken one since it last told that half. */
   get untold() { return this.#queue.some((w) => w.kind === 'note') || this.kinds.slice(this.#facts.toldAt).includes('note'); }
