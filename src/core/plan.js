@@ -447,11 +447,13 @@ export const isRide = (it, booking, kind, at, booked) => {
 /**
  * The plan items that are a booked flight, train or ride itself, at its very start, linked to it or to none; [] for any other booking. They go off the plan
  * as the booking is marked cancelled; where it may hold another ride too (otherRides, goesOn), the mark waits until they are deleted (shioriBooking).
- * @template {{ item: any }} T @param {T[]} items the trip's @param {string} path the booking's @param {any} booking @param {{ fallbackTz: string }} o @returns {T[]}
+ * `taxis`: a booked taxi's too (remindsOf), for the note after a delete. Never for a mark: of a transfer there and back with no end it would take the way there.
+ * @template {{ item: any }} T @param {T[]} items the trip's @param {string} path the booking's @param {any} booking @param {{ fallbackTz: string }} o
+ * @param {boolean} [taxis] @returns {T[]}
  */
-export function ridesOf(items, path, booking, { fallbackTz }) {
+export function ridesOf(items, path, booking, { fallbackTz }, taxis = false) {
   const kind = kindOf(null, booking);
-  return CARRIERS.has(kind) ? items.filter(({ item: it }) => {
+  return (taxis ? remindsOf(booking) : CARRIERS.has(kind)) ? items.filter(({ item: it }) => {
     const ref = bookingRef(it?.booking);
     return (!ref || ref === path) && isRide(it, ref ? booking : null, kind, momentOf(it?.start, fallbackTz), momentOf(booking.start, fallbackTz));
   }) : [];
@@ -568,6 +570,8 @@ export const comesForThem = (it, booking) => {
   const kind = kindOf(it, booking);
   return kind === 'bus' || (kind === 'car' && !isRental(it) && !(kindOf(null, booking) === kind && isRental(booking)));
 };
+/** Whether annai reminds of a booking itself, where no plan item stands for it: what carries them, or a taxi that comes for them. timedOf and ridesOf ask here. @param {any} b */
+export const remindsOf = (b) => CARRIERS.has(kindOf(null, b)) || comesForThem(b, b);
 
 /** The item without its end: a set's start row. @param {Record<string, any>} x */
 const withoutEnd = (x) => {

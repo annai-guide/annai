@@ -170,10 +170,10 @@ export function activate(annai) {
     for (const x of gone) await ws.delete(scope, x.path, { author: 'shiori', ...turnOf(call) });
     /* en */ return gone.map((x) => `annai took its plan item off the plan: /trip${x.path}, which held ${JSON.stringify(x.item)}.`);
   };
-  /** Said after a delete of a booked flight's, train's or ride's own plan item (ridesOf): annai reminds of it from its booking now. @param {string} scope @param {any} item */
+  /** Said after a delete of a booked flight's, train's, ride's or taxi's own plan item (ridesOf): annai reminds of it from its booking now. @param {string} scope @param {any} item */
   const stillBooked = async (scope, item) => {
     const o = { fallbackTz: await tripZoneOf(ws, scope) };
-    const booked = (await stored(scope, '/bookings/')).find((b) => b.item && !cancelled(b.item) && ridesOf([{ item }], b.path, b.item, o).length);
+    const booked = (await stored(scope, '/bookings/')).find((b) => b.item && !cancelled(b.item) && ridesOf([{ item }], b.path, b.item, o, true).length);
     /* en */ return booked ? ` annai still reminds them of it from its booking: if they said it is cancelled, patch the status of /trip${booked.path} to cancelled.` : '';
   };
   /**
