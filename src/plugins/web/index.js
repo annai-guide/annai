@@ -10,13 +10,14 @@ import { t } from '../../core/l10n.js';
 import { thrownWords } from '../../core/errors.js';
 import { answerBytes, answerJSON } from '../../core/answer.js';
 import { nestsUser } from '../../core/agent/net.js';
+import { given } from '../../core/agent/given.js';
 
 export const manifest = {
   id: 'web',
   name: t`Web tools`,
   version: VERSION,
   api: 1,
-  description: t`fetch reads any web page, through Jina Reader or Exa when a site doesn't let web apps read it; web_search searches with the search providers, in the order Settings → Tools sets: free ones to start with.`,
+  description: t`fetch reads a web page whose address you typed or a search found, through Jina Reader or Exa when a site doesn't let web apps read it; web_search searches with the search providers, in the order Settings → Tools sets: free ones to start with.`,
 };
 
 // Below, Shiori's words: English (localization design, section 7).
@@ -73,16 +74,16 @@ export function activate(annai) {
     const k = await annai.secrets.get('jina');
     return typeof k === 'string' && k ? k : null;
   };
-  /** @param {string} text @param {number} from @param {string} head */
-  const piece = (text, from, head) => {
+  /** @param {string} text @param {number} from @param {string} head @param {string} [asked] the address asked for, where the head names another (a redirect's): the one given, so the one to ask again */
+  const piece = (text, from, head, asked) => {
     const start = Math.max(0, from);
     const part = text.slice(start, start + TEXT_MAX);
     const rest = text.length - start - part.length;
     /* en */
-    return `${head}\n\n${part}${rest > 0 ? `\n… ${rest} more characters; fetch again with from: ${start + part.length}` : ''}`;
+    return `${head}\n\n${part}${rest > 0 ? `\n… ${rest} more characters; fetch ${asked ? `${asked} ` : ''}again with from: ${start + part.length}` : ''}`;
   };
-  /** A response as what the model reads; one that can't see a picture has it told in words (loop.js). @param {Response} res @param {string} url @param {number} from @param {string} how */
-  const readResponse = async (res, url, from, how) => {
+  /** A response as what the model reads; one that can't see a picture has it told in words (loop.js). @param {Response} res @param {string} url @param {number} from @param {string} how @param {string} [asked] piece's */
+  const readResponse = async (res, url, from, how, asked) => {
     const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
     /* en */
     const name = new URL(url).pathname.split('/').pop() || 'document';
@@ -108,16 +109,16 @@ export function activate(annai) {
     if (type.includes('html')) {
       const { title, text } = htmlToText(raw, url);
       /* en */
-      return piece(text, from, `Source: ${url} (${how})${title ? `\nTitle: ${title}` : ''}`);
+      return piece(text, from, `Source: ${url} (${how})${title ? `\nTitle: ${title}` : ''}`, asked);
     }
     /* en */
-    return piece(raw, from, `Source: ${url} (${how})`);
+    return piece(raw, from, `Source: ${url} (${how})`, asked);
   };
 
   /* en */
   const fetchTool = {
     name: 'fetch', group: 'Web',
-    description: 'Read a web page (or text, a PDF, or an image) at an address. Long pages come in pieces; fetch again with from.',
+    description: 'Read a web page (or text, a PDF, or an image) at an address the user typed, with any longer path or ? part their question needs, or at one a search found, just as found. For any other page, one that a page links to among them, search first. Long pages come in pieces; fetch again with from.',
     input: { type: 'object', properties: { url: { type: 'string' }, from: { type: 'integer', minimum: 0 } }, required: ['url'] },
     /** @param {{ url: string, from?: number }} i @param {any} call */
     async run(i, call) {
@@ -136,6 +137,7 @@ export function activate(annai) {
       // form".
       if (url.username || url.password || nestsUser(`${url.pathname}${url.search}${url.hash}`)) throw new Error("That address has a name or password before an @ (its own, or in an address inside it), and fetch doesn't send those on. Leave them out.");
       const href = url.href;
+      if (!(await given(annai.files.store, call.scope, href))) throw new Error("annai asked no site: it opens only an address the user typed or a search found. Search for the page by its name, not its address; if you have, answer from that, and say which page you couldn't read, without its address.");
       const from = i.from ?? 0;
       /** @type {string[]} */
       const why = [];
@@ -150,7 +152,7 @@ export function activate(annai) {
             let page = res.url || href;
             if (page.length > TAG_MAX) page = page.split(/[?#]/)[0];
             if (page.length > TAG_MAX) page = new URL('/', page).href;
-            return res.ok ? { read: await readResponse(res, page, from, 'read directly') } : { status: res.status };
+            return res.ok ? { read: await readResponse(res, page, from, 'read directly', page === href ? '' : href) } : { status: res.status };
           });
           if ('read' in got) return got.read;
           if (got.status === 404 || got.status === 410) throw Object.assign(new Error(`The site answered ${got.status}: there's no page at ${href}.`), { final: true });

@@ -18,6 +18,7 @@ import { addFiles } from '../../src/ui/add-files.js';
 import { bookingSite, PNG } from './mail-kit.js';
 import { sha256Hex } from '../../src/core/hash.js';
 import { FILE_BOOKING } from '../../src/core/bookings.js';
+import { given } from '../../src/core/agent/given.js';
 
 const say = (/** @type {string} */ text, /** @type {Record<string, any>} */ more = {}) => ({ ...more, toolCalls: [{ name: 'speak', input: { text } }, { name: 'sleep', input: {} }] });
 const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
@@ -1061,6 +1062,40 @@ test("the user's last line is what they said last: a heard line counts, one set 
   await idleAtOnce(k);
   assert.deepEqual(await eventsIn(k, nara, ['msg.user']), []);
   assert.ok((await eventsIn(k, nara, ['wake'])).some((/** @type {any} */ e) => e.data.reasons.some((/** @type {any} */ r) => r.recap === RECAP)));
+});
+
+test("a line's copy in the trip moved to says it was typed only if it was, the last line's and a hand-over's, so fetch there opens what they typed; a second move says so too (given.js)", async (t) => {
+  useClock(t);
+  const k = await chatKit();
+  const nara = await createTrip(k.ws, { title: 'Nara', start: '2027-07-01' });
+  const line = (/** @type {string} */ text, /** @type {any} */ data = {}) => record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { wake: 'w', text, ...data } });
+  for (const [write, url, typed, handover] of /** @type {[() => Promise<unknown>, string, boolean, string?][]} */ ([
+    [() => line('kelp.example/a', { chose: true }), 'https://kelp.example/a', false],
+    [async () => { await record(k.store, k.trip, { type: 'out.ask', actor: 'shiori', data: { id: 'q1', question: 'Which?', options: ['kelp.example/b', 'No'] } }); await line('kelp.example/b', { answer: 'q1' }); }, 'https://kelp.example/b', false],
+    [() => record(k.store, k.trip, { type: 'heard', actor: 'user', data: { id: 'h1', text: 'kelp.example/c' } }), 'https://kelp.example/c', false],
+    [() => line('kelp.example/d', { claim: 'h1' }), 'https://kelp.example/d', false],
+    [() => line('kelp.example/e', { typed: true }), 'https://kelp.example/e', true],
+    [() => line('kelp.example/f', { typed: true, handover: 'h-7' }), 'https://kelp.example/f', true, 'h-7'],
+    [() => line('kelp.example/g', { handover: 'h-8' }), 'https://kelp.example/g', false, 'h-8'],
+  ])) {
+    await write();
+    await openBy(k, { trip: k.kyoto, recap: RECAP }, handover);
+    await idleAtOnce(k);
+    const copy = (await eventsIn(k, k.kyoto, ['msg.user'])).at(-1).data;
+    assert.deepEqual([copy.from, copy.text, Boolean(copy.typed)], [k.trip, url.slice('https://'.length), typed], url);
+    assert.equal(await given(k.store, k.kyoto, url), typed, url);
+    await k.agent.open(k.trip);
+    await idleAtOnce(k);
+  }
+  // From a chat it was copied into, on to another: the copy's mark goes with it.
+  const chat = await createTrip(k.ws, { title: 'A chat' });
+  await record(k.store, chat, { type: 'msg.user', actor: 'user', data: { wake: 'w', text: 'kelp.example/h', from: k.trip, typed: true } });
+  await k.agent.open(chat);
+  await idleAtOnce(k);
+  await openBy(k, { trip: nara, recap: RECAP });
+  await idleAtOnce(k);
+  assert.equal((await eventsIn(k, nara, ['msg.user'])).at(-1).data.typed, true);
+  assert.equal(await given(k.store, nara, 'https://kelp.example/h'), true);
 });
 
 // lastLine reads back 50 records at a time: a long drive's set-aside lines can fill more than that while the card waits.

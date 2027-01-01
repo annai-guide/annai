@@ -370,7 +370,13 @@ function* readWhole(text, ProviderError, errorFromResponse, name) {
  */
 function itemDone(item, streamed) {
   if (item.type === 'function_call') return [{ type: 'tool_call', id: String(item.call_id), name: String(item.name), input: parseArgs(item.arguments ?? streamed?.args ?? '') }];
-  if (item.type === 'web_search_call') return [{ type: 'provider', block: item }];
+  if (item.type === 'web_search_call') {
+    // The pages a search looked at, when the request asked for them (the search tool's patch): sources, for fetch. They are not sent back, and an opened
+    // page's address, which the model writes, is none.
+    const { sources, ...action } = item.action ?? {};
+    const cited = action.type === 'search' && Array.isArray(sources) ? sources.flatMap((/** @type {any} */ s) => (s?.url ? [{ type: 'citation', url: String(s.url) }] : [])) : [];
+    return [{ type: 'provider', block: sources ? { ...item, action } : item }, ...cited];
+  }
   if (item.type !== 'reasoning') return [];
   const texts = (Array.isArray(item.summary) && item.summary.length ? item.summary : item.content ?? []).map((/** @type {any} */ s) => s?.text).filter(Boolean);
   const { status: _status, ...kept } = item;

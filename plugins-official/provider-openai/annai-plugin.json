@@ -1,7 +1,7 @@
 {
   "id": "provider-openai",
   "name": "OpenAI",
-  "version": "1.6.5",
+  "version": "1.6.6",
   "api": 1,
   "description": "GPT models through OpenAI's Responses API, with OpenAI's transcription and voices, and its live voice for Koe, on one key.",
   "category": "providers",
@@ -58,7 +58,8 @@
                     {
                       "type": "web_search"
                     }
-                  ]
+                  ],
+                  "include+": ["web_search_call.action.sources"]
                 },
                 "pricePerCall": 0.01,
                 "usageKey": "web_search_requests"
@@ -133,7 +134,8 @@
                     {
                       "type": "web_search"
                     }
-                  ]
+                  ],
+                  "include+": ["web_search_call.action.sources"]
                 },
                 "pricePerCall": 0.01,
                 "usageKey": "web_search_requests"
@@ -208,7 +210,8 @@
                     {
                       "type": "web_search"
                     }
-                  ]
+                  ],
+                  "include+": ["web_search_call.action.sources"]
                 },
                 "pricePerCall": 0.01,
                 "usageKey": "web_search_requests"

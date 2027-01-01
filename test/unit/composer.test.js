@@ -18,6 +18,16 @@ test('pasteBecomesFile: only a long paste (over 280 characters, or 4 lines or mo
   assert.equal(pasteBecomesFile('Seat 14D\n\n\n\n'), false); // blank lines at its end are no lines
 });
 
+test('pasteBecomesFile: a paste that is one address stays words however long; with words or another line beside it, it is a long paste as any', () => {
+  const address = `https://kelp.example/booking?ref=${'A1'.repeat(200)}`;
+  assert.equal(pasteBecomesFile(address), false);
+  assert.equal(pasteBecomesFile(`  ${address}\n`), false);
+  assert.equal(pasteBecomesFile(`see ${address}`), true);
+  assert.equal(pasteBecomesFile(`${address} ${address}`), true);
+  assert.equal(pasteBecomesFile(`${address}\nThank you`), true);
+  assert.equal(pasteBecomesFile(`kelp.example/${'a'.repeat(300)}`), true); // no address without its https://
+});
+
 test("pastedName: the time it was pasted, in the phone's zone", () => {
   assert.equal(pastedName(new Date(2026, 9, 28, 3, 10).getTime()), 'pasted-2026-10-28-0310.txt');
   assert.equal(pastedName(new Date(2027, 0, 5, 23, 59).getTime()), 'pasted-2027-01-05-2359.txt');

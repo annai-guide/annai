@@ -6,6 +6,7 @@ import { ensureBaseScopes } from '../../src/core/scopes.js';
 import { Registry } from '../../src/core/registry.js';
 import { PluginHost } from '../../src/core/plugins.js';
 import { webVia } from '../../src/core/agent/via.js';
+import { record } from '../../src/core/agent/log.js';
 import { STEP_MS, READY_MS } from '../../src/plugins/web/index.js';
 import { cooldowns, CHAIN } from '../../src/core/web-search.js';
 import { tracedFetch } from '../../src/core/agent/net.js';
@@ -37,15 +38,20 @@ async function setup({ traced = false } = {}) {
   const tools = Object.fromEntries(registry.entries('tool').map((e) => [e.item.name, e.item]));
   /** @type {any[]} */
   const asked = [];
+  /** An address fetch is asked for here is one a search gave: what counts as given is test/unit/given.test.js's. */
+  const gave = (/** @type {string} */ url) => record(store, 'me', { type: 'model.turn', actor: 'system', data: { citations: [{ url }] } });
   /** @param {(url: string, init: any) => Response | Promise<Response>} answer @param {any} [over] */
-  const run = (name, input, answer, over = {}) => tools[name].run(input, {
-    scope: 'me', trip: null, signal: new AbortController().signal, model: { input: ['text'] }, wake: 'w', author: 'shiori', providerOff: [],
-    fetch: traced
-      ? tracedFetch(store, 'me', { tool: name }, async (/** @type {string} */ url, /** @type {any} */ init = {}) => { asked.push({ url, init }); return withId(init, await answer(url, init)); })
-      : async (/** @type {string} */ url, /** @type {any} */ init = {}) => { asked.push({ url, init }); return withId(init, await answer(url, init)); },
-    llm: { call: async () => { throw new Error('no model'); } },
-    ...over,
-  });
+  const run = async (name, input, answer, over = {}) => {
+    if (name === 'fetch') await gave(input.url);
+    return tools[name].run(input, {
+      scope: 'me', trip: null, signal: new AbortController().signal, model: { input: ['text'] }, wake: 'w', author: 'shiori', providerOff: [],
+      fetch: traced
+        ? tracedFetch(store, 'me', { tool: name }, async (/** @type {string} */ url, /** @type {any} */ init = {}) => { asked.push({ url, init }); return withId(init, await answer(url, init)); })
+        : async (/** @type {string} */ url, /** @type {any} */ init = {}) => { asked.push({ url, init }); return withId(init, await answer(url, init)); },
+      llm: { call: async () => { throw new Error('no model'); } },
+      ...over,
+    });
+  };
   const setKey = (/** @type {string} */ k) => store.tx(['secrets'], 'readwrite', (t) => t.putSecret('plugin:web:jina', k));
   const settings = (/** @type {any} */ web) => updateAppSettings(ws, { web });
   return { registry, run, asked, setKey, settings, ws, store };
@@ -74,6 +80,15 @@ test("fetch: after a redirect, the Source line and the page's relative links nam
   assert.equal(out, 'Source: https://new.test/town/hall?id=5 (read directly)\nTitle: T\n\nMap (https://new.test/town/map)');
   assert.deepEqual(asked.map((a) => a.url), ['https://old.test/go']);
   await assert.rejects(run('fetch', { url: 'https://old.test/leaflet' }, () => answeredFrom('https://new.test/not-found', new Response('', { status: 404 }))), /there's no page at https:\/\/old\.test\/leaflet\./);
+});
+
+test("fetch: after a redirect, a long page's next piece is asked for at the address given, which the line says; with no redirect it names none", async () => {
+  const { run } = await setup();
+  const long = 'a'.repeat(30_500);
+  for (const body of [() => html(`<p>${long}</p>`), () => new Response(long, { headers: { 'content-type': 'text/plain' } })]) {
+    assert.match(await run('fetch', { url: 'https://old.test/go' }, () => answeredFrom('https://new.test/town', body())), /^Source: https:\/\/new\.test\/town [^]*\n… 500 more characters; fetch https:\/\/old\.test\/go again with from: 30000$/);
+    assert.match(await run('fetch', { url: 'https://old.test/go' }, () => answeredFrom('https://old.test/go', body())), /\n… 500 more characters; fetch again with from: 30000$/);
+  }
 });
 
 test("fetch: an address that answered is used up to 4,000 characters; past that without its query, its links as before; a path past that gives way to the site's front address", async () => {

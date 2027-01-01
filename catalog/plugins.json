@@ -126,7 +126,7 @@
     {
       "id": "openai-responses",
       "name": "OpenAI Responses",
-      "version": "0.8.3",
+      "version": "0.8.4",
       "description": "Talks to OpenAI's Responses API and to servers that speak it, OpenAI keeping the conversation between turns, so each sends only what is new, and the stored responses deleted when annai is told to.",
       "category": "developer",
       "keywords": [],
@@ -134,7 +134,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 25955,
+      "size": 26450,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -142,8 +142,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "97c50e48906c2dc7883683eb99e22406e8dd7ae927e61dfbce4ae922033e4bf9",
-        "index.js": "85922924abe57680ea52ac93d1f9ce9410d64a032ee68ff308115e86386c6c81"
+        "annai-plugin.json": "64a2fdaf7d6388afbf71c3a43cf0c36e0241045217910d5f104aa0e6bbc3e774",
+        "index.js": "ec4b205863003ac13d2e36fcdcf17764f4d60c60d094be23495814eb081e7f2b"
       }
     },
     {
@@ -474,7 +474,7 @@
     {
       "id": "provider-openai",
       "name": "OpenAI",
-      "version": "1.6.5",
+      "version": "1.6.6",
       "description": "GPT models through OpenAI's Responses API, with OpenAI's transcription and voices, and its live voice for Koe, on one key.",
       "category": "providers",
       "keywords": [],
@@ -487,7 +487,7 @@
       "free": false,
       "local": false,
       "code": false,
-      "size": 13175,
+      "size": 13373,
       "requires": [
         {
           "id": "openai-responses",
@@ -500,7 +500,7 @@
       ],
       "provides": {},
       "files": {
-        "annai-plugin.json": "02363c5a7282131c2bd796a1b91afc43f49d230f448a341b852c9d6fd0e21e61"
+        "annai-plugin.json": "a110424273206a96d62d2e435965553ae0a73ac66d207b49969863c36f9ee03d"
       }
     },
     {

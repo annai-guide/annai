@@ -55,7 +55,7 @@ export function safeHref(href) {
 /** The addresses of annai's own maps links (links.js mapsLinks, cards.js mapsUrl): each opens a map at a place and nothing else, so its name says enough. */
 const MAPS = /^https:\/\/(?:maps\.apple\.com\/\?|www\.google\.com\/maps\/(?:dir|search)\/\?api=1&)/;
 /** A host without its `www.`, which is its owner's too. @param {string} host */
-const site = (host) => host.replace(/^www\.(?=.+\.)/, '');
+export const site = (host) => host.replace(/^www\.(?=.+\.)/, '');
 
 /**
  * Where a web link leads, to be shown beside its name: its host as the browser reads it (letters outside ASCII as `xn--…`), without a leading `www.`; '' for
