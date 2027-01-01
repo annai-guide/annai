@@ -1153,6 +1153,11 @@ test("delete of what is gone is a result, not an error (test talks: annai had ta
   assert.deepEqual(deletes.map((e) => e.data.path), ['/plan/flight-to-monterey.json'], "annai's own, and no other");
   // Written again, it is deleted as any file is.
   await ws.write(trip, '/plan/flight-to-monterey.json', fly, { author: 'user' });
+  // A delete that fails for another reason says so, though this path was deleted before: the file is still there.
+  const del = ws.delete;
+  ws.delete = async () => { throw new Error('The phone is full.'); };
+  await assert.rejects(run('delete', { path: gone }), /The phone is full/);
+  ws.delete = del;
   assert.match(await run('delete', { path: gone }), /^Deleted /);
 });
 
