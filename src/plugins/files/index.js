@@ -7,7 +7,7 @@ import { ValidationError, NotFoundError } from '../../core/workspace.js';
 import { photoLine, healRegion, sourceOf } from '../../core/request-photos.js';
 import { readPass } from '../../core/pkpass.js';
 import { fileText } from '../../core/mail.js';
-import { isBookingPath, shioriBooking, cancelled, unalias, checkNote, eq, checkTimes } from '../../core/bookings.js';
+import { isBookingPath, shioriBooking, unalias, checkNote, eq, checkTimes } from '../../core/bookings.js';
 import { tripZoneOf } from '../../core/trip-files.js';
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
@@ -159,7 +159,7 @@ export function activate(annai) {
     const ref = bookingRef(item?.booking);
     if (!ref) return said;
     const booking = await ws.readJSON(scope, ref).catch(() => null);
-    if (!cancelled(booking) || standing([{ item }], new Map([[ref, booking]]), { fallbackTz: await tripZoneOf(ws, scope) }).length) return said;
+    if (standing([{ item }], new Map([[ref, booking]]), { fallbackTz: await tripZoneOf(ws, scope) }).length) return said; // it stands, as any item of a booking that isn't cancelled does
     /* en */
     return `${said} Its booking is cancelled, so annai doesn't remind of it: if this is something else, patch booking to null.`;
   };
