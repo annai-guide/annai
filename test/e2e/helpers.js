@@ -674,9 +674,9 @@ export function userLines(page, trip) {
 
 /**
  * Writes trip records through annai's own modules in the page, with no format check (so a broken
- * file can be written too); patches merge into existing JSON. author: who wrote them (the user's by default).
+ * file can be written too); patches merge into existing JSON; delete lists paths. author: who wrote them (the user's by default).
  * @param {import('@playwright/test').Page} page @param {string} trip
- * @param {{ write?: Record<string, any>, text?: Record<string, string>, patch?: Record<string, any>, author?: string }} c
+ * @param {{ write?: Record<string, any>, text?: Record<string, string>, patch?: Record<string, any>, delete?: string[], author?: string }} c
  */
 export async function writeRecords(page, trip, c) {
   await page.evaluate(async ({ trip, c }) => {
@@ -689,6 +689,7 @@ export async function writeRecords(page, trip, c) {
     for (const [path, value] of Object.entries(c.write ?? {})) await ws.write(trip, path, value, { author });
     for (const [path, value] of Object.entries(c.text ?? {})) await ws.write(trip, path, value, { author, type: 'text/plain' });
     for (const [path, value] of Object.entries(c.patch ?? {})) await ws.patch(trip, path, value, { author });
+    for (const path of c.delete ?? []) await ws.delete(trip, path, { author });
     store.close();
   }, { trip, c });
 }
