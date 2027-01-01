@@ -1517,7 +1517,7 @@ test('live, through a session with headphones: a line begun over her voice reach
     // The transcript's lines carry when they began; the entries Halves hands on later carry Koe's verdict only, under the same id.
     const said = (/** @type {string} */ text) => lines.find((x) => x.text === text && typeof x.at === 'number');
     await soon(async () => Boolean(said('Wait')), 10_000);
-    await soon(async () => !k.agent.live.busy, 10_000);
+    await soon(async () => k.platform.streams.length === 2 && !k.agent.live.busy, 10_000); // her "Yes?" has played: not busy before it came, "Okay" was said over it
     await liveSay(k, 'first-one');
     await soon(async () => Boolean(said('Okay')), 10_000);
     assert.equal(said('Wait').her, true, 'begun over her voice');
