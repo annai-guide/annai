@@ -736,6 +736,21 @@ test("bookings: the word on a transfer there and back with no end takes neither 
   assert.deepEqual([await ws.readJSON(trip, '/plan/ride.json'), await reminds()], [item, ['back', 'ride']]);
 });
 
+test("bookings: the word on a taxi whose item links no booking names the item, which still reminds", async () => {
+  const { booking, item, word, reminds } = await taxiTrip({}, { booking: undefined });
+  assert.ok((await word()).endsWith(` ${marked(booking, named('/trip/plan/ride.json', item))}`));
+  assert.deepEqual(await reminds(), ['ride']);
+});
+
+test("bookings: of two items of one taxi she deletes the linked one and marks: the other, with no link, is named", async () => {
+  const { run, booking, item, drop, word, reminds } = await taxiTrip();
+  const twin = { ...item, id: 'twin', booking: undefined };
+  await run('write', { path: '/trip/plan/twin.json', content: twin });
+  await drop();
+  assert.ok((await word()).endsWith(` ${marked(booking, named('/trip/plan/twin.json', twin))}`));
+  assert.deepEqual(await reminds(), ['twin']);
+});
+
 test('plan items: a write to one says that annai still reminds of it where she writes cancelled on it, in its title or a status, or where its booking is cancelled; of any other it says nothing', async () => {
   const { run, at, out, put, drop, word, reminds } = await roundTrip();
   const path = '/trip/plan/out.json';
