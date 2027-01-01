@@ -1748,7 +1748,7 @@ test("pieceSaid is what annai says by itself for an item's piece: on arriving, t
 /** A time on the trip's days. @param {string} at "26T09:05" */
 const on26 = (at) => ({ at: `2026-11-${at}:00-08:00`, tz: LA });
 
-test("ridesOf: the plan items that are a booked flight, train or ride itself, at its very start, linked to it or to none; none for a booking of another kind", () => {
+test("ridesOf: the plan items that are a booked flight, train, ride or taxi itself, at its very start, linked to it or to none; none for a dinner or a stay", () => {
   const an124 = { kind: 'flight', title: 'AN 124', start: on26('26T09:05') };
   const link = { booking: '/trip/bookings/b.json' };
   /** What the plan has, the booking, the item, and whether it is the ride. @type {[string, any, any, boolean][]} */
@@ -1766,6 +1766,8 @@ test("ridesOf: the plan items that are a booked flight, train or ride itself, at
     ['a flight with no time, its booking with none', { kind: 'flight' }, { kind: 'flight', ...link }, false],
     ["a ferry's, written as a bus", { kind: 'ferry', start: on26('26T14:00') }, { kind: 'bus', start: on26('26T14:00'), ...link }, true],
     ["a replacement bus at the train's minute", { kind: 'rail', start: on26('26T14:00') }, { kind: 'bus', start: on26('26T14:00'), ...link }, false],
+    ['a taxi', { kind: 'car', start: on26('26T11:40') }, { kind: 'car', start: on26('26T11:40'), ...link }, true],
+    ['a rental car', { kind: 'car', start: on26('26T11:40'), end: on26('28T11:40') }, { kind: 'car', start: on26('26T11:40'), ...link }, false],
     ['a dinner', { kind: 'restaurant', start: on26('26T19:00') }, { kind: 'meal', start: on26('26T19:00'), ...link }, false],
     ['a check-in', { kind: 'lodging', start: on26('26T15:00') }, { kind: 'lodging', start: on26('26T15:00'), ...link }, false],
   ];

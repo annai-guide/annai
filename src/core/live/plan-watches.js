@@ -1,7 +1,7 @@
 import { quote } from '../agent/blocks.js';
 import { meters, travelMinutes, modeFor, kmText, TRAVEL } from './geo.js';
 import { timeIn, validZone, instantAt, dayIn, dueWords, isoInZone } from '../time.js';
-import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, RIDE_MAX_MS, kindOf, kindOfRow, kindWord, anotherThing, atAirport, comesForThem, isRide, bookingTitle, CARRIERS, isSpot, pieceSaid, pieceMoment, planRows, timedRows, partName, partWords, PLAN_FILE, BOOKING_FILE } from '../plan.js';
+import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, RIDE_MAX_MS, kindOf, kindOfRow, kindWord, anotherThing, atAirport, comesForThem, remindsOf, isRide, bookingTitle, CARRIERS, isSpot, pieceSaid, pieceMoment, planRows, timedRows, partName, partWords, PLAN_FILE, BOOKING_FILE } from '../plan.js';
 import { cancelled } from '../bookings.js';
 import { t } from '../l10n.js';
 import { sentences, num, list, when as clockAt, dayClock } from '../intl.js';
@@ -134,7 +134,7 @@ export function timedOf(items, bookings, { fallbackTz }) {
     const kind = kindOf(null, b);
     const at = instantAt(b.start?.at, zone(b));
     const once = `${kind} ${at}`;
-    if (cancelled(b) || !(CARRIERS.has(kind) || comesForThem(b, b)) || taken.has(once) || written.some((x) => x.item.fixed === true && isRide(x.item, bookings.get(bookingRef(x.item.booking) ?? ''), kind, x.at, at))) return false;
+    if (cancelled(b) || !remindsOf(b) || taken.has(once) || written.some((x) => x.item.fixed === true && isRide(x.item, bookings.get(bookingRef(x.item.booking) ?? ''), kind, x.at, at))) return false;
     taken.add(once);
     return true;
   }).map(([path, b]) => ({ path, booked: /** @type {const} */ (true), item: /** @type {any} */ ({ title: bookingTitle(b), fixed: true, start: b.start, end: b.end, place: b.place, booking: path }) })));
