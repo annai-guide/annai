@@ -172,7 +172,7 @@ export function activate(annai) {
   };
   /**
    * Said after a delete of a booked flight's, train's, ride's or taxi's own plan item (ridesOf): annai reminds of it from its booking now, which it doesn't where
-   * a fixed item left in the plan is that ride (timedOf). A car with no link may be a drive of their own. @param {string} scope @param {any} item
+   * a fixed item left in the plan is that ride. A car with no link may be a drive of their own. @param {string} scope @param {any} item
    */
   const stillBooked = async (scope, item) => {
     const o = { fallbackTz: await tripZoneOf(ws, scope) };
