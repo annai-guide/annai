@@ -1094,6 +1094,8 @@ export class LiveKoe {
   async send(e, text) {
     // What keeps the line out of another conversation: Halves' #elsewhere asks in the same tick as the call to this, which reads the generation in that tick, and a switch after it closes the session (bumping it).
     const gen = this.#gen;
+    // Their line keeps the session, as a tap does: her sleep, waiting for her goodbye to be said, no longer ends it. Before any wait: the goodbye may end meanwhile. One sent before her sleep has come is Kokoro's, who has every typed line.
+    if (this.#closing === 'sleep') this.#closing = null;
     this.#coming.add(e); // until this call ends, however it ends (a read that throws too), or any close (close): the page going meanwhile gives the line's card (#away)
     try {
       if (!(await this.open('typed'))) {

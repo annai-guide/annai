@@ -1,6 +1,6 @@
 // Never two voices at once: annai's own card question and a voice's Test have a live Koe who is talking give way first, and her goodbye, which ends the session,
-// waits until annai is done (Halves.makeWay, LiveKoe.closeSoon); a tap, or something urgent, while it waits (LiveKoe.tap, #now). The pieces and Say it are in
-// halves-pieces.test.js. On the stand-in realtime servers; made-up places.
+// waits until annai is done (Halves.makeWay, LiveKoe.closeSoon); a tap, something urgent, or a line of theirs while it waits or sounds (LiveKoe.tap, #now, send).
+// The pieces and Say it are in halves-pieces.test.js. On the stand-in realtime servers; made-up places.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { standInPage } from './page-kit.js';
@@ -416,6 +416,99 @@ test("a drive's end lets her sentence end, voice is turned on again meanwhile, a
     assert.deepEqual(await shown(k), []);
     assert.equal((await lives(k, 'open')).length, 2);
     assert.equal((await lives(k, 'closed'))[0].data.why, 'voice off');
+  } finally {
+    await k.done();
+  }
+});
+
+// Her goodbye is being said, and a line of theirs comes, typed or a card's button: it keeps the session, as a tap does (LiveKoe.send). One that comes before her sleep has is Kokoro's, who has every typed line.
+const ASK = 'When does the museum close?';
+const ANSWER = 'The museum closes at five.';
+/** The provider has the answer to her call, so annai is done with it, its sleep included. @param {any} k */
+const slept = (k) => k.server.received().some((/** @type {any} */ m) => m.toolResponse || m.item?.type === 'function_call_output');
+/**
+ * She has said hello, the microphone on since their tap, and they type "Good night"; her sound plays in real time. A second is 250 ms: her answer has 2 s to begin (SILENT_S), and the quiet spell is 3 s, the kit's.
+ * @param {any[]} turns hers after hello @param {any} [o] liveKit's @param {(k: any) => void} [first] before it goes
+ */
+async function night(turns, o = {}, first = () => {}) {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, ...turns], { pace: 1, ...o, agent: { secondMs: 250 }, voice: { closeAfterSeconds: 12, ...o.voice } });
+  try {
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1, 5000);
+    await idleAtOnce(k);
+    k.platform.streamSpeed = 1;
+    first(k);
+    k.agent.send('Good night');
+    return k;
+  } catch (e) {
+    await k.done();
+    throw e;
+  }
+}
+/** Her lines said aloud. @param {any} k @returns {Promise<string[]>} */
+const aloud = async (k) => (await k.events(['out.speak'])).filter((/** @type {any} */ e) => e.data.voice).map((/** @type {any} */ e) => e.data.text);
+/** Her goodbye, and an answer that begins only once it is over. */
+const LATE = [{ ...NIGHT, audio: tone(0.8) }, { said: ANSWER, audio: tone(0.3), delayMs: 1200 }];
+for (const [what, text, sent, o, first] of /** @type {[string, string, any, any, ((k: any) => void)?][]} */ ([
+  ['a line typed as her goodbye plays (gemini-live)', ASK, {}, {}],
+  ['a line typed as her goodbye plays (openai-realtime)', ASK, {}, { live: { type: 'openai-realtime' }, pace: 0.1 }],
+  ["a card's button tapped as her goodbye plays", 'Show me tomorrow', { chose: true }, {}],
+  ["a line typed as her goodbye waits behind a piece of annai's", ASK, {}, { voice: { playMs: 600 } }, (k) => void k.voice.say(PIECE)],
+])) {
+  test(`${what}: the goodbye is said whole, then the line is answered in the same session; the microphone stays closed`, async () => {
+    const k = await night(LATE, o, first);
+    try {
+      await until(() => slept(k), 5000);
+      assert.equal(k.platform.mic.isOpen(), false, 'they have said good night');
+      k.agent.send(text, sent);
+      await soon(async () => (await aloud(k)).includes(ANSWER), 10_000);
+      assert.deepEqual((await aloud(k)).slice(1), ['Good night.', ANSWER]);
+      assert.deepEqual([k.platform.mic.isOpen(), k.agent.live.state, (await lives(k, 'open')).length], [false, 'open', 1]);
+    } finally {
+      await k.done();
+    }
+  });
+}
+
+test('a line sent as her goodbye plays is answered though what it reads first outlasts the goodbye; the dock says Tap to talk, a tap opens the microphone, and the quiet spell ends the session', async () => {
+  const k = await night([LATE[0], { said: ANSWER, audio: tone(0.3) }]);
+  try {
+    let read = () => {};
+    const gate = new Promise((/** @type {(v?: any) => void} */ r) => { read = r; });
+    const { llm } = k.agent.live.c;
+    await until(() => slept(k), 5000);
+    k.agent.live.c.llm = { live: llm.live.bind(llm), bench: llm.bench, config: async () => { await gate; return llm.config(); } };
+    k.agent.send(ASK);
+    await until(() => k.agent.live.view.name !== 'speaking', 5000);
+    await wait(300); // a close at her goodbye's end would have come by now
+    read();
+    await soon(async () => (await aloud(k)).includes(ANSWER), 10_000);
+    await until(() => k.agent.live.view.name === 'sleeping', 5000);
+    assert.deepEqual([k.platform.mic.isOpen(), k.agent.state.label], [false, 'Tap to talk']);
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await soon(async () => (await lives(k, 'closed'))[0]?.data.why === 'quiet', 15_000);
+  } finally {
+    await k.done();
+  }
+});
+
+// Her good night is taken as the answer to both lines: no provider says which it answers. What is left is Kokoro's road, which every typed line has.
+test('a line typed before anything of her goodbye has come: the microphone and the session close at it, and Kokoro, who reads the line and the close, has the answer said', async () => {
+  const tells = { toolCalls: [{ name: 'tell_koe', input: { text: 'Tell them the museum closes at five.', for_user: ANSWER } }, { name: 'sleep', input: {} }] };
+  const k = await night([{ ...NIGHT, delayMs: 600 }, LATE[1]], { live: { type: 'openai-realtime' }, pace: 0.1, kokoro: [[{ toolCalls: [{ name: 'sleep', input: {} }] }, tells, { toolCalls: [{ name: 'sleep', input: {} }] }]] });
+  try {
+    await until(() => textsIn(k).some((x) => x.includes('Good night')), 5000);
+    k.agent.send(ASK);
+    await soon(async () => (await lives(k, 'closed'))[0]?.data.why === 'sleep', 5000);
+    assert.equal(k.platform.mic.isOpen(), false);
+    assert.deepEqual((await aloud(k)).slice(1), ['Good night.'], 'Koe has not answered it');
+    await soon(async () => (await aloud(k)).includes(ANSWER), 10_000);
+    const read = JSON.stringify(k.sent['model-0'][1].messages);
+    for (const x of [ASK, '[Koe said aloud] \\"Good night.\\"', 'The live voice session closed.']) assert.ok(read.includes(x), x);
+    assert.equal((await lives(k, 'open')).length, 2, 'a session of its own');
   } finally {
     await k.done();
   }
