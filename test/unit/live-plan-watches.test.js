@@ -2199,14 +2199,17 @@ test("a wait at the gate, 800 m from the airport's point, isn't off the plan onc
   assert.match(wait(() => false)?.text ?? '', /isn't on the plan/);
 });
 
-test("a cancelled flight is not reminded of, whatever became of its plan item, and what was made in its place is: main said \"Leave soon\" for the cancelled one in 11 of 15 test talks", () => {
+test("a cancelled booking is not reminded of (main said \"Leave soon\" for a cancelled flight in 11 of 15 test talks), and every plan item is, as if it linked no booking: nothing in the plan is silent for what its booking says", () => {
   const OFF = ticket('an124', '14:05', '16:30', { status: 'cancelled', title: 'AN 124', place: SFO_ });
   const link = { booking: '/trip/bookings/an124.json' };
   const fly = (/** @type {string} */ id, /** @type {string} */ from, /** @type {any} */ o = {}) => onPlan(id, { kind: 'flight', start: { at: iso(from), tz: LA }, place: SFO_, ...o });
   const said = (/** @type {any[]} */ items, /** @type {[string, any][]} */ bookings) => planWatches(/** @type {any} */ (items), new Map(bookings), { fallbackTz: LA }).filter((w) => w.when.event === 'leave').map((w) => w.fallback);
-  for (const items of [[fly('fly', '14:05', link)], [], [fly('fly', '14:05')], [fly('fly', '14:05', { ...link, fixed: false })], [fly('fly', '14:05', link), onPlan('bags', { kind: 'other', start: { at: iso('13:05'), tz: LA }, place: SFO_, ...link })]]) {
-    assert.deepEqual(planWatches(/** @type {any} */ (items), new Map([OFF]), { fallbackTz: LA }), [], JSON.stringify(items.map((x) => x.item.id)));
-  }
+  assert.deepEqual(planWatches([], new Map([OFF]), { fallbackTz: LA }), []);
+  // An item still there, the flight's own too, linked or not, is said by its own title, and the booking not beside it.
+  const all = (/** @type {any[]} */ items, /** @type {[string, any][]} */ bookings) => planWatches(/** @type {any} */ (items), new Map(bookings), { fallbackTz: LA }).filter((w) => w.id !== 'plan:linger').map((w) => [w.id, w.fallback]);
+  const bags = (/** @type {any} */ o) => onPlan('bags', { kind: 'other', start: { at: iso('13:05'), tz: LA }, place: SFO_, ...o });
+  for (const o of [{}, { fixed: false }]) assert.deepEqual(all([fly('fly', '14:05', { ...link, ...o }), bags(link)], [OFF]), all([fly('fly', '14:05', o), bags({})], []), JSON.stringify(o));
+  assert.deepEqual(said([fly('fly', '14:05', link)], [OFF]), ['Leave soon: Flight fly departs 14:05, SFO.']);
   // Leaving just after the cancelled one would have landed, the new flight was taken for its connection, and nothing said to leave for it.
   assert.deepEqual(said([], [OFF, ticket('an130', '16:35', '18:50', { title: 'AN 130', place: SFO_ })]), ['Leave soon: Flight AN 130 departs 16:35, SFO.']);
   // Written over the old item, its booking's link left: the new flight's own name, never the cancelled one's.
@@ -2214,11 +2217,11 @@ test("a cancelled flight is not reminded of, whatever became of its plan item, a
   // A bag drop for it, its booking's link left too, is at the airport as any bag drop is: its circle.
   const again = planWatches(/** @type {any} */ ([fly('AN 130', '18:40', link), onPlan('bags', { kind: 'other', start: { at: iso('17:40'), tz: LA }, place: SFO_, ...link })]), new Map([OFF]), { fallbackTz: LA });
   assert.equal(/** @type {any} */ (again.find((w) => w.id === 'plan:bags:arrived')).when.radius, 2000);
-  // A later ride on a booking that is marked is still said, and the one at its time isn't: a replacement added as a second item brings nothing back.
-  assert.deepEqual(said([fly('out', '14:05', link), fly('back', '21:40', link)], [OFF]), ['Leave soon: Flight back departs 21:40, SFO.']);
+  // Two rides on it: each is said while it is in the plan.
+  assert.deepEqual(said([fly('out', '14:05', link), fly('back', '21:40', link)], [OFF]), ['Leave soon: out at 14:05, SFO.', 'Leave soon: back at 21:40, SFO.']);
   // Two bookings of one flight, one of them cancelled: the other reminds, whichever comes first.
   const other = ticket('mine', '14:05', '16:30', { title: 'AN 124 (Kei)', place: SFO_ });
-  for (const bookings of [[OFF, other], [other, OFF]]) assert.deepEqual(said([fly('fly', '14:05', link)], bookings), ['Leave soon: Flight AN 124 (Kei) departs 14:05, SFO.']);
+  for (const bookings of [[OFF, other], [other, OFF]]) assert.deepEqual(said([], bookings), ['Leave soon: Flight AN 124 (Kei) departs 14:05, SFO.']);
   // A taxi booked alone, and a place only it had: no "In 15 min", and no place of the plan.
   assert.deepEqual(ids([], [ticket('cab', '12:20', '12:50', { kind: 'car', status: 'cancelled' })]), []);
   const lunch = onPlan('lunch', { start: { at: iso('12:00'), tz: LA }, place: { name: 'Cafe', ...BIXBY } });

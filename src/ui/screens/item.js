@@ -114,7 +114,7 @@ async function pieceSection(ctx, id, path, item, booked, tz, mine) {
     : moment === 'start' ? tc('a time of day')`At ${timeIn(instantAt(item.start?.at, own), own) ?? ''}` : t`Not said by itself: it has no time.`;
   await ctx.live?.tripsRead; // spent() holds once live mode's start has read the log (it isn't awaited at boot)
   const watch = planWatches([{ path, item }], booked, { fallbackTz: tz }).find((w) => w.prepared);
-  const gone = moment && (!watch || pieceGone(watch.when, nowOf(ctx.live)) || ctx.live?.spent(id, watch));
+  const gone = watch && (pieceGone(watch.when, nowOf(ctx.live)) || ctx.live?.spent(id, watch));
   const how = gone ? t`annai won't say it by itself any more.`
     : moment === 'start' ? t`annai says it by itself while it is on screen.` : moment ? t`annai says it by itself while it is on screen, with GPS on.` : null;
   const status = h('p', { class: 'sub', role: 'status' });

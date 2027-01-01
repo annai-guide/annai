@@ -7,12 +7,12 @@ import { ValidationError, NotFoundError } from '../../core/workspace.js';
 import { photoLine, healRegion, sourceOf } from '../../core/request-photos.js';
 import { readPass } from '../../core/pkpass.js';
 import { fileText } from '../../core/mail.js';
-import { isBookingPath, shioriBooking, unalias, checkNote, eq, checkTimes } from '../../core/bookings.js';
+import { isBookingPath, cancelled, shioriBooking, unalias, checkNote, eq, checkTimes } from '../../core/bookings.js';
 import { tripZoneOf } from '../../core/trip-files.js';
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
 import { DIR as PACK_DIR } from '../../core/pack/download.js';
-import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record, lacks, pieceOf, alternativesOf, standing, twoRides, offWith, bookingRef } from '../../core/plan.js';
+import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record, lacks, pieceOf, alternativesOf, ridesOf, bookingRef } from '../../core/plan.js';
 import { mergePatch } from '../../core/patch.js';
 
 export const manifest = {
@@ -129,39 +129,27 @@ export function activate(annai) {
     if (e instanceof NotFoundError) return new Error(`No file at ${path}, so nothing was changed.`);
     return e;
   };
+  /** The JSON files of a folder of the trip, as stored. @param {string} scope @param {string} folder @returns {Promise<{ path: string, item: any }[]>} */
+  const stored = async (scope, folder) => Promise.all((await ws.list(scope, folder)).map(async (/** @type {any} */ f) => ({ path: f.path, item: await ws.readJSON(scope, f.path).catch(() => null) })));
   /**
-   * What a booking's mark means for the plan (shioriBooking), each file named as she names files: the rides that keep it from being taken (twoRides), what
-   * falls silent with it, itself first (offWith), and the items that name it and still remind (standing). Read before the write, which changes no plan item.
+   * What the plan holds of a booking (shioriBooking): the ride's own item (ridesOf) and every item that links it, named as she names files. Read before
+   * the write, which changes no plan item.
    * @param {string} scope @param {string} path the booking
    */
-  const markOf = async (scope, path) => {
-    const read = (await ws.list(scope, '/plan/')).filter((f) => PLAN_FILE.test(f.path)).map(async (f) => ({ path: f.path, item: await ws.readJSON(scope, f.path).catch(() => null) }));
-    const items = await Promise.all(read);
-    const linked = items.filter((x) => bookingRef(x.item?.booking) === path);
-    const bookings = (await ws.list(scope, '/bookings/')).map((f) => f.path);
+  const plannedOf = async (scope, path) => {
+    const plan = await stored(scope, '/plan/');
     const o = { fallbackTz: await tripZoneOf(ws, scope) };
-    const named = (/** @type {typeof items} */ xs, by = ', ') => xs.map(({ path: p, item }) => `/trip${p} (${[item.title, item.start?.at].filter(Boolean).join(', ')})`).join(by);
-    return (/** @type {any} */ booking) => ({
-      rides: named(twoRides(linked, booking, o), ' and '),
-      silent: named([{ path, item: booking }, ...offWith(items, path, booking, bookings, o)]),
-      still: named(standing(linked, new Map([[path, booking]]), o)),
-    });
+    return (/** @type {any} */ booking) => {
+      const rides = ridesOf(plan, path, booking, o);
+      const items = plan.filter((x) => rides.includes(x) || bookingRef(x.item?.booking) === path);
+      return { ride: rides.length > 0, items: items.map((x) => `/trip${x.path} (${[x.item.title, x.item.start?.at].filter(Boolean).join(', ')})`).join(' and ') };
+    };
   };
-  /**
-   * A write of hers to a plan item ends by saying so where annai is silent about it, as it is stored now: it links a cancelled booking and stands for it
-   * (standing), as a new dinner written over the old item does.
-   * @param {(i: any, call: any) => Promise<string>} run
-   */
-  const sayingSilent = (run) => async (/** @type {any} */ i, /** @type {any} */ call) => {
-    const said = await run(i, call);
-    const { scope, path } = where(i.path, call);
-    const item = kindOf(scope) === 'trip' && PLAN_FILE.test(path) ? await ws.readJSON(scope, path).catch(() => null) : null;
-    const ref = bookingRef(item?.booking);
-    if (!ref) return said;
-    const booking = await ws.readJSON(scope, ref).catch(() => null);
-    if (standing([{ item }], new Map([[ref, booking]]), { fallbackTz: await tripZoneOf(ws, scope) }).length) return said; // it stands, as any item of a booking that isn't cancelled does
-    /* en */
-    return `${said} Its booking is cancelled, so annai doesn't remind of it: if this is on without that booking, patch booking to null.`;
+  /** Said after a delete of a booked flight's, train's or ride's own plan item (ridesOf): annai reminds of it from its booking now. @param {string} scope @param {any} item */
+  const stillBooked = async (scope, item) => {
+    const o = { fallbackTz: await tripZoneOf(ws, scope) };
+    const booked = (await stored(scope, '/bookings/')).find((b) => b.item && !cancelled(b.item) && ridesOf([{ item }], b.path, b.item, o).length);
+    /* en */ return booked ? ` annai still reminds them of it from its booking: if they said it is cancelled, patch the status of /trip${booked.path} to cancelled.` : '';
   };
   /**
    * Shiori's rule for bookings (spec §4.4), as a guard the workspace runs inside the file's lock, on what is stored and on the value as
@@ -169,24 +157,26 @@ export function activate(annai) {
    * uses. A plan item's: a start or end the write changes is checked against its own zone, and their order, as a booking's are (checkTimes), so the clock the
    * screens draw is the one she wrote; when the write makes its place another place or takes it away (oldPlace), her patch, which says what it
    * gives, leaves out what was found for the old place that it doesn't give (withNewPlace); her whole write is stored as written. The result's
-   * notes say what of its place she should know (placeNotes), and what a write that gives a piece or other places leaves it still lacking
-   * (gapNotes). Anything else: none.
+   * notes say what of its place she should know (placeNotes), what a write that gives a piece or other places leaves it still lacking
+   * (gapNotes), and that annai reminds of an item she wrote "cancelled" on, or whose booking is: only deleting it stops that. Anything else: none.
    * @param {string} scope @param {string} path @param {any} changes a patch's, as renamed; none for a whole write @param {string[]} notes the result's
    * @returns {Promise<((before: any, next: any) => any) | undefined>}
    */
   const guardOf = async (scope, path, changes, notes) => {
     if (kindOf(scope) === 'trip' && PLAN_FILE.test(path)) {
+      const off = (await stored(scope, '/bookings/')).filter((x) => cancelled(x.item)).map((x) => x.path);
       return (before, next) => {
         checkTimes(before, next);
         const out = changes ? withNewPlace(before, next, changes) : next;
         notes.push(...placeNotes(before, next, out, changes), ...gapNotes(changes ?? next, Boolean(changes), out, before));
+        /* en */ if (/cancell?ed/i.test(`${out?.title} ${out?.status}`) || off.includes(bookingRef(out?.booking) ?? '')) notes.push('annai still reminds them of this plan item: if it is off, delete it.');
         return out;
       };
     }
     if (!isBookingPath(scope, path)) return undefined;
     const schema = ws.schemaFor(scope, path);
-    const mark = await markOf(scope, path);
-    return (before, next) => shioriBooking(before, next, { schema, changes, notes, mark });
+    const planned = await plannedOf(scope, path);
+    return (before, next) => shioriBooking(before, next, { schema, changes, notes, planned });
   };
   /**
    * What renames this write's own keys written under other names, before it is merged (the drive-test follow-ups, section 3), with the
@@ -330,7 +320,7 @@ export function activate(annai) {
       description: 'Write a whole file: text, or an object stored as JSON. Records such as plan items and bookings must match their format. A file that is already there is replaced whole, so what you leave out is gone from it: to change part of one, use patch for JSON, such as a plan item, and edit for text.',
       input: { type: 'object', properties: { path: PATH, content: { type: ['string', 'object'] } }, required: ['path', 'content'] },
       /** @param {{ path: string, content: string | object }} i @param {any} call */
-      run: sayingSilent(async (i, call) => {
+      run: async (i, call) => {
         const { scope, path } = where(i.path, call);
         writable(scope, path);
         recordPlace(scope, path);
@@ -345,14 +335,14 @@ export function activate(annai) {
         const renamed = (await ownOf(scope, path))(value, { notes });
         const e = await ws.write(scope, path, renamed === value ? i.content : renamed, { author: 'shiori', guard, ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
         return [`Wrote ${i.path} (${e.size} bytes).`, ...notes].join(' ');
-      }),
+      },
     },
     {
       name: 'edit', group: 'Files',
       description: 'Replace text in a text file. old must appear exactly once.',
       input: { type: 'object', properties: { path: PATH, old: { type: 'string' }, new: { type: 'string' } }, required: ['path', 'old', 'new'] },
       /** @param {{ path: string, old: string, new: string }} i @param {any} call */
-      run: caseTolerant('edited', sayingSilent(async (i, call) => {
+      run: caseTolerant('edited', async (i, call) => {
         const { scope, path } = where(i.path, call);
         writable(scope, path);
         recordPlace(scope, path);
@@ -371,14 +361,14 @@ export function activate(annai) {
         const notes = [];
         await ws.write(scope, path, now.replace(old, () => next), { author: 'shiori', guard: await guardOf(scope, path, undefined, notes), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
         return [`Edited ${i.path}.`, ...notes].join(' ');
-      })),
+      }),
     },
     {
       name: 'patch', group: 'Files',
       description: 'Change part of a JSON file, such as a plan item or a booking, with a JSON Merge Patch: given keys replace, null removes, and a key ending in "+" appends to a list.',
       input: { type: 'object', properties: { path: PATH, changes: { type: 'object' } }, required: ['path', 'changes'] },
       /** @param {{ path: string, changes: object }} i @param {any} call */
-      run: caseTolerant('patched', sayingSilent(async (i, call) => {
+      run: caseTolerant('patched', async (i, call) => {
         const { scope, path } = where(i.path, call);
         writable(scope, path);
         recordPlace(scope, path);
@@ -388,7 +378,7 @@ export function activate(annai) {
         const changes = (await ownOf(scope, path))(i.changes, { append: true, notes });
         await ws.patch(scope, path, changes, { author: 'shiori', append: true, create: path === NAMES_FILE, guard: await guardOf(scope, path, changes, notes), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
         return [`Patched ${i.path}.`, ...notes].join(' ');
-      })),
+      }),
     },
     {
       // Plan ahead, part 3 (§5.4): the traveller's Go here instead, as her tool, over the same function (swapPlace). Koe has none: its view holds no
@@ -397,7 +387,7 @@ export function activate(annai) {
       description: 'Switch a plan item to one of its other places. A plan item may carry "alternatives": other places for it, each with its title, place, why, dated hours and maybe its own piece (the prepare-a-day skill writes them). Asked what else there is, read the item: its other places come first. Asked to find more for an item with a place and no booking, add new ones with patch and "alternatives+": the item keeps its own place and time; "alternatives" alone replaces them all. The one you name takes the item\'s title, place, why, hours, piece and notes, and the item\'s own go into the list where it was, so the same call with the old title switches back; the time stays. Use it when the user picks one, or says the planned place is closed or full: then switch without asking first (one tap switches back) to the one that fits best, looking its hours up first if not checked today and you can, and say which. A place with coordinates gets annai\'s arrival and its piece there before the item\'s end, and the directions; one with no coordinates, its piece at the item\'s start, or not said by itself if it is switched to 2 minutes or more after the start.',
       input: { type: 'object', properties: { path: PATH, to: { type: 'string', description: "the other place's title, or its place's name" } }, required: ['path', 'to'] },
       /** @param {{ path: string, to: string }} i @param {any} call */
-      run: caseTolerant('switched', sayingSilent(async (i, call) => {
+      run: caseTolerant('switched', async (i, call) => {
         const { scope, path } = where(i.path, call);
         writable(scope, path);
         const to = String(i.to ?? '');
@@ -410,7 +400,7 @@ export function activate(annai) {
           if (e.code === 'ambiguous') throw new Error(`${i.path} has more than one other place called "${to}": ${named(e.others, true)}. Name the place.`);
           throw new Error(e.others.length ? `${i.path} has no other place called "${to}". Its other places: ${named(e.others)}.` : `${i.path} has no other places, so nothing was changed.`);
         }
-      })),
+      }),
     },
     {
       name: 'search', group: 'Files',
@@ -441,10 +431,12 @@ export function activate(annai) {
       run: (async (i, call) => {
         const { scope, path } = where(i.path, call);
         writable(scope, path);
-        // She may delete a booking the user confirmed, but she hears that they had, so she can say so if it was a mistake.
-        const confirmed = isBookingPath(scope, path) && (await ws.readJSON(scope, path).catch(() => undefined))?.status === 'confirmed';
+        const booking = isBookingPath(scope, path);
+        const was = booking || (kindOf(scope) === 'trip' && PLAN_FILE.test(path)) ? await ws.readJSON(scope, path).catch(() => undefined) : undefined;
         await ws.delete(scope, path, { author: 'shiori', ...turnOf(call) });
-        return `Deleted ${i.path}.${confirmed ? ' The user had confirmed this booking. If deleting it was a mistake, tell them: its history keeps it, so they can restore it.' : ''}`;
+        // What a plan item or a booking held, as data: what is on after all she can write back whole (a dinner came back with no place and no fixed time).
+        // She may delete a booking the user confirmed, but she hears that they had, so she can say so if it was a mistake.
+        return `Deleted ${i.path}${was ? `, which held ${JSON.stringify(was)}` : ''}.${booking && was?.status === 'confirmed' ? ' The user had confirmed this booking. If deleting it was a mistake, tell them: its history keeps it, so they can restore it.' : ''}${was && !booking ? await stillBooked(scope, was) : ''}`;
       }),
     },
   ];

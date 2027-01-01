@@ -70,7 +70,6 @@ export async function renderBooking(ctx, route) {
   const blockViews = blocks.map((b, i) => {
     const facts = bookingFacts(b.booking, { fallbackTz: all.fallbackTz });
     const title = titleOf(b);
-    const items = b.items.filter((x) => !b.off?.includes(x.path)); // of a cancelled booking, what stays after its Delete
     /** @type {HTMLElement | null} */
     let top = null;
     if (many) {
@@ -84,7 +83,7 @@ export async function renderBooking(ctx, route) {
       facts.length ? h('dl', { class: 'facts' }, ...facts.flatMap((f) => [
         h('dt', { lang: f.lang, text: f.label }),
         h('dd', {}, h('span', { dir: 'auto' }, ...zoned(f.value, f.zone)), f.unsure ? [' ', checkMark()] : null)])) : null,
-      items.length ? planList(items, many ? 'h3' : 'h2', t`On the itinerary`, many ? t`On the itinerary: ${title || kindDay(b)}` : undefined) : null,
+      b.items.length ? planList(b.items, many ? 'h3' : 'h2', t`On the itinerary`, many ? t`On the itinerary: ${title || kindDay(b)}` : undefined) : null,
       many ? h('div', { class: 'acts' },
         b.booking.place?.name ? h('a', { class: 'btn', href: mapsUrl(b.booking.place, platform()), target: '_blank', rel: 'noopener noreferrer' }, t`Open in Maps`) : null,
         h('a', { class: 'btn', href: fileHref(id, b.path, here) }, t`Change it`)) : null);

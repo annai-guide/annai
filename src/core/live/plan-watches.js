@@ -1,7 +1,7 @@
 import { quote } from '../agent/blocks.js';
 import { meters, travelMinutes, modeFor, kmText, TRAVEL } from './geo.js';
 import { timeIn, validZone, instantAt, dayIn, dueWords, isoInZone } from '../time.js';
-import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, RIDE_MAX_MS, kindOf, kindOfRow, kindWord, anotherThing, atAirport, comesForThem, isRide, standing, bookingTitle, CARRIERS, isSpot, pieceSaid, pieceMoment, planRows, timedRows, partName, partWords, PLAN_FILE, BOOKING_FILE } from '../plan.js';
+import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, RIDE_MAX_MS, kindOf, kindOfRow, kindWord, anotherThing, atAirport, comesForThem, isRide, bookingTitle, CARRIERS, isSpot, pieceSaid, pieceMoment, planRows, timedRows, partName, partWords, PLAN_FILE, BOOKING_FILE } from '../plan.js';
 import { cancelled } from '../bookings.js';
 import { t } from '../l10n.js';
 import { sentences, num, list, when as clockAt, dayClock } from '../intl.js';
@@ -108,7 +108,7 @@ const placesOf = (rows) => rows.flatMap((r) => placeOf(r.item.place, r.item.titl
 
 /**
  * What the reminders are made for, and the rides Driving's strip waits for, in start order: the timed items, and each booked ride or taxi no item stands
- * for (booked); nothing of what is cancelled (standing). ride: what comes after it waits for it to arrive (waitsFor): a carrier (CARRIERS) that can't be moved, but none of more than a day (RIDE_MAX_MS: a round
+ * for (booked), but none that is cancelled; a plan item is never left out. ride: what comes after it waits for it to arrive (waitsFor): a carrier (CARRIERS) that can't be moved, but none of more than a day (RIDE_MAX_MS: a round
  * trip written as one item silenced every reminder of the stay); a flexible one holds nothing back.
  * @param {{ path: string, item: any }[]} items the plan files @param {Map<string, any>} bookings by path, such as "/bookings/hearst.json"
  * @param {{ fallbackTz: string }} o the zone for an item whose own zone annai doesn't know
@@ -126,7 +126,7 @@ export function timedOf(items, bookings, { fallbackTz }) {
       return { ...x, tz, at, end: end > at ? end : null, ride };
     })
     .filter((x) => Number.isFinite(x.at));
-  const written = read(standing(items, bookings, { fallbackTz }));
+  const written = read(items);
   // A booked ride or taxi with no item has its reminders from its booking (of several legs the first's), one for a kind and a moment. Only a fixed
   // item that is that ride at that moment (isRide), its kind read with its own booking, stands for it.
   const taken = new Set();
@@ -206,8 +206,8 @@ export function planWatches(items, bookings, { fallbackTz }) {
     const carrier = CARRIERS.has(kind);
     const ride = comesForThem(it, booking);
     const instant = (/** @type {any} */ t) => instantAt(t?.at, validZone(t?.tz) ? t.tz : tz);
-    // A flight is named by its booking, unless the booking has several legs: then by the item's own title, as any item.
-    const short = whatOf(title, marked, flight && (onBooking.get(ref) ?? 0) < 2, x.at, tz, place?.name ?? '');
+    // A flight is named by its booking, unless the booking has several legs or is cancelled: then by the item's own title, as any item.
+    const short = whatOf(title, cancelled(booking) ? null : booking, flight && (onBooking.get(ref) ?? 0) < 2, x.at, tz, place?.name ?? '');
     const base = {
       type: 'plan', item: slug(x.path), title, at: x.at, end, tz, fixed: it.fixed === true,
       unsure: timeUnsure([it.start], marked, { fallbackTz }), // the start: the time a wake says (the off-plan wake reads the end too, when it says one)

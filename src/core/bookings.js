@@ -508,35 +508,35 @@ const startMoved = (a, b) => Math.abs(instantOfStart(a) - instantOfStart(b)) > 0
 
 /**
  * What to store when Shiori writes a booking: the value as it will be read (other names already renamed by unalias), or a refusal in
- * words. `status` is `cancelled` when she says so. A patch that says it itself is believed; else the mark ends with another word or none, or
- * with a start that moves to another instant: that is another flight or table, which must remind. A new mark isn't taken on a booking that holds two
- * rides: the status stays and the result says what to do, so that in doubt annai reminds. A mark that is taken names what falls silent with it. Else
- * `status` is annai's own: `confirmed` where the stored booking is confirmed (with no confirming step, nothing would clear it again), or
- * `unverified`, whatever she gave or left out, and the result says so when she gave another word. A top-level key her write
+ * words. `status` is annai's own: `confirmed` where the stored booking is confirmed (with no confirming step, nothing would clear it
+ * again), else `unverified`, whatever she gave or left out, and the result says so when she gave another word. But `cancelled` is hers to say: a
+ * patch that says it is believed; else it ends with another word or none, or with a start that moves to another instant, as that is another flight
+ * or table, which must remind. It silences the booking alone, never a plan item, which goes when she deletes it. So on a flight, a train or a ride it
+ * isn't taken while the ride's own item is in the plan: the booking may hold another ride, the one that is off. Either way the result names the items
+ * that are left. A top-level key her write
  * brings that the booking schema in force doesn't list is refused: nothing would read it. Keys already stored never block her. The schema
  * itself stays open, so the user's own edits, Undo, Restore and imports work as before; a plugin adds fields in `fields`, or as properties
  * of a booking schema it registers.
  * @param {any} before the booking as stored, or undefined @param {any} next what she would store
- * @param {{ schema?: any, changes?: any, notes?: string[], mark?: (booking: any) => { rides: string, silent: string, still: string } }} [o] the booking schema in
- * force; a patch's changes (as renamed), which say what it says itself and decide what of a renamed place is stale; the result's notes; and what a mark means
- * for the plan, files as her tools name them ('' for none): the rides that keep it from being taken (twoRides), what falls silent with it (offWith), and
- * the plan items that name the booking and still remind (standing)
+ * @param {{ schema?: any, changes?: any, notes?: string[], planned?: (booking: any) => { ride: boolean, items: string } }} [o] the booking schema in
+ * force; a patch's changes (as renamed), which say what it says itself and decide what of a renamed place is stale; the result's notes; and what the plan
+ * holds of the booking: whether the ride's own item (ridesOf), and its items, named as her tools name files ('' for none)
  * @returns {any}
  */
-export function shioriBooking(before, next, { schema, changes, notes = [], mark } = {}) {
+export function shioriBooking(before, next, { schema, changes, notes = [], planned } = {}) {
   if (!next || typeof next !== 'object' || Array.isArray(next)) return next; // the format check says what is wrong
   const old = record(before);
   // Filled, never refused (models wrote other words); the same object where she gave what is kept, so her bytes are stored.
   const said = CANCELLED.test(next.status) && (CANCELLED.test(changes?.status) || !(cancelled(old) && startMoved(old?.start, next.start)));
-  const means = said ? mark?.({ ...next, status: 'cancelled' }) : undefined;
-  const two = !cancelled(old) && means?.rides;
-  const off = said && !two;
+  const plan = said ? planned?.(next) : undefined;
+  const held = !cancelled(old) && plan?.ride;
+  const off = said && !held;
   const status = off ? 'cancelled' : old?.status === 'confirmed' ? 'confirmed' : 'unverified';
   const other = 'status' in next && next.status !== status;
   if (next.status !== status) next = { ...next, status };
-  /* en */ if (two) notes.push(`Not marked cancelled: it holds the rides ${two}, and the mark would silence the first. Delete the item of each that is off. If the first is off, then write cancelled again, or annai goes on reminding of it.`);
-  /* en */ else if (off) notes.push(`It is cancelled: its code stays, and annai no longer reminds them of ${means?.silent ?? 'it'}. If it, or at least its first part, is on after all, patch status to null. If an item here is on without it, patch that item's booking to null.${means?.still ? ` These plan items name it and still remind: ${means.still}. Delete each that is off too.` : ''}`);
-  /* en */ else if (cancelled(old)) notes.push('It is on again, and annai reminds from its plan items: if it has none, add one; if the time changed, move or delete each.');
+  /* en */ if (held) notes.push(`Not marked cancelled, as annai still reminds them of ${plan?.items}. Delete the item of each that is off, and leave what is on.`);
+  /* en */ else if (off) notes.push(`It is cancelled: its code stays, and annai reminds them of nothing from the booking itself (${[next.title, next.start?.at].filter(Boolean).join(', ')}).${plan?.items ? ` It still reminds them of ${plan.items}. Delete the item of each that is off.` : ''}`);
+  /* en */ else if (cancelled(old)) notes.push('It is on again. If you deleted its plan item, write it back whole, at the time it has now.');
   /* en */ else if (other) notes.push("A booking's status is annai's own, so yours didn't change it.");
   // What the user typed or said has no file: nothing, or a word where its path goes ("user", "N/A", "Booking.com"), is none: text that is no
   // path from "/" and has no file's ending (paths.js). A list, or a name with a file's ending, is left for the format check, which takes only

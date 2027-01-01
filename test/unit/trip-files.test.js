@@ -112,23 +112,10 @@ test('deletionOf: the file, its bookings, and every plan item shown, once each',
   assert.deepEqual(deletionOf(/** @type {any} */ (fileDetails(two, '/files/trip.ics'))), { file: '/files/trip.ics', bookings: [], items: ['/plan/ics-a-1.json'] });
 });
 
-test('deletionOf, a cancelled booking: with it go only the plan items that are off because of it, linked or its flight with the link gone; what still stands, a new flight on the old item too, stays and reminds', () => {
-  const at = (/** @type {string} */ t) => ({ at: `2026-11-20T${t}:00-08:00`, tz: 'America/Los_Angeles' });
-  const friend = { ...out, source: '/files/friend.pdf' };
-  const item = (/** @type {string} */ id, /** @type {any} */ o) => ({ path: `/plan/${id}.json`, item: { title: id, booking: '/trip/bookings/out.json', ...o } });
-  // The hotel booked with it stays, a walk is no part of it, and neither is a friend's seat on the same flight, booked apart.
-  const rest = [item('inn', { kind: 'lodging', start: at('15:00') }), item('walk', { start: at('11:20'), booking: undefined }), item('friend', { kind: 'flight', start: at('11:20'), booking: '/trip/bookings/friend.json' })];
-  const with_ = (/** @type {any[]} */ items, status = 'cancelled') => ({ ...two, bookings: [{ path: '/bookings/out.json', booking: { ...out, status } }, { path: '/bookings/friend.json', booking: friend }], items: [...items, ...rest] });
-  const taken = (/** @type {any} */ t, path = '/bookings/out.json') => deletionOf(/** @type {any} */ (fileDetails(t, path))).items.sort();
-  const fly = [item('fly', { kind: 'flight', start: at('11:20') }), item('loose', { kind: 'flight', start: at('11:20'), booking: undefined })];
-  for (const path of ['/bookings/out.json', '/files/flight.pdf']) assert.deepEqual(taken(with_(fly), path), ['/plan/fly.json', '/plan/loose.json'], path);
-  // The old item rewritten as the new flight: only the bag drop goes with the booking.
-  assert.deepEqual(taken(with_([item('fly', { kind: 'flight', start: at('18:40') }), item('bags', { start: at('10:20') })])), ['/plan/bags.json']);
-  // A link that leads to no booking of the trip (a mistyped name) is no link: the cancelled flight's item goes too, one at another time stays.
-  const stale = (/** @type {string} */ id, /** @type {string} */ start) => item(id, { kind: 'flight', start: at(start), booking: '/trip/bookings/ot.json' });
-  assert.deepEqual(taken(with_([stale('lost', '11:20'), stale('later', '18:40')])), ['/plan/lost.json']);
-  // Not cancelled, all that links it goes, as before.
-  assert.deepEqual(taken(with_(fly, 'unverified')), ['/plan/fly.json', '/plan/inn.json']);
+test('deletionOf, a cancelled booking: it and its file go, and none of its plan items, as what is still in the plan reminds; of the other bookings of that file all goes', () => {
+  const off = { ...two, bookings: two.bookings.map((b) => (b.path === '/bookings/out.json' ? { ...b, booking: { ...b.booking, status: 'cancelled' } } : b)),
+    items: [...two.items, { path: '/plan/fly-out.json', item: { title: 'AN 130', kind: 'flight', booking: '/trip/bookings/out.json' } }] };
+  assert.deepEqual(deletionOf(/** @type {any} */ (fileDetails(off, '/files/flight.pdf'))), { file: '/files/flight.pdf', bookings: ['/bookings/out.json', '/bookings/back.json'], items: ['/plan/fly-home.json'] });
 });
 
 test('a date-only start is that day, whatever the zone', () => {

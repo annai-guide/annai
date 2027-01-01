@@ -2,7 +2,7 @@ import { h, crumb, t, plural, asUser, messageOf } from '../dom.js';
 import { explainStorageFull } from '../storage-full.js';
 import { component, mount } from '../slots.js';
 import { packLine } from '../offline-pack.js';
-import { planRows, planDays, legKm, shioriUndos, PLAN_FILE, BOOKING_FILE, stopNumbers, gapsShown, heardPieces, isSpot, pieceWords, alternativesOf, lacks, standing } from '../../core/plan.js';
+import { planRows, planDays, legKm, shioriUndos, PLAN_FILE, BOOKING_FILE, stopNumbers, gapsShown, heardPieces, isSpot, pieceWords, alternativesOf, lacks } from '../../core/plan.js';
 import { isOver } from '../../core/now.js';
 import { planToIcs } from '../../core/ics.js';
 import { loadLinks, expandLink } from '../../core/links.js';
@@ -45,8 +45,7 @@ export async function renderPlan(ctx, route) {
   const fallbackTz = await tripZoneOf(ctx.ws, id);
   const plan = await records(ctx, id, '/plan/', PLAN_FILE);
   const bookings = await records(ctx, id, '/bookings/', BOOKING_FILE);
-  const items = plan.list.map((x) => ({ path: x.path, item: x.value }));
-  const rows = planRows(items, bookings.list.map((x) => ({ path: x.path, booking: x.value })), { fallbackTz });
+  const rows = planRows(plan.list.map((x) => ({ path: x.path, item: x.value })), bookings.list.map((x) => ({ path: x.path, booking: x.value })), { fallbackTz });
   const { days, untimed, notOnDay } = planDays(rows, trip);
   // What a row still lacks (lacks, U312), asked of its stored item (a set's start row is drawn without its end) and the row's booking.
   const stored = new Map(plan.list.map((x) => [x.path, x.value]));
@@ -148,7 +147,7 @@ export async function renderPlan(ctx, route) {
   const save = h('button', {
     class: 'btn', type: 'button', disabled: !rows.some((r) => r.from === 'item' && r.at !== null), // the calendar holds plan items
     onclick: async () => {
-      const { text, left } = planToIcs(standing(items, new Map(bookings.list.map((x) => [x.path, x.value])), { fallbackTz }).map((x) => x.item), { name: scope.title, tripId: id, now: Date.now() });
+      const { text, left } = planToIcs(plan.list.map((x) => x.value), { name: scope.title, tripId: id, now: Date.now() });
       const outcome = await saveFile(new Blob([text], { type: 'text/calendar' }), `${String(scope.title).replace(/[\\/:*?"<>|]+/g, '-').trim() || 'plan'}.ics`);
       if (outcome === 'cancelled') return;
       ctx.notices.toast(sentences(t`Saved the itinerary.`, left ? plural(left, "# item has no time yet, so it isn't in it.", "# items have no time yet, so they aren't in it.") : ''));
