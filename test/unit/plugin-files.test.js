@@ -400,6 +400,7 @@ const oneLeft = (/** @type {string} */ ride) => `Not marked cancelled: it holds 
 const tookOff = (/** @type {any} */ item) => `annai took its plan item off the plan: /trip/plan/${item.id}.json, which held ${JSON.stringify(item)}.`;
 const marked =(/** @type {any} */ booking, items = '') => `It is cancelled: its code stays, and annai reminds them of nothing from the booking itself (${booking.title}, ${booking.start.at}).${items && ` It still reminds them of ${items}. Delete the item of each that is off.`}`;
 const ON = "It is on again. If they didn't say so, patch its status to cancelled. If its plan item is gone, write it back whole, at the time it has now.";
+const ON_MOVED = 'It is on again. If its plan item is gone, write it back whole, at the time it has now.';
 const stillBooked = (/** @type {string} */ path) => `annai still reminds them of it from its booking: if they said it is cancelled, patch the status of ${path} to cancelled.`;
 const STILL = 'annai still reminds them of this plan item: if it is off, delete it.';
 
@@ -444,7 +445,7 @@ test("bookings: one she marks cancelled, by patch, edit or write, is kept so wit
   }
   // Rebooked over the old record: the new time is another flight, which reminds.
   await word('cancelled');
-  assert.ok((await run('patch', { path, changes: { title: 'AN 130', start: at('18:40') } })).includes(` ${ON}`));
+  assert.ok((await run('patch', { path, changes: { title: 'AN 130', start: at('18:40') } })).includes(` ${ON_MOVED}`));
   assert.deepEqual([await stored(), await reminds()], ['unverified', ['/bookings/an124']]);
   // By hand, in Change it, the format takes the word as it is.
   await ws.write(trip, '/bookings/an124.json', { ...flight, status: 'cancelled' }, { author: 'user' });
@@ -624,7 +625,7 @@ test('bookings: rebooked on the same booking and cancelled again, the flight goe
   await put(out);
   assert.ok((await word('cancelled')).endsWith(` ${tookOff(out)}`));
   const later = { title: 'AN 130', start: at('18:40'), end: at('20:55') };
-  assert.ok((await run('patch', { path, changes: later })).endsWith(` ${ON}`));
+  assert.ok((await run('patch', { path, changes: later })).endsWith(` ${ON_MOVED}`));
   const fly = { ...out, ...later };
   await put(fly);
   assert.deepEqual([await stored(), await reminds()], ['unverified', ['out']]);

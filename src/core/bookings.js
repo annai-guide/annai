@@ -536,7 +536,7 @@ export function shioriBooking(before, next, { schema, changes, notes = [], plann
   if (next.status !== status) next = { ...next, status };
   /* en */ if (held) notes.push(`Not marked cancelled: it holds ${plan?.others ? `the rides ${held} and ${plan.others}, and the mark would silence the first. Delete the item of each that is off. If the first is off, then` : `more than the ride ${held}, and the mark would silence that one. If it is on, nothing more is needed. If it is off, delete its item, then`} write cancelled again, or annai goes on reminding of it.`);
   /* en */ else if (off) notes.push(`It is cancelled: its code stays, and annai reminds them of nothing from the booking itself (${[next.title, next.start?.at].filter(Boolean).join(', ')}).${plan?.items ? ` It still reminds them of ${plan.items}. Delete the item of each that is off.` : ''}`);
-  /* en */ else if (cancelled(old)) notes.push("It is on again. If they didn't say so, patch its status to cancelled. If its plan item is gone, write it back whole, at the time it has now.");
+  /* en */ else if (cancelled(old)) notes.push(`It is on again.${startMoved(old?.start, next.start) ? '' : " If they didn't say so, patch its status to cancelled."} If its plan item is gone, write it back whole, at the time it has now.`);
   /* en */ else if (other) notes.push("A booking's status is annai's own, so yours didn't change it.");
   // What the user typed or said has no file: nothing, or a word where its path goes ("user", "N/A", "Booking.com"), is none: text that is no
   // path from "/" and has no file's ending (paths.js). A list, or a name with a file's ending, is left for the format check, which takes only
