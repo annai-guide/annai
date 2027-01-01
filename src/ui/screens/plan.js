@@ -2,7 +2,7 @@ import { h, crumb, t, plural, asUser, messageOf } from '../dom.js';
 import { explainStorageFull } from '../storage-full.js';
 import { component, mount } from '../slots.js';
 import { packLine } from '../offline-pack.js';
-import { planRows, planDays, legKm, shioriUndos, PLAN_FILE, BOOKING_FILE, stopNumbers, gapsShown, heardPieces, isSpot, pieceWords, alternativesOf, lacks } from '../../core/plan.js';
+import { planRows, planDays, legKm, shioriUndos, PLAN_FILE, BOOKING_FILE, stopNumbers, gapsShown, heardPieces, isSpot, pieceWords, alternativesOf, lacks, standing } from '../../core/plan.js';
 import { isOver } from '../../core/now.js';
 import { planToIcs } from '../../core/ics.js';
 import { loadLinks, expandLink } from '../../core/links.js';
@@ -45,7 +45,8 @@ export async function renderPlan(ctx, route) {
   const fallbackTz = await tripZoneOf(ctx.ws, id);
   const plan = await records(ctx, id, '/plan/', PLAN_FILE);
   const bookings = await records(ctx, id, '/bookings/', BOOKING_FILE);
-  const rows = planRows(plan.list.map((x) => ({ path: x.path, item: x.value })), bookings.list.map((x) => ({ path: x.path, booking: x.value })), { fallbackTz });
+  const items = plan.list.map((x) => ({ path: x.path, item: x.value }));
+  const rows = planRows(items, bookings.list.map((x) => ({ path: x.path, booking: x.value })), { fallbackTz });
   const { days, untimed, notOnDay } = planDays(rows, trip);
   // What a row still lacks (lacks, U312), asked of its stored item (a set's start row is drawn without its end) and the row's booking.
   const stored = new Map(plan.list.map((x) => [x.path, x.value]));
@@ -147,7 +148,7 @@ export async function renderPlan(ctx, route) {
   const save = h('button', {
     class: 'btn', type: 'button', disabled: !rows.some((r) => r.from === 'item' && r.at !== null), // the calendar holds plan items
     onclick: async () => {
-      const { text, left } = planToIcs(plan.list.map((x) => x.value), { name: scope.title, tripId: id, now: Date.now() });
+      const { text, left } = planToIcs(standing(items, new Map(bookings.list.map((x) => [x.path, x.value])), { fallbackTz }).map((x) => x.item), { name: scope.title, tripId: id, now: Date.now() });
       const outcome = await saveFile(new Blob([text], { type: 'text/calendar' }), `${String(scope.title).replace(/[\\/:*?"<>|]+/g, '-').trim() || 'plan'}.ics`);
       if (outcome === 'cancelled') return;
       ctx.notices.toast(sentences(t`Saved the itinerary.`, left ? plural(left, "# item has no time yet, so it isn't in it.", "# items have no time yet, so they aren't in it.") : ''));
@@ -302,8 +303,8 @@ function timetable(ctx, id, rows, links, undo, here, fallbackTz, pieces, onDay, 
  */
 function row(ctx, id, r, undo, here, fallbackTz, pieces, n, gap = null) {
   const it = r.item;
-  // "Staying at Hotel Aurora Test · night 2 of 7", "Car · day 3 of 8": a quiet line, not a link.
-  if (r.line) return h('li', { class: 'plan-row night' }, h('span', { class: 'stay', text: lineName(r) }));
+  // "Staying at Hotel Aurora Test · night 2 of 7", "Car · day 3 of 8": a quiet line, not a link; a cancelled booking's is one, to its code.
+  if (r.from === 'line') return h('li', { class: 'plan-row night' }, r.line ? h('span', { class: 'stay', text: lineName(r) }) : h('a', { class: 'stay', dir: 'auto', href: detailsHref(id, r, here), text: rowName(r) }));
   // "22:00–05:30 +1 EST": an end on a later day, or in another zone, says so; so does an Arrive row ("07:30 EST").
   const later = r.endDays ? `${r.endDays > 0 ? '+' : '−'}${Math.abs(r.endDays)}` : '';
   const when = it.kind === 'all-day' ? t`All day` : r.end ? [`${r.time}–${r.end}`, later, r.endZone].filter(Boolean).join(' ') : [r.time, r.endZone].filter(Boolean).join(' ');

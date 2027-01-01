@@ -1,6 +1,7 @@
 import { h, t, tc, messageOf } from '../dom.js';
 import { BOOKING_KINDS, kindName, fileHref, itemHref, bookingHref, when, distance, wording, brief, day } from '../format.js';
-import { PLAN_FILE, bookingRef, pieceWords, pieceSaid, pieceMoment, alternativesOf, bookedAt, swapPlace, SwapRefused } from '../../core/plan.js';
+import { PLAN_FILE, bookingRef, pieceWords, pieceSaid, pieceMoment, alternativesOf, bookedAt, swapPlace, SwapRefused, partName } from '../../core/plan.js';
+import { cancelled } from '../../core/bookings.js';
 import { plainWords } from '../../core/markdown.js';
 import { shownWithoutSecrets } from '../../core/agent/net.js';
 import { isDate } from '../../core/schema.js';
@@ -56,6 +57,7 @@ export async function renderItem(ctx, route) {
   const mine = wording(await readAppSettings(ctx.ws), true);
   const booked = has ? String(booking.title || BOOKING_KINDS[booking.kind] || t`Booking`) : '';
   const at = has ? bookedAt(item, booking) : ''; // its own place, when the item was switched to another: "Dinner" alone would read as booked there
+  const link = at ? t`${booked} (${at})` : booked;
   return h('div', { class: 'screen details' }, crumbs,
     h('h1', { class: 'title', dir: 'auto', text: title }),
     kind ? h('p', { class: 'sub' }, kindName(kind) ?? h('span', { lang: 'en', text: kind })) : null,
@@ -64,7 +66,7 @@ export async function renderItem(ctx, route) {
     typeof item.notes === 'string' && item.notes.trim() ? h('section', { 'aria-label': t`Notes` }, h('h2', { class: 'section', text: t`Notes` }), h('p', { class: 'notes', dir: 'auto', text: item.notes })) : null,
     await pieceSection(ctx, id, path, item, new Map(has ? [[ref ?? '', booking]] : []), tz, mine),
     otherPlaces(ctx, id, path, item, mine),
-    has ? h('p', {}, h('a', { href: bookingHref(id, /** @type {string} */ (ref), here) }, t`Booked: ${at ? t`${booked} (${at})` : booked}`)) : null,
+    has ? h('p', {}, h('a', { href: bookingHref(id, /** @type {string} */ (ref), here) }, cancelled(booking) ? partName(link, { kind: '', part: 'off' }) : t`Booked: ${link}`)) : null,
     await original(ctx, id, source, here),
     h('div', { class: 'acts' },
       item.place?.name ? h('a', { class: 'btn', href: mapsUrl(item.place, platform()), target: '_blank', rel: 'noopener noreferrer' }, t`Open in Maps`) : null,
@@ -112,7 +114,7 @@ async function pieceSection(ctx, id, path, item, booked, tz, mine) {
     : moment === 'start' ? tc('a time of day')`At ${timeIn(instantAt(item.start?.at, own), own) ?? ''}` : t`Not said by itself: it has no time.`;
   await ctx.live?.tripsRead; // spent() holds once live mode's start has read the log (it isn't awaited at boot)
   const watch = planWatches([{ path, item }], booked, { fallbackTz: tz }).find((w) => w.prepared);
-  const gone = watch && (pieceGone(watch.when, nowOf(ctx.live)) || ctx.live?.spent(id, watch));
+  const gone = moment && (!watch || pieceGone(watch.when, nowOf(ctx.live)) || ctx.live?.spent(id, watch));
   const how = gone ? t`annai won't say it by itself any more.`
     : moment === 'start' ? t`annai says it by itself while it is on screen.` : moment ? t`annai says it by itself while it is on screen, with GPS on.` : null;
   const status = h('p', { class: 'sub', role: 'status' });

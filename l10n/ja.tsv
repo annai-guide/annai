@@ -704,24 +704,24 @@ bgn4sv	ok	Shiori answers in the language you speak to her	Shioriは話しかけ�
 k4u05v	ok	The language you speak to her	話しかけた言語に合わせる	src/core/languages.js:594	
 cc69cl	ok	None picked: annai uses the browser’s language.	未選択の場合は、ブラウザの言語を使います。	src/core/languages.js:595	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
 1dyfzsg	ok	A simulation is already running.	シミュレーションはすでに実行中です。	src/core/live/live.js:342	
-157qf8n	ok	Flight {0} departs {1}, {2}	フライト{0}（{1}発、{2}）	src/core/live/plan-watches.js:384	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
-1tvx4k9	ok	Flight {0} departs {1}	フライト{0}（{1}発）	src/core/live/plan-watches.js:384	{0} = w.flight; {1} = time
-1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}、{2}）	src/core/live/plan-watches.js:385	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
-1wwrs1d	ok	{0} at {1}	{0}（{1}）	src/core/live/plan-watches.js:385	{0} = w.title; {1} = time; Note: an item in a few words: its title, then its time.
-1nq6h1n	ok	About {0} min by car.	車で約{0}分です。	src/core/live/plan-watches.js:389	{0} = num(minutes)
-1s9ayzz	ok	About {0} min on foot.	徒歩で約{0}分です。	src/core/live/plan-watches.js:389	{0} = num(minutes)
-4lxlla	ok	Nothing more is on the itinerary.	旅程に残っている予定はありません。	src/core/live/plan-watches.js:398	
-yc6345	ok	Next on the itinerary: {0} at {1}.	次の予定：{0}（{1}）。	src/core/live/plan-watches.js:398	{0} = calledNext(next); {1} = next.later ? dayClock(next.at, knownZone(next.tz)) : clock(next.at, next.tz)
-ypynbt	ok	Leave soon: {0}.	そろそろ出発：{0}。	src/core/live/plan-watches.js:408	{0} = what
-osmwu5	ok	Leave in about {0} min: {1}.	約{0}分後に出発：{1}。	src/core/live/plan-watches.js:409	{0} = num(say.left ?? LEAVE_LEAD_MIN); {1} = what
-12cmqu6	ok	Running late: {0}.	遅れています：{0}。	src/core/live/plan-watches.js:410	{0} = what
-3qig1w	ok	About {0} min away.	到着まであと約{0}分です。	src/core/live/plan-watches.js:410	{0} = num(say.minutes)
-ub25px	ok	Planned now: {0}, at {1}.	今の予定：{0}（{1}）。	src/core/live/plan-watches.js:411	{0} = String(say.title); {1} = String(say.place); Note: label: value, the place in brackets.
-195jjr0	ok	{0}: {1}.	{0}：{1}。	src/core/live/plan-watches.js:412	{0} = String(say.place); {1} = String(say.title); Note: a place, then the plan item there.
-1yqg2at	ok	In {0} min: {1}.	あと{0}分：{1}。	src/core/live/plan-watches.js:413	{0} = num(say.left ?? COMING_UP_MIN); {1} = what
-9s8no9	ok	You've stopped somewhere that isn't on the itinerary.	旅程にない場所に立ち寄っています。	src/core/live/plan-watches.js:414	
-1qviskq	ok	{0}: its planned time is over.	{0}：予定の時間が終わりました。	src/core/live/plan-watches.js:417	{0} = String(say.title)
-1sam1dz	ok	Leave by {0}.	{0}までに出発してください。	src/core/live/plan-watches.js:418	{0} = clock(say.leave, say.next.tz)
+157qf8n	ok	Flight {0} departs {1}, {2}	フライト{0}（{1}発、{2}）	src/core/live/plan-watches.js:385	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
+1tvx4k9	ok	Flight {0} departs {1}	フライト{0}（{1}発）	src/core/live/plan-watches.js:385	{0} = w.flight; {1} = time
+1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}、{2}）	src/core/live/plan-watches.js:386	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
+1wwrs1d	ok	{0} at {1}	{0}（{1}）	src/core/live/plan-watches.js:386	{0} = w.title; {1} = time; Note: an item in a few words: its title, then its time.
+1nq6h1n	ok	About {0} min by car.	車で約{0}分です。	src/core/live/plan-watches.js:390	{0} = num(minutes)
+1s9ayzz	ok	About {0} min on foot.	徒歩で約{0}分です。	src/core/live/plan-watches.js:390	{0} = num(minutes)
+4lxlla	ok	Nothing more is on the itinerary.	旅程に残っている予定はありません。	src/core/live/plan-watches.js:399	
+yc6345	ok	Next on the itinerary: {0} at {1}.	次の予定：{0}（{1}）。	src/core/live/plan-watches.js:399	{0} = calledNext(next); {1} = next.later ? dayClock(next.at, knownZone(next.tz)) : clock(next.at, next.tz)
+ypynbt	ok	Leave soon: {0}.	そろそろ出発：{0}。	src/core/live/plan-watches.js:409	{0} = what
+osmwu5	ok	Leave in about {0} min: {1}.	約{0}分後に出発：{1}。	src/core/live/plan-watches.js:410	{0} = num(say.left ?? LEAVE_LEAD_MIN); {1} = what
+12cmqu6	ok	Running late: {0}.	遅れています：{0}。	src/core/live/plan-watches.js:411	{0} = what
+3qig1w	ok	About {0} min away.	到着まであと約{0}分です。	src/core/live/plan-watches.js:411	{0} = num(say.minutes)
+ub25px	ok	Planned now: {0}, at {1}.	今の予定：{0}（{1}）。	src/core/live/plan-watches.js:412	{0} = String(say.title); {1} = String(say.place); Note: label: value, the place in brackets.
+195jjr0	ok	{0}: {1}.	{0}：{1}。	src/core/live/plan-watches.js:413	{0} = String(say.place); {1} = String(say.title); Note: a place, then the plan item there.
+1yqg2at	ok	In {0} min: {1}.	あと{0}分：{1}。	src/core/live/plan-watches.js:414	{0} = num(say.left ?? COMING_UP_MIN); {1} = what
+9s8no9	ok	You've stopped somewhere that isn't on the itinerary.	旅程にない場所に立ち寄っています。	src/core/live/plan-watches.js:415	
+1qviskq	ok	{0}: its planned time is over.	{0}：予定の時間が終わりました。	src/core/live/plan-watches.js:418	{0} = String(say.title)
+1sam1dz	ok	Leave by {0}.	{0}までに出発してください。	src/core/live/plan-watches.js:419	{0} = clock(say.leave, say.next.tz)
 1jok3pb	ok	A simulation is already running. Stop it first.	シミュレーションはすでに実行中です。先に停止してください。	src/core/live/sim-run.js:76	
 ujhqxv	ok	Untitled trip	名称未設定の旅	src/core/live/sim-run.js:218	Note: a new simulated trip's name when its itinerary has none, before " (simulation)" is added.
 1426icm	ok	That trip isn't on this device any more.	その旅はもうこの端末にありません。	src/core/live/sim-run.js:258	
@@ -905,8 +905,9 @@ sksosh	ok	Car	レンタカー	src/core/plan.js:84	Note: A kind of booking: a car
 1lsabjg	ok	Check out · {0}	チェックアウト · {0}	src/core/plan.js:419	{0} = name; Note: a stay's last row on the Plan; {0} is the hotel's name as Shiori wrote it.
 1rqiggj	ok	Check in · {0}	チェックイン · {0}	src/core/plan.js:420	{0} = name; Note: a stay's first row on the Plan; {0} is the hotel's name.
 jn2a2i	ok	Pick up · {0}	受け取り · {0}	src/core/plan.js:420	{0} = name; Note: a rental car's pick-up, its first row on the Plan.
-1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	タイムゾーン「{0}」を認識できないため、{1}で表示しています。	src/core/plan.js:496	{0} = String(own ?? ''); {1} = fallbackTz
-vveb0v	ok	Its date or time is missing.	日時が不明です。	src/core/plan.js:663	Note: under a booking in "Not on a day" whose departure, check-in or start is missing.
+eowjb5	ok	Cancelled · {0}	キャンセル済み · {0}	src/core/plan.js:421	{0} = name; Note: what a cancelled booking is, not a button: キャンセル alone is the Cancel button, and 欠航 is only an airline's own; {0} is the booking's name, or its kind and day.
+1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	タイムゾーン「{0}」を認識できないため、{1}で表示しています。	src/core/plan.js:521	{0} = String(own ?? ''); {1} = fallbackTz
+vveb0v	ok	Its date or time is missing.	日時が不明です。	src/core/plan.js:696	Note: under a booking in "Not on a day" whose departure, check-in or start is missing.
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	「{0}」はannaiの機能で使う名前なので、スキルには使えません。	src/core/plugins.js:212	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	annaiに組み込まれたプラグインと同じIDです。	src/core/plugins.js:213	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名前「{0}」は、annai自体かその機能の名前と同じです。作者に名前の変更を依頼してください。	src/core/plugins.js:217	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
@@ -1758,21 +1759,21 @@ w51f7d	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic back
 mpbd6l	ok	This file can't be found	ファイルが見つかりません	src/ui/screens/booking.js:33	Note: the heading of the details screen for a file that is not there (a link to a deleted file); the sentence "It may have been deleted or renamed." follows.
 14y1329	ok	It may have been deleted or renamed. The itinerary lists the bookings there are.	削除されたか、名前が変更された可能性があります。予約の一覧は旅程で確認できます。	src/ui/screens/booking.js:34	Note: no 旅, as the English names no trip: a chat has bookings too
 1wk3iyk	ok	This booking can't be found	予約が見つかりません	src/ui/screens/booking.js:34	
-9bzl8d	ok	Itinerary item	旅程の項目	src/ui/screens/booking.js:62	Note: an itinerary item's heading when it has no title.
-193ucme	ok	On the itinerary	旅程に入っている項目	src/ui/screens/booking.js:83	Note: the heading of the itinerary items that stand for a booking, on the details screen of a file or booking (Itinerary: 旅程/行程).
-xzsqye	ok	On the itinerary: {0}	旅程に入っている項目：{0}	src/ui/screens/booking.js:83	{0} = title || kindDay(b); Note: the name screen readers give a booking's plan items on a file's details screen with several bookings; {0} is the booking's title, else its kind and day ("ANNAI AIR AN 123").
-bamrei	ok	Change it	変更	src/ui/screens/booking.js:86	
-2egm5v	ok	The original	元の資料	src/ui/screens/booking.js:104	Note: the section with the file a booking came from; as Open the original (元の資料を開く).
-14bya76	ok	The file	元のファイル	src/ui/screens/booking.js:106	Note: the small heading over the file's preview on a file's details screen with several bookings above it, so the file's part doesn't read as the last booking's.
-1rplq4f	ok	From {0}	ファイル名：{0}	src/ui/screens/booking.js:108	context: a file; {0} = file.real; Note: under a file's preview on its details screen and a plan item's; {0} is the file's real name ("itinerary.pdf").
-t8quxl	ok	Download	ダウンロード	src/ui/screens/booking.js:112	
-1ygxf36	ok	Tap again to delete	もう一度タップで削除	src/ui/screens/booking.js:117	
-oay2cq	ok	Delete	削除	src/ui/screens/booking.js:117	Note: a waiting file's two-step Delete (its space comes back), as Delete file.
-iy42pb	ok	check	要確認	src/ui/screens/booking.js:154	context: a detail to check; Note: a light mark beside one detail of a booking Shiori is unsure of; as the Check # details chip.
-1s0er5c	ok	Shiori isn't sure of this	Shioriはこの内容に自信がありません	src/ui/screens/booking.js:155	Note: read by screen readers for the check mark beside a detail.
-1a6z1m2	ok	Itinerary	旅程	src/ui/screens/booking.js:167	
-1eszfxl	ok	The original, {0}, can't be found.	元の資料（{0}）が見つかりません。	src/ui/screens/booking.js:189	{0} = name
-98drsx	ok	Open the original	元の資料を開く	src/ui/screens/booking.js:194	
+9bzl8d	ok	Itinerary item	旅程の項目	src/ui/screens/booking.js:65	Note: an itinerary item's heading when it has no title.
+193ucme	ok	On the itinerary	旅程に入っている項目	src/ui/screens/booking.js:87	Note: the heading of the itinerary items that stand for a booking, on the details screen of a file or booking (Itinerary: 旅程/行程).
+xzsqye	ok	On the itinerary: {0}	旅程に入っている項目：{0}	src/ui/screens/booking.js:87	{0} = title || kindDay(b); Note: the name screen readers give a booking's plan items on a file's details screen with several bookings; {0} is the booking's title, else its kind and day ("ANNAI AIR AN 123").
+bamrei	ok	Change it	変更	src/ui/screens/booking.js:90	
+2egm5v	ok	The original	元の資料	src/ui/screens/booking.js:108	Note: the section with the file a booking came from; as Open the original (元の資料を開く).
+14bya76	ok	The file	元のファイル	src/ui/screens/booking.js:110	Note: the small heading over the file's preview on a file's details screen with several bookings above it, so the file's part doesn't read as the last booking's.
+1rplq4f	ok	From {0}	ファイル名：{0}	src/ui/screens/booking.js:112	context: a file; {0} = file.real; Note: under a file's preview on its details screen and a plan item's; {0} is the file's real name ("itinerary.pdf").
+t8quxl	ok	Download	ダウンロード	src/ui/screens/booking.js:116	
+1ygxf36	ok	Tap again to delete	もう一度タップで削除	src/ui/screens/booking.js:121	
+oay2cq	ok	Delete	削除	src/ui/screens/booking.js:121	Note: a waiting file's two-step Delete (its space comes back), as Delete file.
+iy42pb	ok	check	要確認	src/ui/screens/booking.js:158	context: a detail to check; Note: a light mark beside one detail of a booking Shiori is unsure of; as the Check # details chip.
+1s0er5c	ok	Shiori isn't sure of this	Shioriはこの内容に自信がありません	src/ui/screens/booking.js:159	Note: read by screen readers for the check mark beside a detail.
+1a6z1m2	ok	Itinerary	旅程	src/ui/screens/booking.js:171	
+1eszfxl	ok	The original, {0}, can't be found.	元の資料（{0}）が見つかりません。	src/ui/screens/booking.js:193	{0} = name
+98drsx	ok	Open the original	元の資料を開く	src/ui/screens/booking.js:198	
 19jra30	ok	What is around us right now that is worth knowing about?	いま、この辺りで知っておくといいことはありますか？	src/ui/screens/drive.js:50	Note: What the user says to Shiori with a tap, as their own words.
 sqqsfd	ok	What's around here?	この辺りに何がある？	src/ui/screens/drive.js:50	
 1gkqhnt	ok	Food	食事	src/ui/screens/drive.js:51	
@@ -1923,26 +1924,26 @@ odevmc	ok	Adding {0} of {1}…	追加中（{0}/{1}）…	src/ui/screens/import.j
 1ol4sj	ok	Adding {0} failed	{0}を追加できませんでした	src/ui/screens/import.js:565	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
 1cj3r6h	ok	Add only what you just shared yourself.	自分で共有したばかりのものだけを追加してください。	src/ui/screens/import.js:585	
 1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	{0}（annaiのバックアップまたはエクスポート）も含まれています。ほかのファイルと一緒には追加されないため、個別に開いてください。	src/ui/screens/import.js:589	{0} = a.file.name
-qqpumv	ok	This isn't on the itinerary	この項目は旅程にありません	src/ui/screens/item.js:35	Note: a heading where a link names no plan item.
-15biluu	ok	Go to the itinerary	旅程を開く	src/ui/screens/item.js:36	Note: a link to the trip's Itinerary (旅程).
-1wp3w0c	ok	All day, {0}	終日（{0}）	src/ui/screens/item.js:52	{0} = start; Note: {0} is the day.
-dqozwm	ok	All day	終日	src/ui/screens/item.js:52	
-13ktogn	ok	Booked: {0}	予約：{0}	src/ui/screens/item.js:67	{0} = at ? t`${booked} (${at})` : booked; Note: a link from a plan item to the booking it stands for; {0} its title.
-fy5l1z	ok	When you come within {0}	{0}以内に近づいたとき	src/ui/screens/item.js:111	{0} = distance(SPOT_M / 1000)
-o9jf29	ok	When you arrive	到着したとき	src/ui/screens/item.js:111	
-cuki22	ok	Not said by itself: it has no time.	時刻が決まっていないため、自動では読み上げません。	src/ui/screens/item.js:112	
-hil4uo	ok	At {0}	{0}になったとき	src/ui/screens/item.js:112	context: a time of day; {0} = timeIn(instantAt(item.start?.at, own), own) ?? ''
-jurxnc	ok	annai won't say it by itself any more.	annaiは自動では読み上げません。	src/ui/screens/item.js:116	Note: under a piece once annai won't say it by itself any more (its time has passed, or annai has said it), after its moment ("At 18:10 · ", "When you arrive · " or "When you come within 1 km · "); Say it below still speaks it.
-1icks9w	ok	annai says it by itself while it is on screen.	annaiが画面に表示されている間に、自動で読み上げます。	src/ui/screens/item.js:117	
-1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annaiが画面に表示されていてGPSがオンのときに、自動で読み上げます。	src/ui/screens/item.js:117	
-39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	どの声も再生できませんでした。各声の応答は「記録」で確認できます。「設定 → モデル」で声を確認してください。	src/ui/screens/item.js:128	
-kki4a5	ok	What Shiori says here	ここでShioriが話すこと	src/ui/screens/item.js:136	
-1bi4ul0	ok	Hours	営業時間	src/ui/screens/item.js:155	Note: the opening hours Shiori noted for a place; her text and "noted by Shiori on" a day follow it on the line. They are her notes, and annai can't tell whether she looked them up: no word for checked, looked up or as of.
-nuhr1p	ok	noted by Shiori on {0}	Shioriが{0}に記入	src/ui/screens/item.js:157	{0} = day(hours.checked, true); Note: after a place's opening hours, the day Shiori wrote them down; who first, as Shioriが追加; not メモ, the heading of the item's notes just below; not 調べ, 確認 or 時点, which say more than annai knows.
-1kthpo7	ok	Other places	ほかの候補	src/ui/screens/item.js:172	
-18lvyqy	ok	{0} is the plan now. {1} is under Other places.	{0}に変更しました。{1}は「ほかの候補」にあります。	src/ui/screens/item.js:183	{0} = nameOf(after); {1} = nameOf(before)
-1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	この場所の情報が更新されたか、候補から外れたため、変更できませんでした。	src/ui/screens/item.js:185	
-p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:191	
+qqpumv	ok	This isn't on the itinerary	この項目は旅程にありません	src/ui/screens/item.js:36	Note: a heading where a link names no plan item.
+15biluu	ok	Go to the itinerary	旅程を開く	src/ui/screens/item.js:37	Note: a link to the trip's Itinerary (旅程).
+1wp3w0c	ok	All day, {0}	終日（{0}）	src/ui/screens/item.js:53	{0} = start; Note: {0} is the day.
+dqozwm	ok	All day	終日	src/ui/screens/item.js:53	
+13ktogn	ok	Booked: {0}	予約：{0}	src/ui/screens/item.js:69	{0} = link; Note: a link from a plan item to the booking it stands for; {0} its title.
+fy5l1z	ok	When you come within {0}	{0}以内に近づいたとき	src/ui/screens/item.js:113	{0} = distance(SPOT_M / 1000)
+o9jf29	ok	When you arrive	到着したとき	src/ui/screens/item.js:113	
+cuki22	ok	Not said by itself: it has no time.	時刻が決まっていないため、自動では読み上げません。	src/ui/screens/item.js:114	
+hil4uo	ok	At {0}	{0}になったとき	src/ui/screens/item.js:114	context: a time of day; {0} = timeIn(instantAt(item.start?.at, own), own) ?? ''
+jurxnc	ok	annai won't say it by itself any more.	annaiは自動では読み上げません。	src/ui/screens/item.js:118	Note: under a piece once annai won't say it by itself any more (its time has passed, or annai has said it), after its moment ("At 18:10 · ", "When you arrive · " or "When you come within 1 km · "); Say it below still speaks it.
+1icks9w	ok	annai says it by itself while it is on screen.	annaiが画面に表示されている間に、自動で読み上げます。	src/ui/screens/item.js:119	
+1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annaiが画面に表示されていてGPSがオンのときに、自動で読み上げます。	src/ui/screens/item.js:119	
+39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	どの声も再生できませんでした。各声の応答は「記録」で確認できます。「設定 → モデル」で声を確認してください。	src/ui/screens/item.js:130	
+kki4a5	ok	What Shiori says here	ここでShioriが話すこと	src/ui/screens/item.js:138	
+1bi4ul0	ok	Hours	営業時間	src/ui/screens/item.js:157	Note: the opening hours Shiori noted for a place; her text and "noted by Shiori on" a day follow it on the line. They are her notes, and annai can't tell whether she looked them up: no word for checked, looked up or as of.
+nuhr1p	ok	noted by Shiori on {0}	Shioriが{0}に記入	src/ui/screens/item.js:159	{0} = day(hours.checked, true); Note: after a place's opening hours, the day Shiori wrote them down; who first, as Shioriが追加; not メモ, the heading of the item's notes just below; not 調べ, 確認 or 時点, which say more than annai knows.
+1kthpo7	ok	Other places	ほかの候補	src/ui/screens/item.js:174	
+18lvyqy	ok	{0} is the plan now. {1} is under Other places.	{0}に変更しました。{1}は「ほかの候補」にあります。	src/ui/screens/item.js:185	{0} = nameOf(after); {1} = nameOf(before)
+1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	この場所の情報が更新されたか、候補から外れたため、変更できませんでした。	src/ui/screens/item.js:187	
+p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:193	
 1xtp0n4	ok	Headers, kept on this device	ヘッダー（この端末に保存）	src/ui/screens/mcp.js:5	
 2gygat	ok	Its key isn't on this device: remove the server and add it again.	このサーバーのキーはこの端末にありません。サーバーを削除してから、追加し直してください。	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	キーなし	src/ui/screens/mcp.js:5	
@@ -2105,38 +2106,38 @@ u3pgdz	ok	annai encrypts every reminder on this phone, and makes each the same s
 zpatxa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off. If you lock the phone or switch to another app before it has, the reminder comes as a notification at once.	annaiを画面に開いているときは、annaiがその場でリマインダーを伝え、中継からの通知は取り消されます。伝える前に画面をロックしたり、ほかのアプリに切り替えたりすると、リマインダーはすぐに通知で届きます。	src/ui/screens/notifications.js:207	
 qkddms	ok	Every request to the relay is in Trace, under System · This device.	中継へのリクエストはすべて、「記録」の「システム · この端末」で確認できます。	src/ui/screens/notifications.js:208	Note: "This device" is the system scope's title, made by core (scopes.js); kept here as its drafts will say it.
 tctj7k	ok	Open a trip to see its itinerary.	旅を開くと、旅程が表示されます。	src/ui/screens/plan.js:40	
-ow5t4g	ok	No time yet ({0})	時刻未定（{0}）	src/ui/screens/plan.js:70	{0} = num(untimed.length)
-u71m40	ok	Nothing planned this day.	この日の予定はありません。	src/ui/screens/plan.js:128	
-g3ei4k	ok	Saved the itinerary.	旅程を保存しました。	src/ui/screens/plan.js:153	
-g48b3l#other	ok	# items have no time yet, so they aren't in it.	時刻が未定の#件は含まれていません。	src/ui/screens/plan.js:153	plural; # = left; English: "# item has no time yet, so it isn't in it." (one), "# items have no time yet, so they aren't in it." (other)
-foy2yl	ok	Add to calendar	カレンダーに追加	src/ui/screens/plan.js:155	
-1ot147o#other	ok	# booking files	予約ファイル#件	src/ui/screens/plan.js:158	plural; # = bookings.broken; English: "# booking file" (one), "# booking files" (other)
-3rvc64#other	ok	# itinerary files	旅程ファイル#件	src/ui/screens/plan.js:158	plural; # = plan.broken; English: "# itinerary file" (one), "# itinerary files" (other)
-1rs1ez2	ok	Not on a day	日付指定なし	src/ui/screens/plan.js:165	Note: a heading above the day tabs, for bookings with no day of their own (an open ticket, a pass for the whole trip); 日付指定なし as tickets say.
-pxfr8q	ok	Days	日付	src/ui/screens/plan.js:168	
-wk7g53	ok	No itinerary yet. Ask Shiori to plan with you, or add a calendar file (.ics) in Details.	まだ旅程はありません。Shioriと一緒に計画するか、「詳細」でカレンダーファイル（.ics）を追加してください。	src/ui/screens/plan.js:171	Note: "Ask" here is asking Shiori, not the permission setting's Ask.
-15yqwep	ok	{0} couldn't be read. Open the files in Details to fix them.	{0}を読み込めませんでした。「詳細」でファイルを開いて修正してください。	src/ui/screens/plan.js:172	{0} = unread
-1hvcdro	ok	{0} couldn't be read. Open the files in Details to fix it.	{0}を読み込めませんでした。「詳細」でファイルを開いて修正してください。	src/ui/screens/plan.js:172	{0} = unread
-1qgtqyi	ok	Prepare this day	この日の準備をする	src/ui/screens/plan.js:188	Note: a button at the top of a day's tab on the Itinerary (plan ahead, part 4): Shiori prepares that day; a plain verb, as buttons are.
-1nuoyn2	ok	Keep annai on screen until Shiori is done.	準備が終わるまで、annaiを画面に表示したままにしてください。	src/ui/screens/plan.js:189	Note: the line under Prepare this day on a part-prepared day, after what is still missing (the row Still missing: …): the second sentence of the line it stands for (row fg3aku), with 準備が added: after a list of what is missing, 終わるまで alone doesn't say what is finishing, as it did after the sentence naming Shiori as the one preparing.
-fg3aku	ok	Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.	Shioriが、道中の見どころ、各立ち寄り先での案内、食事や立ち寄り先のほかの候補を用意します。終わるまでannaiを画面に表示したままにしてください。	src/ui/screens/plan.js:189	Note: the one line under Prepare this day: Shiori the subject (she prepares; native re-read, 2026-12-06); spots are places passed on the road (道中の見どころ, as a spot's kind Along the way reads); what she says is each stop's piece, 各立ち寄り先での案内, the app's word for a piece (its card's title, Shioriが用意した案内; 内容 was kept over it at first, as 案内 can read as directions, and changed so the app calls a piece one thing), with no verb of its own: 案内 is itself what is said (話す案内 is not how it's put), as the Chinese lines' 每一站的讲解 / 導覽 have none; other places as the glossary's Other places (ほかの候補); 画面に表示したまま as the app says on screen (画面に表示されている), as she pauses with the phone locked or another app in front, which 開いたまま (open) doesn't say (as far as known: not yet checked on a phone).
-1bsiuib	ok	Please prepare {0} for us.	{0}の準備をお願いします。	src/ui/screens/plan.js:200	{0} = label; Note: what the traveller says to Shiori, sent as their words by a tap on Prepare this day; {0} is the day as its tab names it (4月2日(金)).
-qqaltr	ok	Still missing: what Shiori says at {0}; other places for {1}.	Shioriの案内がまだないのは{0}です。ほかの候補がまだないのは{1}です。	src/ui/screens/plan.js:217	{0} = noWords; {1} = noOthers; Note: the traveller's own words after 「{日付}の準備をお願いします。」 on a part-prepared day (Prepare this day's second tap), and the same words under the button before the tap: which items have no piece yet ({0}) and which no other places ({1}), each a list of item titles joined as the screens join a list (A、B). A note of what is still missing in plain です・ます, the way a traveller would add it, not a heading with a colon; the topic first and the lists after は, two sentences (Shioriの案内がまだないのは{0}です。ほかの候補がまだないのは{1}です。), since titles joined with 、 and holding で (港まつり、ハーバーグリルで夕食) are hard to parse before a trailing での案内と, and a clause joined with 、 after a list of titles joined with 、 runs into it (the final review's suggestion, 2026-12-08; no native re-read of the rows has been done in place); がまだないのは in both clauses, as the two rows below have it; the piece as the app calls it elsewhere (案内: the piece's card 「Shioriが用意した案内」, row h9wcnp, and the button's own line, fg3aku), with Shiori named (Shioriの案内, 2026-12-12, the re-read of booked-piece-next): 案内 alone, on the Itinerary with 経路 between its stops and 運転中 at its top, can read as route guidance, and naming whose it is reads it as hers (ja-style rule 10: reword around a term rather than swap it; rule 3: name Shiori for what she does); 「Shioriが話すこと」 stacked two が and can read as "nothing to talk about"; on U312's real check (2026-12-12) the second tap, with 案内 alone here, gave the booked dinner other places on 3 of 4 Japanese days and 0 of 4 English (a lead, not proven); other places as the glossary's (ほかの候補).
-zyje6i	ok	Still missing: other places for {0}.	ほかの候補がまだないのは{0}です。	src/ui/screens/plan.js:218	{0} = noOthers; Note: as the row before, with other places alone missing.
-ckre7w	ok	Still missing: what Shiori says at {0}.	Shioriの案内がまだないのは{0}です。	src/ui/screens/plan.js:219	{0} = noWords; Note: as the row before, with the piece alone missing (the topic first, Shioriの案内がまだないのは{0}です, so a list of titles that holds で or 、 stays clear; Shioriの案内 for the reason the row before gives).
-4pe2yc	ok	Nothing to say here yet	ここでのShioriの案内はまだありません	src/ui/screens/plan.js:320	Note: a quiet mark in an Itinerary row of a prepared day, where a piece's first sentence would be: the meal or stop has no piece yet (案内, as a piece's card calls it). ここでのShioriの: 案内 alone can read as directions, on a screen with Directions and Driving; named as hers, as the button's line names it (row qqaltr, 2026-12-12).
-wioqt8#other	ok	Check # details	要確認（#件）	src/ui/screens/plan.js:324	plural; # = checks; English: "Check # detail" (one), "Check # details" (other); Note: a chip on a Plan row: how many checks the booking's details show, one beside each detail Shiori is unsure of (a flight's route is one); 要確認 as the glossary's Check this.
-1ropcog	ok	Booking missing	予約が見つかりません	src/ui/screens/plan.js:325	
-1wvtfne	ok	Not heard	聞き逃し	src/ui/screens/plan.js:341	Note: a quiet mark beside a piece's line on the Itinerary: annai passed it while the traveller didn't hear it (the phone locked, annai away, voice off).
-1fxy0gs#other	ok	# other places	ほかの候補#か所	src/ui/screens/plan.js:353	plural; # = n; English: "# other place" (one), "# other places" (other); Note: a quiet line in an Itinerary row: how many other places (alternatives) the meal or stop keeps.
-zpxk10	ok	No other places	ほかの候補なし	src/ui/screens/plan.js:354	Note: a quiet mark in an Itinerary row of a prepared day, where "# other places" (ほかの候補#か所) would be: the meal or stop has none yet; なし as the count line's zero, a label like it.
-1u7blsq	ok	Shiori added this to the itinerary. Remove it?	Shioriが旅程に追加した項目です。削除しますか？	src/ui/screens/plan.js:370	
-kmmqyh	ok	Undone: {0} is off the itinerary.	元に戻しました。{0}は旅程から外れました。	src/ui/screens/plan.js:376	{0} = title
-19uog97	ok	Added by Shiori · Undo	Shioriが追加 · 元に戻す	src/ui/screens/plan.js:379	
-1dqrqyu	ok	Undone: {0} is back as it was before Shiori's last change.	元に戻しました。{0}は、Shioriが最後に変更する前の状態です。	src/ui/screens/plan.js:393	{0} = name
-1qeof2p	ok	Changed by Shiori · Undo	Shioriが変更 · 元に戻す	src/ui/screens/plan.js:397	
-pgaz5s	ok	≈ {0} apart	距離：約{0}	src/ui/screens/plan.js:408	{0} = distance(km)
-1gjwkfv	ok	Directions	経路	src/ui/screens/plan.js:409	
+ow5t4g	ok	No time yet ({0})	時刻未定（{0}）	src/ui/screens/plan.js:71	{0} = num(untimed.length)
+u71m40	ok	Nothing planned this day.	この日の予定はありません。	src/ui/screens/plan.js:129	
+g3ei4k	ok	Saved the itinerary.	旅程を保存しました。	src/ui/screens/plan.js:154	
+g48b3l#other	ok	# items have no time yet, so they aren't in it.	時刻が未定の#件は含まれていません。	src/ui/screens/plan.js:154	plural; # = left; English: "# item has no time yet, so it isn't in it." (one), "# items have no time yet, so they aren't in it." (other)
+foy2yl	ok	Add to calendar	カレンダーに追加	src/ui/screens/plan.js:156	
+1ot147o#other	ok	# booking files	予約ファイル#件	src/ui/screens/plan.js:159	plural; # = bookings.broken; English: "# booking file" (one), "# booking files" (other)
+3rvc64#other	ok	# itinerary files	旅程ファイル#件	src/ui/screens/plan.js:159	plural; # = plan.broken; English: "# itinerary file" (one), "# itinerary files" (other)
+1rs1ez2	ok	Not on a day	日付指定なし	src/ui/screens/plan.js:166	Note: a heading above the day tabs, for bookings with no day of their own (an open ticket, a pass for the whole trip); 日付指定なし as tickets say.
+pxfr8q	ok	Days	日付	src/ui/screens/plan.js:169	
+wk7g53	ok	No itinerary yet. Ask Shiori to plan with you, or add a calendar file (.ics) in Details.	まだ旅程はありません。Shioriと一緒に計画するか、「詳細」でカレンダーファイル（.ics）を追加してください。	src/ui/screens/plan.js:172	Note: "Ask" here is asking Shiori, not the permission setting's Ask.
+15yqwep	ok	{0} couldn't be read. Open the files in Details to fix them.	{0}を読み込めませんでした。「詳細」でファイルを開いて修正してください。	src/ui/screens/plan.js:173	{0} = unread
+1hvcdro	ok	{0} couldn't be read. Open the files in Details to fix it.	{0}を読み込めませんでした。「詳細」でファイルを開いて修正してください。	src/ui/screens/plan.js:173	{0} = unread
+1qgtqyi	ok	Prepare this day	この日の準備をする	src/ui/screens/plan.js:189	Note: a button at the top of a day's tab on the Itinerary (plan ahead, part 4): Shiori prepares that day; a plain verb, as buttons are.
+1nuoyn2	ok	Keep annai on screen until Shiori is done.	準備が終わるまで、annaiを画面に表示したままにしてください。	src/ui/screens/plan.js:190	Note: the line under Prepare this day on a part-prepared day, after what is still missing (the row Still missing: …): the second sentence of the line it stands for (row fg3aku), with 準備が added: after a list of what is missing, 終わるまで alone doesn't say what is finishing, as it did after the sentence naming Shiori as the one preparing.
+fg3aku	ok	Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.	Shioriが、道中の見どころ、各立ち寄り先での案内、食事や立ち寄り先のほかの候補を用意します。終わるまでannaiを画面に表示したままにしてください。	src/ui/screens/plan.js:190	Note: the one line under Prepare this day: Shiori the subject (she prepares; native re-read, 2026-12-06); spots are places passed on the road (道中の見どころ, as a spot's kind Along the way reads); what she says is each stop's piece, 各立ち寄り先での案内, the app's word for a piece (its card's title, Shioriが用意した案内; 内容 was kept over it at first, as 案内 can read as directions, and changed so the app calls a piece one thing), with no verb of its own: 案内 is itself what is said (話す案内 is not how it's put), as the Chinese lines' 每一站的讲解 / 導覽 have none; other places as the glossary's Other places (ほかの候補); 画面に表示したまま as the app says on screen (画面に表示されている), as she pauses with the phone locked or another app in front, which 開いたまま (open) doesn't say (as far as known: not yet checked on a phone).
+1bsiuib	ok	Please prepare {0} for us.	{0}の準備をお願いします。	src/ui/screens/plan.js:201	{0} = label; Note: what the traveller says to Shiori, sent as their words by a tap on Prepare this day; {0} is the day as its tab names it (4月2日(金)).
+qqaltr	ok	Still missing: what Shiori says at {0}; other places for {1}.	Shioriの案内がまだないのは{0}です。ほかの候補がまだないのは{1}です。	src/ui/screens/plan.js:218	{0} = noWords; {1} = noOthers; Note: the traveller's own words after 「{日付}の準備をお願いします。」 on a part-prepared day (Prepare this day's second tap), and the same words under the button before the tap: which items have no piece yet ({0}) and which no other places ({1}), each a list of item titles joined as the screens join a list (A、B). A note of what is still missing in plain です・ます, the way a traveller would add it, not a heading with a colon; the topic first and the lists after は, two sentences (Shioriの案内がまだないのは{0}です。ほかの候補がまだないのは{1}です。), since titles joined with 、 and holding で (港まつり、ハーバーグリルで夕食) are hard to parse before a trailing での案内と, and a clause joined with 、 after a list of titles joined with 、 runs into it (the final review's suggestion, 2026-12-08; no native re-read of the rows has been done in place); がまだないのは in both clauses, as the two rows below have it; the piece as the app calls it elsewhere (案内: the piece's card 「Shioriが用意した案内」, row h9wcnp, and the button's own line, fg3aku), with Shiori named (Shioriの案内, 2026-12-12, the re-read of booked-piece-next): 案内 alone, on the Itinerary with 経路 between its stops and 運転中 at its top, can read as route guidance, and naming whose it is reads it as hers (ja-style rule 10: reword around a term rather than swap it; rule 3: name Shiori for what she does); 「Shioriが話すこと」 stacked two が and can read as "nothing to talk about"; on U312's real check (2026-12-12) the second tap, with 案内 alone here, gave the booked dinner other places on 3 of 4 Japanese days and 0 of 4 English (a lead, not proven); other places as the glossary's (ほかの候補).
+zyje6i	ok	Still missing: other places for {0}.	ほかの候補がまだないのは{0}です。	src/ui/screens/plan.js:219	{0} = noOthers; Note: as the row before, with other places alone missing.
+ckre7w	ok	Still missing: what Shiori says at {0}.	Shioriの案内がまだないのは{0}です。	src/ui/screens/plan.js:220	{0} = noWords; Note: as the row before, with the piece alone missing (the topic first, Shioriの案内がまだないのは{0}です, so a list of titles that holds で or 、 stays clear; Shioriの案内 for the reason the row before gives).
+4pe2yc	ok	Nothing to say here yet	ここでのShioriの案内はまだありません	src/ui/screens/plan.js:321	Note: a quiet mark in an Itinerary row of a prepared day, where a piece's first sentence would be: the meal or stop has no piece yet (案内, as a piece's card calls it). ここでのShioriの: 案内 alone can read as directions, on a screen with Directions and Driving; named as hers, as the button's line names it (row qqaltr, 2026-12-12).
+wioqt8#other	ok	Check # details	要確認（#件）	src/ui/screens/plan.js:325	plural; # = checks; English: "Check # detail" (one), "Check # details" (other); Note: a chip on a Plan row: how many checks the booking's details show, one beside each detail Shiori is unsure of (a flight's route is one); 要確認 as the glossary's Check this.
+1ropcog	ok	Booking missing	予約が見つかりません	src/ui/screens/plan.js:326	
+1wvtfne	ok	Not heard	聞き逃し	src/ui/screens/plan.js:342	Note: a quiet mark beside a piece's line on the Itinerary: annai passed it while the traveller didn't hear it (the phone locked, annai away, voice off).
+1fxy0gs#other	ok	# other places	ほかの候補#か所	src/ui/screens/plan.js:354	plural; # = n; English: "# other place" (one), "# other places" (other); Note: a quiet line in an Itinerary row: how many other places (alternatives) the meal or stop keeps.
+zpxk10	ok	No other places	ほかの候補なし	src/ui/screens/plan.js:355	Note: a quiet mark in an Itinerary row of a prepared day, where "# other places" (ほかの候補#か所) would be: the meal or stop has none yet; なし as the count line's zero, a label like it.
+1u7blsq	ok	Shiori added this to the itinerary. Remove it?	Shioriが旅程に追加した項目です。削除しますか？	src/ui/screens/plan.js:371	
+kmmqyh	ok	Undone: {0} is off the itinerary.	元に戻しました。{0}は旅程から外れました。	src/ui/screens/plan.js:377	{0} = title
+19uog97	ok	Added by Shiori · Undo	Shioriが追加 · 元に戻す	src/ui/screens/plan.js:380	
+1dqrqyu	ok	Undone: {0} is back as it was before Shiori's last change.	元に戻しました。{0}は、Shioriが最後に変更する前の状態です。	src/ui/screens/plan.js:394	{0} = name
+1qeof2p	ok	Changed by Shiori · Undo	Shioriが変更 · 元に戻す	src/ui/screens/plan.js:398	
+pgaz5s	ok	≈ {0} apart	距離：約{0}	src/ui/screens/plan.js:409	{0} = distance(km)
+1gjwkfv	ok	Directions	経路	src/ui/screens/plan.js:410	
 1a9dl1b	ok	This plugin gets full access to your trips and API keys.	このプラグインは、旅とAPIキーのすべてにアクセスできます。	src/ui/screens/plugin-install.js:22	
 h65i2c	ok	It can read every key saved in annai and send it anywhere: now your keys for {0}.	annaiに保存されているキーをすべて読み取り、どこへでも送信できます。現在保存されているのは{0}のキーです。	src/ui/screens/plugin-install.js:51	{0} = list(names)
 7jgsq6	ok	It can read every key saved in annai and send it anywhere.	annaiに保存されているキーをすべて読み取り、どこへでも送信できます。	src/ui/screens/plugin-install.js:52	

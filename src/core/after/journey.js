@@ -2,7 +2,7 @@ import { pointsOf, legsOf } from './route.js';
 import { stampsOf, isArrival, tripClock } from './stamps.js';
 import { meters } from '../live/geo.js';
 import { validZone, instantOf, dayIn, dayStart } from '../time.js';
-import { bookingRef, isSpot, isTimed, record, timeUnsure } from '../plan.js';
+import { bookingRef, isSpot, isTimed, record, standing, timeUnsure } from '../plan.js';
 import { tripMirror } from '../scopes.js';
 import { readTripFiles, tripPhotos } from '../trip-files.js';
 import { conversationLines, USER_LINES } from '../agent/blocks.js';
@@ -178,7 +178,7 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
   const times = [...entries.map((e) => e.at), ...(points.length ? [points[0].at, points[points.length - 1].at] : [])]; // when things begin: a stop's end alone makes no day
   /* en */ return {
     trip, title: scope?.title ?? String(info.title ?? 'Trip'), tz, info, points, stamps, entries, undated, lines,
-    plan: items
+    plan: standing(items, bookings, { fallbackTz: tz })
       .map(({ path, item }) => {
         const slug = path.slice('/plan/'.length, -'.json'.length);
         const t = Date.parse(item.start?.at ?? '');

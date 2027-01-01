@@ -1,5 +1,5 @@
 import { dayIn, timeIn, validZone, offsetMinutes, instantAt } from './time.js';
-import { checkOf, missingOf, dropsAtPlace, there, eq } from './bookings.js';
+import { checkOf, missingOf, dropsAtPlace, there, eq, cancelled } from './bookings.js';
 import { zone, sortWords, sentences } from './intl.js';
 import { t } from './l10n.js';
 import { plainWords } from './markdown.js';
@@ -16,7 +16,7 @@ import { asks, fileEnd } from './scopes.js';
  * (`anotherThing`: a car rental on a flight's): it draws its own set, the booking its own rows.
  * @typedef {{ path: string, item: Record<string, any> }} PlanFile
  * @typedef {{ path: string, booking: Record<string, any> }} BookingFile
- * @typedef {{ kind: string, part: 'start' | 'end' | 'line' } | null} RowSet
+ * @typedef {{ kind: string, part: 'start' | 'end' | 'line' | 'off' } | null} RowSet  off: the one quiet line of a cancelled booking, which is all the Itinerary draws of it
  * @typedef {{ path: string, item: Record<string, any>, from: 'item' | 'booking' | 'end' | 'line', at: number | null, day: string | null,
  *   tz: string, time: string, end: string, endDays: number, endZone: string, set: RowSet,
  *   line: { n: number, of: number } | null, bookingPath: string | null, booking: Record<string, any> | null,
@@ -29,7 +29,7 @@ import { asks, fileEnd } from './scopes.js';
  *   item's own zones ('' when there is none, for an all-day item, and for a set's start); endDays: how many days after the row's day
  *   the end falls, on the end's own clock; endZone: the end's zone, named ("ET"), when its clock reads differently from the start's ('' when
  *   it doesn't, and when there is no end); set: the row is part of a set, of what kind (kindOf's: the item's own word annai knows, else its booking's); line: which day
- *   or night of how many (quiet lines); checkFields: the fields Shiori is unsure of, or of an old booking not confirmed, every part it has (checkOf's); bookingPath and booking: the booking a row is or stands for, none for a plan item that is another thing than its booking (anotherThing), whose rows open the item and carry no checks of the booking's; missing: it names a booking the trip doesn't have; note: what was wrong with its time;
+ *   or night of how many (quiet lines, but a cancelled booking's); checkFields: the fields Shiori is unsure of, or of an old booking not confirmed, every part it has (checkOf's); bookingPath and booking: the booking a row is or stands for, none for a plan item that is another thing than its booking (anotherThing), whose rows open the item and carry no checks of the booking's; missing: it names a booking the trip doesn't have; note: what was wrong with its time;
  *   until: what Shiori's list, which is of things, not of rows, is told the row is on till, as stored, where its item has no end: the end taken off it (a set's start, an item standing
  *   for a booking of several days or for a ride), so a night show is there till it ends, or its booking's where it starts with it (a concert written with its start alone, whose row
  *   the screens end half an hour in); none for a stay, a rental or a ride of more than a day (RIDE_MAX_MS), which would be on every day of it
@@ -412,13 +412,13 @@ export const kindOfRow = (r) => r.set?.kind ?? kindOf(r.item, r.booking);
 export const carries = (r) => CARRIERS.has(kindOfRow(r));
 /**
  * A row's name in the screens' language: a set's start and end say what they are: a stay's Check in and Check out, a car's Pick up and Return, the
- * Arrive of a flight, a train or a ride (CARRIERS), anything else's Ends. @param {string} name its title @param {RowSet} [set]
+ * Arrive of a flight, a train or a ride (CARRIERS), anything else's Ends; and a cancelled booking's line that it is. @param {string} name its title @param {RowSet} [set]
  */
 export function partName(name, set) {
   const { kind = '', part } = set ?? {};
   if (part === 'end') return kind === 'lodging' ? t`Check out · ${name}` : kind === 'car' ? t`Return · ${name}` : CARRIERS.has(kind) ? t`Arrive · ${name}` : t`Ends · ${name}`;
   if (part === 'start') return kind === 'lodging' ? t`Check in · ${name}` : kind === 'car' ? t`Pick up · ${name}` : name;
-  return name;
+  return part === 'off' ? t`Cancelled · ${name}` : name;
 }
 /** partName for a model, in English. @param {unknown} name @param {RowSet} [set] */
 export function partWords(name, set) {
@@ -450,12 +450,37 @@ const THINGS = new Set(['flight', 'rail', 'car', 'lodging']);
  * Whether a plan item is another thing than the booking it links: both are in THINGS and not the same (a car rental on a flight's
  * booking). It draws its own set, keeps its own end, stands for none of the booking's rows, and carries none of the booking's marks: the
  * Plan's rows (planRows) and the reminders' wakes (planWatches) both ask here. Any other word for the booking (a ferry on an "other"
- * booking, a "meal" on its restaurant's) is the booking's thing. @param {any} it @param {any} booking
+ * booking, a "meal" on its restaurant's) is the booking's thing. Whatever still stands on a cancelled booking (standing) is another thing too:
+ * a new flight written over the old item isn't named by the old one. @param {any} it @param {any} booking
  */
-export const anotherThing = (it, booking) => {
+export const anotherThing = (it, booking) => cancelled(booking) || otherKind(it, booking);
+/** @param {any} it @param {any} booking */
+const otherKind = (it, booking) => {
   const [a, b] = [kindOf(it, booking), kindOf(null, booking)];
   return a !== b && THINGS.has(a) && THINGS.has(b);
 };
+/**
+ * The plan items left once what is cancelled is off: one answer for the Itinerary's rows, the reminders, the recap, the saved calendar and the booking's
+ * screen. What goes is what stands for the cancelled thing: an item that links its booking, or its flight, train or ride at the very minute with the
+ * link gone (a model took it off). What has become something else stays: another kind of thing (a hotel on the flight's booking), what is at another time (a
+ * new flight or a new table written over the old item; a time within a stay or a rental is its own, as a check-out or a return is), and what is at
+ * another place. What comes before a ride without being one goes with it (a bag drop). In doubt an item stays.
+ * @template {{ item: any }} T @param {T[]} items @param {Map<string, any>} bookings by path @param {{ fallbackTz: string }} o @returns {T[]}
+ */
+export function standing(items, bookings, { fallbackTz }) {
+  const at = (/** @type {any} */ t) => momentOf(t, fallbackTz);
+  const rides = [...bookings.values()].filter((b) => cancelled(b) && CARRIERS.has(kindOf(null, b)));
+  return items.filter(({ item: it }) => {
+    const start = at(it?.start);
+    const b = bookings.get(bookingRef(it?.booking) ?? '') ?? rides.find((x) => isRide(it, null, kindOf(null, x), start, at(x.start)));
+    if (!cancelled(b) || otherKind(it, b)) return true;
+    const kind = kindOf(null, b);
+    // No time on either side (NaN) is no other time.
+    const early = start < at(b.start);
+    if (start > at(kind === 'lodging' || kind === 'car' ? b.end : b.start)) return true;
+    return CARRIERS.has(kind) ? early && CARRIERS.has(kindOf(it, b)) : early || Boolean(nameKey(record(it.place)?.name) && oldPlace(b, it));
+  });
+}
 /**
  * Whether a plan item's place is at an airport: a flight's own, and that of what stands on a flight's booking (a bag drop, a lounge, breakfast there, the flight
  * back's too). A stay, a car or a ride annai knows by its kind has a place of its own: a hotel, a desk, a stop. Told by the link alone, as no flight with a bag drop
@@ -558,7 +583,7 @@ const untilOf = (x, kind) => (kind === 'lodging' || kind === 'car' || (CARRIERS.
  */
 export function planRows(items, bookings, { fallbackTz }) {
   const byPath = new Map(bookings.filter((b) => record(b.booking)).map((b) => [b.path, b.booking]));
-  const own = items.filter((x) => record(x.item)).map((x) => {
+  const own = standing(items, byPath, { fallbackTz }).filter((x) => record(x.item)).map((x) => {
     const ref = bookingRef(x.item.booking);
     return { ...x, ref, other: anotherThing(x.item, ref ? byPath.get(ref) : null) };
   });
@@ -642,6 +667,14 @@ export function planRows(items, bookings, { fallbackTz }) {
     if (draws) rest(base, view, item.end, kind, span, ref && booking && !other ? (end) => standsFor(ref, end, path) : undefined);
   }
   for (const [path, b] of byPath) {
+    if (cancelled(b)) {
+      // One quiet line on its day, or under "Not on a day", which opens the booking with its code. No time and no place, so nothing counts it as a stop.
+      out.push({
+        path, bookingPath: path, booking: b, item: { title: bookingTitle(b), kind: 'booking', fixed: null }, from: 'line', ...timesOf({ start: b.start }, fallbackTz), at: null, time: '', note: '',
+        set: { kind: kindOf(null, b), part: 'off' }, line: null, checkFields: [], missing: false,
+      });
+      continue;
+    }
     const marks = checkOf(b);
     const place = record(b.place) ? b.place : undefined;
     // A booking of kind "other" (written before booking-next, when the format had no kind for a ferry, a bus or a coach) is the ride a plan
