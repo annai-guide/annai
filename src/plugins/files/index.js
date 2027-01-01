@@ -12,7 +12,7 @@ import { tripZoneOf, earlierItems, deletesOf } from '../../core/trip-files.js';
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
 import { DIR as PACK_DIR } from '../../core/pack/download.js';
-import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record, lacks, pieceOf, alternativesOf, ridesOf, otherRides, goesOn, bookingRef, CARRIERS, kindWord } from '../../core/plan.js';
+import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record, lacks, pieceOf, alternativesOf, ridesOf, otherRides, goesOn, bookingRef, CARRIERS } from '../../core/plan.js';
 import { mergePatch } from '../../core/patch.js';
 
 export const manifest = {
@@ -155,7 +155,7 @@ export function activate(annai) {
     const named = (/** @type {typeof plan} */ xs) => xs.map((x) => `/trip${x.path} (${[x.item.title, x.item.start?.at].filter(Boolean).join(', ')})`).join(' and ');
     return (/** @type {any} */ booking, /** @type {boolean} */ marked) => {
       const own = ridesOf(plan, path, booking, o);
-      if (own.length && !marked && CARRIERS.has(kindWord(booking.kind) ?? '')) {
+      if (own.length && !marked && CARRIERS.has(booking.kind)) {
         const others = otherRides(plan, path, booking, o);
         // Its own file's earlier versions, at another time (a rebooking), were no other ride.
         const held = otherRides(earlier, path, booking, o).some((x) => !own.some((y) => y.path === x.path));
@@ -170,10 +170,10 @@ export function activate(annai) {
     for (const x of gone) await ws.delete(scope, x.path, { author: 'shiori', ...turnOf(call) });
     /* en */ return gone.map((x) => `annai took its plan item off the plan: /trip${x.path}, which held ${JSON.stringify(x.item)}.`);
   };
-  /** Said after a delete of a booked flight's, train's, ride's or taxi's own plan item (ridesOf): annai reminds of it from its booking now. @param {string} scope @param {any} item */
+  /** Said after a delete of a booked flight's, train's, ride's or taxi's own plan item (ridesOf): annai reminds of it from its booking now. A car with no link may be a drive of their own. @param {string} scope @param {any} item */
   const stillBooked = async (scope, item) => {
     const o = { fallbackTz: await tripZoneOf(ws, scope) };
-    const booked = (await stored(scope, '/bookings/')).find((b) => b.item && !cancelled(b.item) && ridesOf([{ item }], b.path, b.item, o).length);
+    const booked = (await stored(scope, '/bookings/')).find((b) => b.item && !cancelled(b.item) && (CARRIERS.has(b.item.kind) || bookingRef(item.booking)) && ridesOf([{ item }], b.path, b.item, o).length);
     /* en */ return booked ? ` annai still reminds them of it from its booking: if they said it is cancelled, patch the status of /trip${booked.path} to cancelled.` : '';
   };
   /**

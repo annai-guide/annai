@@ -1766,6 +1766,8 @@ test("ridesOf: the plan items that are a booked flight, train, ride or taxi itse
     ['a flight with no time, its booking with none', { kind: 'flight' }, { kind: 'flight', ...link }, false],
     ["a ferry's, written as a bus", { kind: 'ferry', start: on26('26T14:00') }, { kind: 'bus', start: on26('26T14:00'), ...link }, true],
     ["a replacement bus at the train's minute", { kind: 'rail', start: on26('26T14:00') }, { kind: 'bus', start: on26('26T14:00'), ...link }, false],
+    ['a taxi', { kind: 'car', start: on26('26T11:40') }, { kind: 'car', start: on26('26T11:40'), ...link }, true],
+    ['a rental car', { kind: 'car', start: on26('26T11:40'), end: on26('28T11:40') }, { kind: 'car', start: on26('26T11:40'), ...link }, false],
     ['a dinner', { kind: 'restaurant', start: on26('26T19:00') }, { kind: 'meal', start: on26('26T19:00'), ...link }, false],
     ['a check-in', { kind: 'lodging', start: on26('26T15:00') }, { kind: 'lodging', start: on26('26T15:00'), ...link }, false],
   ];

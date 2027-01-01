@@ -702,14 +702,18 @@ async function taxiTrip(booked = {}, written = {}) {
   return { ws, trip, run, at, path, booking, item, held, drop, word, reminds };
 }
 
-test("bookings: the delete of a booked taxi's item says that the booking still reminds, as a flight's does, with or without a link to it; then the word is taken and nothing reminds", async () => {
-  for (const written of [{}, { booking: undefined }]) {
-    const { path, booking, held, drop, word, reminds } = await taxiTrip({}, written);
-    assert.equal(await drop(), `Deleted /trip/plan/ride.json, which held ${held}. ${stillBooked(path)}`);
-    assert.deepEqual(await reminds(), ['/bookings/taxi']);
-    assert.ok((await word()).endsWith(` ${marked(booking)}`));
-    assert.deepEqual(await reminds(), []);
-  }
+test("bookings: the delete of a booked taxi's item says that the booking still reminds, as a flight's does; then the word is taken and nothing reminds", async () => {
+  const { path, booking, held, drop, word, reminds } = await taxiTrip();
+  assert.equal(await drop(), `Deleted /trip/plan/ride.json, which held ${held}. ${stillBooked(path)}`);
+  assert.deepEqual(await reminds(), ['/bookings/taxi']);
+  assert.ok((await word()).endsWith(` ${marked(booking)}`));
+  assert.deepEqual(await reminds(), []);
+});
+
+test("bookings: the delete of a drive of their own, with no link, says nothing of the taxi booked in its place for the same minute", async () => {
+  const { held, drop, reminds } = await taxiTrip({}, { title: 'Drive to the inn', booking: undefined });
+  assert.equal(await drop(), `Deleted /trip/plan/ride.json, which held ${held}.`);
+  assert.deepEqual(await reminds(), ['/bookings/taxi']);
 });
 
 test("bookings: a taxi's item deleted in a tidy-up while the taxi is on says so too, which is true then: the booking stays as it was and reminds", async () => {
