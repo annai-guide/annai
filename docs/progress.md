@@ -195,7 +195,7 @@ The entries are grouped into builds by the code they share; each build's entries
 
 | Part | State | Where it stands | Entries |
 |---|---|---|---|
-| **A security review of the whole tree** (chief's order of 2026-12-24) | read in eight parts (Opus 5.6 at its highest effort, Grok beside it); what it found is built, reviewed and **released 569d7fff4** (2026-12-26); the smaller points it left are released too, the last with ccf7f2e22 (2026-12-31); its last question is answered by the user (2027-01-01), and its build follows | findings are kept off this public file until their fixes are released | chief's order of work of Thu 2026-12-24 |
+| **A security review of the whole tree** (chief's order of 2026-12-24) | read in eight parts (Opus 5.6 at its highest effort, Grok beside it); what it found is built, reviewed and **released 569d7fff4** (2026-12-26); the smaller points it left are released too, the last with ccf7f2e22 (2026-12-31); one question of it is with the user | findings are kept off this public file until their fixes are released | chief's order of work of Thu 2026-12-24 |
 
 ### Standing
 
