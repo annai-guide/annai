@@ -217,28 +217,6 @@ One thing waits for them since 2026-12-29:
 
 No question of ours is open on their card (the last four answered on 2027-01-01). Answered by them on 2026-12-30: the shorter words of row 27 ("yes, commit the shorter card text and check it"). Answered on 2026-12-28: that the reminders move to the server they picked once a test notification from it has rung on their iPhone, without being asked again (Q-KG, asked anew; U906: "Yes, move them when the test has passed (Recommended)"; the steps of the test come to them when that server is ready), where the reminder relay runs (Q-KF, U904: "On [their small server] (Recommended)", the small server of theirs that is nearly idle), and what a Stop does with a second thing they said aloud (Q-KA, U895; row 17). How long a lost backup waits is answered (2026-12-27: "One hour (Recommended)", U841; as released). Q-JM to Q-JZ, Q-KB to Q-KE, Q-KH and Q-KI are decided (chief's C1607, C1608, C1613, C1636, C1641, C1658, C1659, C1669, C1706, C1707, C1722, C1723, C1724, C1744, C1745, C1750, C1751, C1752, C1766 and C1820). Q-JK and Q-JL are decided (chief's C1593 and C1594; docs/progress-answered.md). Beside it, one try of a trip link on their real GitHub account, any time (docs/progress/your-checks.md).
 
-One question is with chief:
-
-- **Q-LC, for chief: three limitation texts, the first two from an outside reader's findings of 2027-01-01.** Nothing waits on it. No words or picks of the user's are touched. Options: (a) **all three as they stand (recommended);** (b) build one of the first two instead: a rule that keeps the booking's stored end when she marks it, which would also hold back marks that are right (each of the 5 such writes seen in 758 was); a relay that takes a phone's clock 6 minutes behind instead of 5, which needs the relay changed on its server.
-  **1. One clause in "Marking a booking cancelled can take off something that is still on"** (chief's C1999): "(it gives no later arrival, or within a day …" becomes "(it gives no later arrival, or she takes it off or shortens it as she marks it, or within a day …".
-  **2. New:**
-
-  > ### With the phone's clock 4 to 5 minutes behind, notifications can't be turned on
-  > - **Kind:** known limitation.
-  > - **What the traveller sees:** Settings says that the relay refused it (400), and nothing says that the clock is why; with notifications on already, reminders stop where the relay has to hear from the phone anew, after two months without one, say. It lasts until the clock is right. Only a clock set by hand is so far off.
-  > - **Why:** the first notification is dated a minute back, so that a phone a little fast takes it, and the relay takes nothing older than five minutes.
-  > - **Revisit when:** a traveller reports the 400.
-  > - **Approved:** (chief)
-
-  **3. New** (a fresh Opus 5.6 designer looked at links on 2027-01-01 and would build nothing: such a link is the official page as often as not, and its site's name stands under it already):
-
-  > ### A link Shiori shows can lead to a page she hasn't read
-  > - **Kind:** known limitation.
-  > - **What the traveller sees:** she reads only the pages they typed or a search found, but may show a link to another. Its site's name stands under it. What the page says she can't tell until they tell her.
-  > - **Why:** such links are often the official page they need.
-  > - **Revisit when:** a traveller reports a link that led somewhere they didn't want.
-  > - **Approved:** (chief)
-
 - **Decided and answered questions** (chief's decisions and the user's answers, each with what was written and its undo words), withdrawn ones, and notes told to the user: `docs/progress-answered.md`, newest first, moved there word for word on 2026-12-19 (the user, 2026-12-19: "cleanup / archive their progress file so they don't explode their context"). Open work any of them left has its own row above.
 
 - **Your checks** (five lines, any time): docs/progress/your-checks.md. The user, 2026-12-21: "Close the old ones (Recommended)": what has been live for a week or more without a complaint counts as fine; what stays is whether the phone's own voice lowers the music, and what the last week's releases added, at most ten lines. The older ones: docs/progress/your-checks-closed.md.

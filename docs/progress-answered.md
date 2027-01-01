@@ -2,6 +2,27 @@
 
 The entries of docs/progress.md's "Waiting for the user" that are decided by chief, answered by the user, withdrawn, or told to the user, moved here word for word on 2026-12-19 (the user, 2026-12-19: "cleanup / archive their progress file so they don't explode their context"). Newest first, as they stood. Open questions stay in docs/progress.md; open work an entry left has its own row there.
 
+- **Q-LC decided by chief (C2009 to C2011, chief's decisions, not the user's words; Fri 2027-01-01): option (a), all three texts as they stand.** Undo words: with each entry in docs/limitations.md. With part 2: should the relay's answer let annai tell that the clock is why, Settings may name it, without a question. The question as it stood:
+  - **Q-LC, for chief: three limitation texts, the first two from an outside reader's findings of 2027-01-01.** Nothing waits on it. No words or picks of the user's are touched. Options: (a) **all three as they stand (recommended);** (b) build one of the first two instead: a rule that keeps the booking's stored end when she marks it, which would also hold back marks that are right (each of the 5 such writes seen in 758 was); a relay that takes a phone's clock 6 minutes behind instead of 5, which needs the relay changed on its server.
+    **1. One clause in "Marking a booking cancelled can take off something that is still on"** (chief's C1999): "(it gives no later arrival, or within a day …" becomes "(it gives no later arrival, or she takes it off or shortens it as she marks it, or within a day …".
+    **2. New:**
+
+    > ### With the phone's clock 4 to 5 minutes behind, notifications can't be turned on
+    > - **Kind:** known limitation.
+    > - **What the traveller sees:** Settings says that the relay refused it (400), and nothing says that the clock is why; with notifications on already, reminders stop where the relay has to hear from the phone anew, after two months without one, say. It lasts until the clock is right. Only a clock set by hand is so far off.
+    > - **Why:** the first notification is dated a minute back, so that a phone a little fast takes it, and the relay takes nothing older than five minutes.
+    > - **Revisit when:** a traveller reports the 400.
+    > - **Approved:** (chief)
+
+    **3. New** (a fresh Opus 5.6 designer looked at links on 2027-01-01 and would build nothing: such a link is the official page as often as not, and its site's name stands under it already):
+
+    > ### A link Shiori shows can lead to a page she hasn't read
+    > - **Kind:** known limitation.
+    > - **What the traveller sees:** she reads only the pages they typed or a search found, but may show a link to another. Its site's name stands under it. What the page says she can't tell until they tell her.
+    > - **Why:** such links are often the official page they need.
+    > - **Revisit when:** a traveller reports a link that led somewhere they didn't want.
+    > - **Approved:** (chief)
+
 - **Q-LA decided by chief (C1998 to C2001, chief's decisions, not the user's words; Fri 2027-01-01): option (a), the texts as they stand.** Undo words: with each entry in docs/limitations.md; the user is told of part 2. The question as it stood:
   - **Q-LA, for chief: the limitation texts of row 38** (released ec9a2e83a). The build takes up "A cancelled flight's booking left in place still speaks" (C1165; undo words then: "build the cancelled state for bookings"), so that entry is no longer true. What is left of it, and what the build brings, in four parts. No words or picks of the user's are touched. Options: (a) **the texts as they stand (recommended);** (b) a further build for one booking with two rides on small models: the next idea tried on the recorded talks would have caught 3 of the 19 that stopped halfway. What waits on it: the entries in docs/limitations.md; the release can go out before, as the old entry only says less than is so.
     **1. Replaces "A cancelled flight's booking left in place still speaks"** (chief's C1165, and its last two cases, C1175):
