@@ -330,13 +330,15 @@ test('a dropped phone opened after a missed reminder with no connection: the que
   });
 });
 
-test('one taken off with no connection a minute before its time, after a missed one: it is called off first, so the next request lost costs nothing, and it never comes', async () => {
+test('one taken off with no connection a minute before its time, beside a later one and after one missed 20 minutes ago: it is called off first of all, so a lost answer costs nothing, and it never comes', async () => {
   await fiveWait(async (k) => {
+    for (const h of ['11:20', '11:41']) await k.live.setWatch(k.trip, { when: { type: 'time', at: iso(h) }, fallback: `At ${h}.` });
+    await pass(k, MIN);
     await close(k);
-    await k.deliver(at('11:59'));
+    await k.deliver(at('11:40'));
     k.net.offline = true;
     await open(k);
-    await takeOff(k, '12:00');
+    for (const h of ['14:00', '11:41']) await takeOff(k, h);
     const through = k.mirror.fetch;
     let answers = 0;
     k.mirror.fetch = async (url, init) => {
@@ -346,9 +348,9 @@ test('one taken off with no connection a minute before its time, after a missed 
     };
     k.net.offline = false;
     await k.mirror.sync(); // the connection is back (main.js)
-    await pass(k, 2 * MIN);
-    assert.ok(!came(k).includes('At 12:00.'), came(k).join(', '));
-    assert.deepEqual((await k.waiting()).map((w) => w.sendAt - GRACE_MS).sort(), ALL.slice(2));
+    await pass(k, 5 * MIN);
+    assert.ok(!came(k).includes('At 11:41.'), came(k).join(', '));
+    assert.deepEqual((await k.waiting()).map((w) => w.sendAt - GRACE_MS).sort(), [ALL[1], ...ALL.slice(3)]);
   });
 });
 
