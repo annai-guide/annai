@@ -708,11 +708,14 @@ export class PushMirror {
     const down = new Map();
     /** @type {Cancel[]} */
     const keep = [];
+    const past = (/** @type {Cancel} */ c) => c.sendAt + LONG_SENT_MS < now;
+    // What may still come goes first, the soonest before the others: a lost request about one long past never holds it up.
+    st.cancels.sort((a, b) => Number(past(a)) - Number(past(b)) || a.sendAt - b.sendAt);
     for (const c of st.cancels) {
       const token = tokens[c.id];
       const base = relayAddress(c.relay);
       const inUse = st.on && c.relay === st.relay;
-      if (!token || !base || (c.sendAt + LONG_SENT_MS < now && (asked || !inUse))) {
+      if (!token || !base || (past(c) && (asked || !inUse))) {
         delete tokens[c.id];
         continue;
       }
