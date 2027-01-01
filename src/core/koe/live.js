@@ -1077,12 +1077,12 @@ export class LiveKoe {
 
   /**
    * What the user typed or sent, written (Kokoro has it at once): Halves waits for this, so lines are written in the order they were sent (null: see logUser).
-   * @param {string} text @param {{ photos?: import('../agent/loop.js').SentPhoto[], chose?: boolean, claim?: string, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string, sent?: number }} [o]
+   * @param {string} text @param {{ photos?: import('../agent/loop.js').SentPhoto[], chose?: boolean, claim?: string, typed?: boolean, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string, sent?: number }} [o]
    */
-  async write(text, { photos = [], chose = false, claim, handed = [], handover, scope, line, sent } = {}) {
+  async write(text, { photos = [], chose = false, claim, typed = false, handed = [], handover, scope, line, sent } = {}) {
     this.#exchanged();
     await this.c.held?.(); // typed while Start fresh runs: written below its divider
-    return this.c.koe.logUser(text, photos, { chose, handed, scope, line, sent, ...(handover ? { handover } : {}), ...(claim ? { claim } : {}) });
+    return this.c.koe.logUser(text, photos, { chose, typed, handed, scope, line, sent, ...(handover ? { handover } : {}), ...(claim ? { claim } : {}) });
   }
 
   /**

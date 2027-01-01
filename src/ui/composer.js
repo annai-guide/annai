@@ -26,9 +26,10 @@ const PASTE_MAX = 280;
 const PASTE_LINES = 4;
 
 /**
- * Whether pasted text is a confirmation to hand over (over 280 characters, or 4 lines or more), not words to type. @param {string} text
+ * Whether pasted text is a confirmation to hand over (over 280 characters, or 4 lines or more), not words to type. One address and nothing else stays words,
+ * however long: typed, fetch opens it (given.js). @param {string} text
  */
-export const pasteBecomesFile = (text) => [...text].length > PASTE_MAX || text.trim().split(/\r\n|\r|\n/).length >= PASTE_LINES;
+export const pasteBecomesFile = (text) => !/^https?:\/\/\S+$/i.test(text.trim()) && ([...text].length > PASTE_MAX || text.trim().split(/\r\n|\r|\n/).length >= PASTE_LINES);
 
 /** A pasted text's file name: when it was pasted, in the phone's time (pasted-2026-10-28-0310.txt). @param {number} ms */
 export function pastedName(ms) {
@@ -56,6 +57,7 @@ const nameOf = (a) => ('file' in a ? String(a.file.name ?? '') : a.name || (a.pa
  * @param {{ progress?: (done: number, total: number) => void }} [o] progress: kept so far, of how many
  */
 export async function handOver(ctx, text, items, o = {}) {
+  const typed = Boolean(text.trim()); // a line from the box with words is typed (given.js)
   const scope = /** @type {string} */ (ctx.agent.target);
   const here = location.hash; // a screen they go to meanwhile stands
   /** The files kept already, of this conversation. @type {HandedFile[]} */
@@ -68,7 +70,7 @@ export async function handOver(ctx, text, items, o = {}) {
   const id = newId('h'); // the hand-over's
   const files = items.flatMap((a) => ('file' in a ? [a.file] : []));
   // Their words first, and that files are coming: keeping photos takes seconds (a 12 MP one 1.3 to 2.2 s in Chromium, four 5 to 8 s), and annai may be closed meanwhile.
-  const own = (text.trim() || files.length ? ctx.agent.holdLine?.(text.trim() || FILES_ONLY, { typed: Boolean(text.trim()), scope, coming: files.length, handed: old, handover: id }) : undefined) ?? {};
+  const own = (text.trim() || files.length ? ctx.agent.holdLine?.(text.trim() || FILES_ONLY, { typed, scope, coming: files.length, handed: old, handover: id }) : undefined) ?? {};
   const letGo = () => void (own.line && ctx.agent.holdLine('', { line: own.line, scope })); // held no more
   /** @type {{ path: string, type: string, name: string, planned: number }[]} */
   const kept = [];
@@ -96,10 +98,10 @@ export async function handOver(ctx, text, items, o = {}) {
   // Another conversation was opened while the files were kept: the message goes to the one they were kept for, written into it, and
   // answered when it opens.
   if (ctx.agent.target !== scope) {
-    await ctx.agent.wake({ kind: 'user', text: text.trim() || FILES_ONLY, ...(text.trim() ? { typed: true } : {}), ...handover, ...own, scope });
+    await ctx.agent.wake({ kind: 'user', text: text.trim() || FILES_ONLY, ...(typed ? { typed: true } : {}), ...handover, ...own, scope });
     return;
   }
-  ctx.agent.send(text, { ...handover, ...own, typed: true });
+  ctx.agent.send(text, { ...handover, ...own, typed });
   if (location.hash === here) toTalk(ctx);
 }
 

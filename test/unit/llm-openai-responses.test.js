@@ -521,6 +521,37 @@ test("a whole response whose connection drops part way is a dropped connection, 
   assert.equal(failed, 0);
 });
 
+// Made here from OpenAI's guide to web search (read 2027-01-01): with `web_search_call.action.sources` included, a search's action lists what it looked at.
+test("read: the pages a search looked at are its sources, from a stream and from a whole reply; an opened page's address and a feed are none, and the search is kept without them", async () => {
+  const search = { id: 'ws_1', type: 'web_search_call', status: 'completed', action: { type: 'search', query: 'kelp hours', sources: [{ type: 'url', url: 'https://kelp.example/tours' }, { type: 'api', name: 'oai-weather' }, { type: 'url', url: 'https://otter.example/' }] } };
+  const opened = { id: 'ws_2', type: 'web_search_call', status: 'completed', action: { type: 'open_page', url: 'https://kelp.example/opened', sources: [{ type: 'url', url: 'https://heron.example/' }] } };
+  const stream = [...[search, opened].map((item, i) => ({ type: 'response.output_item.done', output_index: i, item })), { type: 'response.completed', response: { status: 'completed' } }]
+    .map((e) => `data: ${JSON.stringify(e)}\n\n`).join('');
+  for (const events of [await read(stream), await readWhole(whole(JSON.stringify({ status: 'completed', output: [search, opened] })))]) {
+    assert.deepEqual(events.filter((e) => e.type === 'citation'), [{ type: 'citation', url: 'https://kelp.example/tours' }, { type: 'citation', url: 'https://otter.example/' }]);
+    assert.deepEqual(events.filter((e) => e.type === 'provider').map((e) => e.block.action), [{ type: 'search', query: 'kelp hours' }, { type: 'open_page', url: 'https://kelp.example/opened' }]);
+  }
+});
+
+test("a request that carries OpenAI's search asks for the pages it looked at; one without it doesn't", async () => {
+  const text = await fixture('text.sse');
+  const desc = /** @type {any} */ (await official('provider-openai'));
+  const models = desc.provider.abilities.chat.models.filter((/** @type {any} */ m) => m.providerTools?.length);
+  assert.equal(models.length, 3);
+  for (const m of models) {
+    const model = modelOf({ providerId: m.providerId, providerTools: m.providerTools, reasoning: m.reasoning ?? {} });
+    /** @param {any} [providerTools] */
+    const include = async (providerTools) => {
+      /** @type {any} */
+      let body;
+      await callOnce({ type, endpoint: endpointOf(), model, key: 'sk-test-r', request: { messages: [{ role: 'user', parts: [{ type: 'text', text: 'Hours?' }] }], ...(providerTools ? { providerTools } : {}) },
+        fetch: /** @type {any} */ (async (/** @type {string} */ _url, /** @type {any} */ init) => { body = JSON.parse(String(init.body)); return new Response(text, { headers: { 'content-type': 'text/event-stream' } }); }) });
+      return (body.include ?? []).includes('web_search_call.action.sources');
+    };
+    assert.deepEqual([await include({ kinds: ['search'], off: [] }), await include()], [true, false], m.providerId);
+  }
+});
+
 test('only application/json is a whole response: NDJSON, stream+json and problem+json are read as streams, and so is a stream sent as application/json (fix pass 3)', async () => {
   const sseText = await fixture('tools.sse');
   const streamed = [];
