@@ -749,19 +749,21 @@ test("a connection dropped and being made again (a dead spot): a piece that come
   }
 });
 
-test("an urgent note of Kokoro's that no answer has begun (its session waits for annai's own voice to end before the microphone opens): a piece that comes then is not told ahead of it, and the note still goes in (plan ahead, §6.2)", async () => {
+test("an urgent note of Kokoro's that no answer has begun (its session, which a watch opened before any tap, waits for annai's own voice to end before the microphone opens): a piece that comes then is not told ahead of it, and the note still goes in (plan ahead, §6.2)", async () => {
   const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2) }, { said: FOR_USER, audio: tone(0.3) }], { server: answersTold, voice: { playMs: 3000 } });
   try {
-    await k.voice.unlock();
-    k.agent.send('Hi');
+    k.agent.live.answerSeconds = 1000; // a session annai opened: its quiet spell, not to run out mid-row
+    await k.agent.wake({ kind: 'trigger', text: 'Your watch fired.' }); // sound isn't unlocked yet: no microphone opens with it
     await soon(async () => (await k.events(['out.speak'])).length === 1);
     await idleAtOnce(k);
+    await k.voice.unlock();
     void k.voice.say('The weather for tomorrow is fine, with a little cloud in the morning.');
     await until(() => voiced(k).includes('The weather')); // annai's voice is under way: the note's open waits for it before it opens the microphone (#listen)
     void k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'immediate', 'tool', undefined, undefined, FOR_USER);
     await new Promise((r) => setTimeout(r, 100));
     await k.agent.remind([piece()], k.trip, { aloud: true });
     await new Promise((r) => setTimeout(r, 300));
+    assert.equal(k.platform.mic.isOpen(), false, 'it waits for annai');
     assert.equal(toldTurns(k), 0, 'the note goes first: the session is not told');
     k.voice.speaker.stop(); // nothing more to hear of the voice: the note goes in
     await soon(async () => texts(k).some((x) => /diner closes early/.test(x)));
