@@ -500,9 +500,11 @@ test("bookings: a new mark on one that holds two rides isn't taken, so both are 
   await word(null);
   await out({ kind: undefined });
   assert.match(await word('cancelled'), /Not marked cancelled/);
-  // Not two rides, so the mark is taken as ever: a taxi with no kind of its own after the flight, a flight that links nothing.
+  // Not two rides, so the mark is taken as ever: a taxi with no kind of its own after the flight, an earlier flight written over an old item, a flight
+  // that links nothing.
   await drop('back');
   await item('taxi', 'Taxi to the inn', at('11:40'), { kind: undefined });
+  await item('early', 'AN 122', at('06:40'));
   await item('friend', 'Kei lands', at('18:40', '12'), { booking: undefined });
   assert.match(await word('cancelled'), /It is cancelled: /);
   assert.equal(await stored(), 'cancelled');
