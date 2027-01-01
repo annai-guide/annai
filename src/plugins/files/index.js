@@ -149,7 +149,7 @@ export function activate(annai) {
         // Its own file, deleted at an earlier time and written again (a rebooking), was no other ride.
         const held = otherRides(deleted, path, booking, o).some((x) => !own.some((y) => y.path === x.path));
         if (others.length || held || own.some((x) => goesOn(x.item, booking, o))) return { ride: named(own), others: named(others) };
-        gone.push(...own);
+        gone.push(...own.filter((x) => own.length === 1 || bookingRef(x.item.booking))); // of several, one with no link may be a friend's, which goes
       }
       return { items: named(plan.filter((x) => !gone.includes(x) && (own.includes(x) || bookingRef(x.item?.booking) === path))) };
     };

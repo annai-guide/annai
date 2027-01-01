@@ -542,6 +542,20 @@ test('bookings: with a cancelled flight its own item alone goes off the plan: a 
   assert.deepEqual(await reminds(), ['bags', 'inn', 'taxi']);
 });
 
+test("bookings: a friend's flight at the same minute, in the plan with no link, stays and reminds as the traveller's own goes with the mark; of two with no link neither goes, and the result names both", async () => {
+  const { ws, trip, flight, item, out, put, drop, word, reminds } = await roundTrip(true);
+  const { booking: _, ...kei } = item('kei', "Kei's flight", out.start, { end: out.end });
+  const KEI = named('/trip/plan/kei.json', kei);
+  await put(out, kei);
+  assert.ok((await word('cancelled')).endsWith(` ${marked(flight, KEI)} ${tookOff(out)}`));
+  assert.deepEqual([await ws.readJSON(trip, '/plan/kei.json'), await reminds()], [kei, ['kei']]);
+  await drop('kei');
+  await word(null);
+  await put({ ...out, booking: undefined }, kei);
+  assert.ok((await word('cancelled')).endsWith(` ${marked(flight, `${KEI} and ${named('/trip/plan/out.json', out)}`)}`));
+  assert.ok(await ws.readJSON(trip, '/plan/out.json'));
+});
+
 test('bookings: rebooked on the same booking and cancelled again, the flight goes off the plan at the one write again: its own item, at the earlier time, was no other ride', async () => {
   const { at, run, path, flight, out, put, word, stored, reminds } = await roundTrip(true);
   await put(out);
