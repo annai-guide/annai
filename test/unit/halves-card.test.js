@@ -331,6 +331,20 @@ test("the card's ask, waiting as her line on Kokoro's note is written, is no not
   assert.deepEqual((await k.events(['halves'])).map((/** @type {any} */ e) => e.data.text), ["Koe can't speak right now; talk to the user directly."]);
 });
 
+test("two notes of Kokoro's that Koe told in one line are told: she goes down at their next line, and Kokoro isn't told that what she told Koe is lost", async () => {
+  const BOTH = 'Your table is at noon, and the pharmacy shuts at five.';
+  // Koe's calls in order: on their line, on the first note (her request holds both already), on the second, which she has told, and on their next line, which fails.
+  const koe = [HOLD, calls(['speak', { text: BOTH }]), sleep, { error: 'auth', message: 'bad key' }];
+  const k = await agentKit([[goesOn(['tell_koe', { text: 'Your table is at noon.' }], ['tell_koe', { text: 'The pharmacy shuts at five.' }]), sleep, sleep]], { voice: {}, koe: { type: koe } });
+  k.agent.send('Where can we eat?');
+  await idleAtOnce(k, 40_000);
+  assert.equal((await k.events(['out.speak'])).filter((/** @type {any} */ e) => e.data.text === BOTH).length, 1, 'one line for both');
+  k.agent.send('How long is the walk?');
+  await idleAtOnce(k, 40_000);
+  assert.equal(k.agent.koeState, 'down');
+  assert.deepEqual((await k.events(['halves'])).map((/** @type {any} */ e) => e.data.text), ["Koe can't speak right now; talk to the user directly."]);
+});
+
 test("Koe goes down while Kokoro's turn that showed a card and told Koe the words still goes on: her card isn't her talking to the user, so she is woken all the same", async (t) => {
   useClock(t);
   const koe = { rules: [{ match: 'the user wrote', reply: HOLD }, { match: '.', reply: { error: 'auth', message: 'bad key' } }] };

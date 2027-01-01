@@ -402,7 +402,10 @@ export class Halves {
           const both = this.#down('koe', why, e);
           return this.#koeFailed(e, recaps) && (both ?? true);
         },
-        ended: (t) => { if (t.ok) this.#up('koe'); },
+        ended: (t) => {
+          if (t.ok) this.#up('koe');
+          if (t.ok && !t.cut && !this.koe.holdsNote) this.#unsaid = false; // two notes told in one line: the second still waited as that line was written (#koeLogged)
+        },
         unsaid: (notes) => this.#backstop(notes),
         left: (notes, here) => this.#leftUnsaid(notes, here),
       },
