@@ -597,6 +597,12 @@ test('bookings: still taken at the one write: a flight retimed earlier or later 
     assert.ok((await run('patch', { path, changes: { status: 'cancelled', ...times } })).endsWith(` ${marked({ ...flight, ...times })} ${tookOff(fly)}`), JSON.stringify(times));
     assert.deepEqual([await stored(), await reminds()], ['cancelled', []], JSON.stringify(times));
   }
+  // And one given whole with its end left out, where its item ends as the stored booking does.
+  const { run, path, flight, out, put, stored, reminds } = await roundTrip(true);
+  const { end: _, ...open } = flight;
+  await put(out);
+  assert.ok((await run('write', { path, content: { ...open, status: 'cancelled' } })).endsWith(` ${marked(open)} ${tookOff(out)}`));
+  assert.deepEqual([await stored(), await reminds()], ['cancelled', []]);
 });
 
 test("bookings, the plain case: a flight alone on its booking is marked at the first write, however she writes it, and annai takes its item off the plan, saying what it held; so too where one of them says no end, the item has no link, or the same end is in another zone", async () => {
