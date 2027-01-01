@@ -2913,17 +2913,17 @@ test("show keeps only http(s) links, a photo and a booking inside the trip (or /
   ]);
 });
 
-test("a card's link ends at a raw quote, cut before it is checked: what a small model writes on after it, the rest of her own call, is no part of the address (link-tail-next)", async (t) => {
+test("a card's link ends where her own call does, cut before it is checked: what a small model writes on after the address is no part of it; a search in quote marks stays whole (link-tail-next)", async (t) => {
   useClock(t);
   // As test talks recorded it on a made-up trip: she escaped the quote that should end the address, and wrote on.
   const kayak = 'https://www.kayak.com/flights/MRY-SEA/2027-04-13/1adults';
-  const quoted = 'https://hotels.example/?q=%22big%20sur%22';
+  const quoted = ['https://hotels.example/?q=%22big%20sur%22', 'https://hotels.example/?q="big sur"'];
   const k = await agentKit([[{ toolCalls: [
     { name: 'show', input: { card: { links: [
       { label: 'KAYAK', url: `${kayak}"}]}}~I've marked your return flight AN 125 as cancelled. Here are some search links to find a replacement flight from Monterey to Seattle on April 13.` },
       { url: `${kayak}"}],text:` },
       { label: 'Long', url: `${kayak}"}],text:${'x'.repeat(2000)}` }, // longer than an address may be only by what is cut
-      { label: 'Quoted', url: quoted },
+      ...quoted.map((url) => ({ label: 'Quoted', url })),
       { label: 'Nothing', url: '"}],text:' },
     ] } } },
     { name: 'sleep', input: {} },
@@ -2931,7 +2931,7 @@ test("a card's link ends at a raw quote, cut before it is checked: what a small 
   k.agent.send('A flight home?');
   await idleAtOnce(k);
   assert.deepEqual((await k.events(['out.show'])).map((e) => e.data.card.links), [[
-    { label: 'KAYAK', url: kayak }, { label: kayak, url: kayak }, { label: 'Long', url: kayak }, { label: 'Quoted', url: quoted },
+    { label: 'KAYAK', url: kayak }, { label: kayak, url: kayak }, { label: 'Long', url: kayak }, ...quoted.map((url) => ({ label: 'Quoted', url })),
   ]]);
 });
 
