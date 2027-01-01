@@ -150,7 +150,6 @@ nickname; (5) streamed voice for other providers; then the rest as listed. (1) t
 | **Submitting plugins to the official catalog** (approval of third-party plugins). | planned, after the redesign (C127's order, above) | — | "if there is interest maybe … later" (2026-10-19) |
 | **On-device AI plugins.** | planned, after the redesign (C127's order, above) | — | the user, 2026-10-15 ("not now") |
 | **More backup places**: GitLab, Dropbox. | **GitLab released 569d7fff4** (2026-12-26; gitlab-next, 2026-12-25: whole files in the project's package registry; an Opus 5.6 builder, reviews by Opus 5.6 and Sonnet 5.6, one fix round); tried on a real GitLab 19.7 in a container (2026-12-25): it answers as annai expects, and a backup came back whole. **Dropbox: not now**, the user's answer of 2026-12-24 (U642); it stays planned, its design ready (it needs an app registered in the user's name). Google Drive, a plain git server and SFTP are left out (U643), three known limitations | Spec §12.4. | the spec; the user, 2026-12-24: "Not now"; "Yes, leave all three out (Recommended)" |
-| **A keep-warm plugin.** | planned, after the redesign (C127's order, above) | — | the user's idea |
 
 ### From chief's audit and notes (2026-11-16)
 
@@ -210,11 +209,7 @@ One thing waits for them since 2026-12-29:
 
 - **The test of the new reminder relay on their iPhone,** about two minutes, any time, on build 8210a54559f4 or later: the steps, with the address, are in the machine-only notes, and were given to them in the main session's tab. The move follows it without another question (U906).
 
-Three questions of ours are on their card since 2026-12-31; nothing waits on them:
-
-- **Q-KJ, for the user (U958, on their card since 2026-12-31): does the keep-warm plugin still have a place?** (its row in "Found by the scope audit": "the user's idea", planned after the redesign; their own words on it were not found again, so none are quoted.) The idea: a plugin that asks the model a little something before its cache of the conversation runs out, so that the next line is cheaper and quicker. By the code as it is now: that cache lasts an hour by default (Settings → Models → Cache), and any line within the hour renews it. annai runs only while it is in front, so with the phone locked, which is when an hour goes by, no plugin can ask anything; and housekeeping summarizes a conversation at 100,000 tokens, so a return after a long pause is bounded.
-    - (a) **Drop the row (recommended):** on a phone it could act only while annai is open and unused for an hour; plugins can still read how warm the cache is and wake her, so anyone can write one.
-    - (b) **Keep it planned,** for annai open on a computer.
+Two questions of ours are on their card since 2026-12-31; nothing waits on them:
 
 - **Q-KQ, for the user (U968, on their card since 2026-12-31; chief's condition of 2026-12-16, C881): a town's name that another place shares, and Koe.** A trip with a stop titled 白山市 (Hakusan in Ishikawa) keeps Baishan's guide (Jilin, China) in its offline pack, as Chinese Wikivoyage has a page by that name and Japanese has none (the known limitation "A name two of the traveller's guide languages write alike can bring another place's guide", C881, after their pick U475). Counted on test talks on 2026-12-31: Shiori and Kokoro never told it as this town's. Koe opened no guide by itself in 16 of 16; only when the test put the guide in front of it did it tell a section of the other place's as this one's, in 5 of 32 talks, never saying it is another place. A sentence on where the place is, put before each section, didn't show an effect (3 of 32), so it isn't built. No words of theirs are dropped.
     - (a) **Leave it as it is, with these figures in the entry (recommended):** by itself Koe passes such a question on to Kokoro, so a traveller is not known to meet it.
