@@ -17,6 +17,7 @@ import { exportArchive, peekArchive, importArchive, PRESETS } from '../../src/co
 import { readTripFiles, fileDetails, fileRows } from '../../src/core/trip-files.js';
 import { planOf } from '../../src/core/live/plan-watches.js';
 import { undoHandover } from '../../src/core/handover.js';
+import { moveFile } from '../../src/core/waiting.js';
 import { outlook, bookingSite, b64 } from './mail-kit.js';
 
 /** A call's input as its tool gets it, or the refusal thrown. @param {any} tool @param {any} input */
@@ -1155,19 +1156,37 @@ test("delete of what is gone is a result, not an error (test talks: annai had ta
   assert.match(await run('delete', { path: gone }), /^Deleted /);
 });
 
-test('an object given with "+" for a plan item\'s key that is an object ("place+", "hours+", "start+") is merged; "alternatives+" with one entry or several still appends, and a key the format doesn\'t list appends as before', async () => {
+test('delete of a file moved to another trip is not "gone already", as it is there: the path\'s newest delete in the log decides', async () => {
+  const { ws, trip, run } = await setup();
+  const other = await createTrip(ws, { title: 'Kyoto' });
+  const path = '/trip/files/visa.pdf';
+  const put = () => ws.write(trip, '/files/visa.pdf', 'visa', { author: 'user' });
+  const move = () => moveFile(ws, { scope: trip, path: '/files/visa.pdf' }, other, { author: 'shiori' });
+  await put();
+  await move();
+  await assert.rejects(run('delete', { path }), /\/files\/visa\.pdf doesn't exist/);
+  await put();
+  await run('delete', { path });
+  assert.equal(await run('delete', { path }), `Nothing at ${path}: it is gone already.`, 'moved once, deleted since');
+  await put();
+  await move();
+  await assert.rejects(run('delete', { path }), /doesn't exist/, 'deleted once, moved since');
+});
+
+test('a plan item\'s "place+", "hours+" and "start+" are refused as before and write nothing; "alternatives+" with one entry or several appends', async () => {
   const { ws, trip, run } = await setup();
   const at = (/** @type {string} */ t) => ({ at: `2027-04-10T${t}:00-07:00`, tz: 'America/Los_Angeles' });
   const other = (/** @type {string} */ name) => ({ title: `Dinner at ${name}`, place: { name } });
   const dinner = { id: 'dinner', title: 'Dinner', fixed: false, place: { name: 'Lido' }, start: at('19:00'), tags: ['food'] };
   await ws.write(trip, '/plan/dinner.json', dinner, { author: 'user' });
   const path = '/trip/plan/dinner.json';
-  const hours = { text: '17:00–22:00', checked: '2027-04-09' };
-  await run('patch', { path, changes: { 'place+': { address: '1 Test Street' }, 'hours+': hours, 'start+': { at: at('19:30').at }, 'alternatives+': other('Bar Ten'), 'tags+': { a: 1 } } });
+  for (const [key, value] of [['place', { name: 'Bar Ten' }], ['hours', { text: 'closed Monday' }], ['start', { at: at('19:30').at }]]) {
+    await assert.rejects(run('patch', { path, changes: { [`${key}+`]: value } }), new RegExp(`\\$\\.${key}: expected object.*, got array`), String(key));
+  }
+  assert.deepEqual(await ws.readJSON(trip, '/plan/dinner.json'), dinner);
+  await run('patch', { path, changes: { 'alternatives+': other('Bar Ten') } });
   await run('patch', { path, changes: { 'alternatives+': [other('Nook'), other('Cove')] } });
-  assert.deepEqual(await ws.readJSON(trip, '/plan/dinner.json'), {
-    ...dinner, place: { name: 'Lido', address: '1 Test Street' }, hours, start: at('19:30'), alternatives: [other('Bar Ten'), other('Nook'), other('Cove')], tags: ['food', { a: 1 }],
-  });
+  assert.deepEqual((await ws.readJSON(trip, '/plan/dinner.json')).alternatives, [other('Bar Ten'), other('Nook'), other('Cove')]);
 });
 
 test("Shiori's file tools put the turn's hand-over on what they write and delete, the plan item a booking's mark takes off too: Undo of it gives both back", async () => {
