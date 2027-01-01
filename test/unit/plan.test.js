@@ -1748,7 +1748,7 @@ test("pieceSaid is what annai says by itself for an item's piece: on arriving, t
 /** A time on the trip's days. @param {string} at "26T09:05" */
 const on26 = (at) => ({ at: `2026-11-${at}:00-08:00`, tz: LA });
 
-test("ridesOf: the plan items that are a booked flight, train or ride itself, at its very start, linked to it or to none; none for a booking of another kind", () => {
+test("ridesOf: the plan items that are a booked flight, train, ride or taxi itself, at its very start, linked to it or to none; none for a dinner or a stay", () => {
   const an124 = { kind: 'flight', title: 'AN 124', start: on26('26T09:05') };
   const link = { booking: '/trip/bookings/b.json' };
   /** What the plan has, the booking, the item, and whether it is the ride. @type {[string, any, any, boolean][]} */
