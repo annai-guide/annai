@@ -535,8 +535,8 @@ export function shioriBooking(before, next, { schema, changes, notes = [], mark 
   const other = 'status' in next && next.status !== status;
   if (next.status !== status) next = { ...next, status };
   /* en */ if (two) notes.push(`Not marked cancelled: it holds the rides ${two}, and the mark would silence the first. Delete the item of each that is off. If the first is off, then write cancelled again, or annai goes on reminding of it.`);
-  /* en */ else if (off) notes.push(`It is cancelled: its code stays, and annai no longer reminds them of ${means?.silent ?? 'it'}. If any of these is on after all, patch status to null and delete the items that are off.${means?.still ? ` These plan items name it and still remind: ${means.still}. Delete each that is off too.` : ''}`);
-  /* en */ else if (cancelled(old)) notes.push('It is on again, so annai reminds them of it. Look at its plan items: if the time changed, move or delete each; if it has none, add one.');
+  /* en */ else if (off) notes.push(`It is cancelled: its code stays, and annai no longer reminds them of ${means?.silent ?? 'it'}. If it or a part of it is on after all, patch status to null. If an item here is on without it, patch that item's booking to null.${means?.still ? ` These plan items name it and still remind: ${means.still}. Delete each that is off too.` : ''}`);
+  /* en */ else if (cancelled(old)) notes.push('It is on again, and annai reminds from its plan items: if it has none, add one; if the time changed, move or delete each.');
   /* en */ else if (other) notes.push("A booking's status is annai's own, so yours didn't change it.");
   // What the user typed or said has no file: nothing, or a word where its path goes ("user", "N/A", "Booking.com"), is none: text that is no
   // path from "/" and has no file's ending (paths.js). A list, or a name with a file's ending, is left for the format check, which takes only

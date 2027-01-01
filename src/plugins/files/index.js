@@ -161,7 +161,7 @@ export function activate(annai) {
     const booking = await ws.readJSON(scope, ref).catch(() => null);
     if (standing([{ item }], new Map([[ref, booking]]), { fallbackTz: await tripZoneOf(ws, scope) }).length) return said; // it stands, as any item of a booking that isn't cancelled does
     /* en */
-    return `${said} Its booking is cancelled, so annai doesn't remind of it: if this is something else, patch booking to null.`;
+    return `${said} Its booking is cancelled, so annai doesn't remind of it: if this is on without that booking, patch booking to null.`;
   };
   /**
    * Shiori's rule for bookings (spec §4.4), as a guard the workspace runs inside the file's lock, on what is stored and on the value as

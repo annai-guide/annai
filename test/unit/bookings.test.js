@@ -89,7 +89,7 @@ test("shioriBooking: cancelled is hers to write, in the spellings models use; a 
     shioriBooking(flight, { ...flight, status: 'cancelled' }, { notes, mark: (b) => ({ rides: '', silent: b.status === 'cancelled' ? '/trip/bookings/an124.json (AN 124)' : 'asked of a booking that isn\'t cancelled', still }) });
     return notes;
   };
-  const head = 'It is cancelled: its code stays, and annai no longer reminds them of /trip/bookings/an124.json (AN 124). If any of these is on after all, patch status to null and delete the items that are off.';
+  const head = "It is cancelled: its code stays, and annai no longer reminds them of /trip/bookings/an124.json (AN 124). If it or a part of it is on after all, patch status to null. If an item here is on without it, patch that item's booking to null.";
   assert.deepEqual(said(''), [head]);
   assert.deepEqual(said('/trip/plan/inn.json (Gull Inn)'), [`${head} These plan items name it and still remind: /trip/plan/inn.json (Gull Inn). Delete each that is off too.`]);
 });
