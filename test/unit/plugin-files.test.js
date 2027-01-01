@@ -16,6 +16,7 @@ import { swapped, shioriUndos } from '../../src/core/plan.js';
 import { exportArchive, peekArchive, importArchive, PRESETS } from '../../src/core/archive.js';
 import { readTripFiles, fileDetails, fileRows } from '../../src/core/trip-files.js';
 import { planOf } from '../../src/core/live/plan-watches.js';
+import { undoHandover } from '../../src/core/handover.js';
 import { outlook, bookingSite, b64 } from './mail-kit.js';
 
 /** A call's input as its tool gets it, or the refusal thrown. @param {any} tool @param {any} input */
@@ -1127,7 +1128,7 @@ test("the case fallback never stands in for a file that existed: a deleted path 
   assert.ok(await ws.read(trip, '/notes/hotel.md'));
 });
 
-test("Shiori's file tools put the turn's hand-over on what they write and delete", async () => {
+test("Shiori's file tools put the turn's hand-over on what they write and delete, the plan item a booking's mark takes off too: Undo of it gives both back", async () => {
   const { ws, trip, tools } = await setup();
   const call = { scope: trip, trip, signal: new AbortController().signal, model: { input: ['text'] }, wake: 'w', author: 'shiori', handover: 'h-1' };
   await tools.write.run({ path: '/trip/notes/a.md', content: 'one' }, call);
@@ -1140,6 +1141,13 @@ test("Shiori's file tools put the turn's hand-over on what they write and delete
   assert.deepEqual(hers.map((e) => [e.data.path, e.data.handover ?? null]), [
     ['/notes/a.md', 'h-1'], ['/notes/a.md', 'h-1'], ['/names.json', 'h-1'], ['/notes/a.md', 'h-1'], ['/notes/b.md', null],
   ]);
+  const booking = { id: 'an124', kind: 'flight', status: 'unverified', title: 'AN 124', start: { at: '2027-04-10T09:05:00-07:00', tz: 'America/Los_Angeles' }, unsure: [] };
+  const fly = { id: 'fly', title: 'Fly out', kind: 'flight', fixed: true, start: booking.start, booking: '/trip/bookings/an124.json' };
+  await ws.write(trip, '/bookings/an124.json', booking, { author: 'user' });
+  await ws.write(trip, '/plan/fly.json', fly, { author: 'user' });
+  await tools.patch.run({ path: '/trip/bookings/an124.json', changes: { status: 'cancelled' } }, { ...call, handover: 'h-3' });
+  await undoHandover(ws, trip, 'h-3');
+  assert.deepEqual([await ws.readJSON(trip, '/bookings/an124.json'), await ws.readJSON(trip, '/plan/fly.json')], [booking, fly]);
 });
 
 test("a list of the conversation's root ends by saying their other trips aren't in it (list_trips), for Shiori and Kokoro; not for Koe, which has no list_trips, nor a folder's list, nor with no trip open (real models: Sonnet as Kokoro said another trip's hotel wasn't there, item 3)", async () => {
