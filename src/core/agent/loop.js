@@ -432,8 +432,8 @@ function checkCard(card, registry) {
     name: capped(place.name, CAPS.place), ...(words(place.address) ? { address: capped(place.address, CAPS.place) } : {}),
     ...(Number.isFinite(place.lat) && Number.isFinite(place.lng) ? { lat: place.lat, lng: place.lng } : {}),
   } : null;
-  // A `"}` in an address is the end of her own call: a small model writes it on into the address, with what follows.
-  const go = (Array.isArray(links) ? links : []).map((l) => (typeof l?.url === 'string' ? { ...l, url: l.url.split('"}')[0] } : l))
+  // A `"` with `}` or nothing after it is the end of her own call: a small model writes it on into the address, with what follows.
+  const go = (Array.isArray(links) ? links : []).map((l) => (typeof l?.url === 'string' ? { ...l, url: l.url.replace(/^([^"]*)"(?:}.*)?$/s, '$1') } : l))
     .filter((l) => webLink(l) && l.url.length <= CAPS.url).slice(0, CAPS.buttons)
     .map((l) => ({ label: capped(words(l.label) ? l.label : l.url, CAPS.label), url: l.url }));
   const tap = (Array.isArray(choice) ? choice : []).filter((c) => words(c) && c.length <= CAPS.label).slice(0, CAPS.buttons);

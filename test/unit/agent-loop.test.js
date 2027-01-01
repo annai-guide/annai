@@ -2922,6 +2922,7 @@ test("a card's link ends where her own call does, cut before it is checked: what
     { name: 'show', input: { card: { links: [
       { label: 'KAYAK', url: `${kayak}"}]}}~I've marked your return flight AN 125 as cancelled. Here are some search links to find a replacement flight from Monterey to Seattle on April 13.` },
       { url: `${kayak}"}],text:` },
+      { url: `${kayak}"` },
       { label: 'Long', url: `${kayak}"}],text:${'x'.repeat(2000)}` }, // longer than an address may be only by what is cut
       ...quoted.map((url) => ({ label: 'Quoted', url })),
       { label: 'Nothing', url: '"}],text:' },
@@ -2931,7 +2932,7 @@ test("a card's link ends where her own call does, cut before it is checked: what
   k.agent.send('A flight home?');
   await idleAtOnce(k);
   assert.deepEqual((await k.events(['out.show'])).map((e) => e.data.card.links), [[
-    { label: 'KAYAK', url: kayak }, { label: kayak, url: kayak }, { label: 'Long', url: kayak }, ...quoted.map((url) => ({ label: 'Quoted', url })),
+    { label: 'KAYAK', url: kayak }, { label: kayak, url: kayak }, { label: kayak, url: kayak }, { label: 'Long', url: kayak }, ...quoted.map((url) => ({ label: 'Quoted', url })),
   ]]);
 });
 
