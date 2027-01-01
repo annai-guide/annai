@@ -3918,6 +3918,20 @@ test('one Shiori, voice on: a write that fails in every reply: a silence ends no
   assert.deepEqual(await run([added, added, { toolCalls: [refused, { name: 'sleep', input: {} }] }, say('It did not save.')], {}), [['Added.', 'Added.', 'It did not save.'], 4, []]);
 });
 
+test('one Shiori, voice on: another conversation opened while she listens beside a failed call pauses the turn, and the write is made on return', async (t) => {
+  useClock(t);
+  const fixed = { name: 'write', input: { path: '/trip/notes/flight.md', content: 'AS 123' } };
+  const k = await agentKit([[beside('Added.'), { toolCalls: [fixed] }, sleep]], { voice: {} });
+  const here = k.trip;
+  k.agent.send('Our flight.');
+  await until(() => k.agent.state.name === 'listening');
+  await k.agent.open(await createTrip(k.ws, { title: 'Kyoto' }));
+  await idleAtOnce(k);
+  await k.agent.open(here);
+  await idleAtOnce(k);
+  assert.deepEqual([(await k.events(['paused'])).length, (await k.events(['file.write'])).filter((/** @type {any} */ e) => e.actor === 'shiori').map((/** @type {any} */ e) => e.data.path)], [1, ['/notes/flight.md']]);
+});
+
 test('one Shiori, voice on: a question beside a failed call is heard and answered', async (t) => {
   useClock(t);
   const k = await agentKit([[beside('Two places. Which one?'), say('The first it is.')]], { voice: { speechIn: ['m-hear'], hears: ['the first one'] } });

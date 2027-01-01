@@ -265,6 +265,8 @@ function refusedBy(attempts) {
 const AWAKE = /* en */ 'Not asleep: a call in this reply failed (its error is above), so your turn goes on.';
 /** How often a turn goes on past a sleep or a silence beside a failed call: a booking took Haiku two failed writes at most in the reruns (8 hand-overs). */
 const AWAKE_MAX = 2;
+/** At this many replies in a row that only spoke, her turn ends: at two, 1 of 984 replayed turns lost a write; at three, none. */
+const SPOKE_MAX = 3;
 /** A sleep in a reply whose question came back: the turn goes on, so what the user answered (or why it closed) is hers to answer (3 of Sonnet's 9 replies with an ask had a sleep in them; the answer was never read). */
 const ANSWERED = /* en */ 'Not asleep: your question came back answered or closed (its result is above), so your turn goes on.';
 /**
@@ -556,7 +558,7 @@ export class Agent {
   #toldDeaf = false;
   /** The user stopped her during this step: nothing more is said until she has listened. */
   #cut = false;
-  /** This step ended her turn with no sleep (a silence or no way to listen, Koe's wait where Kokoro tells the user itself, her third line with nothing new): no window opens after it. */
+  /** This step ended her turn with no sleep (a silence or no way to listen, Koe's wait where Kokoro tells the user itself, SPOKE_MAX lines with nothing new): no window opens after it. */
   #wentToSleep = false;
   /** The speak whose words play as the reply streams in; a later speak in the reply plays after this one has listened. */
   #streaming = '';
@@ -627,7 +629,7 @@ export class Agent {
    * since. @type {Map<string, 'cut' | 'closed'>}
    */
   #leftOwing = new Map();
-  /** The call running: whether it is her reply's last but sleep, and talks to the user (speak, ask, wait: saying or listening). */
+  /** The call running: whether it is her reply's last but sleep, and talks to the user (speak, ask, wait: saying or listening). Not last where a failed call holds her turn: an open then pauses it, and she reads the error on return. */
   #running = /** @type {{ last: boolean, talks: boolean } | null} */ (null);
   /** Her question was put to the user in the reply running and waited on (ask): what it gives back is the user's answer, which a sleep in that reply doesn't end the turn on. */
   #asked = false;
@@ -2979,7 +2981,7 @@ export class Agent {
       return taken;
     };
     let wrote = false;
-    /** Her replies in a row that only spoke: no other or failed call, no words of theirs (heard, or typed: answeredAt), no search of her model's. */
+    /** Her replies in a row that only spoke: no other or failed call, no words of theirs (heard, or typed: answeredAt), no note to Koe, no tool of her model's. */
     let spoke = 0;
     this.#noteOwed = () => notes.length > 0 && this.#reached === reached;
     this.#owedNow = () => {
@@ -3292,7 +3294,8 @@ export class Agent {
       await this.#applyTurn(result.reply, wakeId, keep);
       if (thinking && (keptSent += this.transcript.keptBytes()) > KEPT_SENT_MAX) stopThinking();
       await this.#grounded(result.reply.attribution, wakeId);
-      let only = !Object.values(result.reply.usage?.serverTools ?? {}).some(Number); // her provider's own search, in no call of hers
+      // A tool of her provider's own (a search, a page opened) is in no call of hers: its part in the reply, or the count where none is kept.
+      let only = !result.reply.parts.some((/** @type {any} */ p) => p.type === 'provider') && !Object.values(result.reply.usage?.serverTools ?? {}).some(Number);
       if (!only) spoke = 0; // at once: a paused reply goes no further
       const calls = result.reply.parts.filter((/** @type {any} */ p) => p.type === 'tool_call');
       this.#half.replied?.(calls.map((/** @type {any} */ c) => c.name));
@@ -3335,7 +3338,7 @@ export class Agent {
         // Held only while her turn goes on: a held note, or her own words with the voice off, her sleep then ended reached no one. Behind Koe her card goes up
         // itself, so it is held as her words and cards are with the voice off.
         const unsent = broke && (direct() ? ['speak', 'show', 'ask'] : this.#behindKoe ? [...NOTES, 'show'] : ['tell_koe']).includes(c.name) && (!sleeping || goesOn);
-        this.#running = { last: !ordered.slice(i + 1).some((/** @type {any} */ x) => x.name !== 'sleep'), talks: TALKS.includes(c.name) };
+        this.#running = { last: !goesOn && !ordered.slice(i + 1).some((/** @type {any} */ x) => x.name !== 'sleep'), talks: TALKS.includes(c.name) };
         const output = await this.#runCall(c, tools, { wakeId, signal: abort.signal, model, sleeping, providerOff: via.off, more, asks, last: i === ordered.length - 1, reads, awake, unsent });
         this.#running = null;
         if (breaks(c.name, Boolean(output.isError))) broke = true;
@@ -3346,15 +3349,15 @@ export class Agent {
           this.#facts.told = false;
         }
         if (abort.signal.aborted && output.isError && c.name !== 'sleep') cutCall = true;
-        if (output.endTurn && goesOn && c.name === 'speak') woke++; // a silence would end her turn on "I've added it", the error unread
+        if (output.endTurn && goesOn) woke++; // a silence would end her turn on "I've added it", the error unread
         else if (output.endTurn) endTurn = this.#wentToSleep = true;
         if (stuck.see(c.name, c.input, output.content)) stop = true;
-        only &&= c.name === 'speak' && !output.isError && !output.heard && this.#facts.answeredAt !== this.#reached;
+        only &&= c.name === 'speak' && !output.isError && !output.heard && !output.told && this.#facts.answeredAt !== this.#reached; // told: a note to Koe
       }
       if (stuck.cut(calls)) stop = true;
       spoke = only ? spoke + 1 : 0;
-      // Her third reply in a row that only spoke ends her turn, as with a sleep. Not a recap's, which she tells in parts.
-      if (spoke >= 3 && !this.#facts.kinds.includes('recap')) endTurn = this.#wentToSleep = true;
+      // Such replies end her turn as a sleep does, with no card, the same words each time too. Not one told in parts: a recap, or reminders (several due at once).
+      if (spoke >= SPOKE_MAX && !this.#facts.kinds.some((k) => ['recap', 'trigger', 'catch-up'].includes(k))) { endTurn = this.#wentToSleep = true; stop = false; }
       const asleep = sleeping && !this.#asked && !(broke && woke < AWAKE_MAX);
       if (sleeping && broke) woke++;
       if (asleep) this.#facts.slept = true;

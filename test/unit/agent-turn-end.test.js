@@ -18,6 +18,7 @@ import { undoHandover, filesToRead } from '../../src/core/handover.js';
 import { waitingCount, fileRows, readTripFiles } from '../../src/core/trip-files.js';
 import { useClock } from './clock.js';
 import { TELL_RECAP } from '../../src/core/after/recap.js';
+import { anthropicStandIn } from '../fakes/anthropic-binding.js';
 
 const sleep = { name: 'sleep', input: {} };
 const speak = (/** @type {string} */ text) => ({ name: 'speak', input: { text } });
@@ -623,23 +624,20 @@ test('a file she filed in a turn that then failed counts as waiting on neither t
 const only = (/** @type {string} */ text) => ({ toolCalls: [speak(text)] });
 const list = { name: 'list', input: { path: '/trip/' } };
 const lines = async (/** @type {any} */ k) => (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text);
-const due = ['Ferry at 5.', 'Check out by 11.', 'Call the winery.'].map((text, i) => ({ watch: `r${i}`, text }));
-for (const [what, opts, start] of /** @type {[string, any, (k: any) => unknown][]} */ ([
-  ['their line', {}, (k) => k.agent.send('Hours at Marlow Cellars?')],
-  ['a watch', {}, (k) => k.agent.wake({ kind: 'trigger', text: WATCH })],
-  ['three reminders due together, said one a reply', {}, (k) => k.agent.wake({ kind: 'trigger', text: 'Three reminders came due.', fallbacks: due })],
-  ['their line, voice on with the microphone refused', { voice: { speechIn: ['m-hear'], micFails: 'NotAllowedError' } }, (k) => k.agent.send('Hours at Marlow Cellars?')],
+for (const [what, said, opts] of /** @type {[string, string[], any][]} */ ([
+  ['their line', ['One?', 'Two?', 'Three?'], {}],
+  ['their line, voice on with the microphone refused, the same words each time', ['One?', 'One?', 'One?'], { voice: { speechIn: ['m-hear'], micFails: 'NotAllowedError' } }],
 ])) {
   test(`row 16, ${what}: her third line with nothing new is her last, with no card, and their next line wakes her`, async (t) => {
     useClock(t);
-    const k = await agentKit([[only('One?'), only('Two?'), only('Three?'), only('Four?'), { toolCalls: [sleep] }]], opts);
+    const k = await agentKit([[...said.map(only), only('Four?'), { toolCalls: [sleep] }]], opts);
     let tries = 0; // the microphone's: one a line, and none for a window after her turn
     const mic = k.platform?.mic;
     if (mic) { const open = mic.open.bind(mic); mic.open = (/** @type {any} */ o) => { tries += 1; return open(o); }; }
-    await start(k);
+    k.agent.send('Hours at Marlow Cellars?');
     await idleAtOnce(k);
     await new Promise((r) => setTimeout(r, 50)); // a window would open after her turn
-    assert.deepEqual([await lines(k), k.requests.length, await ends(k), k.agent.state.name, tries], [['One?', 'Two?', 'Three?'], 3, ['turn.end:null'], 'sleeping', mic ? 3 : 0]);
+    assert.deepEqual([await lines(k), k.requests.length, await ends(k), k.agent.state.name, tries], [said, 3, ['turn.end:null'], 'sleeping', mic ? 3 : 0]);
     assert.deepEqual(k.notices.filter((/** @type {any} */ n) => /Shiori/.test(n.title)), []);
     k.agent.send('In Carmel Valley.');
     await idleAtOnce(k);
@@ -647,13 +645,26 @@ for (const [what, opts, start] of /** @type {[string, any, (k: any) => unknown][
   });
 }
 
-test('row 17: a recap they asked to hear with voice off is told to its end, a part a reply', async (t) => {
-  useClock(t);
-  const k = await agentKit([[only('Friday.'), only('Saturday.'), only('Sunday.'), only('Monday.'), { toolCalls: [sleep] }]], { voice: { mode: 'off' } });
-  await k.agent.wake({ kind: 'recap', aloud: true, text: TELL_RECAP });
-  await idleAtOnce(k);
-  assert.deepEqual([await lines(k), await ends(k), k.notices], [['Friday.', 'Saturday.', 'Sunday.', 'Monday.'], ['turn.end:null'], []]);
-});
+// What is told in parts runs to its end: a recap, and reminders, several due at once (a watch firing, or one caught up after a pause). The same words three times still bring the card.
+const due = () => ['Ferry at 5.', 'Check out by 11.', 'Call the winery.', 'Buy stamps.'].map((text, i) => ({ watch: `r${i}`, text }));
+for (const [what, wake] of /** @type {[string, () => any][]} */ ([
+  ['a recap they asked to hear', () => ({ kind: 'recap', aloud: true, text: TELL_RECAP })],
+  ['four reminders due together', () => ({ kind: 'trigger', text: 'Four reminders came due.', fallbacks: due() })],
+  ['four reminders caught up', () => ({ kind: 'catch-up', text: 'Four reminders came due while you were away.', fallbacks: due() })],
+])) {
+  test(`row 17, ${what}, voice off: told to its end, a part a reply, and a part said three times still brings the card`, async (t) => {
+    useClock(t);
+    const told = async (/** @type {string[]} */ parts) => {
+      const k = await agentKit([[...parts.map(only), { toolCalls: [sleep] }]], { voice: { mode: 'off' } });
+      await k.agent.wake(wake());
+      await idleAtOnce(k);
+      return [await lines(k), await ends(k), k.notices.map((/** @type {any} */ n) => n.title)];
+    };
+    const four = ['Friday.', 'Saturday.', 'Sunday.', 'Monday.'];
+    assert.deepEqual(await told(four), [four, ['turn.end:null'], []]);
+    assert.deepEqual(await told(['Friday.', 'Friday.', 'Friday.']), [['Friday.', 'Friday.', 'Friday.'], ['error:stuck'], ['Shiori stopped: she got stuck']]);
+  });
+}
 
 test('row 18: a write she promised in two lines is made; that call, a line that failed, a call beside a line and parts in one reply start the count anew', async (t) => {
   useClock(t);
@@ -680,11 +691,29 @@ test('row 19: a line they type while she thinks, and a note that cuts her reques
   assert.deepEqual(await lines(k), ['Where?', 'Thanks.', 'Parking?', 'Got it.', 'Pier car park is full.', 'Nepenthe too.']);
 });
 
-test("row 20: a reply her model's own search ran in, a paused one with no call too, is none that only spoke", async (t) => {
+test("row 20: a reply a tool of her model's own ran in, a search counted (a paused one with no call too) or a page opened, by its parts alone, is none that only spoke", async (t) => {
   useClock(t);
   const searched = { input: 12, output: 6, serverTools: { web_search_requests: 1 } };
   const k = await agentKit([[only('A'), only('B'), { ...only('Open 11 to 5.'), usage: searched }, only('C'), only('D'), { text: '', stop: 'pause', usage: searched }, only('E'), only('F'), { toolCalls: [sleep] }]]);
   k.agent.send('When is Marlow Cellars open on Sunday?');
   await idleAtOnce(k);
   assert.deepEqual(await lines(k), ['A', 'B', 'Open 11 to 5.', 'C', 'D', 'E', 'F']);
+  // The provider's parts of a page opened, with no count in the reply's usage.
+  const use = (/** @type {string} */ id, /** @type {any} */ call) => ({ type: 'tool_use', id, ...call });
+  const opened = (/** @type {string} */ text) => [{ type: 'server_tool_use', id: `srv-${text}`, name: 'web_fetch', input: {} }, { type: 'web_fetch_tool_result', tool_use_id: `srv-${text}`, content: {} }, use(text, speak(text))];
+  const replies = [opened('G'), opened('H'), opened('I'), [use('J', speak('J'))], [use('K', sleep)]];
+  const claude = await agentKit([{ ability: { type: 'anthropic-messages', baseUrl: 'https://api.anthropic.com' } }], { fetch: anthropicStandIn(() => replies.shift() ?? []).fetch });
+  claude.agent.send('Are they open on Monday?');
+  await idleAtOnce(claude);
+  assert.deepEqual(await lines(claude), ['G', 'H', 'I', 'J']);
+});
+
+test('row 21: behind a talking Koe her speak is a note to it, no line of hers: three of them end nothing, and the write is made', async (t) => {
+  useClock(t);
+  const koe = { rules: [{ match: 'the user wrote', reply: { toolCalls: [speak('On it.'), { name: 'tell_kokoro', input: { text: 'Cancel the train.' } }, sleep] } }, { match: '.', reply: { toolCalls: [sleep] } }] };
+  const write = { name: 'write', input: { path: '/trip/notes/booking.md', content: 'Cancelled.' } };
+  const k = await agentKit([[only('Looking.'), only('Nearly there.'), only('One moment.'), { toolCalls: [write] }, { toolCalls: [sleep] }]], { halves: true, voice: {}, koe: { type: koe } });
+  k.agent.send('Cancel the train.');
+  await idleAtOnce(k);
+  assert.deepEqual(await hers(k), [['/notes/booking.md', null]]);
 });
