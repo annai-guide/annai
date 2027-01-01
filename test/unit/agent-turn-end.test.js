@@ -636,6 +636,7 @@ for (const [what, opts, start] of /** @type {[string, any, (k: any) => unknown][
     if (mic) { const open = mic.open.bind(mic); mic.open = (/** @type {any} */ o) => { tries += 1; return open(o); }; }
     await start(k);
     await idleAtOnce(k);
+    await new Promise((r) => setTimeout(r, 50)); // a window would open after her turn
     assert.deepEqual([await lines(k), k.requests.length, await ends(k), k.agent.state.name, tries], [['One?', 'Two?'], 2, ['turn.end:null'], 'sleeping', mic ? 2 : 0]);
     assert.deepEqual(k.notices.filter((/** @type {any} */ n) => /Shiori/.test(n.title)), []);
     k.agent.send('In Carmel Valley.');
