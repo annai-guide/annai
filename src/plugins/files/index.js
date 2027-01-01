@@ -12,7 +12,7 @@ import { tripZoneOf } from '../../core/trip-files.js';
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
 import { DIR as PACK_DIR } from '../../core/pack/download.js';
-import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record, lacks, pieceOf, alternativesOf, ridesOf, bookingRef } from '../../core/plan.js';
+import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record, lacks, pieceOf, alternativesOf, ridesOf, endsWith, bookingRef } from '../../core/plan.js';
 import { mergePatch } from '../../core/patch.js';
 
 export const manifest = {
@@ -142,8 +142,15 @@ export function activate(annai) {
     return (/** @type {any} */ booking) => {
       const rides = ridesOf(plan, path, booking, o);
       const items = plan.filter((x) => rides.includes(x) || bookingRef(x.item?.booking) === path);
-      return { ride: rides.length > 0, items: items.map((x) => `/trip${x.path} (${[x.item.title, x.item.start?.at].filter(Boolean).join(', ')})`).join(' and ') };
+      // only: the plain case, its one item, which ends when it does, so the booking holds no more than that ride.
+      const only = items.length === 1 && rides.length && endsWith(rides[0].item, booking, o) ? rides[0] : undefined;
+      return { ride: rides.length > 0, only, items: items.map((x) => `/trip${x.path} (${[x.item.title, x.item.start?.at].filter(Boolean).join(', ')})`).join(' and ') };
     };
+  };
+  /** After a write that marked a booking cancelled: its one plan item, the ride itself from start to end, goes off the plan with it. @param {string} scope @param {{ path: string, item: any }[]} gone guardOf's @param {any} call */
+  const takeOff = async (scope, gone, call) => {
+    for (const x of gone) await ws.delete(scope, x.path, { author: 'shiori', ...turnOf(call) });
+    /* en */ return gone.map((x) => `annai took its plan item off the plan: /trip${x.path}, which held ${JSON.stringify(x.item)}.`);
   };
   /** Said after a delete of a booked flight's, train's or ride's own plan item (ridesOf): annai reminds of it from its booking now. @param {string} scope @param {any} item */
   const stillBooked = async (scope, item) => {
@@ -160,9 +167,10 @@ export function activate(annai) {
    * notes say what of its place she should know (placeNotes), what a write that gives a piece or other places leaves it still lacking
    * (gapNotes), and that annai reminds of an item she wrote "cancelled" on, or whose booking is: only deleting it stops that. Anything else: none.
    * @param {string} scope @param {string} path @param {any} changes a patch's, as renamed; none for a whole write @param {string[]} notes the result's
+   * @param {{ path: string, item: any }[]} gone the plan item that goes with a booking's new mark (takeOff)
    * @returns {Promise<((before: any, next: any) => any) | undefined>}
    */
-  const guardOf = async (scope, path, changes, notes) => {
+  const guardOf = async (scope, path, changes, notes, gone) => {
     if (kindOf(scope) === 'trip' && PLAN_FILE.test(path)) {
       const off = (await stored(scope, '/bookings/')).filter((x) => cancelled(x.item)).map((x) => x.path);
       return (before, next) => {
@@ -176,7 +184,12 @@ export function activate(annai) {
     if (!isBookingPath(scope, path)) return undefined;
     const schema = ws.schemaFor(scope, path);
     const planned = await plannedOf(scope, path);
-    return (before, next) => shioriBooking(before, next, { schema, changes, notes, planned });
+    return (before, next) => shioriBooking(before, next, { schema, changes, notes, planned: (booking) => {
+      const { only, ...plan } = planned(booking);
+      if (!only || cancelled(before)) return plan;
+      gone.push(only); // asked only where she says cancelled, so the mark is taken
+      return { ride: false, items: '' };
+    } });
   };
   /**
    * What renames this write's own keys written under other names, before it is merged (the drive-test follow-ups, section 3), with the
@@ -326,7 +339,9 @@ export function activate(annai) {
         recordPlace(scope, path);
         /** @type {string[]} */
         const notes = [];
-        const guard = await guardOf(scope, path, undefined, notes);
+        /** @type {{ path: string, item: any }[]} */
+        const gone = [];
+        const guard = await guardOf(scope, path, undefined, notes, gone);
         // JSON text (as Gemini writes it) is renamed as the value it is; text that isn't JSON is the format check's.
         let value = i.content;
         try {
@@ -334,7 +349,7 @@ export function activate(annai) {
         } catch {}
         const renamed = (await ownOf(scope, path))(value, { notes });
         const e = await ws.write(scope, path, renamed === value ? i.content : renamed, { author: 'shiori', guard, ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
-        return [`Wrote ${i.path} (${e.size} bytes).`, ...notes].join(' ');
+        return [`Wrote ${i.path} (${e.size} bytes).`, ...notes, ...await takeOff(scope, gone, call)].join(' ');
       },
     },
     {
@@ -359,8 +374,10 @@ export function activate(annai) {
         if (n > 1) throw new Error(`That text appears ${n} times in ${i.path}, so it wasn't changed. Give more of it, so it appears once.`);
         /** @type {string[]} */
         const notes = [];
-        await ws.write(scope, path, now.replace(old, () => next), { author: 'shiori', guard: await guardOf(scope, path, undefined, notes), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
-        return [`Edited ${i.path}.`, ...notes].join(' ');
+        /** @type {{ path: string, item: any }[]} */
+        const gone = [];
+        await ws.write(scope, path, now.replace(old, () => next), { author: 'shiori', guard: await guardOf(scope, path, undefined, notes, gone), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
+        return [`Edited ${i.path}.`, ...notes, ...await takeOff(scope, gone, call)].join(' ');
       }),
     },
     {
@@ -376,8 +393,10 @@ export function activate(annai) {
         /** @type {string[]} */
         const notes = [];
         const changes = (await ownOf(scope, path))(i.changes, { append: true, notes });
-        await ws.patch(scope, path, changes, { author: 'shiori', append: true, create: path === NAMES_FILE, guard: await guardOf(scope, path, changes, notes), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
-        return [`Patched ${i.path}.`, ...notes].join(' ');
+        /** @type {{ path: string, item: any }[]} */
+        const gone = [];
+        await ws.patch(scope, path, changes, { author: 'shiori', append: true, create: path === NAMES_FILE, guard: await guardOf(scope, path, changes, notes, gone), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
+        return [`Patched ${i.path}.`, ...notes, ...await takeOff(scope, gone, call)].join(' ');
       }),
     },
     {

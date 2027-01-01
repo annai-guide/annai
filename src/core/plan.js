@@ -456,6 +456,8 @@ export function ridesOf(items, path, booking, { fallbackTz }) {
     return (!ref || ref === path) && isRide(it, ref ? booking : null, kind, momentOf(it?.start, fallbackTz), momentOf(booking.start, fallbackTz));
   }) : [];
 }
+/** Whether a ride's item and its booking both say when it ends, and say the same. @param {any} it @param {any} booking @param {{ fallbackTz: string }} o */
+export const endsWith = (it, booking, { fallbackTz }) => momentOf(it?.end, fallbackTz) === momentOf(booking?.end, fallbackTz); // no time is NaN, which equals none
 /** The kinds with a day, a place and an end of their own: a plan item of one on a booking of another is not that booking's (anotherThing). */
 const THINGS = new Set(['flight', 'rail', 'car', 'lodging']);
 /**
