@@ -460,7 +460,7 @@ export function activate(annai) {
       description: 'Delete a file. Its history is kept, so the user can restore it.',
       input: { type: 'object', properties: { path: PATH }, required: ['path'] },
       /** @param {{ path: string }} i @param {any} call */
-      // Not case-tolerant: a delete never takes another file than the one named.
+      // Not case-tolerant: for a delete, "no file" is the true answer.
       run: (async (i, call) => {
         const { scope, path } = where(i.path, call);
         writable(scope, path);
@@ -469,12 +469,8 @@ export function activate(annai) {
         try {
           await ws.delete(scope, path, { author: 'shiori', ...turnOf(call) });
         } catch (e) {
-          // What is gone is what she wants: a result, not an error she tries again. A file that differs only by its case or its ending, or one in
-          // a folder of that name, is named instead and nothing is said to be gone.
-          if (!(e instanceof NotFoundError)) throw e;
-          const stem = (/** @type {string} */ p) => `${p.replace(/\.[^./]*$/, '')}/`.toLowerCase();
-          const near = (await ws.list(scope, '/')).find((/** @type {any} */ f) => stem(f.path).startsWith(stem(path)));
-          if (near) throw new Error(`No file at ${i.path}, so nothing was changed: there is ${rootOf(i.path)}${near.path}.`);
+          // What is gone is what she wants: a result, not an error she tries again. Only where the log knows the file: a name that never was one is a slip.
+          if (!(e instanceof NotFoundError && (await ws.history(scope, path)).length)) throw e;
           return `Nothing at ${i.path}: it is gone already.`;
         }
         // What a plan item or a booking held, as data: what is on after all she can write back whole (a dinner came back with no place and no fixed time).
