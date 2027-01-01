@@ -2,7 +2,7 @@ import { shortName, readNames, NAME_MAX } from './names.js';
 import { cut } from './web-search.js';
 import { isPhotoType } from './photos.js';
 import { sortWords } from './intl.js';
-import { bookingRef, record, planRows, standing, BOOKING_FILE, PLAN_FILE } from './plan.js';
+import { bookingRef, record, planRows, offWith, BOOKING_FILE, PLAN_FILE } from './plan.js';
 import { cancelled } from './bookings.js';
 import { filesToRead } from './handover.js';
 import { validZone, deviceZone, dayIn, instantAt } from './time.js';
@@ -201,15 +201,13 @@ export async function waitingCount(ws, store, id) {
 }
 
 /**
- * A block with its plan items; a cancelled booking's with those that are off because of it (standing), linked or, its ride with the link gone, not.
+ * A block with its plan items; a cancelled booking's with those that are off because of it (offWith).
  * @param {TripFiles} t @param {Block} b @returns {Block}
  */
 function withItems(t, b) {
   b.items = itemsOf(t, b.path);
   if (!cancelled(b.booking)) return b;
-  // Asked of this booking alone, so nothing another one puts off is counted; an item that links another booking is that one's.
-  const kept = new Set(standing(t.items, new Map([[b.path, b.booking]]), { fallbackTz: t.fallbackTz }));
-  b.off = t.items.filter((x) => !kept.has(x) && (bookingRef(record(x.item)?.booking) ?? b.path) === b.path).map((x) => x.path);
+  b.off = offWith(t.items, b.path, b.booking, t.bookings.map((x) => x.path), { fallbackTz: t.fallbackTz }).map((x) => x.path);
   return b;
 }
 

@@ -905,9 +905,9 @@ sksosh	ok	Car	レンタカー	src/core/plan.js:84	Note: A kind of booking: a car
 1lsabjg	ok	Check out · {0}	チェックアウト · {0}	src/core/plan.js:419	{0} = name; Note: a stay's last row on the Plan; {0} is the hotel's name as Shiori wrote it.
 1rqiggj	ok	Check in · {0}	チェックイン · {0}	src/core/plan.js:420	{0} = name; Note: a stay's first row on the Plan; {0} is the hotel's name.
 jn2a2i	ok	Pick up · {0}	受け取り · {0}	src/core/plan.js:420	{0} = name; Note: a rental car's pick-up, its first row on the Plan.
-eowjb5	ok	Cancelled · {0}	キャンセル済み · {0}	src/core/plan.js:421	{0} = name; Note: what a cancelled booking is, not a button: キャンセル alone is the Cancel button, and 欠航 is only an airline's own; {0} is the booking's name, or its kind and day.
-1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	タイムゾーン「{0}」を認識できないため、{1}で表示しています。	src/core/plan.js:539	{0} = String(own ?? ''); {1} = fallbackTz
-vveb0v	ok	Its date or time is missing.	日時が不明です。	src/core/plan.js:720	Note: under a booking in "Not on a day" whose departure, check-in or start is missing.
+eowjb5	ok	Cancelled · {0}	キャンセル済み · {0}	src/core/plan.js:421	{0} = name; Note: what a cancelled booking is, not a button: キャンセル alone is the Cancel button, and 欠航 is only an airline's own; {0} is the booking's name, or its kind and day, or a plan item's title.
+1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	タイムゾーン「{0}」を認識できないため、{1}で表示しています。	src/core/plan.js:549	{0} = String(own ?? ''); {1} = fallbackTz
+vveb0v	ok	Its date or time is missing.	日時が不明です。	src/core/plan.js:730	Note: under a booking in "Not on a day" whose departure, check-in or start is missing.
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	「{0}」はannaiの機能で使う名前なので、スキルには使えません。	src/core/plugins.js:212	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	annaiに組み込まれたプラグインと同じIDです。	src/core/plugins.js:213	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名前「{0}」は、annai自体かその機能の名前と同じです。作者に名前の変更を依頼してください。	src/core/plugins.js:217	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.

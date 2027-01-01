@@ -82,17 +82,16 @@ test("shioriBooking: cancelled is hers to write, in the spellings models use; a 
   assert.deepEqual(write({ ...flight, status: 'unverified' }, { ...off, ...later }), ['cancelled', 'It is cancelled']);
   assert.deepEqual(write(off, { ...off, ...later }, { status: 'cancelled', ...later }), ['cancelled', 'It is cancelled']);
   assert.deepEqual(write(off, { ...off, ...later }, later), ['unverified', 'It is on again']);
-  // What names it and still reminds goes into the result, before the way back; with none, no such words.
-  const said = (/** @type {string} */ named) => {
+  // What the mark means for the plan goes into the result: what falls silent, the way back, then what names it and still reminds; with none of that, no such words.
+  const said = (/** @type {string} */ still) => {
     /** @type {string[]} */
     const notes = [];
-    shioriBooking(flight, { ...flight, status: 'cancelled' }, { notes, still: (b) => (b.status === 'cancelled' ? named : 'asked of a booking that isn\'t cancelled') });
+    shioriBooking(flight, { ...flight, status: 'cancelled' }, { notes, mark: (b) => ({ rides: '', silent: b.status === 'cancelled' ? '/trip/bookings/an124.json (AN 124)' : 'asked of a booking that isn\'t cancelled', still }) });
     return notes;
   };
-  const head = 'It is cancelled: annai no longer reminds them of it, nor of its plan item, and its code stays.';
-  const tail = 'If it is on after all, patch status to null.';
-  assert.deepEqual(said(''), [`${head} ${tail}`]);
-  assert.deepEqual(said('/trip/plan/inn.json (Gull Inn)'), [`${head} These plan items name it and still remind: /trip/plan/inn.json (Gull Inn). Delete each that is off too. ${tail}`]);
+  const head = 'It is cancelled: its code stays, and annai no longer reminds them of /trip/bookings/an124.json (AN 124). If any of these is on after all, patch status to null and delete the items that are off.';
+  assert.deepEqual(said(''), [head]);
+  assert.deepEqual(said('/trip/plan/inn.json (Gull Inn)'), [`${head} These plan items name it and still remind: /trip/plan/inn.json (Gull Inn). Delete each that is off too.`]);
 });
 
 test("checkWords: a booking's check as a model is shown it, from what the screens mark (checkOf); nothing when nothing is marked", () => {

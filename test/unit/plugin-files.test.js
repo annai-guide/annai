@@ -391,14 +391,18 @@ test("bookings: a status she writes by write, edit or patch is kept at the first
   assert.deepEqual(await ws.readJSON(trip, '/notes/confirmed.json'), { status: 'confirmed' });
 });
 
+/** What the result says of a mark that is taken: what falls silent, the way back, then what names it and still reminds. @param {string} silent @param {string} [still] */
+const cancelledSaid = (silent, still) => `It is cancelled: its code stays, and annai no longer reminds them of ${silent}. If any of these is on after all, patch status to null and delete the items that are off.${still ? ` These plan items name it and still remind: ${still}. Delete each that is off too.` : ''}`;
+const AN124 = '/trip/bookings/an124.json (AN 124, 2027-04-10T09:05:00-07:00)';
+const ON = 'It is on again, so annai reminds them of it. Look at its plan items: if the time changed, move or delete each; if it has none, add one.';
+
 test("bookings: one she marks cancelled, by patch, edit or write, is kept so with its code; null, another word or a whole write without it takes the mark back, and so does a new start; the traveller's own edit holds the word too", async () => {
   const { ws, trip, run } = await setup();
   const LA = 'America/Los_Angeles';
   const flight = { id: 'an124', kind: 'flight', status: 'unverified', title: 'AN 124', start: { at: '2027-04-10T09:05:00-07:00', tz: LA }, confirmation: 'QH7L2M', unsure: [] };
   const path = '/trip/bookings/an124.json';
   const stored = () => ws.readJSON(trip, '/bookings/an124.json');
-  const OFF = 'It is cancelled: annai no longer reminds them of it, nor of its plan item, and its code stays. If it is on after all, patch status to null.';
-  const ON = 'It is on again. Look at its plan item: if the time changed, move it; if it has none, add one.';
+  const OFF = cancelledSaid(AN124);
   await run('write', { path, content: flight });
   const marks = [['patch', { path, changes: { status: 'Canceled' } }], ['edit', { path, old: '"unverified"', new: '"cancelled"' }], ['write', { path, content: { ...flight, status: 'cancelled' } }]];
   const { status: _, ...none } = flight;
@@ -412,7 +416,7 @@ test("bookings: one she marks cancelled, by patch, edit or write, is kept so wit
     assert.ok((await run(/** @type {string} */ (how), change)).includes(` ${ON}`), `${how}`);
     assert.deepEqual(await stored(), flight);
   }
-  // Rebooked over the old record: the new time is another flight, which reminds, and its item, left at the old time, would too: the result says to move it.
+  // Rebooked over the old record: the new time is another flight, which reminds, and its item, left at the old time, would too: the result says to look.
   await run('patch', { path, changes: { status: 'cancelled' } });
   assert.ok((await run('patch', { path, changes: { title: 'AN 130', start: { at: '2027-04-10T18:40:00-07:00' } } })).includes(` ${ON}`));
   assert.deepEqual([(await stored()).status, (await stored()).title], ['unverified', 'AN 130']);
@@ -428,7 +432,7 @@ test("bookings: marked cancelled, the result names the plan items that link it a
   const path = '/trip/bookings/an124.json';
   await run('write', { path, content: { id: 'an124', kind: 'flight', title: 'AN 124', start: at('09:05'), unsure: [] } });
   const item = (/** @type {string} */ id, /** @type {string} */ title, /** @type {string} */ kind, /** @type {string} */ start) => ws.write(trip, `/plan/${id}.json`, { id, title, kind, fixed: true, start: at(start), booking: path }, { author: 'shiori' });
-  const marked = async () => String(await run('patch', { path, changes: { status: 'cancelled' } })).replace(/^.*?its code stays\. |\s*If it is on after all.*$/g, '');
+  const marked = async () => String(await run('patch', { path, changes: { status: 'cancelled' } })).replace(/^.*?items that are off\.\s?/, '');
   await item('fly', 'Fly to Monterey', 'flight', '09:05');
   await ws.write(trip, '/plan/walk.json', { id: 'walk', title: 'Walk', kind: 'other', fixed: false, start: at('17:00') }, { author: 'shiori' });
   assert.equal(await marked(), '', 'the item at its own time goes, and an item that links nothing is not asked');
@@ -460,7 +464,9 @@ async function ridesTrip() {
   await run('write', { path, content: flight });
   return { ws, trip, run, at, path, flight, item, out, back, drop, word, stored, reminds };
 }
-const NOT = 'Not marked cancelled: it holds the rides /trip/plan/out.json (Fly out, 2027-04-10T09:05:00-07:00) and /trip/plan/back.json (Fly home, 2027-04-12T18:40:00-07:00), and the mark would silence the first. Delete the item of each that is off; if the first is off, then write cancelled again.';
+const OUT = '/trip/plan/out.json (Fly out, 2027-04-10T09:05:00-07:00)';
+const HOME = '/trip/plan/back.json (Fly home, 2027-04-12T18:40:00-07:00)';
+const NOT = `Not marked cancelled: it holds the rides ${OUT} and ${HOME}, and the mark would silence the first. Delete the item of each that is off. If the first is off, then write cancelled again, or annai goes on reminding of it.`;
 /** The ways she can write the word. @param {string} path @param {any} flight */
 const waysToCancel = (path, flight) => [['patch', { path, changes: { status: 'cancelled' } }], ['write', { path, content: { ...flight, status: 'cancelled' } }], ['edit', { path, old: '"unverified"', new: '"cancelled"' }]];
 
@@ -540,6 +546,112 @@ test('bookings, two rides: a way out with no word for its kind is one all the sa
   await item('checkin', 'Gull Inn', at('15:00'), { kind: 'lodging', booking: inn });
   await item('night', 'Second night', at('15:00', '11'), { kind: 'lodging', booking: inn });
   assert.match(await run('patch', { path: inn, changes: { status: 'cancelled' } }), /It is cancelled: /);
+});
+
+test('bookings, two rides: a way back written with another of ferry, bus and coach is one all the same', async () => {
+  for (const [kind, word] of [['coach', 'bus'], ['ferry', 'coach']]) {
+    const { run, at, path, flight, out, item, word: say, stored, reminds } = await ridesTrip();
+    await run('write', { path, content: { ...flight, kind } });
+    await out({ kind });
+    await item('back', 'Fly home', at('18:40', '12'), { kind: word });
+    assert.match(await say('cancelled'), /^Patched \S+ Not marked cancelled: /, `${kind}, ${word}`);
+    assert.deepEqual([await stored(), await reminds()], ['unverified', ['back', 'out']], `${kind}, ${word}`);
+  }
+});
+
+test('bookings, marked: the result names what falls silent, so a way out that still goes is never dropped unsaid', async () => {
+  const taken = (/** @type {string} */ path, /** @type {string} */ silent, still = '') => `Patched ${path}. ${cancelledSaid(silent, still)}`;
+  // The way back's item deleted first, then the word.
+  let r = await ridesTrip();
+  await r.out();
+  await r.back();
+  await r.drop('back');
+  assert.equal(await r.word('cancelled'), taken(r.path, `${AN124}, ${OUT}`));
+  assert.deepEqual(await r.reminds(), []);
+  // Refused, then the way back's item deleted and the word written again, as the refusal has it. The way back of the result brings the way out back.
+  r = await ridesTrip();
+  await r.out();
+  await r.back();
+  await r.word('cancelled');
+  await r.drop('back');
+  assert.equal(await r.word('cancelled'), taken(r.path, `${AN124}, ${OUT}`));
+  await r.word(null);
+  assert.deepEqual([await r.stored(), await r.reminds()], ['unverified', ['out']]);
+  // A way out with no item of its own: the booking is what fell silent, and its start is named.
+  r = await ridesTrip();
+  await r.back();
+  assert.equal(await r.word('cancelled'), taken(r.path, AN124, HOME));
+  assert.deepEqual(await r.reminds(), ['back']);
+  // Two dates that are no ride, as two nights of a concert: the first falls silent, and is named.
+  r = await ridesTrip();
+  const show = '/trip/bookings/show.json';
+  await r.run('write', { path: show, content: { id: 'show', kind: 'event', title: 'Concert', start: r.at('19:00'), unsure: [] } });
+  await r.item('n1', 'Night one', r.at('19:00'), { kind: 'event', booking: show });
+  await r.item('n2', 'Night two', r.at('19:00', '11'), { kind: 'event', booking: show });
+  assert.equal(await r.run('patch', { path: show, changes: { status: 'cancelled' } }),
+    taken(show, `${show} (Concert, 2027-04-10T19:00:00-07:00), /trip/plan/n1.json (Night one, 2027-04-10T19:00:00-07:00)`, '/trip/plan/n2.json (Night two, 2027-04-11T19:00:00-07:00)'));
+  assert.deepEqual(await r.reminds(), ['/bookings/an124', 'n2']);
+  // A dinner whose item has no link: only the booking falls silent, and nothing is claimed of the item, which still reminds.
+  r = await ridesTrip();
+  const table = '/trip/bookings/table.json';
+  await r.run('write', { path: table, content: { id: 'table', kind: 'restaurant', title: 'Dinner at The Blue Door', start: r.at('19:00'), unsure: [] } });
+  await r.item('dinner', 'Dinner at The Blue Door', r.at('19:00'), { kind: 'restaurant', booking: undefined });
+  assert.equal(await r.run('patch', { path: table, changes: { status: 'cancelled' } }), taken(table, `${table} (Dinner at The Blue Door, 2027-04-10T19:00:00-07:00)`));
+  assert.ok((await r.reminds()).includes('dinner'));
+  // A flight's item whose link leads to no booking, at its minute, falls silent too: it is named.
+  r = await ridesTrip();
+  await r.item('stale', 'Fly out', r.at('09:05'), { booking: '/trip/bookings/an-124.json' });
+  assert.equal(await r.word('cancelled'), taken(r.path, `${AN124}, /trip/plan/stale.json (Fly out, 2027-04-10T09:05:00-07:00)`));
+});
+
+test('bookings, rebooked over the record: the result sends her to each plan item, as a bag drop left at the old time reminds again', async () => {
+  const { run, at, path, out, item, word, reminds } = await ridesTrip();
+  await out();
+  await item('bags', 'Bag drop closes', at('08:05'), { kind: undefined });
+  await word('cancelled');
+  assert.deepEqual(await reminds(), []);
+  assert.equal(await run('patch', { path, changes: { title: 'AN 130', start: at('18:40') } }), `Patched ${path}. ${ON}`);
+  assert.deepEqual(await reminds(), ['/bookings/an124', 'bags', 'out']);
+});
+
+const SILENT = "Its booking is cancelled, so annai doesn't remind of it: if this is something else, patch booking to null.";
+/** A cancelled table and the dinner item that stands for it, with another place to switch to, on the real file tools. */
+async function cancelledDinner() {
+  const r = await ridesTrip();
+  const table = '/trip/bookings/table.json';
+  const path = '/trip/plan/dinner.json';
+  await r.run('write', { path: table, content: { id: 'table', kind: 'restaurant', title: 'Dinner at The Blue Door', start: r.at('19:00'), place: { name: 'The Blue Door' }, unsure: [] } });
+  const dinner = { id: 'dinner', title: 'Dinner at The Blue Door', kind: 'restaurant', fixed: true, start: r.at('19:00'), place: { name: 'The Blue Door' }, booking: table, alternatives: [{ title: 'Dinner at Harbor Grill', place: { name: 'Harbor Grill' } }] };
+  await r.ws.write(r.trip, '/plan/dinner.json', dinner, { author: 'shiori' });
+  await r.run('patch', { path: table, changes: { status: 'cancelled' } });
+  return { ...r, table, path, dinner, reminded: async () => (await r.reminds()).includes('dinner') };
+}
+
+test('plan items, silent with a cancelled booking: a write of hers over one says so, by write, edit, patch or swap_place, and patching booking to null brings it back', async () => {
+  const ways = [
+    ['write', (/** @type {any} */ d) => ({ path: d.path, content: { ...d.dinner, title: 'Dinner at Harbor Grill', place: { name: 'Harbor Grill' } } })],
+    ['edit', (/** @type {any} */ d) => ({ path: d.path, old: '"Dinner at The Blue Door"', new: '"Dinner at Harbor Grill"' })],
+    ['patch', (/** @type {any} */ d) => ({ path: d.path, changes: { title: 'Dinner at Harbor Grill', place: { name: 'Harbor Grill' } } })],
+    ['swap_place', (/** @type {any} */ d) => ({ path: d.path, to: 'Harbor Grill' })],
+  ];
+  for (const [name, input] of /** @type {[string, (d: any) => any][]} */ (ways)) {
+    const d = await cancelledDinner();
+    assert.ok((await d.run(name, input(d))).endsWith(` ${SILENT}`), name);
+    assert.equal(await d.reminded(), false, name);
+    assert.ok(!(await d.run('patch', { path: d.path, changes: { booking: null } })).includes(SILENT), name);
+    assert.equal(await d.reminded(), true, name);
+  }
+});
+
+test('plan items: nothing is said of one that stands: at another time than its cancelled booking, with no link, or of a booking that is not cancelled', async () => {
+  const d = await cancelledDinner();
+  const said = async (/** @type {string} */ name, /** @type {any} */ input) => (await d.run(name, input)).includes(SILENT);
+  assert.equal(await said('patch', { path: d.path, changes: { title: 'Dinner' } }), true, 'the control: at its time it is silent');
+  assert.equal(await said('patch', { path: d.path, changes: { start: d.at('21:00') } }), false, 'moved to another time');
+  assert.equal(await d.reminded(), true);
+  assert.equal(await said('write', { path: '/trip/plan/walk.json', content: { id: 'walk', title: 'Walk', kind: 'other', fixed: false, start: d.at('19:00') } }), false, 'no link');
+  await d.run('patch', { path: d.table, changes: { status: null } });
+  assert.equal(await said('patch', { path: d.path, changes: { start: d.at('19:00') } }), false, 'its booking is on again');
 });
 
 test("bookings: Shiori's new booking from a file with no unsure is stored with none marked; the schema takes a list of names", async () => {

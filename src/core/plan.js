@@ -435,15 +435,14 @@ export const rowWords = (r) => partWords(r.item.title, r.set);
  * when a mode goes, keep only what old data needs).
  */
 const RIDES = new Set(['ferry', 'bus', 'coach']);
+/** Whether two kind words are one ride's: the same, or a ferry's, a bus's and a coach's, which are one another's words. @param {string} a @param {string} b */
+const sameRide = (a, b) => a === b || (RIDES.has(a) && RIDES.has(b));
 /**
  * Whether a plan item is the booked flight, train or ride itself at that instant, not something beside it (a bag drop, a taxi): its kind, or its
- * booking's when it says none (a ferry, a bus and a coach are one another's words). The reminders want a fixed one too.
+ * booking's when it says none. The reminders want a fixed one too.
  * @param {any} it @param {any} booking the item's @param {string} kind the ride's @param {number | null} at the item's start @param {number | null} booked the ride's
  */
-export const isRide = (it, booking, kind, at, booked) => {
-  const own = kindOf(it, booking);
-  return at === booked && (own === kind || (RIDES.has(own) && RIDES.has(kind)));
-};
+export const isRide = (it, booking, kind, at, booked) => at === booked && sameRide(kindOf(it, booking), kind);
 /** The kinds with a day, a place and an end of their own: a plan item of one on a booking of another is not that booking's (anotherThing). */
 const THINGS = new Set(['flight', 'rail', 'car', 'lodging']);
 /**
@@ -489,15 +488,26 @@ export function standing(items, bookings, { fallbackTz }) {
 /**
  * The rides that keep a new mark from being taken: where an item of a ride booking is at its start and another is later (the way back, a second leg), the
  * mark would silence the first while only one of them may be off. Those items, the ones at its start first, or []. At its start one with no kind word of
- * its own is the ride, as for standing; a later one says it is one: a taxi with no word after the flight is none.
+ * its own is the ride, as for standing; a later one says it is one (the booking's, or for a ferry, a bus or a coach any of the three): a taxi with no
+ * word after the flight is none.
  * @template {{ item: any }} T @param {T[]} items those that link the booking @param {any} booking @param {{ fallbackTz: string }} o @returns {T[]}
  */
 export function twoRides(items, booking, { fallbackTz }) {
   const kind = kindOf(null, booking);
   const after = (/** @type {T} */ x) => momentOf(x.item.start, fallbackTz) - momentOf(booking.start, fallbackTz);
   const first = items.filter((x) => after(x) === 0 && kindOf(x.item, booking) === kind);
-  const later = items.filter((x) => after(x) > 0 && kindWord(x.item.kind) === kind);
+  const later = items.filter((x) => after(x) > 0 && sameRide(kindWord(x.item.kind) ?? '', kind));
   return CARRIERS.has(kind) && first.length && later.length ? [...first, ...later] : [];
+}
+/**
+ * The plan items that fall silent with this booking alone: those standing leaves out, but for one that links another booking of the trip (a link that
+ * leads to none counts as no link). The mark's result and Delete both ask here.
+ * @template {{ item: any }} T @param {T[]} items the trip's @param {string} path the booking's @param {any} booking @param {string[]} paths the trip's bookings'
+ * @param {{ fallbackTz: string }} o @returns {T[]}
+ */
+export function offWith(items, path, booking, paths, o) {
+  const kept = new Set(standing(items, new Map([[path, booking]]), o));
+  return items.filter((x) => !kept.has(x) && !paths.some((p) => p !== path && p === bookingRef(x.item?.booking)));
 }
 /**
  * Whether a plan item's place is at an airport: a flight's own, and that of what stands on a flight's booking (a bag drop, a lounge, breakfast there, the flight

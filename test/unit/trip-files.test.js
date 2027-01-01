@@ -124,6 +124,9 @@ test('deletionOf, a cancelled booking: with it go only the plan items that are o
   for (const path of ['/bookings/out.json', '/files/flight.pdf']) assert.deepEqual(taken(with_(fly), path), ['/plan/fly.json', '/plan/loose.json'], path);
   // The old item rewritten as the new flight: only the bag drop goes with the booking.
   assert.deepEqual(taken(with_([item('fly', { kind: 'flight', start: at('18:40') }), item('bags', { start: at('10:20') })])), ['/plan/bags.json']);
+  // A link that leads to no booking of the trip (a mistyped name) is no link: the cancelled flight's item goes too, one at another time stays.
+  const stale = (/** @type {string} */ id, /** @type {string} */ start) => item(id, { kind: 'flight', start: at(start), booking: '/trip/bookings/ot.json' });
+  assert.deepEqual(taken(with_([stale('lost', '11:20'), stale('later', '18:40')])), ['/plan/lost.json']);
   // Not cancelled, all that links it goes, as before.
   assert.deepEqual(taken(with_(fly, 'unverified')), ['/plan/fly.json', '/plan/inn.json']);
 });
