@@ -344,6 +344,32 @@ for (const [what, comes] of /** @type {[string, (k: any) => unknown][]} */ ([
   });
 }
 
+// A turn of hers begun with sound, and cut by an urgent note before its word, sounds nothing when that word comes: it takes no voice from annai (it stopped the piece there).
+test('a live session open before any tap, Say it between her first sound and her first word, and an urgent note cuts that turn: the piece is said whole', async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.3) }, { said: 'By the pier, on the left.', audio: tone(4), saidAt: 1500, interruptOn: 'activity' }, { said: 'The road is closed.', audio: tone(0.3) }],
+    { pace: 1, server: answersTold, agent: { secondMs: 1000 }, voice: { playMs: 1500 } });
+  try {
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    await k.agent.remind([piece()], k.trip, { aloud: true });
+    await updateAppSettings(k.ws, { voice: { keepMusic: true } }); // else the urgent note waits out annai's voice before it cuts
+    await k.voice.refresh();
+    k.agent.send('Where do we park?');
+    await soon(async () => texts(k).some((/** @type {string} */ x) => x.includes('Where do we park?')));
+    await new Promise((r) => setTimeout(r, 300)); // her sound has come, no word yet
+    tapCard(k, pieceCards(k)[0]);
+    await until(() => played(k).length === 1);
+    void k.agent.live.note('The road ahead is closed.', 'immediate');
+    await soon(async () => (await k.events(['out.speak'])).some((e) => e.data.text === 'By the pier, on the left.'), 10_000); // the cut turn's word came
+    await k.voice.speaker.quiet();
+    assert.equal(played(k).length, 2, 'both its sentences');
+    assert.deepEqual(k.platform.log.filter((/** @type {string} */ l) => l.startsWith('stop ')), [], 'neither stopped');
+  } finally {
+    await k.done();
+  }
+});
+
 // Only while annai speaks does such a session wait for its voice: otherwise a refresh of the way gives it one (a settings write, a route or drive change).
 test('a live session open before any tap, with nothing of annai\'s being said, takes the voice at the next refresh after a tap that is no Say it', async () => {
   const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }]);

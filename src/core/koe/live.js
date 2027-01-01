@@ -1762,11 +1762,11 @@ export class LiveKoe {
     const now = Date.now();
     // What they say while she looks something up waits for her answer (#looksUp), so its voice waits while they speak, on every route and in a noisy room too, and their first pause since her word came is waited out
     // (pauseAt; HOLD_MS). Their second one, or a turn run to its 15-second cap (LiveInput's maxMs), is people talking nearby or sound that doesn't stop: she starts, at once on the phone's speaker; where speaking cuts
-    // her, HOLD_MS later, once the same sound's next turn has begun, as its beginning would cut her.
+    // her, HOLD_MS later, once the same sound's next turn has begun, as its beginning would cut her: a sound held, not yet speech, is one about to begin, so she waits for it to.
     const lookUp = t.more || this.#looksUp;
     if (lookUp && this.#endedAt > t.wordAt) {
       t.pauseAt ||= this.#endedAt;
-      if (this.#endedBy === 'cap' || this.#endedAt > t.pauseAt) return !this.#duplex || now - this.#endedAt >= HOLD_MS;
+      if (this.#endedBy === 'cap' || this.#endedAt > t.pauseAt) return !this.#duplex || (now - this.#endedAt >= HOLD_MS && !(this.#input?.hearing && !this.#input.active));
     }
     if (lookUp && this.#input?.hearing) return false;
     return mayPlay(this.#input, { duplex: this.#duplex && !t.pauseAt, sinceEndMs: now - this.#endedAt, sinceWordMs: now - t.wordAt });
@@ -1809,7 +1809,7 @@ export class LiveKoe {
       u.spoke = true;
       this.#capped(u, u.sent + URGENT_MAX_S * this.#unit());
     }
-    this.unmute(); // a tap may have unlocked sound since the session opened
+    if (!t.cut) this.unmute(); // a tap may have unlocked sound since the session opened; a cut turn sounds nothing, so it takes no sound from annai's piece
     const v = this.c.voice;
     if (this.voiced && v?.platform?.player.stream && !t.cut) {
       t.stream = v.platform.player.stream({ rate: this.#rate, onLevel: (x) => v.level(x, 'her') });
