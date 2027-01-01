@@ -624,6 +624,18 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the user says a note should cut a piece short.
 - **Approved:** 2026-12-01, the user's pick (U185, through chief's dialog), Q-BI 2: "Accept it (Recommended)". Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends".
 
+### A clip of annai's own voice that the phone pauses may hold up what comes after it
+- **Kind:** deferred (planned for the next version, 2027-01-01).
+- **What the traveller sees:** annai is saying a piece or a reminder from a clip it keeps, and the phone pauses it without ending it (an incoming call or Siri, by reading; not seen on a phone yet). annai takes its voice for still speaking: her answer waits unsaid, with "Thinking…" and no card, until they tap her.
+- **Why:** a clip played whole ends only when the player says so. Her streamed voice and the phone's own voice have a limit for this; a whole clip has none.
+- **Revisit when:** it is built next: the same limit for a whole clip, where it is played.
+
+### With the microphone on, a reminder that waits behind annai's voice can end on a silent card
+- **Kind:** deferred (planned for the next version, 2027-01-01).
+- **What the traveller sees:** in a live talk with the microphone on, "Leave soon" comes while annai says a piece; when annai's next piece begins before she has said it, the reminder stands on a card and isn't said aloud. With the microphone off it waits and is said after the piece.
+- **Why:** with the microphone on, the note goes into the session at once, and her answer then waits behind annai's voice, where the next piece cuts it.
+- **Revisit when:** it is built next: the note waits for annai's voice there too.
+
 ### With Koe · Live, annai's voice cutting her in a moment the session can't be told leaves Gemini making the cut answer to its end
 - **Kind:** known limitation.
 - **What the traveller sees:** rarely (a piece, by itself or by Say it, annai's card question or a Test in Settings cuts her while an urgent note is not yet answered, a lookup of that turn runs, or what she says after a lookup is still due), a note of Kokoro's waits until Gemini has finished making the answer nobody hears, up to its length.
