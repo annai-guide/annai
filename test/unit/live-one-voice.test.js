@@ -491,24 +491,45 @@ for (const [what, text, sent, o, first] of /** @type {[string, string, any, any,
   });
 }
 
-// In that session, which they typed into, a note of Kokoro's opens no microphone: only their tap does (spec §10.8).
-for (const [how, spoken] of /** @type {[string, boolean][]} */ ([['typed', false], ['said aloud', true]])) {
-  test(`good night ${how}, a typed line as her goodbye plays, her answer, then a note of Kokoro's: the microphone stays closed until they tap`, async () => {
-    const k = await night([spoken ? { ...LATE[0], heard: 'Good night.' } : LATE[0], LATE[1], { said: FOR_USER, audio: tone(0.3) }], {}, () => {}, spoken);
-    try {
-      await until(() => slept(k), 8000);
-      k.agent.send(ASK);
-      await soon(async () => (await aloud(k)).includes(ANSWER), 10_000);
-      await k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'append', 'tool', undefined, undefined, FOR_USER);
-      await soon(async () => (await aloud(k)).includes(FOR_USER), 10_000);
-      assert.deepEqual([k.platform.mic.isOpen(), (await lives(k, 'open')).length], [false, 1]);
-      k.agent.tap();
-      await until(() => k.agent.live.listening, 5000);
-    } finally {
-      await k.done();
-    }
-  });
-}
+// In that session a note of Kokoro's opens no microphone: only their tap does (spec §10.8), a good night said aloud and answered no less.
+test("good night said aloud, a typed line as her goodbye plays, her answer, then a note of Kokoro's: the microphone stays closed until they tap", async () => {
+  const k = await night([{ ...LATE[0], heard: 'Good night.' }, LATE[1], { said: FOR_USER, audio: tone(0.3) }], {}, () => {}, true);
+  try {
+    await until(() => slept(k), 8000);
+    k.agent.send(ASK);
+    await soon(async () => (await aloud(k)).includes(ANSWER), 10_000);
+    await k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'append', 'tool', undefined, undefined, FOR_USER);
+    await soon(async () => (await aloud(k)).includes(FOR_USER), 10_000);
+    assert.deepEqual([k.platform.mic.isOpen(), (await lives(k, 'open')).length], [false, 1]);
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+  } finally {
+    await k.done();
+  }
+});
+
+// The note opens no microphone there, but waits for annai's voice as where it does: gone in at once, her line on it waited behind that voice, and their line (or annai's next piece) cut it unsaid.
+test("a talk they typed into, a note of Kokoro's while annai says a piece, and a line typed before it ends: both are said, the note once annai is done", async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, { said: ANSWER, audio: tone(0.3) }], { pace: 1, agent: { secondMs: 1000 }, voice: { playMs: 2000 }, server: { onText: { match: /diner closes early/, turn: { said: FOR_USER, audio: tone(0.3) } } } });
+  try {
+    await k.voice.unlock();
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1, 10_000);
+    await idleAtOnce(k);
+    k.platform.streamSpeed = 1;
+    void k.voice.say(PIECE);
+    await wait(200);
+    void k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'append', 'tool', undefined, undefined, FOR_USER);
+    await wait(800);
+    assert.equal(k.voice.speaker.speaking, true, 'annai still speaks');
+    k.agent.send(ASK);
+    await soon(async () => (await aloud(k)).length === 3, 15_000);
+    assert.deepEqual((await aloud(k)).slice(1).sort(), [FOR_USER, ANSWER]);
+    assert.deepEqual([await k.events(['reminder']), k.platform.log.includes('mic open')], [[], false]);
+  } finally {
+    await k.done();
+  }
+});
 
 test('a line sent as her goodbye plays is answered though what it reads first outlasts the goodbye; the dock says Tap to talk, a tap opens the microphone, and the quiet spell ends the session', async () => {
   const k = await night([LATE[0], { said: ANSWER, audio: tone(0.3) }]);

@@ -441,9 +441,8 @@ export class LiveKoe {
   }
 
   /**
-   * Opens a session, or keeps the one open. mic: the microphone too, where voice is on and the page in view. A tap's always; any other caller's only in a session
-   * a note or a reminder opened for itself, until they tap, type or are heard there (#brief), or while a tap's is on its way, and never with Keep my music playing
-   * on; else it is let go (spec §10.1, §10.8).
+   * Opens a session, or keeps the one open. mic: the microphone too, where voice is on and the page in view, in the sessions #listen takes it in; with Keep my
+   * music playing on, only for a tap (any other caller's `mic` is let go, spec §10.1).
    * @param {string} why @param {{ mic?: boolean }} [o] @returns {Promise<boolean>} whether one is open
    */
   async open(why, { mic = false } = {}) {
@@ -460,9 +459,8 @@ export class LiveKoe {
       });
     }
     const ok = this.#opening ? await this.#opening : this.state === 'open';
-    // Only their tap, or a session a note or a reminder opened for itself (#brief), turns the microphone on: in a talk they typed into, nothing of annai's does. One a
-    // tap has on its way (#readying) is waited for, so what waits goes in once it hears them. Keep my music playing: play-and-record pauses it, so a tap's alone (§10.1).
-    if (ok && mic && (why === 'tap' || ((this.#brief || this.#readying) && !this.c.voice?.keepMusic))) await this.listen(why === 'tap');
+    // Keep my music playing: play-and-record pauses the music, so a session Live opens by itself (a reminder, a trigger, a note) opens no microphone; a tap's still does (spec §10.1, §10.4).
+    if (ok && mic && (why === 'tap' || !this.c.voice?.keepMusic)) await this.listen(why === 'tap');
     if (ok && this.state === 'open') this.#idle(); // what waited for a session (Kokoro's notes kept at the Stop's close) goes in
     return ok;
   }
@@ -692,8 +690,9 @@ export class LiveKoe {
     if (this.#input || !(this.#s || (tap && this.state === 'open')) || !p || !v.on || !this.c.visible()) return;
     const { pauseMs } = await v.settings();
     await this.c.voiceOut?.(); // a reminder finishes first; a tap has stopped it
-    // A close may have come meanwhile, or wait for her last words (closeSoon): none opens for as long as those last.
-    if (this.#input || this.#closing || !(this.#s || tap) || this.state !== 'open' || !this.c.visible()) return;
+    // A close may have come meanwhile, or wait for her last words (closeSoon): none opens for as long as those last. Without a tap only in a session a note or a reminder
+    // opened for itself (#brief, until they tap, type or are heard): in one they typed into, only their tap opens it. Asked here, as a note goes in once annai's voice is done all the same.
+    if (this.#input || this.#closing || !(tap || (this.#s && this.#brief)) || this.state !== 'open' || !this.c.visible()) return;
     this.unmute();
     this.c.release();
     this.#duplex = false; // half-duplex until the microphone in use says otherwise
@@ -1384,8 +1383,8 @@ export class LiveKoe {
   #untake(n) { return !this.#has(n) && takeOut(this.#notes, n); }
 
   /**
-   * What waits goes in once Koe's turn and voice end, in the session there is or one opened for it; open() says which listens, asked only where sound was unlocked
-   * (nothing waiting goes in before that: #idle); out of view, it waits (shown()). With no session, it is let go here (undo takes it out of its list and says whether it was still there) and Halves
+   * What waits goes in once Koe's turn and voice end, in the session there is or one opened for it, its microphone asked for first where sound was unlocked
+   * (#listen says which has one; nothing waiting goes in before: #idle); out of view, it waits (shown()). With no session, it is let go here (undo takes it out of its list and says whether it was still there) and Halves
    * places it, once: a close, any but the traveller's Stop, lets go of it at once, before it hands anything on (#placing), not when the connection it waited on ends.
    * One already out of its list (Start fresh showed it, close; a newer urgent note replaced it) is never placed again. If open() throws (by no cause known now: a read
    * the phone refuses doesn't throw, #start: the setup's fails the open, the spend's, with a Spend per day set, opens none (#over: the card), the settings' keep the last quiet spell and clips switch, the pause's the last pause),
