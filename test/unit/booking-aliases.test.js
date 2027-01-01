@@ -511,6 +511,30 @@ test('fix pass 3, 2: appending to a stored value that is not a list keeps it as 
   assert.deepEqual((await ws.readJSON(trip, '/bookings/s.json')).fields, { notes: ['late arrival', 'door code'] });
 });
 
+test('an object given with "+" for a booking\'s key that is an object is merged ("fields+": the test talks got "$.fields: expected object, got array", nothing was written, and she tried again); a list still appends, and text or the key given beside its "+" is refused as before', async () => {
+  const { ws, trip, run } = await setup(['America/Los_Angeles']);
+  const path = '/trip/bookings/an124.json';
+  const stored = () => ws.readJSON(trip, '/bookings/an124.json');
+  const at = (/** @type {string} */ t) => ({ at: `2027-04-10T${t}:00-07:00`, tz: 'America/Los_Angeles' });
+  const flight = { id: 'an124', kind: 'flight', status: 'confirmed', title: 'Aster Air AN 124 Seattle to Monterey', start: at('09:05'), end: at('11:20'), confirmation: 'QH7L2M', unsure: [] };
+  // The writes of two of the test talks, as recorded: on the booking just marked cancelled, which had no fields yet.
+  for (const fields of [{ refund_reference: 'RF-77', refund_status: 'requested' }, { refund: 'requested, reference RF-77' }]) {
+    await ws.write(trip, '/bookings/an124.json', flight, { author: 'user' });
+    await run('patch', { path, changes: { status: 'cancelled' } });
+    assert.match(await run('patch', { path, changes: { 'fields+': fields } }), /^Patched \/trip\/bookings\/an124\.json\. It is cancelled: /);
+    assert.deepEqual(await stored(), { ...flight, status: 'cancelled', fields });
+  }
+  // Beside the fields it has, with a name annai files there; a cost and a place it lacks; "unsure+" with one name or several appends.
+  await run('patch', { path, changes: { 'fields+': { gate: 'B7' }, 'notes+': 'late', 'cost+': { amount: 120, currency: 'USD' }, 'place+': { name: 'SEA' }, 'unsure+': 'start' } });
+  await run('patch', { path, changes: { 'unsure+': ['end', 'cost'] } });
+  const got = await stored();
+  assert.deepEqual([got.fields, got.cost, got.place, got.unsure], [{ refund: 'requested, reference RF-77', gate: 'B7', notes: ['late'] }, { amount: 120, currency: 'USD' }, { name: 'SEA' }, ['start', 'end', 'cost']]);
+  for (const changes of [{ 'fields+': 'gate B7' }, { fields: { seat: '1A' }, 'fields+': { bag: '1' } }]) {
+    await assert.rejects(run('patch', { path, changes }), /\$\.fields: expected object, got array/);
+  }
+  assert.deepEqual(await stored(), got);
+});
+
 test('fix pass 3, 3: a whole write with unsure null is refused by the format check, not stripped', async () => {
   const { ws, trip, run } = await setup([AK]);
   await assert.rejects(run('write', { path: '/trip/bookings/s.json', content: { ...base, kind: 'lodging', title: 'Inn', unsure: null } }), /unsure/);

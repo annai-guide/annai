@@ -93,6 +93,16 @@ function gapNotes(given, patched, out, before) {
   return [gap.piece ? 'It still has no piece: patch one in before your closing, or name it in your closing, and why.' : 'It still has no other places: patch them in before your closing, or name it in your closing, and why.'];
 }
 
+/**
+ * "+" appends to a list (mergePatch). An object given with it, for a key the file's format says is an object ("fields+", "place+"), can only mean
+ * these too: read as the key itself, which merges them. Left as written where the key is given beside it, so neither is lost.
+ * @param {Record<string, any>} changes her patch's @param {any} schema the one in force @returns {Record<string, any>}
+ */
+const objectsMerged = (changes, schema) => Object.fromEntries(Object.entries(changes).map(([k, v]) => {
+  const key = k.slice(0, -1);
+  return [k.endsWith('+') && record(v) && schema?.properties?.[key]?.type === 'object' && !Object.hasOwn(changes, key) ? key : k, v];
+}));
+
 /** @param {any} annai */
 export function activate(annai) {
   const ws = annai.files;
@@ -396,7 +406,7 @@ export function activate(annai) {
         // Her short names for files start with her first one (names.js): no write of an empty file first.
         /** @type {string[]} */
         const notes = [];
-        const changes = (await ownOf(scope, path))(i.changes, { append: true, notes });
+        const changes = (await ownOf(scope, path))(objectsMerged(i.changes, ws.schemaFor(scope, path)), { append: true, notes });
         /** @type {{ path: string, item: any }[]} */
         const gone = [];
         await ws.patch(scope, path, changes, { author: 'shiori', append: true, create: path === NAMES_FILE, guard: await guardOf(scope, path, changes, notes, gone), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
@@ -450,10 +460,18 @@ export function activate(annai) {
       description: 'Delete a file. Its history is kept, so the user can restore it.',
       input: { type: 'object', properties: { path: PATH }, required: ['path'] },
       /** @param {{ path: string }} i @param {any} call */
-      // Not case-tolerant: for a delete, "no file" is the true answer.
+      // Not case-tolerant: a delete never takes another file than the one named.
       run: (async (i, call) => {
         const { scope, path } = where(i.path, call);
         writable(scope, path);
+        // What is gone is what she wants: a result, not an error she tries again. A file that differs only by its case or its ending, or one in a
+        // folder of that name, is named instead and nothing is said to be gone.
+        if (!(await ws.read(scope, path))) {
+          const stem = (/** @type {string} */ p) => `${p.replace(/\.[^./]*$/, '')}/`.toLowerCase();
+          const near = (await ws.list(scope, '/')).find((/** @type {any} */ f) => stem(f.path).startsWith(stem(path)));
+          if (near) throw new Error(`No file at ${i.path}, so nothing was changed: there is ${rootOf(i.path)}${near.path}.`);
+          return `Nothing at ${i.path}: it is gone already.`;
+        }
         const booking = isBookingPath(scope, path);
         const was = booking || (kindOf(scope) === 'trip' && PLAN_FILE.test(path)) ? await ws.readJSON(scope, path).catch(() => undefined) : undefined;
         await ws.delete(scope, path, { author: 'shiori', ...turnOf(call) });
