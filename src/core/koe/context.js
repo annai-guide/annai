@@ -23,7 +23,7 @@ export async function compactView({ ws, trip, now, timeZone, passed, next }) {
   const bookings = e(read.bookings.flatMap(({ booking: b }) => {
     const when = whenOf(b, now, { fallbackTz: timeZone, tz: read.tz });
     return when && when.at <= now + 48 * HOUR && Math.max(when.end, when.at + 6 * HOUR) >= now ? [{ b, when }] : [];
-  }).sort((p, q) => p.when.at - q.when.at).map(({ b, when }) => [when.words(), b.kind, b.title, cancelled(b) ? /* en */ 'cancelled' : checkWords(b), b.confirmation ?? b.fields?.confirmation]));
+  }).sort((p, q) => p.when.at - q.when.at).map(({ b, when }) => [when.words(), b.kind, b.title, cancelled(b) ? /* en */ 'cancelled, but for what is still on the plan' : checkWords(b), b.confirmation ?? b.fields?.confirmation]));
   // A conversation with no dates has no plan of its own: an empty one there says nothing of the user's trips, which Kokoro reads (Koe
   // answered "nothing planned for tomorrow" from it, first and wrong, in stage 5's real-model pass).
   const dated = Boolean(read.trip.start);

@@ -1,5 +1,5 @@
 {
-  "build": "51911f2a35fc",
+  "build": "0fc78e3479c1",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -64,7 +64,7 @@
     "/src/core/backup.js": "fedafe2b871b",
     "/src/core/backup-auto.js": "3413efe132cd",
     "/src/core/backup-targets.js": "8e4494d30cd3",
-    "/src/core/bookings.js": "81b769a6fb3e",
+    "/src/core/bookings.js": "4f71f960ccd1",
     "/src/core/bytes.js": "dc68d0182727",
     "/src/core/catalog-facts.js": "3b27021930f3",
     "/src/core/crc32.js": "0bfef7a8eb00",
@@ -112,7 +112,7 @@
     "/src/core/inflate.js": "0cc2e9f8de38",
     "/src/core/intl.js": "5f4c50ef8739",
     "/src/core/key-addresses.js": "b08badd1a799",
-    "/src/core/koe/context.js": "ef4a6884bc1b",
+    "/src/core/koe/context.js": "524db2e6bfd5",
     "/src/core/koe/instructions.js": "9645fee18375",
     "/src/core/koe/live.js": "ed624e9b7a50",
     "/src/core/koe/loud.js": "5ef2922e048e",
@@ -267,7 +267,7 @@
     "/src/ui/screens/ext.js": "2bf551b1f41f",
     "/src/ui/screens/file.js": "2892b2602c74",
     "/src/ui/screens/import.js": "ff61aa781dcd",
-    "/src/ui/screens/item.js": "914fd10fc319",
+    "/src/ui/screens/item.js": "dd6133f29da4",
     "/src/ui/screens/mcp.js": "9cc85894badd",
     "/src/ui/screens/model.js": "48bb92a9d4b4",
     "/src/ui/screens/models.js": "f52d5ddd713d",

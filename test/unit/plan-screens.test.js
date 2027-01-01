@@ -385,7 +385,7 @@ test("a read that fails on an item's or a booking's details is said as an error,
   k.live.dispose();
 });
 
-test("a cancelled flight on the screens: the Itinerary's one line for it opens its booking, whose code stays; its plan item is next, in Driving and in the saved calendar while it is there, its own screen saying that the booking is cancelled, and in none of them once it is deleted", async (t) => {
+test("a cancelled flight on the screens: the Itinerary's one line for it opens its booking, whose code stays; its plan item is next, in Driving and in the saved calendar while it is there, its own screen calling it booked as any item's, and in none of them once it is deleted", async (t) => {
   const AIRPORT = { name: 'Test Airport', ...MONTEREY };
   const booking = { id: 'an124', kind: 'flight', status: 'cancelled', title: 'AN 124', start: { at: iso('10:00'), tz: LA }, place: AIRPORT, confirmation: 'QH7L2M', unsure: [] };
   const fly = item('10:00', null, { title: 'Fly to Monterey', kind: 'flight', fixed: true, place: AIRPORT, piece: 'Sit on the left.', booking: '/trip/bookings/an124.json' });
@@ -393,8 +393,8 @@ test("a cancelled flight on the screens: the Itinerary's one line for it opens i
   const inn = item('15:00', null, { title: 'Gull Inn', kind: 'lodging', fixed: true, place: { name: 'Gull Inn', ...RIVER_INN }, booking: '/trip/bookings/an124.json' });
   const k = await kit({ plan: { fly, lunch: LUNCH, inn }, bookings: { an124: booking } });
   const own = await renderItem(k.ctx, { parts: ['trip', k.trip, 'item'], params: { path: '/plan/fly.json' } });
-  assert.match(own.textContent, /annai says it by itself while it is on screen, with GPS on\..*Cancelled · AN 124/);
-  assert.doesNotMatch(own.textContent, /Booked:/);
+  assert.match(own.textContent, /annai says it by itself while it is on screen, with GPS on\..*Booked: AN 124/);
+  assert.doesNotMatch(own.textContent, /Cancelled/);
   const next = /** @type {any} */ (await nextLine(k.ctx, k.trip));
   assert.equal(next.textContent, 'Next: 10:00 Fly to Monterey');
   assert.deepEqual(road(await renderDrive(k.ctx)).stops, ['1 Test Airport', '2 Cliffside Diner', '3 Gull Inn']);
@@ -418,6 +418,16 @@ test("a cancelled flight on the screens: the Itinerary's one line for it opens i
   // On after all: the flight is next again, from its booking.
   await k.ws.patch(k.trip, '/bookings/an124.json', { status: 'unverified' }, { author: 'shiori' });
   await until(() => next.textContent === 'Next: 10:00 AN 124', `back: ${next.textContent}`);
+  k.live.dispose();
+});
+
+test("the way home that still goes isn't called cancelled on its own screen: one booking holds both ways and is marked for the way out, and the way home's item calls it booked", async () => {
+  const booking = { id: 'an124', kind: 'flight', status: 'cancelled', title: 'AN 124 and AN 125', start: { at: iso('10:00'), tz: LA }, confirmation: 'QH7L2M', unsure: [] };
+  const back = item('17:20', null, { title: 'Fly home', kind: 'flight', fixed: true, booking: '/trip/bookings/an124.json' });
+  const k = await kit({ plan: { back }, bookings: { an124: booking } });
+  const own = await renderItem(k.ctx, { parts: ['trip', k.trip, 'item'], params: { path: '/plan/back.json' } });
+  assert.match(own.textContent, /Booked: AN 124 and AN 125/);
+  assert.doesNotMatch(own.textContent, /Cancelled/);
   k.live.dispose();
 });
 

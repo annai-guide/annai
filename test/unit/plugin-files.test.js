@@ -398,7 +398,7 @@ const twoRides = (/** @type {string} */ first, /** @type {string} */ other) => `
 const oneLeft = (/** @type {string} */ ride) => `Not marked cancelled: it holds more than the ride ${ride}, and the mark would silence that one. If it is on, nothing more is needed. If it is off, delete its item, then write cancelled again, or annai goes on reminding of it.`;
 const tookOff = (/** @type {any} */ item) => `annai took its plan item off the plan: /trip/plan/${item.id}.json, which held ${JSON.stringify(item)}.`;
 const marked =(/** @type {any} */ booking, items = '') => `It is cancelled: its code stays, and annai reminds them of nothing from the booking itself (${booking.title}, ${booking.start.at}).${items && ` It still reminds them of ${items}. Delete the item of each that is off.`}`;
-const ON = 'It is on again. If you deleted its plan item, write it back whole, at the time it has now.';
+const ON = "It is on again. If they didn't say so, patch its status to cancelled. If its plan item is gone, write it back whole, at the time it has now.";
 const stillBooked = (/** @type {string} */ path) => `annai still reminds them of it from its booking: if they said it is cancelled, patch the status of ${path} to cancelled.`;
 const STILL = 'annai still reminds them of this plan item: if it is off, delete it.';
 
