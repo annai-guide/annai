@@ -504,7 +504,7 @@ const CANCELLED = /^\s*cancell?ed\s*$/i;
 /** A start's instant, NaN where there is none. @param {any} t */
 const instantOfStart = (t) => instantAt(t?.at, validZone(t?.tz) ? t.tz : 'UTC');
 /** Whether a start that was there is now another instant; the same one written in another zone or offset isn't, nor one filled in. @param {any} a @param {any} b */
-const moved = (a, b) => Math.abs(instantOfStart(a) - instantOfStart(b)) > 0;
+const startMoved = (a, b) => Math.abs(instantOfStart(a) - instantOfStart(b)) > 0;
 
 /**
  * What to store when Shiori writes a booking: the value as it will be read (other names already renamed by unalias), or a refusal in
@@ -525,7 +525,7 @@ export function shioriBooking(before, next, { schema, changes, notes = [], still
   if (!next || typeof next !== 'object' || Array.isArray(next)) return next; // the format check says what is wrong
   const old = record(before);
   // Filled, never refused (models wrote other words); the same object where she gave what is kept, so her bytes are stored.
-  const off = CANCELLED.test(next.status) && (CANCELLED.test(changes?.status) || !(cancelled(old) && moved(old?.start, next.start)));
+  const off = CANCELLED.test(next.status) && (CANCELLED.test(changes?.status) || !(cancelled(old) && startMoved(old?.start, next.start)));
   const status = off ? 'cancelled' : old?.status === 'confirmed' ? 'confirmed' : 'unverified';
   const other = 'status' in next && next.status !== status;
   if (next.status !== status) next = { ...next, status };

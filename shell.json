@@ -1,5 +1,5 @@
 {
-  "build": "9ae46a785b6a",
+  "build": "ac3181c15094",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -64,7 +64,7 @@
     "/src/core/backup.js": "fedafe2b871b",
     "/src/core/backup-auto.js": "3413efe132cd",
     "/src/core/backup-targets.js": "8e4494d30cd3",
-    "/src/core/bookings.js": "262fe405e9a0",
+    "/src/core/bookings.js": "b18e046c751a",
     "/src/core/bytes.js": "dc68d0182727",
     "/src/core/catalog-facts.js": "3b27021930f3",
     "/src/core/crc32.js": "0bfef7a8eb00",
