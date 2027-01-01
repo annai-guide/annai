@@ -2913,6 +2913,29 @@ test("show keeps only http(s) links, a photo and a booking inside the trip (or /
   ]);
 });
 
+test("a card's link ends where her own call does, cut before it is checked: what a small model writes on after the address is no part of it; a search in quote marks stays whole (link-tail-next)", async (t) => {
+  useClock(t);
+  // As test talks recorded it on a made-up trip: she escaped the quote that should end the address, and wrote on.
+  const kayak = 'https://www.kayak.com/flights/MRY-SEA/2027-04-13/1adults';
+  const quoted = ['https://hotels.example/?q=%22big%20sur%22', 'https://hotels.example/?q="big sur"'];
+  const k = await agentKit([[{ toolCalls: [
+    { name: 'show', input: { card: { links: [
+      { label: 'KAYAK', url: `${kayak}"}]}}~I've marked your return flight AN 125 as cancelled. Here are some search links to find a replacement flight from Monterey to Seattle on April 13.` },
+      { url: `${kayak}"}],text:` },
+      { url: `${kayak}"` },
+      { label: 'Long', url: `${kayak}"}],text:${'x'.repeat(2000)}` }, // longer than an address may be only by what is cut
+      ...quoted.map((url) => ({ label: 'Quoted', url })),
+      { label: 'Nothing', url: '"}],text:' },
+    ] } } },
+    { name: 'sleep', input: {} },
+  ] }]]);
+  k.agent.send('A flight home?');
+  await idleAtOnce(k);
+  assert.deepEqual((await k.events(['out.show'])).map((e) => e.data.card.links), [[
+    { label: 'KAYAK', url: kayak }, { label: kayak, url: kayak }, { label: kayak, url: kayak }, { label: 'Long', url: kayak }, ...quoted.map((url) => ({ label: 'Quoted', url })),
+  ]]);
+});
+
 test("show and ask take only so much (the second fix pass): a title of 200 characters, a text of 4,000, 6 links and 6 choices of 100 characters, a URL of 2,000; a question of 500 and options of 100, else ask is refused", async (t) => {
   useClock(t);
   const long = (/** @type {number} */ n) => 'x'.repeat(n);
