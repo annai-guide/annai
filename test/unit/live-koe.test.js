@@ -1015,6 +1015,31 @@ test("a talk they typed into: a note of Kokoro's is said and no microphone opens
   }
 });
 
+// A note with no words for them that she never passed on goes to her again with their next line, and opened the session ahead of it, as a note's own session, which listens.
+test("a typed line that brings back a note of Kokoro's she never passed on opens no microphone; their tap opens it", async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, { said: 'Good night.', audio: tone(0.8), tool: { name: 'sleep', args: {} } }, { said: 'It closes at five.', audio: tone(0.2) }, { said: 'You have ferry tickets.', audio: tone(0.2) }], { pace: 1, agent: { secondMs: 250 }, voice: { closeAfterSeconds: 20 } });
+  try {
+    await k.voice.unlock();
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    k.platform.streamSpeed = 1;
+    k.agent.send('Good night');
+    await soon(async () => k.server.received().some((/** @type {any} */ m) => m.toolResponse)); // her goodbye sounds, her sleep waits for its end
+    void k.agent.channel.send('kokoro', 'They have tickets for the ten o clock ferry.', 'append', 'tool');
+    await soon(async () => (await lives(k, 'closed')).length === 1, 10_000);
+    await new Promise((r) => setTimeout(r, 500)); // the note, kept for their next line
+    k.agent.send('When does the museum close?');
+    await soon(async () => texts(k).some((x) => x.includes('ferry')) && texts(k).some((x) => x.includes('museum')), 10_000);
+    await idleAtOnce(k);
+    assert.ok(!k.platform.log.includes('mic open'), JSON.stringify(k.platform.log));
+    k.agent.tap();
+    await until(() => k.agent.live.listening);
+  } finally {
+    await k.done();
+  }
+});
+
 test('a photo goes in as a turn of its own, then the words that ask about it; Kokoro gets the same request copy', async () => {
   const k = await liveKit([{ said: 'That looks like Bixby Bridge.', audio: tone(0.2) }]);
   try {

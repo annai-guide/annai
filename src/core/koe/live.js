@@ -450,6 +450,7 @@ export class LiveKoe {
     const asked = this.#gen;
     while (this.#opening && this.#opening === this.#letGo) await this.#opening.catch(() => false);
     if (asked !== this.#gen) return false;
+    if (ASKED.includes(why)) this.#brief = false; // theirs from here, though a note is opening it just before: one she never passed on goes in again with their next line (Halves #retold)
     if (this.state !== 'open') {
       // Nobody asked to talk (a trigger, a note): it listens for an answer, not the quiet spell.
       if (this.state === 'closed' && !this.#opening) this.#brief = !ASKED.includes(why);
