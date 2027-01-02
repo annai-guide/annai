@@ -4385,7 +4385,7 @@ export class Agent {
     if (call.signal.aborted) return spokenText(spoken);
     // Cut (a tap, voice going off, a note's cut-in), the turn going on: the reminders it owed show, silently (U160).
     if (spoken.cut) this.#owedCut?.();
-    if (spoken.failed) return this.#notSaid(spoken.failed);
+    if (spoken.failed) return `${await this.#notSaid(spoken.failed)} ${SLEEP_IF_DONE}`;
     if (spoken.cut && this.#noteCut) {
       // Cut in for a note, which follows: the turn goes on without listening.
       this.#noteCut = false;
