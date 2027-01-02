@@ -754,13 +754,24 @@ for (const [name, cutIn, left, put] of /** @type {const} */ ([
   });
 }
 
-test("a piece of annai's cuts in while a line of hers waits to sound and her next turn has sound and no word yet: both lines are written, that turn's once its words come", async () => {
+test("a piece of annai's comes while a line of hers waits to sound: it cuts nothing, and the line waits on", async () => {
   const k = await waiting([TACOS]);
+  try {
+    assert.equal(k.agent.live.giveWay(), false);
+    await new Promise((r) => setTimeout(r, 100));
+    assert.deepEqual([k.platform.streams.length, await herLines(k)], [0, []]);
+  } finally {
+    await k.done();
+  }
+});
+
+test("annai's urgent reminder cuts in while a line of hers waits to sound and her next turn has sound and no word yet: both lines are written, that turn's once its words come", async () => {
+  const k = await waiting([TACOS, { silent: true }]);
   try {
     const sound = handled(k, 'modelTurn');
     k.server.goOn({ audio: tone(0.3), noEnd: true });
     await sound;
-    assert.equal(k.agent.live.giveWay(), true);
+    await k.agent.wake({ kind: 'trigger', text: 'Leave now', fallbacks: [{ watch: 'ferry', text: 'Leave now for the ferry.' }], urgent: true });
     const ended = handled(k, 'turnComplete');
     k.server.goOn({ said: 'It opens at noon.' });
     await ended;
@@ -1010,6 +1021,31 @@ test("a talk they typed into: a note of Kokoro's is said and no microphone opens
     k.agent.tap();
     await until(() => k.agent.live.listening);
     assert.equal(k.server.connections().length, 1, 'one session all along');
+  } finally {
+    await k.done();
+  }
+});
+
+// A note with no words for them that she never passed on goes to her again with their next line, and opened the session ahead of it, as a note's own session, which listens.
+test("a typed line that brings back a note of Kokoro's she never passed on opens no microphone; their tap opens it", async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, { said: 'Good night.', audio: tone(0.8), tool: { name: 'sleep', args: {} } }, { said: 'It closes at five.', audio: tone(0.2) }, { said: 'You have ferry tickets.', audio: tone(0.2) }], { pace: 1, agent: { secondMs: 250 }, voice: { closeAfterSeconds: 20 } });
+  try {
+    await k.voice.unlock();
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    k.platform.streamSpeed = 1;
+    k.agent.send('Good night');
+    await soon(async () => k.server.received().some((/** @type {any} */ m) => m.toolResponse)); // her goodbye sounds, her sleep waits for its end
+    void k.agent.channel.send('kokoro', 'They have tickets for the ten o clock ferry.', 'append', 'tool');
+    await soon(async () => (await lives(k, 'closed')).length === 1, 10_000);
+    await new Promise((r) => setTimeout(r, 500)); // the note, kept for their next line
+    k.agent.send('When does the museum close?');
+    await soon(async () => texts(k).some((x) => x.includes('ferry')) && texts(k).some((x) => x.includes('museum')), 10_000);
+    await idleAtOnce(k);
+    assert.ok(!k.platform.log.includes('mic open'), JSON.stringify(k.platform.log));
+    k.agent.tap();
+    await until(() => k.agent.live.listening);
   } finally {
     await k.done();
   }

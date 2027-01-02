@@ -1219,13 +1219,14 @@ test('a question of hers that no voice could say: a card says why it was silent,
   assert.equal((await results(k, 'ask'))[0].data.content, 'Not said aloud: no voice in the speech-out list could speak. It was shown on screen instead; the user may type. The user chose: Yes');
 });
 
-test('a line of hers that no voice could say: the same card says why it was silent', async (t) => {
+test('a line of hers that no voice could say: the same card says why it was silent, and she is told to sleep if all is done', async (t) => {
   useClock(t);
   const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Shall we go?' } }] }, sleep]], { voice: {} });
   k.llm.synthesize = async () => { throw new Error('no connection'); };
   k.agent.send('We are running late');
   await idleAtOnce(k, 60_000);
   assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ["Shiori couldn't speak aloud"]);
+  assert.deepEqual((await results(k, 'speak')).map((/** @type {any} */ e) => e.data.content), ['Not said aloud: no voice in the speech-out list could speak. It was shown on screen instead; the user may type. Call sleep if you have nothing left to do, also when you asked them something.']);
 });
 
 /** A tap's microphone opens for what waits by hand, then fails. @param {any} k */
@@ -1267,7 +1268,7 @@ test("the microphone fails while she listens after her line: the listening ends 
   await until(() => k.agent.state.name === 'listening', 20_000);
   k.voice.soundStopped();
   await idleAtOnce(k, 60_000);
-  assert.match((await results(k, 'speak'))[0].data.content, /^Said aloud\. annai couldn't listen: .+ The user may type\.$/);
+  assert.match((await results(k, 'speak'))[0].data.content, /^Said aloud\. annai couldn't listen: .+ What they type next wakes you\. Call sleep if you have nothing left to do, also when you asked them something\.$/);
 });
 
 test("a tapped microphone fails while annai's own card waits: the card stands, and its button answers it (spec §10.4)", async (t) => {
@@ -3312,7 +3313,7 @@ for (const how of ['by hand', 'auto mode as the car slows']) {
     assert.ok(!states.includes('listening') && !states.includes('hearing'), `the dock never said Listening: ${states}`);
     assert.deepEqual(k.transcribed, [], 'what was said into it was heard by no one');
     assert.deepEqual(await k.events(['heard']), []);
-    assert.equal((await results(k, 'speak'))[0].data.content, `The user stopped you after: "Which day…". annai couldn't listen: voice mode is off. The user may type.`);
+    assert.equal((await results(k, 'speak'))[0].data.content, `The user stopped you after: "Which day…". annai couldn't listen: voice mode is off. What they type next wakes you. Call sleep if you have nothing left to do, also when you asked them something.`);
     assert.equal(k.agent.state.name, 'sleeping');
   });
 
@@ -3392,7 +3393,7 @@ test('voice turning off as the microphone opens for speak: no microphone, no Lis
   assert.ok(k.said.includes('Which day would you like?'), 'said aloud first');
   assert.deepEqual(mics(k), [], 'the microphone never opened');
   assert.ok(!states.includes('listening') && !states.includes('hearing'), `the dock never said Listening: ${states}`);
-  assert.equal((await results(k, 'speak'))[0].data.content, "Said aloud. annai couldn't listen: voice mode is off. The user may type.");
+  assert.equal((await results(k, 'speak'))[0].data.content, "Said aloud. annai couldn't listen: voice mode is off. What they type next wakes you. Call sleep if you have nothing left to do, also when you asked them something.");
   assert.equal(k.agent.state.name, 'sleeping');
 });
 
@@ -3471,7 +3472,7 @@ test('voice turning off inside the microphone\'s own opening for speak: it close
   await idleAtOnce(k);
   assert.ok(!states.includes('listening') && !states.includes('hearing'), `the dock never said Listening: ${states}`);
   assert.notEqual(mics(k).at(-1), 'mic open', `none left open: ${mics(k)}`);
-  assert.equal((await results(k, 'speak'))[0].data.content, "Said aloud. annai couldn't listen: voice mode is off. The user may type.");
+  assert.equal((await results(k, 'speak'))[0].data.content, "Said aloud. annai couldn't listen: voice mode is off. What they type next wakes you. Call sleep if you have nothing left to do, also when you asked them something.");
   assert.equal(k.agent.state.name, 'sleeping');
 });
 
@@ -3782,7 +3783,7 @@ test('controls for speak then ask: with sleep in the reply, and with voice off, 
   const off = await agentKit([[{ toolCalls: speakAsk }, say('Lunch it is.')]], { voice: { mode: 'off' } });
   off.agent.send('Lunch?');
   await until(() => off.agent.pendingId !== null);
-  assert.equal((await results(off, 'speak'))[0].data.content, "Shown on screen. Voice is off, so you didn't listen; the user may type.");
+  assert.equal((await results(off, 'speak'))[0].data.content, 'Shown on screen. Voice is off, so nothing listens: what they type next wakes you. Call sleep if you have nothing left to do, also when you asked them something.');
   off.agent.answer(/** @type {string} */ (off.agent.pendingId), 'Yes');
   await idleAtOnce(off);
   assert.equal((await results(off, 'ask'))[0].data.content, 'The user chose: Yes');
@@ -3880,4 +3881,51 @@ test("Try again, a while after the card, is waited for as the line was: an uploa
   const sent = k.requests[before].messages.flatMap((/** @type {any} */ m) => m.parts).map((/** @type {any} */ p) => p.text ?? '').join('\n');
   assert.match(sent, /what was said/);
   assert.ok(!sent.includes(NOT_TRANSCRIBED), sent);
+});
+
+// "I've added your flight" beside a write that failed: a silence ended her turn before she read the error, and nothing was saved (spec §7.1, §10.4).
+const refused = { name: 'write', input: { path: '/nowhere/x.json', content: '{}' } };
+const beside = (/** @type {string} */ text, /** @type {any} */ call = refused) => ({ toolCalls: [call, { name: 'speak', input: { text } }] });
+
+test('one Shiori, voice on: a write that fails in every reply: a silence ends nothing twice, so three lines; with voice off a line uses up none of that', async (t) => {
+  useClock(t);
+  const run = async (/** @type {any[]} */ script, /** @type {any} */ opts) => {
+    const k = await agentKit([script], opts);
+    k.agent.send('Our flight.');
+    await idleAtOnce(k);
+    return [(await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text), k.requests.length, k.notices];
+  };
+  const added = beside('Added.');
+  assert.deepEqual(await run([added, added, added, added, added, sleep], { voice: {} }), [['Added.', 'Added.', 'Added.'], 3, []]);
+  assert.deepEqual(await run([beside('Added.', { name: 'list', input: { path: '/trip/' } }), sleep], { voice: {} }), [['Added.'], 1, []]);
+  assert.deepEqual(await run([added, added, { toolCalls: [refused, { name: 'sleep', input: {} }] }, say('It did not save.')], {}), [['Added.', 'Added.', 'It did not save.'], 4, []]);
+});
+
+test('one Shiori, voice on: another conversation opened while she listens beside a failed call pauses the turn, and the write is made on return', async (t) => {
+  useClock(t);
+  const fixed = { name: 'write', input: { path: '/trip/notes/flight.md', content: 'AS 123' } };
+  const k = await agentKit([[beside('Added.'), { toolCalls: [fixed] }, sleep]], { voice: {} });
+  const here = k.trip;
+  k.agent.send('Our flight.');
+  await until(() => k.agent.state.name === 'listening');
+  await k.agent.open(await createTrip(k.ws, { title: 'Kyoto' }));
+  await idleAtOnce(k);
+  await k.agent.open(here);
+  await idleAtOnce(k);
+  assert.deepEqual([(await k.events(['paused'])).length, (await k.events(['file.write'])).filter((/** @type {any} */ e) => e.actor === 'shiori').map((/** @type {any} */ e) => e.data.path)], [1, ['/notes/flight.md']]);
+});
+
+test('one Shiori, voice on: her question or her wait beside a failed call still lets the turn go when another conversation is opened', async (t) => {
+  useClock(t);
+  for (const call of [{ name: 'ask', input: { question: 'Which hotel was it?', options: ['The first', 'The second'] } }, { name: 'wait', input: { seconds: 60 } }]) {
+    const k = await agentKit([[{ toolCalls: [refused, call] }, sleep]], { voice: {} });
+    const here = k.trip;
+    k.agent.send('Our flight.');
+    await until(() => k.agent.state.name === 'listening');
+    await k.agent.open(await createTrip(k.ws, { title: 'Kyoto' }));
+    await idleAtOnce(k);
+    await k.agent.open(here);
+    await idleAtOnce(k);
+    assert.deepEqual([(await k.events(['paused'])).length, k.requests.length], [0, 1], call.name);
+  }
 });

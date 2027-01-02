@@ -137,7 +137,7 @@ export function activate(annai) {
       // form".
       if (url.username || url.password || nestsUser(`${url.pathname}${url.search}${url.hash}`)) throw new Error("That address has a name or password before an @ (its own, or in an address inside it), and fetch doesn't send those on. Leave them out.");
       const href = url.href;
-      if (!(await given(annai.files.store, call.scope, href))) throw new Error("annai asked no site: it opens only an address the user typed or a search found. Search for the page by its name, not its address; if you have, answer from that, and say which page you couldn't read, without its address.");
+      if (!(await given(annai.files.store, call.scope, href))) throw new Error("annai asked no site: it opens only an address the user typed or a search found. Search for the page by its site's name and its subject only, with no code, number or name of the user's; if you have, answer from that, and say which page you couldn't read, without its address.");
       const from = i.from ?? 0;
       /** @type {string[]} */
       const why = [];

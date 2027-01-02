@@ -27,7 +27,7 @@ import { sendToShiori } from '../../src/ui/plus.js';
 
 // fetch opens what the user typed or a search found (spec §7.2). Made-up sites only.
 
-const NOT_GIVEN = "annai asked no site: it opens only an address the user typed or a search found. Search for the page by its name, not its address; if you have, answer from that, and say which page you couldn't read, without its address.";
+const NOT_GIVEN = "annai asked no site: it opens only an address the user typed or a search found. Search for the page by its site's name and its subject only, with no code, number or name of the user's; if you have, answer from that, and say which page you couldn't read, without its address.";
 const TRIP = 'trip-x';
 /** A conversation's log, and whether an address is given in it. */
 async function talk() {
