@@ -242,7 +242,7 @@ Two questions are on the user's card since 2027-01-02, put there by chief; each 
 
   > ### On a small model Shiori may say more than once that she found nothing
   > - **Kind:** known limitation.
-  > - **What the traveller sees:** with voice off, asked for something that no search finds, she says so once or twice, in about one talk in eleven three to six times in other words; and in about one in six she ends with "let me check once more" and doesn't. Counted in 80 test talks on the small free model (2027-01-02); before, she said it 11 to 16 times in a row in 5 of 8. In Japanese and Chinese it was once in 38 of 40.
+  > - **What the traveller sees:** with voice off, or where nothing can listen, asked for something that no search finds, she says so once or twice, in about one talk in eleven three to six times in other words; and in about one in six she ends with "let me check once more" and doesn't. Counted in 80 test talks on the small free model (2027-01-02); before, she said it 11 to 16 times in a row in 5 of 8. In Japanese and Chinese it was once in 38 of 40.
   > - **Why:** a clearer sentence to her does nearly all of it. A rule that ends her turn at the third such line was built with five exceptions and taken out again: it would have saved five lines in 120 talks.
   > - **Revisit when:** a traveller is annoyed by it, or another model does it more often.
   > - **Approved:** (chief)
