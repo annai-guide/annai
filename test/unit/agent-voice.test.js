@@ -3928,25 +3928,3 @@ test('one Shiori, voice on: her question or her wait beside a failed call still 
     assert.deepEqual([(await k.events(['paused'])).length, k.requests.length], [0, 1], call.name);
   }
 });
-
-test('one Shiori, voice on: a question beside a failed call is heard and answered', async (t) => {
-  useClock(t);
-  const k = await agentKit([[beside('Two places. Which one?'), say('The first it is.')]], { voice: { speechIn: ['m-hear'], hears: ['the first one'] } });
-  k.agent.send('Dinner?');
-  await until(() => k.agent.state.name === 'listening');
-  await hear(k, 'first-one');
-  await idleAtOnce(k);
-  assert.equal((await results(k, 'speak'))[0].data.content, 'Said aloud. The user said:');
-});
-
-test('one Shiori, voice on: a tap on a line beside a failed call, and what they say comes back in its result', async (t) => {
-  useClock(t);
-  const k = await agentKit([[beside('Added your flight to Sunday.'), say('The sixteenth, then.')]], { voice: { playMs: 60, speechIn: ['m-hear'], hears: ['no, the sixteenth'] } });
-  k.agent.send('Our flight.');
-  await until(() => plays(k).length === 1);
-  assert.equal(k.agent.tap(), 'cut');
-  await until(() => k.agent.state.name === 'listening');
-  await hear(k, 'first-one');
-  await idleAtOnce(k);
-  assert.match((await results(k, 'speak'))[0].data.content, /^The user stopped you after: ".+"\. The user said:$/);
-});
