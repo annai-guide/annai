@@ -986,22 +986,24 @@ export class LiveKoe {
   /**
    * The user gets the floor first after a tap: what waits (Kokoro's notes, a reminder, annai's lines) goes in once their first turn has ended, or 2 s pass with no speech (#heardFirst), room for a first word
    * without holding a note long (the user's pick, 2026-11-12, "Wait for you, briefly"). A line of hers that waits to sound begins only if they say nothing (#mayPlay): one they speak over is written. Speech held
-   * as the 2 s end, not yet a turn, keeps the floor: begun past it, their turn would drop that line, neither said nor written. They run from the tap, from when the session a tap waits for is up, and once more
-   * from when its microphone hears them: a microphone that never opens holds nothing longer, and one slower than 2 s finds a note that waited at the tap already gone in.
+   * as the 2 s end, not yet a turn, keeps the floor: past it, something urgent would have the microphone deaf at their first word, and their turn would drop a line of hers begun then, neither said nor written. They
+   * run from the tap, from when the session a tap waits for is up, and again once its microphone hears them: one that never opens holds nothing longer, one slower than 2 s finds a note that waited at the tap gone in.
    */
   #holdForUser(ms = 2 * Math.max(500, this.c.secondMs ?? 1000)) {
     clearTimeout(this.#hearFirst);
-    this.#hearFirst = setTimeout(() => (this.#input?.hearing ? this.#holdForUser(HELD_LOOK_MS) : this.#heardFirst()), ms);
+    this.#hearFirst = setTimeout(() => (this.#input?.hearing && !this.#input.active ? this.#holdForUser(HELD_LOOK_MS) : this.#heardFirst()), ms);
   }
 
-  /** The user's first turn after a tap ended, or never began: what was kept goes in, and the dock is told (view). */
+  /** A tap's floor is over: their first turn ended, or the 2 s did, with no speech or with a turn of theirs still going. What was kept goes in, and the dock is told (view). */
   #heardFirst() {
     if (!this.#hearFirst) return;
     clearTimeout(this.#hearFirst);
     this.#hearFirst = null;
     this.#idle();
-    // A line of hers ready to begin tells it itself (#later): told first, the dock would flash Thinking… before her voice.
-    if (!(this.#pending && this.#mayPlay(this.#pending))) this.#changed();
+    // A line of hers that may begin begins in this step, which tells the dock. Left to #later's next look, up to 50 ms on, it can find the microphone deaf again for something urgent, which counts as not quiet:
+    // her voice then comes up to a second late, the dock on "Listening".
+    if (this.#pending && this.#mayPlay(this.#pending)) this.#release();
+    else this.#changed();
   }
 
   /**

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { standInPage } from './page-kit.js';
 import { until, idleAtOnce } from './agent-kit.js';
 import { liveKit, soon, tone, say, lives, got } from './koe-live-kit.js';
-import { clip, quiet, cat } from './voice-kit.js';
+import { clip, quiet, cat, hum } from './voice-kit.js';
 import { textsIn, wait, shown } from './live-flight-kit.js';
 import { spokenNo } from '../../src/core/agent/spoken-yes.js';
 import { updateAppSettings } from '../../src/core/settings.js';
@@ -588,9 +588,9 @@ const PIER = { watch: 'plan:pier:near', text: 'Next is the pier.', prepared: { p
 const ferry = (k, urgent = false) => void k.agent.wake({ kind: 'trigger', text: 'Leave soon: the ferry.', fallbacks: [{ watch: 'ferry', text: FERRY_CARD }], ...(urgent ? { urgent: true } : {}) });
 /**
  * A talk at rest, its microphone open, or a typed one with none. before: what she does with their turns ahead of the one she answers; ferryMs: how late her
- * line on the reminder comes. @param {{ mic?: boolean, playMs?: number, before?: any[], ferryMs?: number }} [o] @returns {Promise<any>}
+ * line on the reminder comes; route: 'car', where their words are heard over her. @param {{ mic?: boolean, playMs?: number, before?: any[], ferryMs?: number, route?: 'car' }} [o] @returns {Promise<any>}
  */
-async function talk({ mic = true, playMs = 6000, before = [], ferryMs = 1000 } = {}) {
+async function talk({ mic = true, playMs = 6000, before = [], ferryMs = 1000, route = undefined } = {}) {
   /** @type {any} */
   let turn;
   const made = { audio: tone(0.5), delayMs: 1000 };
@@ -598,6 +598,7 @@ async function talk({ mic = true, playMs = 6000, before = [], ferryMs = 1000 } =
   const onText = /** @type {any} */ ({ match: { test: (/** @type {string} */ s) => Boolean((turn = answers.find(([re]) => re.test(s))?.[1])) }, get turn() { return turn; } });
   const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, ...before, { heard: 'Where can we eat?', said: CAFE, ...made }], { pace: 1, agent: { secondMs: 1000 }, voice: { playMs }, server: { onText } });
   await k.voice.unlock();
+  if (route) k.voice.route = async () => route;
   if (mic) {
     k.agent.tap();
     await until(() => k.agent.live.listening, 5000);
@@ -761,10 +762,46 @@ test("her answer to what they typed waits for annai's voice, and their first wor
     await wait(200);
     k.agent.send(PARK);
     await wait(2200);
+    const question = await clip('where-lunch'); // read before the tap: when their word comes is counted from it
     k.agent.tap();
-    await speak(k, quiet(1.85), await clip('where-lunch'), quiet(1));
+    await speak(k, quiet(1.8), question, quiet(1));
     await soon(async () => (await aloud(k)).includes(CAFE), 10_000);
     assert.ok((await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === PARK_SAID), 'the answer that waited');
+  } finally {
+    await k.done();
+  }
+});
+
+// Once their words are a turn the floor is over. In the car she speaks while they can be heard, and sound that never stops is a turn for 15 s: a floor as long would hold her answer to a typed line all
+// that time, and the same sound's next turn would then cut it.
+test("in the car, they tap over annai's voice with sound going on that doesn't stop, and type a line: her answer is said whole, soon after it", async () => {
+  const k = await talk({ route: 'car' });
+  try {
+    void k.voice.say(PIECE);
+    await wait(200);
+    k.agent.tap();
+    setTimeout(() => k.agent.send(PARK), 4000);
+    await speak(k, quiet(0.5), hum(8)); // it ends 4.5 s after their line, which she answers within 2
+    assert.deepEqual((await aloud(k)).slice(1), [PARK_SAID]);
+  } finally {
+    await k.done();
+  }
+});
+
+// A line of hers that may begin as the 2 s end begins in that step. A look later the microphone is deaf again for what was urgent, which is not quiet, and she came a second late.
+test('something urgent comes in the floor and nobody speaks: her voice begins as their 2 s end, and the dock says so', async () => {
+  const k = await talk({ ferryMs: 500 }); // her line is here well before the 2 s end
+  try {
+    void k.voice.say(PIECE);
+    await wait(200);
+    /** @type {string[]} */
+    const seen = [];
+    k.agent.on('state', (/** @type {any} */ s) => seen.push(s.name));
+    k.agent.tap();
+    const atTheirEnd = new Promise((r) => { setTimeout(() => r(seen.at(-1)), 2000); }); // as long as the floor and set after it: it runs right behind it
+    setTimeout(() => ferry(k, true), 800);
+    await speak(k, quiet(2.5));
+    assert.equal(await atTheirEnd, 'speaking');
   } finally {
     await k.done();
   }
