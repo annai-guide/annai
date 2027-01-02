@@ -427,9 +427,13 @@ test("with a live session open and her turn sounding, a piece cuts her turn at o
     const cut = s.cut;
     s.cut = (/** @type {any} */ ms) => { cuts.push(ms); return cut(ms); };
     const at = Date.now();
+    /** Whether her voice had stopped once the step annai's began in was over. @type {boolean[]} */
+    const stopped = [];
+    const annai = k.voice.say.bind(k.voice);
+    k.voice.say = (/** @type {any[]} */ ...a) => { queueMicrotask(() => stopped.push(k.platform.streams[0].stopped)); return annai(...a); };
     const done = k.agent.remind([piece()], k.trip, { aloud: true });
-    // At once: before its card, its voice and its entry are made, not after them (nothing has been awaited).
-    assert.ok(k.platform.streams[0].stopped, 'her voice stopped');
+    await until(() => stopped.length > 0, 2000);
+    assert.deepEqual(stopped, [true], "her voice stopped in the step annai's began in");
     // The provider is told where her voice stopped, as at a tap (a protocol that cuts its record there: OpenAI's truncate): some, not all, of her 6 s.
     assert.equal(cuts.length, 1);
     assert.ok(cuts[0] > 0 && cuts[0] < 6000, String(cuts[0]));
@@ -920,7 +924,7 @@ test("a piece said by annai starts no 3-minute review: the count begins at the t
   await until(() => reviews().length === 1);
 });
 
-test("the live session's giveWay does nothing with no turn of hers sounding or waiting: nothing is cut, and the provider is told nothing (plan ahead, §6.2)", async () => {
+test("the live session's giveWay does nothing with no turn of hers sounding: nothing is cut, and the provider is told nothing (plan ahead, §6.2)", async () => {
   const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2) }]);
   try {
     await k.voice.unlock();

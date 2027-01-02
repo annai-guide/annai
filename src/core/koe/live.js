@@ -706,8 +706,8 @@ export class LiveKoe {
       });
     }
     const input = (this.#input = new LiveInput({
-      // Deaf while her sound plays, not while her turn's end is still to come after it (a quick reply then is heard whole).
-      mic: p.mic, rate: this.#inRate, pauseMs, speaking: () => Boolean(this.#sounding?.stream?.queued()), duplex: () => this.#duplex, deaf: () => (this.#urgent !== null && (this.#s !== null || this.#sounding !== null)) || this.#otherVoice(), minDb: (floorDb) => this.#minimum(floorDb), floorDb: this.#floorDb, onKept: () => this.#kept(), onOver: () => void this.#talkedOver().catch(() => {}),
+      // Deaf while her sound plays, not while her turn's end is still to come after it (a quick reply then is heard whole); for an urgent one, not in the floor a tap gives them, which she waits out (#mayPlay).
+      mic: p.mic, rate: this.#inRate, pauseMs, speaking: () => Boolean(this.#sounding?.stream?.queued()), duplex: () => this.#duplex, deaf: () => (this.#urgent !== null && !this.#hearFirst && (this.#s !== null || this.#sounding !== null)) || this.#otherVoice(), minDb: (floorDb) => this.#minimum(floorDb), floorDb: this.#floorDb, onKept: () => this.#kept(), onOver: () => void this.#talkedOver().catch(() => {}),
       send: { activity: (edge) => this.#activity(edge), audio: (b) => this.#audio(b) }, onLevel: (x) => v.level(x, 'you'), onError: (e) => this.#deaf(e),
       // Each turn's end, why and in numbers only, for the Trace.
       onTurn: (t) => {
@@ -919,9 +919,9 @@ export class LiveKoe {
     if (slept || this.c.voice?.on) this.#closing = null;
     this.#exchanged();
     this.#poke();
+    if (this.#otherVoice() || (this.state === 'open' && !this.#s)) this.#holdForUser(); // over annai's voice, or while it connects again: what waits gives them the floor, whatever the tap does
     if (this.#otherVoice()) this.c.release(); // a reminder annai is saying stops, whatever the tap does to the session
     this.#unmark();
-    if (this.state === 'open' && !this.#s) this.#holdForUser(); // while it connects again: what waits gives them the floor, whatever the tap does
     if (this.#sounding || (this.#t && !this.#t.cut) || this.#looksUp) {
       this.#lift();
       this.interrupt();
@@ -984,7 +984,7 @@ export class LiveKoe {
   }
 
   /**
-   * The user gets the floor first after a tap: what waits (Kokoro's notes, a reminder, annai's lines) goes in once their first turn has ended, or 2 s pass
+   * The user gets the floor first after a tap: what waits (Kokoro's notes, a reminder, annai's lines) goes in, and a line of hers that waits to sound begins (#mayPlay), once their first turn has ended, or 2 s pass
    * with no speech (#heardFirst), room for a first word without holding a note long (the user's pick, 2026-11-12, "Wait for you, briefly"). They run from the tap, from when the session a tap waits for is
    * up, and once more from when its microphone hears them: a microphone that never opens holds nothing longer, and one slower than 2 s finds a note that waited at the tap already gone in.
    */
@@ -1034,14 +1034,14 @@ export class LiveKoe {
   }
 
   /**
-   * annai's own voice is about to say a piece Shiori wrote ahead (plan ahead, §6.2): a turn of hers sounding, or waiting to sound, is cut at once
+   * annai's own voice begins on a line of its own (a piece Shiori wrote ahead, by itself or by Say it, its card's question, a Test: plan ahead, §6.2): a turn of hers sounding is cut at once
    * as annai's urgent reminder cuts it (#cutIn: her voice stops, a note in flight is passed on if heard whole, else shown silently), and the
-   * provider is told where her voice stopped, as at a tap (cut). Nothing else: what she was answering stays answered, those waiting to sound too,
-   * which are written as a close writes them (#cut(true)), and her next turn plays once annai's voice is done (#otherVoice). Nothing with no turn
-   * of hers sounding or waiting. @returns {boolean} whether one was cut
+   * provider is told where her voice stopped, as at a tap (cut). Nothing else: what she was answering stays answered, those waiting behind the one that sounds too,
+   * which are written as a close writes them (#cut(true)). With nothing of hers sounding, nothing is cut: a line she has ready, or makes meanwhile, waits for annai's voice
+   * (#mayPlay) and is said right after it, however many of annai's follow each other. @returns {boolean} whether one was cut
    */
   giveWay() {
-    if (!this.#sounding && !this.#pending && !this.#queue.length) return false;
+    if (!this.#sounding) return false;
     this.#moveOn();
     const cut = this.#cutIn(false, false, true);
     if ('playedMs' in cut) this.#s?.cut?.(cut.playedMs);
@@ -1562,8 +1562,9 @@ export class LiveKoe {
       if (!waits) {
         this.#answer(undefined); // the user talks again: no answer is waited for while they do
         this.#moveOn();
-        // The user's turn begins: it cuts in (#cutIn), and nothing is asked: anything sent now gets a whole answer beside theirs.
-        cut = this.#cutIn(true);
+        // The user's turn begins: it cuts in (#cutIn), and nothing is asked: anything sent now gets a whole answer beside theirs. In the floor a tap gave them, a line of hers that waited it out is
+        // written: it answers what they had asked before the tap, not the words they go on with now.
+        cut = this.#cutIn(true, false, this.#hearFirst !== null);
       }
       this.#flushHeard(false);
       const before = this.#hear;
@@ -1759,8 +1760,9 @@ export class LiveKoe {
   /** @param {Turn} t */
   #mayPlay(t) {
     // A voice that won't play waits for nobody: its words are written now, whatever annai's other voice is doing (a clip that never ends, while sound is stuck). One that will waits for that
-    // voice, and for something urgent on its way in (its microphone may still be opening), which would cut it at once.
-    if (this.#maySound() && (this.#otherVoice() || this.#urgent?.sent === 0)) return false;
+    // voice, for the floor a tap gives them (#holdForUser: begun over them on the phone's speaker, she would leave what they say unheard), and for something urgent on its way in (its microphone may still
+    // be opening), which would cut it at once. Asked here, where her voice begins: what she says may have gone in, or been made, before the tap or after it.
+    if (this.#maySound() && (this.#otherVoice() || this.#hearFirst || this.#urgent?.sent === 0)) return false;
     if (this.#speaking && this.#afterCap) return true; // sound that never stops, not someone speaking: she would wait for good
     const now = Date.now();
     // What they say while she looks something up waits for her answer (#looksUp), so its voice waits while they speak, on every route and in a noisy room too, and their first pause since her word came is waited out

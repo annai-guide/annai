@@ -380,10 +380,11 @@ The user's pick: annai says it as written; Live is told it was said.
   other voice speaks (`#otherVoice`, src/core/koe/live.js:439-442, checked). Nothing stops a turn of hers already sounding (the check's
   finding), so:
 - **A piece cuts in on her sound at once** (the main session's call, 2026-11-30, after the revision: no wait). With Live voiced and a turn
-  of hers sounding or waiting to (the parts of `#hers`: `#sounding`, `#pending`, `#queue`, koe/live.js:370-372, checked), Halves first
+  of hers sounding (`#sounding`), Halves
   cuts it as annai's urgent reminder does (`#cutIn`, :1116-1126, checked: her voice stops, the provider is told, a note in flight is passed
-  on if heard whole, else shown silently), through one public method of the live session the builder names; then the card, the voice and
-  the entry go as above. Why not wait for her turn to end: a wait needs new state in the live session (when her sound is over, a bound, a
+  on if heard whole, else shown silently), through one public method of the live session (`giveWay`), in the step annai's voice begins in; the card, the voice and
+  the entry go as above. One that only waits to sound is not cut (2027-01-01; until then it was, and a reminder she had ready behind one piece stood on a silent card at
+  the next): it waits for annai's voice and is said after it, as at Say it (§7). Why not wait for her turn to end: a wait needs new state in the live session (when her sound is over, a bound, a
   turn that starts during the wait) for an overlap that needs Live open, her talking and a piece due in the same seconds; the cut is a
   path that exists and is tested, and a piece is time-bound, as an urgent reminder is. Her cut line keeps ✂ where it was cut, as after an
   urgent reminder. What she was answering stays answered: a turn of hers waiting behind the one sounding (`#pending`, `#queue`) is written as a

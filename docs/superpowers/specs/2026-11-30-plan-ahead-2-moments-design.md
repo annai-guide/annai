@@ -576,7 +576,7 @@ fallback, the `say` data as `plan`; no cue mark: it is annai's reminder, said as
   no `aloud` (for a piece, the record the Itinerary's "Not heard" reads, though for its item's end a piece shown so counts as given, its arrival made: no add-on, §3.2; for an end, her transcript then says "Shown by annai itself", not "Shown and said aloud by annai itself") and an open session is
   told it was shown, "on a card". Any other reminder keeps today's rule: said with voice on. With a Live session open and
   voiced, it is said as a piece is, through the same door (`Halves.remind` → `#pieces`, halves.js; the user's pick for a piece due with Live open,
-  "annai, as written"; Call 27): a turn of hers sounding or waiting to sound is cut first, annai's voice says it, and the session is told of it in a text
+  "annai, as written"; Call 27): a turn of hers sounding is cut as annai's voice begins on it (one that waits to sound is said after it), annai's voice says it, and the session is told of it in a text
   turn of its own, with no reminders (`already_told` answers it), so nothing is owed. Whether Koe then says nothing of it is **my reading, not yet counted**: the named
   model's rerun counts it (section "Real things"). Told when at rest, now or never, as a piece is (Q-BI 1): a session busy with something else, or none, is not told, and
   none is opened for it. An end and a piece in one look: the session is told of the piece only. Q-BK 6 was answered (a) through Q-BN's U192 (2026-12-01): said as a piece is, as built.

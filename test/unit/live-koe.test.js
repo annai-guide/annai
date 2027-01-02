@@ -754,13 +754,24 @@ for (const [name, cutIn, left, put] of /** @type {const} */ ([
   });
 }
 
-test("a piece of annai's cuts in while a line of hers waits to sound and her next turn has sound and no word yet: both lines are written, that turn's once its words come", async () => {
+test("a piece of annai's comes while a line of hers waits to sound: it cuts nothing, and the line waits on", async () => {
   const k = await waiting([TACOS]);
+  try {
+    assert.equal(k.agent.live.giveWay(), false);
+    await new Promise((r) => setTimeout(r, 100));
+    assert.deepEqual([k.platform.streams.length, await herLines(k)], [0, []]);
+  } finally {
+    await k.done();
+  }
+});
+
+test("annai's urgent reminder cuts in while a line of hers waits to sound and her next turn has sound and no word yet: both lines are written, that turn's once its words come", async () => {
+  const k = await waiting([TACOS, { silent: true }]);
   try {
     const sound = handled(k, 'modelTurn');
     k.server.goOn({ audio: tone(0.3), noEnd: true });
     await sound;
-    assert.equal(k.agent.live.giveWay(), true);
+    await k.agent.wake({ kind: 'trigger', text: 'Leave now', fallbacks: [{ watch: 'ferry', text: 'Leave now for the ferry.' }], urgent: true });
     const ended = handled(k, 'turnComplete');
     k.server.goOn({ said: 'It opens at noon.' });
     await ended;

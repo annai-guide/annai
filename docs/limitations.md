@@ -630,12 +630,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** a clip played whole ends only when the player says so. Ending it at the pause was built and held back (2027-01-01): where the phone would have played it on, annai would fall silent and ask for a tap.
 - **Revisit when:** the check on an iPhone (docs/progress/your-checks.md, 6) says what the phone does.
 
-### With the microphone on, a reminder that waits behind annai's voice can end on a silent card
-- **Kind:** deferred (planned for the next version, 2027-01-01).
-- **What the traveller sees:** in a live talk with the microphone on, "Leave soon" comes while annai says a piece; when annai's next piece begins before she has said it, the reminder stands on a card and isn't said aloud. With the microphone off it waits and is said after the piece.
-- **Why:** with the microphone on, the note goes into the session at once, and her answer then waits behind annai's voice, where the next piece cuts it.
-- **Revisit when:** it is built next: the note waits for annai's voice there too.
-
 ### With Koe · Live, annai's voice cutting her in a moment the session can't be told leaves Gemini making the cut answer to its end
 - **Kind:** known limitation.
 - **What the traveller sees:** rarely (a piece, by itself or by Say it, annai's card question or a Test in Settings cuts her while an urgent note is not yet answered, a lookup of that turn runs, or what she says after a lookup is still due), a note of Kokoro's waits until Gemini has finished making the answer nobody hears, up to its length.

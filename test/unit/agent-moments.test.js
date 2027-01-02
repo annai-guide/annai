@@ -245,7 +245,8 @@ test("Koe · Realtime, a session open and voiced with her turn sounding at the e
     const cut = s.cut;
     s.cut = (/** @type {any} */ ms) => { cuts.push(ms); return cut(ms); };
     const done = k.agent.remind([LUNCH_LINE], k.trip, { aloud: true });
-    assert.ok(k.platform.streams[0].stopped, 'her voice stopped at once, before the card and the voice were made');
+    await until(() => k.voice.speaker.speaking, 2000);
+    assert.ok(k.platform.streams[0].stopped, "her voice stopped as annai's began");
     assert.equal(cuts.length, 1, 'the provider is told where her voice stopped');
     await done;
     await soon(async () => texts(k).some((x) => END_TOLD.test(x)), 2000);

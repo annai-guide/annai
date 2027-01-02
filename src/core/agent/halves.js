@@ -1618,18 +1618,17 @@ export class Halves {
 
   /**
    * Pieces Shiori wrote ahead, and the line at a plan item's end (plan ahead, §6.2; part 2, §3.4): annai says them as written, with Live open too (the user's pick, "annai, as written"). With Live
-   * voiced and voice on (annai says it: Agent.remind), her turn sounding or waiting to sound is cut first, at once, as annai's urgent reminder cuts it (no wait for it to end: a wait would be
-   * new state in the live session for a rare overlap); then the card, the voice and the entry go as for any reminder (Agent.remind, with the
+   * voiced and voice on (annai says it: Agent.remind), her turn sounding is cut as annai's voice begins on it, in the same step, as annai's urgent reminder cuts it (no wait for it to end: a wait would be
+   * new state in the live session for a rare overlap; LiveKoe.giveWay); the card, the voice and the entry go as for any reminder (Agent.remind, with the
    * options given: aloud). An open session is then told of them at once, in one text turn of its own with no reminders, so nothing is owed: Koe
    * says them no second time and can answer about them at once (LiveKoe.told). Told now or never: a session busy with something else, or none,
    * is not told, and none is opened for it; asked, Koe asks Kokoro, whose transcript has the entry, and one opened later has it in its setup (#recent).
    * @param {import('./loop.js').Reminder[]} list @param {string | undefined} scope @param {{ aloud?: boolean }} o
    */
   async #pieces(list, scope, o) {
-    // Her turn gives way only where annai will say the line, as Agent.remind does: with voice on and a voiced session, which needs sound unlocked (live.voiced, #maySound),
-    // as Agent.remind asks of a piece and an end. Voice just turned off (a drive's end), before the route has worked Koe's way out again, it will not, and her sentence ends whole (closeSoon).
-    if (this.koeState === 'live' && this.live.voiced && this.voice?.on) this.live.giveWay();
-    const said = await this.kokoro.remind(list, scope, o);
+    // Her turn gives way only where annai says the line, in the step its voice begins (Agent.remind): cut before its card's words are read, a line of hers that began meanwhile sounded under annai's voice.
+    // Voice just turned off (a drive's end), before the route has worked Koe's way out again, it will not, and her sentence ends whole (closeSoon).
+    const said = await this.kokoro.remind(list, scope, { ...o, begins: () => { this.live.giveWay(); } });
     this.live.told(list.map((r) => lineTold(r, said)));
   }
 
@@ -1641,8 +1640,7 @@ export class Halves {
    * @param {import('./loop.js').Reminder | { question: string } | null} line the piece, the card's question, or null: the Test
    */
   makeWay(line) {
-    if (this.live.view.name !== 'speaking') return;
-    this.live.giveWay();
+    if (!this.live.giveWay()) return;
     this.live.told([!line ? TEST_TOLD : 'question' in line ? askTold(line.question) : lineTold(line, true)]);
   }
 

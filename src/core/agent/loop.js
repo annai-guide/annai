@@ -2532,9 +2532,9 @@ export class Agent {
    * in the conversation they belong to. They are never in Shiori's voice (§16.1). Each is shown and said before its entry is written, so a phone
    * that refuses the entry still shows it; a refused entry is told (#notSaved) and stops nothing: it settles once all are shown.
    * @param {Reminder[]} list @param {string} [scope] their conversation; the open one if not given
-   * @param {{ unsaid?: boolean, silent?: boolean, aloud?: boolean, waiting?: boolean, budget?: 'quietHours' | 'wakesPerHour' }} [o] unsaid: she answered, but her turn ended without telling the user; waiting: it came due
+   * @param {{ unsaid?: boolean, silent?: boolean, aloud?: boolean, waiting?: boolean, budget?: 'quietHours' | 'wakesPerHour', begins?: () => void }} [o] unsaid: she answered, but her turn ended without telling the user; waiting: it came due
    *   while a question to the user waited for their answer; budget: the one that kept her from being woken for it (admit); silent: shown, never said;
-   *   aloud: said even with a live session's voice in use, which holds back and doesn't listen meanwhile (what a session failed to say)
+   *   aloud: said even with a live session's voice in use, which holds back and doesn't listen meanwhile (what a session failed to say); begins: called in the same step as annai's voice begins on one
    * @returns {Promise<boolean>} whether any was said aloud
    */
   async remind(list, scope = this.#target ?? ME, o = {}) {
@@ -2569,7 +2569,7 @@ export class Agent {
         return say().then((s) => s?.failed && this.#notice(notAloud(s.failed, this.voice?.stuck))).catch(() => {});
       };
       this.#emit('notice', aloud && !loud && kept.prepared ? { ...card, actions: [{ label: t`Say it`, run: onTap }], folds: true } : card);
-      if (loud) say().catch(() => {});
+      if (loud) { say().catch(() => {}); o.begins?.(); }
       await this.#logIn(scope, ev).catch((e) => this.#notSaved(e));
     }
     return said;
