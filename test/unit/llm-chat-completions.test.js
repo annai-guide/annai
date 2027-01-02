@@ -247,6 +247,19 @@ test('read: url citations and counted searches', async () => {
   assert.deepEqual(events.find((e) => e.type === 'usage')?.usage.serverTools, { web_search_requests: 1 });
 });
 
+// OpenRouter names the count of its own searches server_tool_use_details. Unread, a reply's tokens, which sum the steps inside it, are taken for her prompt.
+test("read: the searches OpenRouter counts by its own name, in a usage block as it sent it", async () => {
+  const usage = {
+    prompt_tokens: 19864, completion_tokens: 501, total_tokens: 20365, cost: 0.012521475, is_byok: false,
+    prompt_tokens_details: { cached_tokens: 0, cache_write_tokens: 11383, audio_tokens: 0, video_tokens: 0, cache_write_tokens_details: { ttl_12h_tokens: 0, ttl_30m_tokens: 11383 } },
+    cost_details: { upstream_inference_cost: 0.012521475, upstream_inference_prompt_cost: 0.002270975, upstream_inference_completions_cost: 0.0002505 },
+    completion_tokens_details: { reasoning_tokens: 438, image_tokens: 0, audio_tokens: 0 },
+    server_tool_use_details: { web_search_requests: 1 },
+  };
+  const events = await read(`data: ${JSON.stringify({ choices: [], usage })}\n\ndata: [DONE]\n\n`);
+  assert.deepEqual(events.find((e) => e.type === 'usage')?.usage, { input: 8481, cacheRead: 0, cacheWrite: 11383, output: 501, reasoning: 438, cost: 0.012521475, serverTools: { web_search_requests: 1 } });
+});
+
 test('build: a tool call whose arguments were cut short is sent with empty arguments, which every server parses', () => {
   const s = spec({ request: { messages: [
     { role: 'user', parts: [{ type: 'text', text: 'Note this' }] },
