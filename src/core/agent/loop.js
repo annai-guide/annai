@@ -984,7 +984,7 @@ export class Agent {
    *   moved: the user chose to carry on in this trip on annai's card (open_trip), so the turn it cuts is let go, not owed where it was
    */
   open(trip, o = {}) {
-    // Waiting on the user: her reply's last call but sleep says something to them or listens, or annai's card waits (whatever follows it).
+    // Waiting on the user: her reply's last call but sleep says something to them or listens (not her line where a failed call holds her turn: #running), or annai's card waits (whatever follows it).
     // Read before the ear closes and the halt answers it; "Let me check." listening before a search still has work to do.
     const waiting = Boolean(this.#pending?.ask || (this.#running?.last && (this.#running.talks || this.#pending)));
     this.#closeEar();
