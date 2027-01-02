@@ -1,5 +1,5 @@
 {
-  "build": "0be490589e47",
+  "build": "ab7b968c14db",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -211,7 +211,7 @@
     "/src/plugins/voice-browser/player-worklet.js": "f57ca4ed8415",
     "/src/plugins/voice-browser/index.js": "95c4100ea648",
     "/src/plugins/web/free.js": "ee7b2271c610",
-    "/src/plugins/web/index.js": "615a89fcfc69",
+    "/src/plugins/web/index.js": "796e784ac251",
     "/src/ui/base.css": "c79e902b25ad",
     "/src/ui/cards.js": "63112a14bbb5",
     "/src/ui/composer.js": "a3711fc368bb",
