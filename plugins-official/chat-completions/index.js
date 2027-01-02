@@ -424,6 +424,7 @@ function parseArgs(args) {
 function usageOf(u) {
   const cached = u.prompt_tokens_details?.cached_tokens ?? 0;
   const written = u.prompt_tokens_details?.cache_write_tokens ?? 0;
+  const own = u.server_tool_use ?? u.server_tool_use_details; // the server's own tools' counts; OpenRouter's name ends in _details
   return {
     input: Math.max(0, (u.prompt_tokens ?? 0) - cached - written),
     cacheRead: cached,
@@ -431,7 +432,7 @@ function usageOf(u) {
     output: u.completion_tokens ?? 0,
     reasoning: u.completion_tokens_details?.reasoning_tokens ?? 0,
     ...(typeof u.cost === 'number' ? { cost: u.cost } : {}),
-    ...(u.server_tool_use && typeof u.server_tool_use === 'object' ? { serverTools: { ...u.server_tool_use } } : {}),
+    ...(own && typeof own === 'object' ? { serverTools: { ...own } } : {}),
   };
 }
 

@@ -47,5 +47,5 @@ test('told aloud with voice mode off, she speaks but never opens the microphone 
   assert.equal(k.platform.opens, 0);
   assert.ok(!k.platform.sessions.includes('play-and-record'), k.platform.sessions.join(', '));
   const result = (await k.events(['tool.result'])).filter((e) => e.data.name === 'speak').at(-1);
-  assert.match(result.data.content, /Voice mode is off, so you didn't listen/);
+  assert.match(result.data.content, /Voice mode is off, so you didn't listen; the user may type\. Call sleep when you have told it all\.$/);
 });
