@@ -1267,7 +1267,7 @@ test("the microphone fails while she listens after her line: the listening ends 
   await until(() => k.agent.state.name === 'listening', 20_000);
   k.voice.soundStopped();
   await idleAtOnce(k, 60_000);
-  assert.match((await results(k, 'speak'))[0].data.content, /^Said aloud\. annai couldn't listen: .+ The user may type\.$/);
+  assert.match((await results(k, 'speak'))[0].data.content, /^Said aloud\. annai couldn't listen: .+ What they type next wakes you\. Call sleep if you have nothing left to do, also when you asked them something\.$/);
 });
 
 test("a tapped microphone fails while annai's own card waits: the card stands, and its button answers it (spec §10.4)", async (t) => {
@@ -3312,7 +3312,7 @@ for (const how of ['by hand', 'auto mode as the car slows']) {
     assert.ok(!states.includes('listening') && !states.includes('hearing'), `the dock never said Listening: ${states}`);
     assert.deepEqual(k.transcribed, [], 'what was said into it was heard by no one');
     assert.deepEqual(await k.events(['heard']), []);
-    assert.equal((await results(k, 'speak'))[0].data.content, `The user stopped you after: "Which day…". annai couldn't listen: voice mode is off. The user may type.`);
+    assert.equal((await results(k, 'speak'))[0].data.content, `The user stopped you after: "Which day…". annai couldn't listen: voice mode is off. What they type next wakes you. Call sleep if you have nothing left to do, also when you asked them something.`);
     assert.equal(k.agent.state.name, 'sleeping');
   });
 
@@ -3392,7 +3392,7 @@ test('voice turning off as the microphone opens for speak: no microphone, no Lis
   assert.ok(k.said.includes('Which day would you like?'), 'said aloud first');
   assert.deepEqual(mics(k), [], 'the microphone never opened');
   assert.ok(!states.includes('listening') && !states.includes('hearing'), `the dock never said Listening: ${states}`);
-  assert.equal((await results(k, 'speak'))[0].data.content, "Said aloud. annai couldn't listen: voice mode is off. The user may type.");
+  assert.equal((await results(k, 'speak'))[0].data.content, "Said aloud. annai couldn't listen: voice mode is off. What they type next wakes you. Call sleep if you have nothing left to do, also when you asked them something.");
   assert.equal(k.agent.state.name, 'sleeping');
 });
 
@@ -3471,7 +3471,7 @@ test('voice turning off inside the microphone\'s own opening for speak: it close
   await idleAtOnce(k);
   assert.ok(!states.includes('listening') && !states.includes('hearing'), `the dock never said Listening: ${states}`);
   assert.notEqual(mics(k).at(-1), 'mic open', `none left open: ${mics(k)}`);
-  assert.equal((await results(k, 'speak'))[0].data.content, "Said aloud. annai couldn't listen: voice mode is off. The user may type.");
+  assert.equal((await results(k, 'speak'))[0].data.content, "Said aloud. annai couldn't listen: voice mode is off. What they type next wakes you. Call sleep if you have nothing left to do, also when you asked them something.");
   assert.equal(k.agent.state.name, 'sleeping');
 });
 

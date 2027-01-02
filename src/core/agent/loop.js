@@ -199,7 +199,9 @@ const workWords = (w, up, rate) => {
 };
 /** Shiori's lines: each names the model that wrote it (data.by). */
 const LINES = new Set(['out.speak', 'out.show', 'out.ask', 'note']);
-export const SPEAK_RESULT = /* en */ 'Shown on screen. Voice is off, so nothing listens: what they type next wakes you. Call sleep if you have nothing left to do, also when you asked them something.';
+/** The way out where nothing listens: voice off, or voice on with no microphone to be had. */
+const OR_SLEEP = /* en */ 'Call sleep if you have nothing left to do, also when you asked them something.';
+export const SPEAK_RESULT = /* en */ `Shown on screen. Voice is off, so nothing listens: what they type next wakes you. ${OR_SLEEP}`;
 /** What Start fresh did: done; nothing, no line yet; already, none since the last fresh start; opening, the conversation still opens. @typedef {'done' | 'nothing' | 'already' | 'opening'} Fresh */
 
 /** Kokoro's notes that aren't for the user: Koe hears them, and may end quietly. */
@@ -4481,7 +4483,7 @@ export class Agent {
       return `${lead}${wrote.said}`;
     }
     /* en */
-    if (got.deaf) return `${lead}annai couldn't listen: ${got.deaf} The user may type.`;
+    if (got.deaf) return `${lead}annai couldn't listen: ${got.deaf} What they type next wakes you. ${OR_SLEEP}`;
     /* en */
     if (got.note) return `${lead}${got.note === 'koe' ? 'Koe' : 'Kokoro'}: see the note below.`;
     if (got.due) return `${lead}${DUE[got.due]} ${this.#half.name === 'koe' ? STILL.koe : STILL.user}`;

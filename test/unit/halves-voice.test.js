@@ -2093,7 +2093,7 @@ test("a chat Koe's speak, with voice turning off as its microphone opens: no mic
   assert.ok(!koe.includes('listening') && !koe.includes('hearing'), JSON.stringify(koe));
   const [speak] = await results(k, 'speak');
   assert.equal(speak.data.half, 'koe');
-  assert.equal(speak.data.content, "Said aloud. annai couldn't listen: voice mode is off. The user may type.");
+  assert.equal(speak.data.content, "Said aloud. annai couldn't listen: voice mode is off. What they type next wakes you. Call sleep if you have nothing left to do, also when you asked them something.");
 });
 
 // The final review's Astra 1 (the main session's call 2): a Stop after a tap during Koe's `wait` on Kokoro stops Kokoro, so Koe's wait on her ends, and the note

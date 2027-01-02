@@ -25,7 +25,7 @@ const say = (/** @type {string} */ text) => ({ toolCalls: [{ name: 'speak', inpu
 const mics = (k) => k.platform.log.filter((/** @type {string} */ l) => l.startsWith('mic '));
 /** Each call of a tool's result, in order. @param {any} k @param {string} name */
 const results = async (k, name) => (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === name);
-const MUSIC = "annai couldn't listen: the user keeps their music playing, so the microphone opens only when they tap you. The user may type.";
+const MUSIC = "annai couldn't listen: the user keeps their music playing, so the microphone opens only when they tap you. What they type next wakes you. Call sleep if you have nothing left to do, also when you asked them something.";
 
 test('the setting: off unless saved as true', () => {
   assert.equal(voiceSettings({}).keepMusic, false);
