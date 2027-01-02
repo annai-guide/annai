@@ -1,5 +1,5 @@
 {
-  "build": "46ab72a4c664",
+  "build": "6d3a7f6d72df",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -45,7 +45,7 @@
     "/src/core/agent/instructions.js": "7eff2d5fb0df",
     "/src/core/agent/listen.js": "c2a0a301d7b0",
     "/src/core/agent/log.js": "200f9d833473",
-    "/src/core/agent/loop.js": "16379668b658",
+    "/src/core/agent/loop.js": "8d9dae1be57c",
     "/src/core/agent/reading.js": "ece7a7ee3944",
     "/src/core/agent/personalities.js": "f2d3a9eb82c7",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
@@ -53,7 +53,7 @@
     "/src/core/agent/self-tools.js": "1738d1f74777",
     "/src/core/agent/spoken-yes.js": "728ad4b1b0e6",
     "/src/core/agent/net.js": "212ee80df2db",
-    "/src/core/agent/tools.js": "3b0b3b886441",
+    "/src/core/agent/tools.js": "62214e828fd7",
     "/src/core/agent/trip-tools.js": "b538744836bd",
     "/src/core/agent/transcript.js": "21575fafffca",
     "/src/core/agent/via.js": "557657aae006",
