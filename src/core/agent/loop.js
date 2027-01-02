@@ -266,8 +266,6 @@ function refusedBy(attempts) {
 const AWAKE = /* en */ 'Not asleep: a call in this reply failed (its error is above), so your turn goes on.';
 /** How often a turn goes on past a sleep or a silence beside a failed call: a booking took Haiku two failed writes at most in the reruns (8 hand-overs). */
 const AWAKE_MAX = 2;
-/** At this many replies in a row that only spoke, her turn ends: at two, 1 of 984 replayed turns lost a write; at three, none. */
-const SPOKE_MAX = 3;
 /** A sleep in a reply whose question came back: the turn goes on, so what the user answered (or why it closed) is hers to answer (3 of Sonnet's 9 replies with an ask had a sleep in them; the answer was never read). */
 const ANSWERED = /* en */ 'Not asleep: your question came back answered or closed (its result is above), so your turn goes on.';
 /**
@@ -561,7 +559,7 @@ export class Agent {
   #toldDeaf = false;
   /** The user stopped her during this step: nothing more is said until she has listened. */
   #cut = false;
-  /** This step ended her turn with no sleep (a silence or no way to listen, Koe's wait where Kokoro tells the user itself, SPOKE_MAX lines with nothing new): no window opens after it. */
+  /** A call of this step ended her turn (endTurn: her window passed in silence or nothing could listen, or it was Koe's wait where Kokoro tells the user itself): no window opens after it. */
   #wentToSleep = false;
   /** The speak whose words play as the reply streams in; a later speak in the reply plays after this one has listened. */
   #streaming = '';
@@ -2987,8 +2985,6 @@ export class Agent {
       return taken;
     };
     let wrote = false;
-    /** Her replies in a row that only spoke: no other or failed call, no words of theirs (heard, or typed: answeredAt), no note to Koe, no tool of her model's. */
-    let spoke = 0;
     this.#noteOwed = () => notes.length > 0 && this.#reached === reached;
     this.#owedNow = () => {
       settle();
@@ -3017,7 +3013,6 @@ export class Agent {
      * it began with (the Conversation's Undo line follows it from there). @param {Wake[]} more @param {boolean} [first]
      */
     const join = async (more, first = false) => {
-      spoke = 0; // something new to answer
       this.#taken = this.transcript.to;
       if (!first) this.#half.joined?.(wakeId);
       const had = this.#handover;
@@ -3300,9 +3295,6 @@ export class Agent {
       await this.#applyTurn(result.reply, wakeId, keep);
       if (thinking && (keptSent += this.transcript.keptBytes()) > KEPT_SENT_MAX) stopThinking();
       await this.#grounded(result.reply.attribution, wakeId);
-      // A tool of her provider's own (a search, a page opened) is in no call of hers: its part in the reply, or the count where none is kept.
-      let only = !result.reply.parts.some((/** @type {any} */ p) => p.type === 'provider') && !Object.values(result.reply.usage?.serverTools ?? {}).some(Number);
-      if (!only) spoke = 0; // at once: a paused reply goes no further
       const calls = result.reply.parts.filter((/** @type {any} */ p) => p.type === 'tool_call');
       this.#half.replied?.(calls.map((/** @type {any} */ c) => c.name));
       if (!calls.length) {
@@ -3358,12 +3350,8 @@ export class Agent {
         if (output.endTurn && goesOn) woke++; // a silence would end her turn on "I've added it", the error unread
         else if (output.endTurn) endTurn = this.#wentToSleep = true;
         if (stuck.see(c.name, c.input, output.content)) stop = true;
-        only &&= c.name === 'speak' && !output.isError && !output.heard && !output.told && this.#facts.answeredAt !== this.#reached; // told: a note to Koe
       }
       if (stuck.cut(calls)) stop = true;
-      spoke = only ? spoke + 1 : 0;
-      // Such replies end her turn as a sleep does, with no card, the same words each time too. Not one told in parts: a recap, or reminders (several due at once).
-      if (spoke >= SPOKE_MAX && !this.#facts.kinds.some((k) => ['recap', 'trigger', 'catch-up'].includes(k))) { endTurn = this.#wentToSleep = true; stop = false; }
       const asleep = sleeping && !this.#asked && !(broke && woke < AWAKE_MAX);
       if (sleeping && broke) woke++;
       if (asleep) this.#facts.slept = true;

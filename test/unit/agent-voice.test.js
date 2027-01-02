@@ -3882,24 +3882,6 @@ test("Try again, a while after the card, is waited for as the line was: an uploa
   assert.ok(!sent.includes(NOT_TRANSCRIBED), sent);
 });
 
-// What comes between two lines of hers with voice on starts anew the count that ends her turn at the third (spec §6.6): words of theirs, the same each time too.
-for (const way of ['said', 'typed into her listening']) {
-  test(`one Shiori, voice on, the same words ${way} after each line: she goes on answering them`, async (t) => {
-    useClock(t);
-    const speak = (/** @type {string} */ text) => ({ toolCalls: [{ name: 'speak', input: { text } }] });
-    const k = await agentKit([[speak('Tacos?'), speak('The first one?'), speak('Shall I add it?'), speak('To Friday?'), say('Added.')]], { voice: { speechIn: ['m-hear'], hears: ['yes'] } });
-    k.agent.send('Where should we eat?');
-    for (let i = 1; i <= 4; i++) {
-      await until(() => k.agent.state.name === 'listening' && k.requests.length === i);
-      if (way === 'said') await hear(k, 'first-one');
-      else k.agent.send('yes', { typed: true });
-      await until(() => k.requests.length === i + 1);
-    }
-    await idleAtOnce(k);
-    assert.deepEqual([(await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text), k.notices], [['Tacos?', 'The first one?', 'Shall I add it?', 'To Friday?', 'Added.'], []]);
-  });
-}
-
 // "I've added your flight" beside a write that failed: a silence ended her turn before she read the error, and nothing was saved (spec §7.1, §10.4).
 const refused = { name: 'write', input: { path: '/nowhere/x.json', content: '{}' } };
 const beside = (/** @type {string} */ text, /** @type {any} */ call = refused) => ({ toolCalls: [call, { name: 'speak', input: { text } }] });
