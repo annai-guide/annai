@@ -626,9 +626,9 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A clip of annai's own voice that the phone pauses may hold up what comes after it
 - **Kind:** deferred (planned for the next version, 2027-01-01).
-- **What the traveller sees:** annai is saying a piece or a reminder from a clip it keeps, and the phone pauses it without ending it (an incoming call or Siri, by reading; not seen on a phone yet). annai takes its voice for still speaking: her answer waits unsaid, with "Thinking…" and no card, until they tap her.
-- **Why:** a clip played whole ends only when the player says so. Her streamed voice and the phone's own voice have a limit for this; a whole clip has none.
-- **Revisit when:** it is built next: the same limit for a whole clip, where it is played.
+- **What the traveller sees:** annai is saying a piece or a reminder from a clip it keeps, and the phone pauses it: a call, Siri, headphones taken out. By WebKit's source an iPhone plays it on by itself after a call or Siri, as a rule; where it doesn't (headphones taken out, by the same source), annai takes its voice for still speaking: her answer waits unsaid, with "Thinking…" and no card, until they tap her. None of it has been seen on a phone yet.
+- **Why:** a clip played whole ends only when the player says so. Ending it at the pause was built and held back (2027-01-01): where the phone would have played it on, annai would fall silent and ask for a tap.
+- **Revisit when:** the check on an iPhone (docs/progress/your-checks.md, 6) says what the phone does.
 
 ### With the microphone on, a reminder that waits behind annai's voice can end on a silent card
 - **Kind:** deferred (planned for the next version, 2027-01-01).
