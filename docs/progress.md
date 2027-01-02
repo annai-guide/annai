@@ -129,12 +129,13 @@ Chosen from the Deferred entries, two at most side by side, on branches.
 
 **Released b79a84d26** (2027-01-01, live by 10:06 PST, pushed on chief's C2015): rows 44 and 46 to 48 (docs/progress-closed.md).
 
+**Released e570ba153** (2027-01-01, live by 17:51 PST, pushed on chief's C2041): row 39 (docs/progress-closed.md).
+
 | Row | State | What it is |
 |---|---|---|
 | **49. annai's own voice, paused by the phone, holds nothing up** | two halves, built 2027-01-01 by a Sonnet 5.6 agent. The reminder behind annai's voice: on a branch (behind-voice-next, on row 39's), under review. The paused clip: held back until the user's check 6 in docs/progress/your-checks.md says what an iPhone does; its entry in docs/limitations.md says why | found beside row 39 (2027-01-01): with the microphone on, a reminder that waits behind annai's voice can end on a card, unsaid; and a clip played whole has no way out if the phone pauses it and doesn't play it on |
 | **43. With voice on, she hears that a write failed** | built on a branch with row 42 (say-again-next, 2027-01-01, Sonnet 5.6 agents, designed by an Opus 5.6 one), two fix rounds; waits for the count of the night to 2027-01-02 | found beside row 42 in test talks: she says "I've added your flight" beside a write that was refused; annai listens, hears nothing and ends her turn before she has read the error, so nothing is saved and nobody says so |
 | **42. She says once that she couldn't find something** | built on a branch (say-again-next, 2027-01-01), two fix rounds: her third reply in a row that only speaks ends her turn. A count on real models in the night to 2027-01-02 says whether a clearer sentence alone does it: then the rule and its exceptions go | seen in test talks on the small free model: asked for something no search finds, she said so nine to fifteen times in a row in 5 of 8 talks, until annai stopped her |
-| **39. A line sent while she says good night is answered** | merged fe7b54f4a (2027-01-01; a small form, read twice by Opus 5.6 and Sonnet 5.6), not released: a line typed, or a card's button tapped, while her goodbye sounds keeps the session, and she answers it; and in a talk they typed into, a note or a reminder no longer turns the microphone on, only their tap does (chief's C2032). A first form that guessed which earlier lines were still unanswered was given up: Kokoro answers those already; how surely is counted in the night to 2027-01-02, then a limitation text for chief | an outside reader's finding on an older build, reproduced on main: with the live voice, a line typed or a card answered while her goodbye sounds was dropped without a word when her answer hadn't begun as the goodbye ended |
 
 ### Found by the scope audit (2026-11-14)
 
