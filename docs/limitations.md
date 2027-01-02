@@ -624,6 +624,18 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the user says a note should cut a piece short.
 - **Approved:** 2026-12-01, the user's pick (U185, through chief's dialog), Q-BI 2: "Accept it (Recommended)". Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends".
 
+### A clip of annai's own voice that the phone pauses may hold up what comes after it
+- **Kind:** deferred (planned for the next version, 2027-01-01).
+- **What the traveller sees:** annai is saying a piece or a reminder from a clip it keeps, and the phone pauses it: a call, Siri, headphones taken out. By WebKit's source an iPhone plays it on by itself after a call or Siri, as a rule; where it doesn't (headphones taken out, by the same source), annai takes its voice for still speaking: her answer waits unsaid, with "Thinking…" and no card, until they tap her. None of it has been seen on a phone yet.
+- **Why:** a clip played whole ends only when the player says so. Ending it at the pause was built and held back (2027-01-01): where the phone would have played it on, annai would fall silent and ask for a tap.
+- **Revisit when:** the check on an iPhone (docs/progress/your-checks.md, 6) says what the phone does.
+
+### With the microphone on, a reminder that waits behind annai's voice can end on a silent card
+- **Kind:** deferred (planned for the next version, 2027-01-01).
+- **What the traveller sees:** in a live talk with the microphone on, "Leave soon" comes while annai says a piece; when annai's next piece begins before she has said it, the reminder stands on a card and isn't said aloud. With the microphone off it waits and is said after the piece.
+- **Why:** with the microphone on, the note goes into the session at once, and her answer then waits behind annai's voice, where the next piece cuts it.
+- **Revisit when:** it is built next: the note waits for annai's voice there too.
+
 ### With Koe · Live, annai's voice cutting her in a moment the session can't be told leaves Gemini making the cut answer to its end
 - **Kind:** known limitation.
 - **What the traveller sees:** rarely (a piece, by itself or by Say it, annai's card question or a Test in Settings cuts her while an urgent note is not yet answered, a lookup of that turn runs, or what she says after a lookup is still due), a note of Kokoro's waits until Gemini has finished making the answer nobody hears, up to its length.
@@ -1409,6 +1421,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a relay in use gets a new key in place. annai would then name its key as it calls a reminder off.
 - **Approved:** 2026-12-31, chief's decision C1896 (not the user's words), Q-KM option (a); undo: "keep it deferred".
 
+### With the phone's clock 4 to 5 minutes behind, notifications can't be turned on
+- **Kind:** known limitation.
+- **What the traveller sees:** Settings says that the relay refused it (400), and nothing says that the clock is why; with notifications on already, reminders stop where the relay has to hear from the phone anew, after two months without one, say. It lasts until the clock is right. Only a clock set by hand is so far off.
+- **Why:** the first notification is dated a minute back, so that a phone a little fast takes it, and the relay takes nothing older than five minutes.
+- **Revisit when:** a traveller reports the 400.
+- **Approved:** 2027-01-01, chief's decision C2010 (not the user's words), Q-LC part 2; undo: "the relay takes a phone's clock 6 minutes behind".
+
 ### With another app in front, annai only sends its time reminders, as notifications
 - **Kind:** known limitation.
 - **What the traveller sees:** with another app in front of annai (a navigation app while driving) or the phone locked, annai doesn't follow the phone's position, give place reminders ("arrived", "nearby", "running late") or listen until it is back on screen, and then catches up. Koe · Live stops talking too; one Shiori or Koe · Chat finishes what she is saying, and can still answer a line said just before (with phone dictation, only the words written down by then) or say a reminder that comes due, where the phone lets annai play sound. Otherwise only its time reminders reach the traveller, as notifications through the relay: Shiori's reminders for a time, and the itinerary's "coming up" and "leave soon" ("leave soon" counted from where annai last saw the traveller). With Driving Focus on, iOS silences those too (it has no list of allowed apps): they come with no sound or banner until it ends. Driving Focus can be set to turn on by itself or only by hand (Settings → Focus → Driving). On an iPhone, annai's Settings → Notifications says that it silences them (src/ui/screens/notifications.js), and no more: whether it turns on by itself is the traveller's choice.
@@ -1451,19 +1470,47 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a real trip hits it.
 - **Approved:** 2026-12-23, chief's decision C1164 (not the user's words), Q-HP option (a); undo: "the plan item's time wins". Reworded 2026-12-25: chief's decision C1399 (not the user's words). annai's line at an item's end: 2026-12-26, chief's decision C1487 (not the user's words). Driving's list: 2026-12-31, chief's decision C1934 (not the user's words); undo: "build it: Driving leaves out a departure whose item says it has gone".
 
-### A cancelled flight's booking left in place still speaks
+### She opens only a page you typed, or one a search found
 - **Kind:** known limitation.
-- **What the traveller sees:** the flight is rebooked and the old booking stays beside the new one: the old one's reminders come beside the new one's. If neither has a plan item and the new one leaves less than two hours after the old one would land (or would leave, when it has no end), it is read as a connection, with no "Leave soon" for it. A plan item that is no flight and starts after the old one would land waits for that landing, so its "Leave soon" can come late. The same rule between two real bookings: where only one of a flight and its connection has a plan item, the connection gets "Leave soon" while the traveller is still in the air (3 of 12 test runs of a change of planes on Gemini 3.5 Flash-Lite, none on Claude, 2026-12-23). A booked flight that isn't the traveller's own counts too: a plan item to meet it gets no "Leave soon" before it lands.
-- **Why:** a booking has no cancelled state, and a booked ride with no plan item waits, as a connection, only for other booked rides with none, so that a flight's own item left at its old time can't silence the new one.
-- **Revisit when:** a booking gets a cancelled state.
-- **Approved:** 2026-12-23, chief's decision C1165 (not the user's words), Q-HQ option (a); undo: "build the cancelled state for bookings". Its last two cases (a connection where only one of the two flights has a plan item; a flight that isn't the traveller's): C1175, the same day, chief's too; undo for the second: "annai must know whose flight it is".
+- **What the traveller sees:** a page typed or pasted in the box opens, with any ending, and the pages under it; a site's front page or name, also one with a `?` part such as a map link, opens the whole site; a path typed in Japanese or Chinese letters opens the pages beside it too. For any other page Shiori searches first, and where no search finds it she says she couldn't read it: paste its address. An address said aloud, tapped on a button, in a file, a photo or a shared text, in a plugin's own box, or typed before the release of 2027-01-01 doesn't count. Two addresses in one line need a space between them, or only the first may open. A long address pasted together with other text becomes a file: paste it alone.
+- **Why:** the user's pick of 2027-01-01, "Only what you typed or a search found (Recommended)"; what was typed is read from the box's own lines.
+- **Revisit when:** a traveller is refused a page they gave.
+- **Approved:** 2027-01-01, chief's decision C2006 (not the user's words; its Why is the user's pick); undo: "she opens any address again".
+
+### A link Shiori shows can lead to a page she hasn't read
+- **Kind:** known limitation.
+- **What the traveller sees:** she reads only the pages they typed or a search found, but may show a link to another. Its site's name stands under it. What the page says she can't tell until they tell her.
+- **Why:** such links are often the official page they need.
+- **Revisit when:** a traveller reports a link that led somewhere they didn't want.
+- **Approved:** 2027-01-01, chief's decision C2011 (not the user's words), Q-LC part 3; undo: "she shows no link to a page she hasn't read".
+
+### A flight the traveller says is cancelled can still be reminded of
+- **Kind:** known limitation.
+- **What the traveller sees:** a flight, a train or another ride they said is cancelled is still reminded of where Shiori didn't mark its booking, or stopped halfway; taking it off the Itinerary and telling her once more ends it. In the plain case one write of hers is enough (test talks, 2027-01-01, on a small free model: 0 of 30 still reminded). Where one booking holds two rides, there and back or a change of planes, and only one is off, she has to take that one's plan item off: on the small model the cancelled one still reminded in 19 of 50 talks; the one that still goes was reminded of in every talk. The same goes for a single ride of more than a day, and for a booking that another ride's plan item was once linked to. Where two bookings hold the same flight, one for each traveller, annai reminds until both are marked. A cancelled dinner, tour or taxi is reminded of while its plan item stays; where a taxi's item links no booking and she only deletes the item, it is reminded of from its booking, without a word to her. On an older annai, which doesn't know the word, the reminders come again.
+- **Why:** annai takes the word only from her or the traveller, never from a mail or a pass by itself; and where a booking doesn't say which of its rides is off, it goes on reminding rather than fall silent about one that goes.
+- **Revisit when:** a traveller is sent off to a cancelled ride, or a count shows her finishing it.
+- **Approved:** 2027-01-01, chief's decision C1998 (not the user's words), Q-LA part 1, in place of "A cancelled flight's booking left in place still speaks" (C1165); undo: "a booking with two rides: she finishes the cancellation on small models too".
+
+### Marking a booking cancelled can take off something that is still on
+- **Kind:** known limitation.
+- **What the traveller sees:** where one booking holds two rides, the other ride has no plan item linked to the booking and had none that this phone's log knows of (a trip sent by someone comes without its log), and the booking doesn't show that it goes on (it gives no later arrival, or she takes it off or shortens it as she marks it, or within a day the first ride's plan item gives no end, or one plan item stands for both), marking it takes the first ride off the Itinerary, though it still goes; where the first ride has no plan item of its own on the Itinerary (it never had one, or it was written over), its reminder stops. A new ride that leaves at the very same minute as the cancelled one, written in before the mark, goes with it. None of the 445 booked rides of the kept test runs is so. And she can mark a booking they didn't name: in 1 of 610 test talks, told of a cancelled train, she marked the hotel's too and didn't say so. Its check-out and its nights, and a check-in with no plan item of its own, are then no longer on the Itinerary; a line "Cancelled · …" stands on its first day and opens the booking with its code. Where one booking holds seats for two and only one of them is cancelled, marking it silences the ride for both. Telling her, or Restore this version in its History, brings it back.
+- **Why:** the booking doesn't say that it holds a second ride, and nothing else does either. A word more in the result would be read at each right mark too, and a rewording had made her stop halfway in 8 of 10 talks where the words before it had not (2027-01-01).
+- **Revisit when:** a traveller misses a ride this way, or a count shows her marking the wrong booking more often.
+- **Approved:** 2027-01-01, chief's decision C1999 (not the user's words; the user is told), Q-LA part 2; undo: "a cancelled mark takes nothing off the Itinerary without asking". The clause on a shortened arrival 2027-01-01, chief's decision C2009, Q-LC part 1; undo: "a mark keeps the booking's stored end".
+
+### A connection can be told to leave while the traveller is in the air
+- **Kind:** known limitation.
+- **What the traveller sees:** where only one of a flight and its connection has a plan item, the connection gets "Leave soon" while they are still in the air (3 of 12 test runs of a change of planes on Gemini 3.5 Flash-Lite, none on Claude, 2026-12-23). A booked flight that isn't the traveller's own counts too: a plan item to meet it gets no "Leave soon" before it lands.
+- **Why:** a booked ride with no plan item waits, as a connection, only for other booked rides with none, so that a flight's own item left at its old time can't silence the new one; and nothing in a booking says whose flight it is.
+- **Revisit when:** a traveller is told to leave while in the air.
+- **Approved:** 2026-12-23, chief's decision C1175 (not the user's words); as an entry of its own 2027-01-01, chief's decision C2000, Q-LA part 3; undo: "annai must know whose flight it is".
 
 ### A booked ride you keep can't be silenced
 - **Kind:** known limitation.
-- **What the traveller sees:** a booked flight, train, ferry, bus, coach or taxi is reminded of from its booking when no plan item stands for it, so taking its item off the plan, or making it flexible, no longer stops its reminders. Only removing the booking does; Shiori is told so when she tries to cancel the reminder.
+- **What the traveller sees:** a booked flight, train, ferry, bus, coach or taxi is reminded of from its booking when no plan item stands for it, so taking its item off the plan, or making it flexible, no longer stops its reminders. Only removing the booking does, or telling Shiori that it is cancelled; she is told so when she tries to cancel the reminder.
 - **Why:** silencing one reminder of a booking is not built.
 - **Revisit when:** somebody asks for it.
-- **Approved:** 2026-12-23, chief's decision C1166 (not the user's words), Q-HR option (a); undo: "let me silence a booked ride".
+- **Approved:** 2026-12-23, chief's decision C1166 (not the user's words), Q-HR option (a); undo: "let me silence a booked ride". The clause on a cancelled one 2027-01-01, chief's decision C2001, Q-LA part 4.
 
 ### A booked train, ferry or coach with no plan item and no place says only "In 15 min"
 - **Kind:** known limitation.

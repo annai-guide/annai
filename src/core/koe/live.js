@@ -441,8 +441,8 @@ export class LiveKoe {
   }
 
   /**
-   * Opens a session, or keeps the one open. mic: the microphone too, where voice is on and the page in view; with Keep my music playing on, only for a tap
-   * (any other caller's `mic` is let go, spec §10.1).
+   * Opens a session, or keeps the one open. mic: the microphone too, where voice is on and the page in view, in the sessions #listen takes it in; with Keep my
+   * music playing on, only for a tap (any other caller's `mic` is let go, spec §10.1).
    * @param {string} why @param {{ mic?: boolean }} [o] @returns {Promise<boolean>} whether one is open
    */
   async open(why, { mic = false } = {}) {
@@ -690,8 +690,9 @@ export class LiveKoe {
     if (this.#input || !(this.#s || (tap && this.state === 'open')) || !p || !v.on || !this.c.visible()) return;
     const { pauseMs } = await v.settings();
     await this.c.voiceOut?.(); // a reminder finishes first; a tap has stopped it
-    // A close may have come meanwhile, or wait for her last words (closeSoon): none opens for as long as those last.
-    if (this.#input || this.#closing || !(this.#s || tap) || this.state !== 'open' || !this.c.visible()) return;
+    // A close may have come meanwhile, or wait for her last words (closeSoon): none opens for as long as those last. Without a tap only in a session a note or a reminder
+    // opened for itself (#brief, until they tap, type or are heard): in one they typed into, only their tap opens it. Asked here, as a note goes in once annai's voice is done all the same.
+    if (this.#input || this.#closing || !(tap || (this.#s && this.#brief)) || this.state !== 'open' || !this.c.visible()) return;
     this.unmute();
     this.c.release();
     this.#duplex = false; // half-duplex until the microphone in use says otherwise
@@ -1077,12 +1078,12 @@ export class LiveKoe {
 
   /**
    * What the user typed or sent, written (Kokoro has it at once): Halves waits for this, so lines are written in the order they were sent (null: see logUser).
-   * @param {string} text @param {{ photos?: import('../agent/loop.js').SentPhoto[], chose?: boolean, claim?: string, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string, sent?: number }} [o]
+   * @param {string} text @param {{ photos?: import('../agent/loop.js').SentPhoto[], chose?: boolean, claim?: string, typed?: boolean, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string, sent?: number }} [o]
    */
-  async write(text, { photos = [], chose = false, claim, handed = [], handover, scope, line, sent } = {}) {
+  async write(text, { photos = [], chose = false, claim, typed = false, handed = [], handover, scope, line, sent } = {}) {
     this.#exchanged();
     await this.c.held?.(); // typed while Start fresh runs: written below its divider
-    return this.c.koe.logUser(text, photos, { chose, handed, scope, line, sent, ...(handover ? { handover } : {}), ...(claim ? { claim } : {}) });
+    return this.c.koe.logUser(text, photos, { chose, typed, handed, scope, line, sent, ...(handover ? { handover } : {}), ...(claim ? { claim } : {}) });
   }
 
   /**
@@ -1094,6 +1095,8 @@ export class LiveKoe {
   async send(e, text) {
     // What keeps the line out of another conversation: Halves' #elsewhere asks in the same tick as the call to this, which reads the generation in that tick, and a switch after it closes the session (bumping it).
     const gen = this.#gen;
+    // Their line keeps the session, as a tap does: her sleep, waiting for her goodbye to be said, no longer ends it. Before any wait: the goodbye may end meanwhile. One sent before her sleep is taken is Kokoro's, who has every typed line.
+    if (this.#closing === 'sleep') this.#closing = null;
     this.#coming.add(e); // until this call ends, however it ends (a read that throws too), or any close (close): the page going meanwhile gives the line's card (#away)
     try {
       if (!(await this.open('typed'))) {
@@ -1380,8 +1383,8 @@ export class LiveKoe {
   #untake(n) { return !this.#has(n) && takeOut(this.#notes, n); }
 
   /**
-   * What waits goes in once Koe's turn and voice end, in a session opened for it that listens after where sound was unlocked (nothing waiting goes in before
-   * that: #idle); out of view, it waits (shown()). With no session, it is let go here (undo takes it out of its list and says whether it was still there) and Halves
+   * What waits goes in once Koe's turn and voice end, in the session there is or one opened for it, its microphone asked for first where sound was unlocked
+   * (#listen says which has one; nothing waiting goes in before: #idle); out of view, it waits (shown()). With no session, it is let go here (undo takes it out of its list and says whether it was still there) and Halves
    * places it, once: a close, any but the traveller's Stop, lets go of it at once, before it hands anything on (#placing), not when the connection it waited on ends.
    * One already out of its list (Start fresh showed it, close; a newer urgent note replaced it) is never placed again. If open() throws (by no cause known now: a read
    * the phone refuses doesn't throw, #start: the setup's fails the open, the spend's, with a Spend per day set, opens none (#over: the card), the settings' keep the last quiet spell and clips switch, the pause's the last pause),
@@ -1762,11 +1765,11 @@ export class LiveKoe {
     const now = Date.now();
     // What they say while she looks something up waits for her answer (#looksUp), so its voice waits while they speak, on every route and in a noisy room too, and their first pause since her word came is waited out
     // (pauseAt; HOLD_MS). Their second one, or a turn run to its 15-second cap (LiveInput's maxMs), is people talking nearby or sound that doesn't stop: she starts, at once on the phone's speaker; where speaking cuts
-    // her, HOLD_MS later, once the same sound's next turn has begun, as its beginning would cut her.
+    // her, HOLD_MS later, once the same sound's next turn has begun, as its beginning would cut her: a sound held, not yet speech, is one about to begin, so she waits for it to.
     const lookUp = t.more || this.#looksUp;
     if (lookUp && this.#endedAt > t.wordAt) {
       t.pauseAt ||= this.#endedAt;
-      if (this.#endedBy === 'cap' || this.#endedAt > t.pauseAt) return !this.#duplex || now - this.#endedAt >= HOLD_MS;
+      if (this.#endedBy === 'cap' || this.#endedAt > t.pauseAt) return !this.#duplex || (now - this.#endedAt >= HOLD_MS && !(this.#input?.hearing && !this.#input.active));
     }
     if (lookUp && this.#input?.hearing) return false;
     return mayPlay(this.#input, { duplex: this.#duplex && !t.pauseAt, sinceEndMs: now - this.#endedAt, sinceWordMs: now - t.wordAt });
@@ -1809,7 +1812,7 @@ export class LiveKoe {
       u.spoke = true;
       this.#capped(u, u.sent + URGENT_MAX_S * this.#unit());
     }
-    this.unmute(); // a tap may have unlocked sound since the session opened
+    if (!t.cut) this.unmute(); // a tap may have unlocked sound since the session opened; a cut turn sounds nothing, so it takes no sound from annai's piece
     const v = this.c.voice;
     if (this.voiced && v?.platform?.player.stream && !t.cut) {
       t.stream = v.platform.player.stream({ rate: this.#rate, onLevel: (x) => v.level(x, 'her') });

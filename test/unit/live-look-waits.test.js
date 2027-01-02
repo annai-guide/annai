@@ -553,11 +553,29 @@ test('in the car beside people talking: her looked-up answer starts after their 
   assert.deepEqual((await lines(k)).slice(1).map((/** @type {any} */ l) => [l.text, l.cut]), [[ANSWER, false]]);
 }, { car: true }));
 
+// A sound begun just before that is held, not yet speech (LiveInput), and she started into it: its beginning cut her a quarter of a second into her answer. She waits for it to be speech, or to be dropped.
+for (const [how, after] of /** @type {[string, Float32Array][]} */ ([['goes on to be speech', hum(0.8)], ['is a knock, dropped', quiet(0.8)]])) {
+  test(`in the car, a sound begun just before she would start ${how}: she waits for that, then starts and is heard whole`, () => looking([LOOKS, { ...FOUND, audio: tone(1), delayMs: 2200 }, { heard: 'la la' }], async (k) => {
+    k.platform.mic.feed(cat(quiet(0.6), hum(0.6)), RATE);
+    const played = k.platform.streams.length;
+    await until(() => k.server.ended() === 2, 5000); // all of it has come
+    k.platform.mic.feed(quiet(0.8), RATE); // their first pause
+    await wait(500);
+    k.platform.mic.feed(cat(hum(0.6), quiet(0.8), hum(0.1)), RATE); // they go on, pause again, and a sound begins
+    await wait(1700); // past the 1.2 s from that pause
+    assert.equal(k.platform.streams.length, played, 'not onto it');
+    k.platform.mic.feed(after, RATE);
+    await soon(async () => k.platform.streams.length > played, 900); // at once
+    await soon(async () => (await words(k)).length === 2, 10_000);
+    assert.deepEqual((await lines(k)).slice(1).map((/** @type {any} */ l) => [l.text, l.cut]), [[ANSWER, false]]);
+  }, { car: true }));
+}
+
 // Sound with a beat, no pause of 0.7 s and loud less than half the time, ran their turn to its cap and began the next too late to count as the same sound (AFTER_CAP_MS): her answer was held cap after cap. In
-// the car, where she started in the gap before that next one, it cut her.
-for (const car of [false, true]) test(`sound with a beat as she looks something up${car ? ', in the car' : ''}: her answer starts after the cap of their turn, and is heard whole`, () => looking([LOOKS, { ...FOUND, audio: tone(1), delayMs: 1200 }, { heard: 'la la' }], async (k) => {
+// the car, where she started in the gap before that next one, it cut her; with 0.4 s between beats the next one was still held as she started.
+for (const [car, gap] of /** @type {[boolean, number][]} */ ([[false, 0.15], [true, 0.15], [true, 0.4]])) test(`sound with a beat${gap > 0.15 ? `, ${gap} s apart,` : ''} as she looks something up${car ? ', in the car' : ''}: her answer starts after the cap of their turn, and is heard whole`, () => looking([LOOKS, { ...FOUND, audio: tone(1), delayMs: 1200 }, { heard: 'la la' }], async (k) => {
   const played = k.platform.streams.length;
-  const beat = cat(...Array.from({ length: 88 }, () => cat(hum(0.1), quiet(0.15)))); // 22 s
+  const beat = cat(...Array.from({ length: Math.ceil(22 / (0.1 + gap)) }, () => cat(hum(0.1), quiet(gap)))); // 22 s
   const most = 13.5 * RATE; // at once, all but the last seconds before the cap (15 s, counted in sound)
   k.platform.mic.feed(cat(knocks(), beat.subarray(0, most)), RATE);
   await until(() => k.server.ended() === 2, 5000); // all of it has come

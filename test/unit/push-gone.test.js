@@ -218,7 +218,7 @@ test('the same phone, where three reminders due within 10 minutes leave the rela
     const asked = count(k);
     const t = await add(k, 120);
     await pass(k, MIN, 500);
-    assert.ok(asked() <= 8, `${asked()} requests in a minute`);
+    assert.ok(asked() >= 5 && asked() <= 8, `${asked()} requests in a minute`);
     await pass(k, near[0] + GRACE_MS + 20_000 - k.clock.now());
     await allWait(k, [...near.slice(1), t]);
   });
@@ -327,6 +327,30 @@ test('a dropped phone opened after a missed reminder with no connection: the que
     k.net.offline = false;
     await pass(k, 3 * MIN);
     await allWait(k, LEFT);
+  });
+});
+
+test('one taken off with no connection a minute before its time, beside a later one and after one missed 20 minutes ago: it is called off first of all, so a lost answer costs nothing, and it never comes', async () => {
+  await fiveWait(async (k) => {
+    for (const h of ['11:20', '11:41']) await k.live.setWatch(k.trip, { when: { type: 'time', at: iso(h) }, fallback: `At ${h}.` });
+    await pass(k, MIN);
+    await close(k);
+    await k.deliver(at('11:40'));
+    k.net.offline = true;
+    await open(k);
+    for (const h of ['14:00', '11:41']) await takeOff(k, h);
+    const through = k.mirror.fetch;
+    let answers = 0;
+    k.mirror.fetch = async (url, init) => {
+      const res = await through(url, init);
+      if (init?.method === 'DELETE' && ++answers === 1) throw new TypeError('Failed to fetch'); // done at the relay, its answer lost on the way
+      return res;
+    };
+    k.net.offline = false;
+    await k.mirror.sync(); // the connection is back (main.js)
+    await pass(k, 5 * MIN);
+    assert.ok(!came(k).includes('At 11:41.'), came(k).join(', '));
+    assert.deepEqual((await k.waiting()).map((w) => w.sendAt - GRACE_MS).sort(), [ALL[1], ...ALL.slice(3)]);
   });
 });
 

@@ -344,6 +344,32 @@ for (const [what, comes] of /** @type {[string, (k: any) => unknown][]} */ ([
   });
 }
 
+// A turn of hers begun with sound, and cut by an urgent note before its word, sounds nothing when that word comes: it takes no voice from annai (it stopped the piece there).
+test('a live session open before any tap, Say it between her first sound and her first word, and an urgent note cuts that turn: the piece is said whole', async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.3) }, { said: 'By the pier, on the left.', audio: tone(4), saidAt: 1500, interruptOn: 'activity' }, { said: 'The road is closed.', audio: tone(0.3) }],
+    { pace: 1, server: answersTold, agent: { secondMs: 1000 }, voice: { playMs: 1500 } });
+  try {
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    await k.agent.remind([piece()], k.trip, { aloud: true });
+    await updateAppSettings(k.ws, { voice: { keepMusic: true } }); // else the urgent note waits out annai's voice before it cuts
+    await k.voice.refresh();
+    k.agent.send('Where do we park?');
+    await soon(async () => texts(k).some((/** @type {string} */ x) => x.includes('Where do we park?')));
+    await new Promise((r) => setTimeout(r, 300)); // her sound has come, no word yet
+    tapCard(k, pieceCards(k)[0]);
+    await until(() => played(k).length === 1);
+    void k.agent.live.note('The road ahead is closed.', 'immediate');
+    await soon(async () => (await k.events(['out.speak'])).some((e) => e.data.text === 'By the pier, on the left.'), 10_000); // the cut turn's word came
+    await k.voice.speaker.quiet();
+    assert.equal(played(k).length, 2, 'both its sentences');
+    assert.deepEqual(k.platform.log.filter((/** @type {string} */ l) => l.startsWith('stop ')), [], 'neither stopped');
+  } finally {
+    await k.done();
+  }
+});
+
 // Only while annai speaks does such a session wait for its voice: otherwise a refresh of the way gives it one (a settings write, a route or drive change).
 test('a live session open before any tap, with nothing of annai\'s being said, takes the voice at the next refresh after a tap that is no Say it', async () => {
   const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }]);
@@ -723,19 +749,21 @@ test("a connection dropped and being made again (a dead spot): a piece that come
   }
 });
 
-test("an urgent note of Kokoro's that no answer has begun (its session waits for annai's own voice to end before the microphone opens): a piece that comes then is not told ahead of it, and the note still goes in (plan ahead, §6.2)", async () => {
+test("an urgent note of Kokoro's that no answer has begun (its session, which a watch opened before any tap, waits for annai's own voice to end before the microphone opens): a piece that comes then is not told ahead of it, and the note still goes in (plan ahead, §6.2)", async () => {
   const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2) }, { said: FOR_USER, audio: tone(0.3) }], { server: answersTold, voice: { playMs: 3000 } });
   try {
-    await k.voice.unlock();
-    k.agent.send('Hi');
+    k.agent.live.answerSeconds = 1000; // a session annai opened: its quiet spell, not to run out mid-row
+    await k.agent.wake({ kind: 'trigger', text: 'Your watch fired.' }); // sound isn't unlocked yet: no microphone opens with it
     await soon(async () => (await k.events(['out.speak'])).length === 1);
     await idleAtOnce(k);
+    await k.voice.unlock();
     void k.voice.say('The weather for tomorrow is fine, with a little cloud in the morning.');
     await until(() => voiced(k).includes('The weather')); // annai's voice is under way: the note's open waits for it before it opens the microphone (#listen)
     void k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'immediate', 'tool', undefined, undefined, FOR_USER);
     await new Promise((r) => setTimeout(r, 100));
     await k.agent.remind([piece()], k.trip, { aloud: true });
     await new Promise((r) => setTimeout(r, 300));
+    assert.equal(k.platform.mic.isOpen(), false, 'it waits for annai');
     assert.equal(toldTurns(k), 0, 'the note goes first: the session is not told');
     k.voice.speaker.stop(); // nothing more to hear of the voice: the note goes in
     await soon(async () => texts(k).some((x) => /diner closes early/.test(x)));

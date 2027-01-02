@@ -995,6 +995,26 @@ test('voice off, Koe types through Classic: with Realtime chosen and Classic emp
   }
 });
 
+test("a talk they typed into: a note of Kokoro's is said and no microphone opens; their tap opens it", async () => {
+  const note = 'The diner closes at three today.';
+  const k = await liveKit([{ said: 'Sure.', audio: tone(0.2) }, { said: note, audio: tone(0.2) }]);
+  try {
+    await k.voice.unlock();
+    k.agent.send('Where can we eat?');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    await k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'append', 'tool', undefined, undefined, note);
+    await soon(async () => (await k.events(['out.speak'])).length === 2);
+    await idleAtOnce(k);
+    assert.ok(!k.platform.log.includes('mic open'), JSON.stringify(k.platform.log));
+    k.agent.tap();
+    await until(() => k.agent.live.listening);
+    assert.equal(k.server.connections().length, 1, 'one session all along');
+  } finally {
+    await k.done();
+  }
+});
+
 test('a photo goes in as a turn of its own, then the words that ask about it; Kokoro gets the same request copy', async () => {
   const k = await liveKit([{ said: 'That looks like Bixby Bridge.', audio: tone(0.2) }]);
   try {

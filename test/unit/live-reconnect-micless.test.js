@@ -294,10 +294,11 @@ test('the same window with no reconnect before it: the connection drops during t
   }
 });
 
-test('a reminder\'s microphone starting on a session with none (the switch off), the link drops during its settings read, and a tap: the tap joins that start, and its microphone opens once it has given up, once', async () => {
+test('a reminder opens a session and its microphone starts (the switch off), the link drops during its settings read, and a tap: the tap joins that start, and its microphone opens once it has given up, once', async () => {
   const h = heldAt(1);
-  const k = await typed(h, [{ said: 'Sure.', audio: tone(0.2) }, { said: 'The sun sets soon.', audio: tone(0.2) }]);
+  const k = await liveKit([{ said: 'The sun sets soon.', audio: tone(0.2) }], { server: { holdSetup: h.holdSetup } });
   try {
+    await k.voice.unlock();
     const s = holdListenSettings(k);
     const done = Promise.resolve(k.agent.wake(REMINDER)).catch(() => {});
     await until(() => s.asked() === 1, 5000);
@@ -352,18 +353,26 @@ test('only what was asked a microphone gets one: a reminder that comes while it 
   }
 });
 
-test('the switch off, a reminder that comes while it connects again is said once back, once, with no microphone: only a tap\'s opens then (a pin)', async () => {
+test('the switch off, a reminder\'s own session drops as its microphone starts, and another comes while it connects again: each is said once back, with no microphone, as only a tap\'s starts with no connection (a pin)', async () => {
   const h = heldAt(1);
-  const k = await droppedTyped(h, [{ said: 'Sure.', audio: tone(0.2) }, { said: 'The sun sets soon.', audio: tone(0.2) }]);
+  const k = await liveKit([{ said: 'The sun sets soon.', audio: tone(0.2) }, { said: 'The museum closes soon.', audio: tone(0.2) }], { server: { holdSetup: h.holdSetup } });
   try {
+    await k.voice.unlock();
+    const s = holdListenSettings(k);
     const done = Promise.resolve(k.agent.wake(REMINDER)).catch(() => {});
+    await until(() => s.asked() === 1, 5000);
+    drop(k);
+    await until(() => k.server.connections().length === 2, 5000);
+    s.release(); // that start finds no connection, and lets go
+    await wait(50);
+    const more = Promise.resolve(k.agent.wake({ kind: 'trigger', text: 'The museum closes in an hour', fallbacks: [{ watch: 'museum', text: 'The museum closes at five.' }] })).catch(() => {});
     await wait(100);
     h.release(1);
     await soon(async () => (await spoken(k)).length === 2, 5000);
     await wait(100);
     assert.deepEqual(mics(k), []);
     assert.equal((await spoken(k)).filter((t) => t.includes('sun sets')).length, 1, 'she said it once');
-    await Promise.race([done, wait(300)]);
+    await Promise.race([Promise.all([done, more]), wait(300)]);
   } finally {
     h.all();
     await k.done();

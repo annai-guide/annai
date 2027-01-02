@@ -134,6 +134,7 @@ for (const setup of Object.keys(SETUPS)) {
     await nextPage(k);
     assert.deepEqual([await counts(k, 1), await counts(k, 2)], [ONCE, ONCE]);
     assert.deepEqual(await heldIn(k), []);
+    assert.equal((await eventsIn(k, ['msg.user'])).find((e) => e.data.text === 'Q2 And the museum?').data.typed, true, 'written by the next page, it still says it was typed');
     // Every later page has nothing to do.
     await nextPage(k);
     assert.deepEqual([k.asked.length, await counts(k, 2)], [0, ONCE]);

@@ -193,7 +193,8 @@ export function tripTools(app) {
    * move's own card, the newest, was answered Open: every line of theirs after it is its answer (a yes a live session heard is Koe's line, with no mark of it;
    * a chat Koe's is the card's, marked). Nothing older than the last move out of the conversation: that went with it, but for a line they typed or sent after that
    * move's card came up, which stayed (transcript.js, conversation.moved).
-   * @param {string} scope @returns {Promise<{ seq: number, text: string } | null>}
+   * fromTyped: its words were typed in the box, so its copy says so too (given.js).
+   * @param {string} scope @returns {Promise<{ seq: number, text: string, fromTyped?: boolean } | null>}
    */
   const lastLine = async (scope) => {
     /** @type {any[]} */
@@ -212,7 +213,7 @@ export function tripTools(app) {
       const moved = events.findLast((e) => e.type === 'conversation.moved')?.seq ?? 0;
       const took = events.findLast((e) => e.type === 'out.ask' && e.data?.own && e.seq < moved)?.seq ?? moved; // the card that move was chosen on
       const last = (await conversationLines(store, events)).findLast(({ e, d, text }) => talks(e) && e.seq < asked && e.seq > (e.type === 'msg.user' ? took : moved) && !card(e, d, text));
-      if (last) return { seq: last.e.seq, text: String(last.text ?? '') };
+      if (last) return { seq: last.e.seq, text: String(last.text ?? ''), ...(last.d.typed ? { fromTyped: true } : {}) };
       if (moved || page.length < 50) return null; // nothing older than a move counts
       before = events[0].seq;
     }
@@ -241,7 +242,7 @@ export function tripTools(app) {
       const photos = taken(msg).flatMap((p) => { const path = moved.get(p); return path ? [{ path }] : []; });
       const { handover } = msg.data;
       if (handed.length || photos.length || (handover && text !== FILES_ONLY)) {
-        wakes.push({ kind: 'user', text, handed, ...(photos.length ? { photos } : {}), ...(handover ? { handover: String(handover) } : {}), fromScope: call.scope });
+        wakes.push({ kind: 'user', text, handed, ...(photos.length ? { photos } : {}), ...(handover ? { handover: String(handover) } : {}), ...(msg.data.typed ? { fromTyped: true } : {}), fromScope: call.scope });
         copies++;
       }
     }
@@ -249,7 +250,8 @@ export function tripTools(app) {
     // Copied as the user's, so it is their talking there too; a line with no words (yet: a heard one is written down after her turn) has none to copy.
     const last = started ? null : await lastLine(call.scope);
     if (last && !msgs.some((m) => m.seq === last.seq) && !NO_WORDS.includes(last.text.trim())) {
-      wakes.push({ kind: 'user', text: last.text, handed: [], fromScope: call.scope });
+      const { seq: _, ...line } = last;
+      wakes.push({ kind: 'user', ...line, handed: [], fromScope: call.scope });
       copies++;
     }
     const from = await store.tx(['scopes'], 'readonly', (t) => t.getScope(call.scope));

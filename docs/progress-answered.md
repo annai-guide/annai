@@ -2,6 +2,62 @@
 
 The entries of docs/progress.md's "Waiting for the user" that are decided by chief, answered by the user, withdrawn, or told to the user, moved here word for word on 2026-12-19 (the user, 2026-12-19: "cleanup / archive their progress file so they don't explode their context"). Newest first, as they stood. Open questions stay in docs/progress.md; open work an entry left has its own row there.
 
+- **Q-LD decided by chief (C2032, chief's decision, not the user's words; Fri 2027-01-01): option (a), only their tap turns the microphone on in a talk they typed into, with its two smaller things.** Undo words: "after her note in a typed talk the microphone listens for 8 s". Chief tells the user. The question as it stood:
+  - **Q-LD, for chief: in a talk they typed into, may Kokoro's note turn the microphone on?** Found while row 39 was reviewed (2027-01-01), and so since the live voice came: with Koe · Live and voice on, they type a line or tap a card's button, Koe answers with the microphone off, and then Kokoro has something to add, as he had after 93 of 102 such lines in test talks. Koe says it, and the microphone turns on by itself and listens for 31 s (the quiet spell of Settings; up to 300 s where they set that). Their own music stops meanwhile, unless "Keep my music playing" is on. A tap of theirs isn't asked for. The spec says something else: a typed message's session is "without the microphone … a tap gives it the microphone", and after a note she listens 8 s, as "an open microphone during music costs more". With row 39 it would also follow a good night, where annai listens 9 s today. Options:
+    - (a) **Only their tap turns it on in a talk they typed into (recommended).** One condition in the code and nothing new to keep. A note or a reminder that comes with no talk open still listens 8 s, as today. What they lose: within about half a minute of typing or tapping a card's button, they can't answer her by voice without a tap on her.
+    - (b) It turns on for 8 s. They keep an answer without a tap; it needs a further mark in four or five places, and the microphone still turns on by itself after a good night.
+    - (c) As today, and written down as a limitation.
+    No words or picks of the user's are reversed; their report of 2026-11-21 ("whenever Shiori speaks, the music is cut off and does not return on iOS. that is not really desirable") speaks for (a). What waits on it: row 39's release. Built as (a) on its branch and read by three reviewers, one condition to take out again. With (a) come two smaller things, in talks by voice too: after a good night said aloud, an urgent note is said but no longer turns the microphone back on; and a microphone that failed in the middle of a talk isn't tried again by the next note: the card and "Tap to talk" stand there, and a tap brings it back.
+
+- **Q-LC decided by chief (C2009 to C2011, chief's decisions, not the user's words; Fri 2027-01-01): option (a), all three texts as they stand.** Undo words: with each entry in docs/limitations.md. With part 2: should the relay's answer let annai tell that the clock is why, Settings may name it, without a question. The question as it stood:
+  - **Q-LC, for chief: three limitation texts, the first two from an outside reader's findings of 2027-01-01.** Nothing waits on it. No words or picks of the user's are touched. Options: (a) **all three as they stand (recommended);** (b) build one of the first two instead: a rule that keeps the booking's stored end when she marks it, which would also hold back marks that are right (each of the 5 such writes seen in 758 was); a relay that takes a phone's clock 6 minutes behind instead of 5, which needs the relay changed on its server.
+    **1. One clause in "Marking a booking cancelled can take off something that is still on"** (chief's C1999): "(it gives no later arrival, or within a day …" becomes "(it gives no later arrival, or she takes it off or shortens it as she marks it, or within a day …".
+    **2. New:**
+
+    > ### With the phone's clock 4 to 5 minutes behind, notifications can't be turned on
+    > - **Kind:** known limitation.
+    > - **What the traveller sees:** Settings says that the relay refused it (400), and nothing says that the clock is why; with notifications on already, reminders stop where the relay has to hear from the phone anew, after two months without one, say. It lasts until the clock is right. Only a clock set by hand is so far off.
+    > - **Why:** the first notification is dated a minute back, so that a phone a little fast takes it, and the relay takes nothing older than five minutes.
+    > - **Revisit when:** a traveller reports the 400.
+    > - **Approved:** (chief)
+
+    **3. New** (a fresh Opus 5.6 designer looked at links on 2027-01-01 and would build nothing: such a link is the official page as often as not, and its site's name stands under it already):
+
+    > ### A link Shiori shows can lead to a page she hasn't read
+    > - **Kind:** known limitation.
+    > - **What the traveller sees:** she reads only the pages they typed or a search found, but may show a link to another. Its site's name stands under it. What the page says she can't tell until they tell her.
+    > - **Why:** such links are often the official page they need.
+    > - **Revisit when:** a traveller reports a link that led somewhere they didn't want.
+    > - **Approved:** (chief)
+
+- **Q-LA decided by chief (C1998 to C2001, chief's decisions, not the user's words; Fri 2027-01-01): option (a), the texts as they stand.** Undo words: with each entry in docs/limitations.md; the user is told of part 2. The question as it stood:
+  - **Q-LA, for chief: the limitation texts of row 38** (released ec9a2e83a). The build takes up "A cancelled flight's booking left in place still speaks" (C1165; undo words then: "build the cancelled state for bookings"), so that entry is no longer true. What is left of it, and what the build brings, in four parts. No words or picks of the user's are touched. Options: (a) **the texts as they stand (recommended);** (b) a further build for one booking with two rides on small models: the next idea tried on the recorded talks would have caught 3 of the 19 that stopped halfway. What waits on it: the entries in docs/limitations.md; the release can go out before, as the old entry only says less than is so.
+    **1. Replaces "A cancelled flight's booking left in place still speaks"** (chief's C1165, and its last two cases, C1175):
+
+    > ### A flight the traveller says is cancelled can still be reminded of
+    > - **Kind:** known limitation.
+    > - **What the traveller sees:** a flight, a train or another ride they said is cancelled is still reminded of where Shiori didn't mark its booking, or stopped halfway; taking it off the Itinerary and telling her once more ends it. In the plain case one write of hers is enough (test talks, 2027-01-01, on a small free model: 0 of 30 still reminded). Where one booking holds two rides, there and back or a change of planes, and only one is off, she has to take that one's plan item off: on the small model the cancelled one still reminded in 19 of 50 talks; the one that still goes was reminded of in every talk. The same goes for a single ride of more than a day, and for a booking that another ride's plan item was once linked to. Where two bookings hold the same flight, one for each traveller, annai reminds until both are marked. A cancelled dinner, tour or taxi is reminded of while its plan item stays; where a taxi's item links no booking and she only deletes the item, it is reminded of from its booking, without a word to her. On an older annai, which doesn't know the word, the reminders come again.
+    > - **Why:** annai takes the word only from her or the traveller, never from a mail or a pass by itself; and where a booking doesn't say which of its rides is off, it goes on reminding rather than fall silent about one that goes.
+    > - **Revisit when:** a traveller is sent off to a cancelled ride, or a count shows her finishing it.
+    > - **Approved:** (chief)
+
+    **2. New:**
+
+    > ### Marking a booking cancelled can take off something that is still on
+    > - **Kind:** known limitation.
+    > - **What the traveller sees:** where one booking holds two rides, the other ride has no plan item linked to the booking and had none that this phone's log knows of (a trip sent by someone comes without its log), and the booking doesn't show that it goes on (it gives no later arrival, or within a day the first ride's plan item gives no end, or one plan item stands for both), marking it takes the first ride off the Itinerary, though it still goes; where the first ride has no plan item of its own on the Itinerary (it never had one, or it was written over), its reminder stops. A new ride that leaves at the very same minute as the cancelled one, written in before the mark, goes with it. None of the 445 booked rides of the kept test runs is so. And she can mark a booking they didn't name: in 1 of 610 test talks, told of a cancelled train, she marked the hotel's too and didn't say so. Its check-out and its nights, and a check-in with no plan item of its own, are then no longer on the Itinerary; a line "Cancelled · …" stands on its first day and opens the booking with its code. Where one booking holds seats for two and only one of them is cancelled, marking it silences the ride for both. Telling her, or Restore this version in its History, brings it back.
+    > - **Why:** the booking doesn't say that it holds a second ride, and nothing else does either. A word more in the result would be read at each right mark too, and a rewording had made her stop halfway in 8 of 10 talks where the words before it had not (2027-01-01).
+    > - **Revisit when:** a traveller misses a ride this way, or a count shows her marking the wrong booking more often.
+    > - **Approved:** (chief)
+
+    **3. Keeps the two other cases of the old entry:**
+
+    > ### A connection can be told to leave while the traveller is in the air
+    > - **Kind:** known limitation.
+    > - **What the traveller sees:** where only one of a flight and its connection has a plan item, the connection gets "Leave soon" while they are still in the air (3 of 12 test runs of a change of planes on Gemini 3.5 Flash-Lite, none on Claude, 2026-12-23). A booked flight that isn't the traveller's own counts too: a plan item to meet it gets no "Leave soon" before it lands.
+    > - **Why, Revisit when, Approved:** as in the old entry for these two cases (chief's decision C1175, 2026-12-23).
+
+    **4. One clause in an approved entry that becomes untrue,** "A booked ride you keep can't be silenced" (chief's C1166): "Only removing the booking does" becomes "Only removing the booking does, or telling Shiori that it is cancelled".
 - **Q-KQ answered by the user (U968, a tap on their card, 2027-01-01 02:19:10 PST, passed on by chief): option (a), "Leave it, with these figures written down (Recommended)".** The option as they saw it: "By itself Koe passes such a question on to Kokoro, so a traveller is not known to meet it. The figures go into the limitation's entry." They stand in docs/limitations.md. The question as it stood:
   - **Q-KQ, for the user (U968, on their card since 2026-12-31; chief's condition of 2026-12-16, C881): a town's name that another place shares, and Koe.** A trip with a stop titled 白山市 (Hakusan in Ishikawa) keeps Baishan's guide (Jilin, China) in its offline pack, as Chinese Wikivoyage has a page by that name and Japanese has none (the known limitation "A name two of the traveller's guide languages write alike can bring another place's guide", C881, after their pick U475). Counted on test talks on 2026-12-31: Shiori and Kokoro never told it as this town's. Koe opened no guide by itself in 16 of 16; only when the test put the guide in front of it did it tell a section of the other place's as this one's, in 5 of 32 talks, never saying it is another place. A sentence on where the place is, put before each section, didn't show an effect (3 of 32), so it isn't built. No words of theirs are dropped.
       - (a) **Leave it as it is, with these figures in the entry (recommended):** by itself Koe passes such a question on to Kokoro, so a traveller is not known to meet it.

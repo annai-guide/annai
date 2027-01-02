@@ -1,7 +1,7 @@
 /* annai service worker: offline app shell, installed plugin files, Android share target (spec §3). */
 const VERSION = '0.1.0';
 // A hash of the SHELL files, written by scripts/stamp.mjs: any change to them makes a new cache.
-const BUILD = '1a6d1ee1c6d4';
+const BUILD = '46ab72a4c664';
 const CACHE = `annai-shell-${VERSION}-${BUILD}`;
 const INBOX = 'annai-inbox';
 const PUSH_NEWS = 'annai-push';
@@ -51,6 +51,7 @@ const SHELL = [
   '/src/core/agent/budgets.js',
   '/src/core/agent/compaction.js',
   '/src/core/agent/context.js',
+  '/src/core/agent/given.js',
   '/src/core/agent/halves.js',
   '/src/core/agent/instructions.js',
   '/src/core/agent/listen.js',

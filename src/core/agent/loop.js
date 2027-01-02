@@ -58,7 +58,7 @@ import { safeHref } from '../markdown.js';
  * @typedef {{ kind: WakeKind, text: string, plugin?: string, scope?: string, photos?: SentPhoto[], heard?: import('../voice/resolve.js').Heard, gate?: string, fallbacks?: Reminder[], aloud?: boolean, window?: number,
  *   logged?: boolean, from?: 'koe' | 'kokoro', note?: string, mode?: 'append' | 'immediate', again?: boolean, at?: number, input?: boolean, why?: string,
  *   call?: { name: string, input: any }, seq?: number, forUser?: string, retold?: boolean, bare?: string, buttons?: boolean, files?: string[], titles?: string[],
- *   by?: { name: string, first: string | null, tried: boolean } | null, handed?: import('../handover.js').HandedFile[], handover?: string, recap?: string, claim?: string, chose?: boolean, typed?: boolean, fromScope?: string, turn?: string, urgent?: boolean, shown?: boolean, held?: boolean, fleeting?: boolean, line?: string, sent?: number, coming?: number }} Wake
+ *   by?: { name: string, first: string | null, tried: boolean } | null, handed?: import('../handover.js').HandedFile[], handover?: string, recap?: string, claim?: string, chose?: boolean, typed?: boolean, fromScope?: string, fromTyped?: boolean, turn?: string, urgent?: boolean, shown?: boolean, held?: boolean, fleeting?: boolean, line?: string, sent?: number, coming?: number }} Wake
  *   line: what the user sent: its id, which its `msg.held` (holdLine) and its `msg.user` both have; a file wake's, its `msg.held`'s alone;
  *   sent: when they sent it, ms by the log's clock, taken once as they send it (holdLine) and never again: its `msg.user` (`heard`) says so when it is written late
  *   (#sentLate);
@@ -68,7 +68,8 @@ import { safeHref } from '../markdown.js';
  *   by: a note's, the model that wrote it; turn: a note's, the sender's turn it came from (its wake id)
  *   handed, handover: a hand-over's files and its id (the user's message with files, handover.js): the turn that takes it carries the id;
  *   recap: what Shiori said of a trip before, written into the trip she started or opened for a hand-over; fromScope: a hand-over's copy
- *   written into another conversation, the one it came from
+ *   written into another conversation, the one it came from; fromTyped: that copy's words were typed there (typed is this conversation's box, which a failed write
+ *   gives them back to)
  *   files, titles: a file wake's paths, and what a trigger's watches are for: the screens' data for its line
  *   scope: the conversation it was meant for, set as it comes (wake: the one open then) or when it is queued, and kept: one that lands once another is open is written there (#keepFor); heard: what the microphone heard (spec §6.1); gate: what the quick-decision gate made of it;
  *   fallbacks: what annai shows and says by itself if no model answers (spec §11.3); aloud: this turn is spoken even with voice off (the user asked to hear her, spec §13); window: it was heard in the window after she spoke, so it may not be for her (it owes no answer), and that window's end (the turn it starts listens to it, #facts.until);
@@ -433,7 +434,9 @@ function checkCard(card, registry) {
     name: capped(place.name, CAPS.place), ...(words(place.address) ? { address: capped(place.address, CAPS.place) } : {}),
     ...(Number.isFinite(place.lat) && Number.isFinite(place.lng) ? { lat: place.lat, lng: place.lng } : {}),
   } : null;
-  const go = (Array.isArray(links) ? links : []).filter((l) => webLink(l) && l.url.length <= CAPS.url).slice(0, CAPS.buttons)
+  // A `"` with `}` or nothing after it is the end of her own call: a small model writes it on into the address, with what follows.
+  const go = (Array.isArray(links) ? links : []).map((l) => (typeof l?.url === 'string' ? { ...l, url: l.url.replace(/^([^"]*)"(?:}.*)?$/s, '$1') } : l))
+    .filter((l) => webLink(l) && l.url.length <= CAPS.url).slice(0, CAPS.buttons)
     .map((l) => ({ label: capped(words(l.label) ? l.label : l.url, CAPS.label), url: l.url }));
   const tap = (Array.isArray(choice) ? choice : []).filter((c) => words(c) && c.length <= CAPS.label).slice(0, CAPS.buttons);
   const shown = {
@@ -1624,8 +1627,8 @@ export class Agent {
     return out;
   }
 
-  /** A note of Kokoro's for the user waits for a turn, or the running turn still owes one: a line of hers made without it doesn't tell it. */
-  get holdsNote() { return this.#noteOwed() || this.#queue.some(isForUser); }
+  /** A note of Kokoro's for the user waits for a turn, or the running turn still owes one: a line of hers made without it doesn't tell it. A card's ask that waits is annai's own, no such note. */
+  get holdsNote() { return this.#noteOwed() || this.#queue.some((w) => isForUser(w) && w.why !== 'card'); }
 
   /** A note of the other half's waits for a turn, or the running turn has taken one since it last told that half. */
   get untold() { return this.#queue.some((w) => w.kind === 'note') || this.kinds.slice(this.#facts.toldAt).includes('note'); }
@@ -1695,7 +1698,7 @@ export class Agent {
   /**
    * What the user typed or sent to a live session (K5), written as a turn writes it, photos as request copies.
    * @param {string} text @param {SentPhoto[]} photos
-   * @param {{ chose?: boolean, claim?: string, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string, sent?: number }} [o] chose: a tap on a live ask's buttons; claim: "This was for Shiori"; handed, handover: a hand-over;
+   * @param {{ chose?: boolean, claim?: string, typed?: boolean, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string, sent?: number }} [o] chose: a tap on a live ask's buttons; claim: "This was for Shiori"; typed: in the type box; handed, handover: a hand-over;
    *   scope: the conversation it was sent in; null, nothing written, when another is loaded as it is written; line, sent: its held copy's id and when they sent it (holdLine)
    */
   async logUser(text, photos, o = {}) {
@@ -1990,10 +1993,13 @@ export class Agent {
     return at !== undefined && this.#stamp(scope) - at >= LATE_MS ? isoInZone(at, this.timeZone()) : '';
   }
 
-  /** What a line's `msg.user` keeps of it: lineIs, and when they sent it, if that is long ago. @param {{ line?: string, coming?: number, sent?: number }} x @param {string} [scope] */
+  /**
+   * What a line's `msg.user` keeps of it: lineIs, that it was typed in the box, here or where a move took it from (given.js), and when they sent it, if that is
+   * long ago. @param {{ line?: string, coming?: number, sent?: number, typed?: boolean, fromTyped?: boolean }} x @param {string} [scope]
+   */
   #lineAs(x, scope = this.scope) {
     const sent = this.#sentLate(x.sent, scope);
-    return { ...lineIs(x), ...(sent ? { sent } : {}) };
+    return { ...lineIs(x), ...(x.typed || x.fromTyped ? { typed: true } : {}), ...(sent ? { sent } : {}) };
   }
 
   /** What annai tells her, after its words for a restart or a Try again, of when the user's last line was sent, once that is long ago (#sentLate). @param {number | undefined} at @param {string} scope */
