@@ -632,7 +632,7 @@ export class Agent {
    * since. @type {Map<string, 'cut' | 'closed'>}
    */
   #leftOwing = new Map();
-  /** The call running: whether it is her reply's last but sleep, and talks to the user (speak, ask, wait: saying or listening). Not last where a failed call holds her turn: an open then pauses it, and she reads the error on return. */
+  /** The call running: whether it is her reply's last but sleep, and talks to the user (speak, ask, wait: saying or listening). Her line doesn't count as last where a failed call holds her turn, so that an open doesn't let it go as one waiting on them: she reads the error on return. Her question and her wait count as ever. */
   #running = /** @type {{ last: boolean, talks: boolean } | null} */ (null);
   /** Her question was put to the user in the reply running and waited on (ask): what it gives back is the user's answer, which a sleep in that reply doesn't end the turn on. */
   #asked = false;
@@ -3338,7 +3338,7 @@ export class Agent {
         // Held only while her turn goes on: a held note, or her own words with the voice off, her sleep then ended reached no one. Behind Koe her card goes up
         // itself, so it is held as her words and cards are with the voice off.
         const unsent = broke && (direct() ? ['speak', 'show', 'ask'] : this.#behindKoe ? [...NOTES, 'show'] : ['tell_koe']).includes(c.name) && (!sleeping || goesOn);
-        this.#running = { last: !goesOn && !ordered.slice(i + 1).some((/** @type {any} */ x) => x.name !== 'sleep'), talks: TALKS.includes(c.name) };
+        this.#running = { last: !(goesOn && c.name === 'speak') && !ordered.slice(i + 1).some((/** @type {any} */ x) => x.name !== 'sleep'), talks: TALKS.includes(c.name) };
         const output = await this.#runCall(c, tools, { wakeId, signal: abort.signal, model, sleeping, providerOff: via.off, more, asks, last: i === ordered.length - 1, reads, awake, unsent });
         this.#running = null;
         if (breaks(c.name, Boolean(output.isError))) broke = true;

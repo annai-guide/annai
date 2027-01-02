@@ -3914,6 +3914,21 @@ test('one Shiori, voice on: another conversation opened while she listens beside
   assert.deepEqual([(await k.events(['paused'])).length, (await k.events(['file.write'])).filter((/** @type {any} */ e) => e.actor === 'shiori').map((/** @type {any} */ e) => e.data.path)], [1, ['/notes/flight.md']]);
 });
 
+test('one Shiori, voice on: her question or her wait beside a failed call still lets the turn go when another conversation is opened', async (t) => {
+  useClock(t);
+  for (const call of [{ name: 'ask', input: { question: 'Which hotel was it?', options: ['The first', 'The second'] } }, { name: 'wait', input: { seconds: 60 } }]) {
+    const k = await agentKit([[{ toolCalls: [refused, call] }, sleep]], { voice: {} });
+    const here = k.trip;
+    k.agent.send('Our flight.');
+    await until(() => k.agent.state.name === 'listening');
+    await k.agent.open(await createTrip(k.ws, { title: 'Kyoto' }));
+    await idleAtOnce(k);
+    await k.agent.open(here);
+    await idleAtOnce(k);
+    assert.deepEqual([(await k.events(['paused'])).length, k.requests.length], [0, 1], call.name);
+  }
+});
+
 test('one Shiori, voice on: a question beside a failed call is heard and answered', async (t) => {
   useClock(t);
   const k = await agentKit([[beside('Two places. Which one?'), say('The first it is.')]], { voice: { speechIn: ['m-hear'], hears: ['the first one'] } });
