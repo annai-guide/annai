@@ -630,12 +630,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** a clip played whole ends only when the player says so. Ending it at the pause was built and held back (2027-01-01): where the phone would have played it on, annai would fall silent and ask for a tap.
 - **Revisit when:** the check on an iPhone (docs/progress/your-checks.md, 6) says what the phone does.
 
-### With the microphone on, a reminder that waits behind annai's voice can end on a silent card
-- **Kind:** deferred (planned for the next version, 2027-01-01).
-- **What the traveller sees:** in a live talk with the microphone on, "Leave soon" comes while annai says a piece; when annai's next piece begins before she has said it, the reminder stands on a card and isn't said aloud. With the microphone off it waits and is said after the piece.
-- **Why:** with the microphone on, the note goes into the session at once, and her answer then waits behind annai's voice, where the next piece cuts it.
-- **Revisit when:** it is built next: the note waits for annai's voice there too.
-
 ### With Koe · Live, a line sent just before her goodbye is answered late, by Kokoro
 - **Kind:** known limitation.
 - **What the traveller sees:** they type "Good night", then one more line or a tap on a card's button before her goodbye has reached the phone (longest on a weak signal), or in the instant it is being written down: she says good night and the live voice closes. Kokoro nearly always answers that line (27 of 27 in test talks, 2027-01-02), 3 to 15 s later, in a live session opened for it, whose microphone then listens for 8 s, as for any note of his. If he takes the line as answered, nothing says so, and they send it again. Words they say aloud in that moment reach him only if they had been written down by the close; else they are lost. A line sent while her goodbye sounds she answers herself; the phone then stays in its recording mode until that session closes, 30 s of quiet later by default, so a car's radio, or music they start again by hand, may come back only then (by reading, not tried on a phone).
