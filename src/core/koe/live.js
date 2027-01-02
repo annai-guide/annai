@@ -99,7 +99,7 @@ export const HOLD_MS = 1200;
 /** Her waiting voice starts once the microphone has been quiet this long, or this much past the wait, whatever it hears. */
 const STILL_MS = 100;
 const CAP_MS = 1000;
-/** The quiet spell ran out on a run the detector still holds: it looks again after this. */
+/** A time ran out (the quiet spell, a tap's floor) on speech the microphone still holds: it looks again after this. */
 const HELD_LOOK_MS = 250;
 
 /**
@@ -306,8 +306,8 @@ export class LiveKoe {
   #lapsed = false;
   /**
    * The urgent note (immediate) last come, until her voice begun after it went in has played out, or a cap passes (URGENT_S with no sound
-   * of hers, URGENT_MAX_S however long she talks), or a tap or a close: a bound, never matching her turns to the note, so no turn end can
-   * leave it stuck. Meanwhile, with a session there or her voice still playing, the microphone is deaf, so music can't cut her, and what waits holds behind it;
+   * of hers, URGENT_MAX_S however long she talks), or a tap, a close, or their turn in a tap's floor (#activity): a bound, never matching her turns to the note, so no turn end can
+   * leave it stuck. Meanwhile, with a session there or her voice still playing, the microphone is deaf (but in that floor), so music can't cut her, and what waits holds behind it;
    * else, while it connects again, they are heard, their turn ending before the note goes in (#now).
    * sent: when it went in (0: not yet); spoke: her voice begun since has started, and the provider hasn't cut it off for a later input (#on); timer: the cap now running.
    * @type {Mark | null}
@@ -405,13 +405,14 @@ export class LiveKoe {
    * The dock's state, as a half's (spec §16.3). Until a tap's open settles she is "opening", never asleep, and Listening (the cue to speak) comes
    * only once the microphone hears; a session opening to speak (a note, a typed line) shows her thinking (drive 3, D5), with Thinking… in the sign beside
    * its Stop (State.work). A turn the user cut isn't thinking: its rest may still come from a provider that has no cut.
+   * In a tap's floor (#holdForUser), with a microphone open or opening, what waits doesn't show: it is theirs to speak.
    * @returns {import('../agent/loop.js').State}
    */
   get view() {
     const ready = this.#readying ? 'opening' : 'thinking';
     const rest = this.#readying ? 'opening' : this.state === 'open' && !this.#s && this.#notes.length ? 'thinking' : 'sleeping'; // it connects again, and what waits is to be answered
     const name = this.state === 'opening' ? ready : this.state === 'closed' ? rest : this.#sounding ? 'speaking'
-      : this.#input?.active ? 'hearing' : (this.#t && !this.#t.cut) || this.#pending || this.#queue.length || this.#urgent || this.#looksUp ? 'thinking' : this.#input && !this.listening ? ready
+      : this.#input?.active ? 'hearing' : !(this.#hearFirst && (this.#input || this.#readying)) && ((this.#t && !this.#t.cut) || this.#pending || this.#queue.length || this.#urgent || this.#looksUp) ? 'thinking' : this.#input && !this.listening ? ready
         : this.listening ? (this.#ignoring ? 'ignoring' : 'listening') : rest;
     return { name, label: LABELS[name], ...(name === 'thinking' ? { work: t`Thinking…` } : {}) };
   }
@@ -937,6 +938,7 @@ export class LiveKoe {
       this.#notIgnoring();
       return 'listening';
     }
+    if (this.#hearFirst) this.#changed(); // the floor shows at once (view), with the microphone open too
     if (this.listening || this.#input || this.#readying) return 'listening'; // one tap, one microphone
     if (!this.c.voice?.on) return 'typing';
     this.#lift();
@@ -982,21 +984,24 @@ export class LiveKoe {
   }
 
   /**
-   * The user gets the floor first after a tap: what waits (Kokoro's notes, a reminder, annai's lines) goes in, and a line of hers that waits to sound begins (#mayPlay), once their first turn has ended, or 2 s pass
-   * with no speech (#heardFirst), room for a first word without holding a note long (the user's pick, 2026-11-12, "Wait for you, briefly"). They run from the tap, from when the session a tap waits for is
-   * up, and once more from when its microphone hears them: a microphone that never opens holds nothing longer, and one slower than 2 s finds a note that waited at the tap already gone in.
+   * The user gets the floor first after a tap: what waits (Kokoro's notes, a reminder, annai's lines) goes in once their first turn has ended, or 2 s pass with no speech (#heardFirst), room for a first word
+   * without holding a note long (the user's pick, 2026-11-12, "Wait for you, briefly"). A line of hers that waits to sound begins only if they say nothing (#mayPlay): one they speak over is written. Speech held
+   * as the 2 s end, not yet a turn, keeps the floor: begun past it, their turn would drop that line, neither said nor written. They run from the tap, from when the session a tap waits for is up, and once more
+   * from when its microphone hears them: a microphone that never opens holds nothing longer, and one slower than 2 s finds a note that waited at the tap already gone in.
    */
-  #holdForUser() {
+  #holdForUser(ms = 2 * Math.max(500, this.c.secondMs ?? 1000)) {
     clearTimeout(this.#hearFirst);
-    this.#hearFirst = setTimeout(() => this.#heardFirst(), 2 * Math.max(500, this.c.secondMs ?? 1000));
+    this.#hearFirst = setTimeout(() => (this.#input?.hearing ? this.#holdForUser(HELD_LOOK_MS) : this.#heardFirst()), ms);
   }
 
-  /** The user's first turn after a tap ended, or never began: what was kept goes in. */
+  /** The user's first turn after a tap ended, or never began: what was kept goes in, and the dock is told (view). */
   #heardFirst() {
     if (!this.#hearFirst) return;
     clearTimeout(this.#hearFirst);
     this.#hearFirst = null;
     this.#idle();
+    // A line of hers ready to begin tells it itself (#later): told first, the dock would flash Thinking… before her voice.
+    if (!(this.#pending && this.#mayPlay(this.#pending))) this.#changed();
   }
 
   /**
@@ -1201,7 +1206,7 @@ export class LiveKoe {
 
   /**
    * Urgent (an immediate note, an urgent watch's trigger): said now, whole, before anything that waits (a session it opens lets nothing
-   * else in first); the microphone is deaf until she has said it, or the cap. @param {string} text @param {string} why
+   * else in first); the microphone is deaf until she has said it, or the cap, but in a tap's floor. @param {string} text @param {string} why
    * @param {(Wake & { line?: string }) | null} [owed] a note for the user, which Koe owes them; a watch's wake: owed for its reminders, else hers to say (#went)
    * @param {boolean} [told] annai's own line, which the log holds none of
    * @param {boolean} [replaces] Kokoro's immediate note: it replaces Kokoro's notes, in flight and still waiting (the user's pick, "Urgent replaces it")
@@ -1230,7 +1235,7 @@ export class LiveKoe {
         // It cuts in on what is in flight as the user does, before it goes in itself (#went): a silent card where she hadn't said it whole. Kokoro's own
         // immediate note replaces Kokoro's note in flight instead (the user's pick, 2026-11-12), only now that it goes in: a close meanwhile hands that one on.
         this.#moveOn();
-        // An answer of hers that still waits to sound is written (only the user going on lets one go unwritten, §10.8), but her line for a note of Kokoro's, which his own urgent one replaces.
+        // An answer of hers that still waits to sound is written (only the user going on lets one go unwritten, and not by speaking in a tap's floor, §10.8), but her line for a note of Kokoro's, which his own urgent one replaces.
         cut = this.#cutIn(false, replaces, !replaces || !this.#owed.sent.some((w) => w.kind === 'note'));
         // The connection gone: it goes in first once the next session is up, as into one it opens (the mark holds what waits: #idle).
         for (; !this.#s && mine(); cut = {}) await this.#change();
@@ -1296,7 +1301,7 @@ export class LiveKoe {
    * voice stops, and the provider cuts its turn, one with no word yet too, so it never starts over what comes. @param {boolean} [begins] the
    * user's spoken start (#whole) @param {boolean} [replaces] Kokoro's immediate note: Kokoro's own note in flight is neither finished nor shown (the
    * user's pick; tell_koe tells Kokoro so), and only that: annai's reminder in flight is shown as for any cut @param {boolean} [keep] what waits to sound
-   * is written, not let go (annai cuts in: giveWay, its urgent reminder). With the connection gone it always is: it had all arrived, and the drop would have written it (#closed)
+   * is written, not let go (annai cuts in: giveWay, its urgent reminder; their words in a tap's floor). With the connection gone it always is: it had all arrived, and the drop would have written it (#closed)
    * @returns {{ playedMs?: number }}
    */
   #cutIn(begins = false, replaces = false, keep = false) {
@@ -1563,6 +1568,8 @@ export class LiveKoe {
         // The user's turn begins: it cuts in (#cutIn), and nothing is asked: anything sent now gets a whole answer beside theirs. In the floor a tap gave them, a line of hers that waited it out is
         // written: it answers what they had asked before the tap, not the words they go on with now.
         cut = this.#cutIn(true, false, this.#hearFirst !== null);
+        // Their turn ends the mark of something urgent (one begins under it only in that floor), which would else deafen the microphone as the floor ends. With no connection it deafens nothing, and keeps what waits in order.
+        if (this.#s) this.#unmark();
       }
       this.#flushHeard(false);
       const before = this.#hear;

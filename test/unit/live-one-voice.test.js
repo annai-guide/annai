@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { standInPage } from './page-kit.js';
 import { until, idleAtOnce } from './agent-kit.js';
 import { liveKit, soon, tone, say, lives, got } from './koe-live-kit.js';
+import { clip, quiet, cat } from './voice-kit.js';
 import { textsIn, wait, shown } from './live-flight-kit.js';
 import { spokenNo } from '../../src/core/agent/spoken-yes.js';
 import { updateAppSettings } from '../../src/core/settings.js';
@@ -585,14 +586,17 @@ const GARDEN = { watch: 'plan:garden:near', text: 'Next is the garden.', prepare
 const PIER = { watch: 'plan:pier:near', text: 'Next is the pier.', prepared: { path: '/trip/plan/pier.json', title: 'Pier' } };
 /** @param {any} k @param {boolean} [urgent] */
 const ferry = (k, urgent = false) => void k.agent.wake({ kind: 'trigger', text: 'Leave soon: the ferry.', fallbacks: [{ watch: 'ferry', text: FERRY_CARD }], ...(urgent ? { urgent: true } : {}) });
-/** A talk at rest, its microphone open, or a typed one with none. @param {{ mic?: boolean, playMs?: number }} [o] @returns {Promise<any>} */
-async function talk({ mic = true, playMs = 6000 } = {}) {
+/**
+ * A talk at rest, its microphone open, or a typed one with none. before: what she does with their turns ahead of the one she answers; ferryMs: how late her
+ * line on the reminder comes. @param {{ mic?: boolean, playMs?: number, before?: any[], ferryMs?: number }} [o] @returns {Promise<any>}
+ */
+async function talk({ mic = true, playMs = 6000, before = [], ferryMs = 1000 } = {}) {
   /** @type {any} */
   let turn;
   const made = { audio: tone(0.5), delayMs: 1000 };
-  const answers = /** @type {[RegExp, any][]} */ ([[/Leave soon/, { said: FERRY_SAID, ...made }], [/Where do we park/, { said: PARK_SAID, ...made }], [/annai has just said/, ALREADY]]);
+  const answers = /** @type {[RegExp, any][]} */ ([[/Leave soon/, { said: FERRY_SAID, ...made, delayMs: ferryMs }], [/Where do we park/, { said: PARK_SAID, ...made }], [/annai has just said/, ALREADY]]);
   const onText = /** @type {any} */ ({ match: { test: (/** @type {string} */ s) => Boolean((turn = answers.find(([re]) => re.test(s))?.[1])) }, get turn() { return turn; } });
-  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, { heard: 'Where can we eat?', said: CAFE, ...made }], { pace: 1, agent: { secondMs: 1000 }, voice: { playMs }, server: { onText } });
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, ...before, { heard: 'Where can we eat?', said: CAFE, ...made }], { pace: 1, agent: { secondMs: 1000 }, voice: { playMs }, server: { onText } });
   await k.voice.unlock();
   if (mic) {
     k.agent.tap();
@@ -614,6 +618,18 @@ const tapAndAsk = async (k) => {
 };
 /** @param {any} k */
 const heard = async (k) => (await k.events(['heard'])).map((/** @type {any} */ e) => e.data.text);
+/** Sound into the microphone at the pace it is recorded, 20 ms at a time, so that time passes in their turn as it does on a phone. @param {any} k @param {...Float32Array} parts */
+const speak = async (k, ...parts) => {
+  const pcm = cat(...parts);
+  const from = Date.now();
+  for (let i = 0; i < pcm.length; i += 320) {
+    const left = from + (i + 320) / 16 - Date.now();
+    if (left > 0) await wait(left);
+    k.platform.mic.feed(pcm.subarray(i, i + 320), 16_000);
+  }
+};
+/** Why each of their turns ended. @param {any} k */
+const ends = async (k) => (await k.events(['live.turn'])).map((/** @type {any} */ e) => e.data.end);
 
 for (const [what, comes, words] of /** @type {[string, (k: any) => unknown, string][]} */ ([
   ['a reminder', (k) => ferry(k), FERRY_SAID],
@@ -705,22 +721,81 @@ test("her answer to what they typed waits for annai's voice, and they tap to ask
   }
 });
 
-test("they tap over annai's voice, and something urgent comes before they speak: they are heard and answered all the same, and it stands on a silent card", async () => {
+// Their question runs past the 2 s, with a pause in it that ends their first turn after them: the mark of what was urgent must not deafen the microphone then.
+test("they tap over annai's voice, and something urgent comes before they speak: they are heard to the end and answered, and it stands on a silent card", async () => {
   const k = await talk();
   try {
     void k.voice.say(PIECE);
     await wait(500);
     k.agent.tap();
-    await wait(300);
-    ferry(k, true);
-    await wait(700);
-    await say(k, 'where-eat');
+    setTimeout(() => ferry(k, true), 300);
+    await speak(k, quiet(1), await clip('where-eat'), quiet(0.9), await clip('where-lunch'), quiet(1));
     await soon(async () => (await aloud(k)).includes(CAFE), 10_000);
-    assert.deepEqual([await heard(k), (await aloud(k)).slice(1), await shown(k)], [['Where can we eat?'], [CAFE], [[FERRY_CARD, false]]]);
+    assert.deepEqual([await ends(k), (await aloud(k)).slice(1), await shown(k)], [['pause', 'pause'], [CAFE], [[FERRY_CARD, false]]]);
   } finally {
     await k.done();
   }
 });
+
+test("they tap over annai's voice, something urgent comes, and a sound of the room is let go before they ask: their question is heard and answered", async () => {
+  const k = await talk({ before: [{ delayMs: 1000 }] }); // she lets the room's sound go, saying nothing
+  try {
+    void k.voice.say(PIECE);
+    await wait(500);
+    k.agent.tap();
+    setTimeout(() => ferry(k, true), 300);
+    // 0.75 s of someone else's talk 0.7 s after the tap; their question 3.6 s after the urgent one.
+    await speak(k, quiet(0.7), (await clip('where-eat')).subarray(0, 12_000), quiet(2.45), await clip('where-lunch'), quiet(1));
+    await soon(async () => (await aloud(k)).includes(CAFE), 10_000);
+    assert.deepEqual([await ends(k), (await aloud(k)).slice(1), await shown(k)], [['pause', 'pause'], [CAFE], [[FERRY_CARD, false]]]);
+  } finally {
+    await k.done();
+  }
+});
+
+// Their first word as the 2 s end: speech the microphone holds, not yet a turn, keeps the floor. Else her waiting answer was dropped when the turn began.
+test("her answer to what they typed waits for annai's voice, and their first word comes as their 2 s end: they are heard, and the answer is written or said", async () => {
+  const k = await talk();
+  try {
+    void k.voice.say(PIECE);
+    await wait(200);
+    k.agent.send(PARK);
+    await wait(2200);
+    k.agent.tap();
+    await speak(k, quiet(1.85), await clip('where-lunch'), quiet(1));
+    await soon(async () => (await aloud(k)).includes(CAFE), 10_000);
+    assert.ok((await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === PARK_SAID), 'the answer that waited');
+  } finally {
+    await k.done();
+  }
+});
+
+// The dock in the floor: what waits behind it doesn't show, and is told to the dock where the floor begins and ends.
+for (const [what, urgent, states] of /** @type {[string, boolean, string[]][]} */ ([
+  ['Listening until she begins', false, ['thinking', 'listening', 'speaking']],
+  ['something urgent comes whose line is still to come as the 2 s end: Thinking… from then', true, ['thinking', 'listening', 'thinking', 'speaking']],
+])) {
+  test(`they tap over annai's voice with a line of hers waiting (${what})`, async () => {
+    const k = await talk({ ferryMs: 3500 });
+    try {
+      void k.voice.say(PIECE);
+      await wait(200);
+      k.agent.send(PARK);
+      await wait(2200); // her answer is here, and waits
+      const seen = [k.agent.state.name];
+      k.agent.on('state', (/** @type {any} */ s) => { if (s.name !== seen.at(-1)) seen.push(s.name); });
+      k.agent.tap();
+      assert.deepEqual(seen, ['thinking', 'listening'], 'at once');
+      if (urgent) setTimeout(() => ferry(k, true), 300);
+      // Told as their 2 s end, not only when what she says comes: her line on the urgent one is over a second later.
+      await until(() => seen.length > 2, 3000);
+      await until(() => seen.includes('speaking'), 10_000);
+      assert.deepEqual(seen.slice(0, states.length), states);
+    } finally {
+      await k.done();
+    }
+  });
+}
 
 test("her first word comes while the phone still reads the words of a piece's card: annai begins with her voice silent", async () => {
   const k = await talk({ playMs: 1000 });
