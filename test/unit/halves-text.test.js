@@ -83,6 +83,14 @@ test("a tell_koe written after a failed call of the same reply: with voice off t
   }
 });
 
+test("voice off, a card of Koe's refused beside its wait, where Kokoro tells the user itself: the wait doesn't end Koe's turn, so it reads the error", async (t) => {
+  useClock(t);
+  const k = await slowKit([[REPLY]], { koe: { type: [goesOn(['show', {}], ['tell_kokoro', { text: 'Is Nepenthe open?' }], ['wait', { seconds: 30 }]), sleep] } });
+  k.agent.send('Is Nepenthe open?');
+  await idleAtOnce(k);
+  assert.deepEqual([k.sent['model-koe'].length, await results(k, 'koe', 'wait')], [2, ['Kokoro tells the user itself.']]);
+});
+
 test('voice on, his speak or his question after a failed call of the same reply is held as a tell_koe is: Koe gets no note of it, only what he says once he has seen the error', async (t) => {
   useClock(t);
   for (const [tool, input] of /** @type {[string, any][]} */ ([['speak', { text: 'Filed.' }], ['ask', { question: 'Filed. Add it to the plan?', options: ['Yes', 'No'] }]])) {
