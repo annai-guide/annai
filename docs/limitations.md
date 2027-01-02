@@ -636,6 +636,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** with the microphone on, the note goes into the session at once, and her answer then waits behind annai's voice, where the next piece cuts it.
 - **Revisit when:** it is built next: the note waits for annai's voice there too.
 
+### With Koe · Live, a line sent just before her goodbye is answered late, by Kokoro
+- **Kind:** known limitation.
+- **What the traveller sees:** they type "Good night", then one more line or a tap on a card's button before her goodbye has reached the phone (longest on a weak signal), or in the instant it is being written down: she says good night and the live voice closes. Kokoro nearly always answers that line (27 of 27 in test talks, 2027-01-02), 3 to 15 s later, in a live session opened for it, whose microphone then listens for 8 s, as for any note of his. If he takes the line as answered, nothing says so, and they send it again. Words they say aloud in that moment reach him only if they had been written down by the close; else they are lost. A line sent while her goodbye sounds she answers herself; the phone then stays in its recording mode until that session closes, 30 s of quiet later by default, so a car's radio, or music they start again by hand, may come back only then (by reading, not tried on a phone).
+- **Why:** no provider says which line a reply answers. Two rounds of guessing it at her goodbye each left a microphone on after "Stop listening".
+- **Revisit when:** a traveller reports it, or a provider marks which input a reply answers.
+- **Approved:** 2027-01-02, chief's decision C2061 (not the user's words), Q-LF; undo: "after a good night, the session Kokoro's answer opens turns no microphone on".
+
 ### With Koe · Live, annai's voice cutting her in a moment the session can't be told leaves Gemini making the cut answer to its end
 - **Kind:** known limitation.
 - **What the traveller sees:** rarely (a piece, by itself or by Say it, annai's card question or a Test in Settings cuts her while an urgent note is not yet answered, a lookup of that turn runs, or what she says after a lookup is still due), a note of Kokoro's waits until Gemini has finished making the answer nobody hears, up to its length.
