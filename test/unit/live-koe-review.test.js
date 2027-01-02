@@ -128,10 +128,7 @@ test('item 3 (probe A3): a close while listen() waits opens no microphone and th
     assert.ok(!k.platform.log.includes('mic open'), JSON.stringify(k.platform.log));
     assert.equal(k.agent.live.listening, false);
     assert.deepEqual(rejections, []);
-    // A trigger whose session closes as its microphone opens (the quiet spell, say).
-    k.agent.send('x');
-    await until(() => k.agent.live.state === 'open', 3000);
-    await idleAtOnce(k);
+    // A trigger whose session, which it opens itself, closes as its microphone opens (the quiet spell, say).
     const listen = k.agent.live.listen.bind(k.agent.live);
     k.agent.live.listen = async () => { k.agent.live.close('quiet'); return listen(); };
     await k.agent.wake({ kind: 'trigger', text: 'Sunset in 30 minutes', fallbacks: [{ watch: 'sun', text: 'Sunset at 18:40' }] });

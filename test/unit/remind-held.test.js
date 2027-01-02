@@ -1389,8 +1389,8 @@ for (const [mode, koe] of /** @type {[string, any][]} */ ([[' (Koe on a chat mod
 // session (no microphone) used to send the wake in while the wake's own wait was still for the microphone to start, and the typed line cut in on it, which showed it
 // (a silent card and its entry); voice then went off before the microphone had started, the wake's wait ended with the close, and #live placed a second copy: two
 // entries (on fea9ac9d9 and 4fb14e7d2). Now nothing waiting goes in until the microphone has started (#idle), so the close finds the wake still waiting and #live
-// places it, once. The first assertion pins the gate: the typed line alone is in the session while the microphone starts (the outcome below is the same without it, the
-// session's copy being cut and placed once). (#go's own check, that an item already out of its list is never placed again, is Start fresh's: the notes it shows itself, below.)
+// places it, once. In a talk they typed into, the microphone that starts is their tap's: a note opens none there. The gate itself is pinned by the recap's rows below and
+// by the one after them. (#go's own check, that an item already out of its list is never placed again, is Start fresh's: the notes it shows itself, below.)
 for (const [mode, koe] of /** @type {[string, any][]} */ ([[' (Koe on a chat model)', { koe: { type: [asleep, asleep, asleep] } }], [' (no Koe model)', {}]])) {
   test(`Koe live: a typed line and a watch's wake on one connecting session, and voice goes off while the microphone starts: its reminder is shown once${mode}`, async () => {
     const k = await liveKit([{ said, audio: tone(1) }], { pace: 1, ...koe });
@@ -1401,13 +1401,14 @@ for (const [mode, koe] of /** @type {[string, any][]} */ ([[' (Koe on a chat mod
       const conn = slowConnection(k);
       k.agent.send('Hello there');
       await until(conn.reached, 30_000);
+      k.agent.tap(); // the microphone
       k.agent.wake(train());
       await until(() => k.agent.live.owing, 30_000);
       conn.open();
       await until(mic.asked, 30_000);
       await soon(async () => texts(k).length > 0); // the typed line is in
       await settled();
-      assert.deepEqual(texts(k), ['[typed] Hello there'], 'the typed line alone: the wake waits for the microphone'); // what pins the gate: without it the wake goes in here too
+      assert.deepEqual(texts(k), ['[typed] Hello there'], 'the typed line alone: the wake waits for the microphone');
       await voiceOff(k);
       await until(() => k.agent.live.state === 'closed', 30_000); // the close has come, with the microphone still starting
       mic.open();
@@ -1439,6 +1440,7 @@ for (const [mode, koe] of /** @type {[string, any][]} */ ([[' (Koe on a chat mod
         const conn = slowConnection(k);
         k.agent.send('Hello there');
         await until(conn.reached, 30_000);
+        k.agent.tap(); // the microphone
         k.agent.wake(RECAP);
         await settled();
         conn.open();
