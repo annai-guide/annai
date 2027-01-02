@@ -986,7 +986,7 @@ export class LiveKoe {
   /**
    * The user gets the floor first after a tap: what waits (Kokoro's notes, a reminder, annai's lines) goes in once their first turn has ended, or 2 s pass with no speech (#heardFirst), room for a first word
    * without holding a note long (the user's pick, 2026-11-12, "Wait for you, briefly"). A line of hers that waits to sound begins only if they say nothing (#mayPlay): one they speak over is written. Speech held
-   * as the 2 s end, not yet a turn, keeps the floor: past it, something urgent would have the microphone deaf at their first word, and their turn would drop a line of hers begun then, neither said nor written. They
+   * as the 2 s end, not yet a turn, keeps the floor: past it, something urgent would have the microphone deaf at their first word, and their turn would drop a line of hers that still waits, neither said nor written. They
    * run from the tap, from when the session a tap waits for is up, and again once its microphone hears them: one that never opens holds nothing longer, one slower than 2 s finds a note that waited at the tap gone in.
    */
   #holdForUser(ms = 2 * Math.max(500, this.c.secondMs ?? 1000)) {
