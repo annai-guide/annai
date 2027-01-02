@@ -199,9 +199,8 @@ const workWords = (w, up, rate) => {
 };
 /** Shiori's lines: each names the model that wrote it (data.by). */
 const LINES = new Set(['out.speak', 'out.show', 'out.ask', 'note']);
-/** The way out where nothing listens: voice off, or voice on with no microphone to be had. */
-const OR_SLEEP = /* en */ 'Call sleep if you have nothing left to do, also when you asked them something.';
-export const SPEAK_RESULT = /* en */ `Shown on screen. Voice is off, so nothing listens: what they type next wakes you. ${OR_SLEEP}`;
+const SLEEP_IF_DONE = /* en */ 'Call sleep if you have nothing left to do, also when you asked them something.';
+export const SPEAK_RESULT = /* en */ `Shown on screen. Voice is off, so nothing listens: what they type next wakes you. ${SLEEP_IF_DONE}`;
 /** What Start fresh did: done; nothing, no line yet; already, none since the last fresh start; opening, the conversation still opens. @typedef {'done' | 'nothing' | 'already' | 'opening'} Fresh */
 
 /** Kokoro's notes that aren't for the user: Koe hears them, and may end quietly. */
@@ -632,7 +631,7 @@ export class Agent {
    * since. @type {Map<string, 'cut' | 'closed'>}
    */
   #leftOwing = new Map();
-  /** The call running: whether it is her reply's last but sleep, and talks to the user (speak, ask, wait: saying or listening). Her line doesn't count as last where a failed call holds her turn, so that an open doesn't let it go as one waiting on them: she reads the error on return. Her question and her wait count as ever. */
+  /** The call running: whether it is her reply's last but sleep, and talks to the user (speak, ask, wait: saying or listening). Not last for her line where a failed call holds her turn, so an open doesn't take it as waiting on them: she reads the error on return. */
   #running = /** @type {{ last: boolean, talks: boolean } | null} */ (null);
   /** Her question was put to the user in the reply running and waited on (ask): what it gives back is the user's answer, which a sleep in that reply doesn't end the turn on. */
   #asked = false;
@@ -984,7 +983,7 @@ export class Agent {
    *   moved: the user chose to carry on in this trip on annai's card (open_trip), so the turn it cuts is let go, not owed where it was
    */
   open(trip, o = {}) {
-    // Waiting on the user: her reply's last call but sleep says something to them or listens (not her line where a failed call holds her turn: #running), or annai's card waits (whatever follows it).
+    // Waiting on the user: her reply's last call but sleep says something to them or listens (#running has the exception), or annai's card waits (whatever follows it).
     // Read before the ear closes and the halt answers it; "Let me check." listening before a search still has work to do.
     const waiting = Boolean(this.#pending?.ask || (this.#running?.last && (this.#running.talks || this.#pending)));
     this.#closeEar();
@@ -4483,7 +4482,7 @@ export class Agent {
       return `${lead}${wrote.said}`;
     }
     /* en */
-    if (got.deaf) return `${lead}annai couldn't listen: ${got.deaf} What they type next wakes you. ${OR_SLEEP}`;
+    if (got.deaf) return `${lead}annai couldn't listen: ${got.deaf} What they type next wakes you. ${SLEEP_IF_DONE}`;
     /* en */
     if (got.note) return `${lead}${got.note === 'koe' ? 'Koe' : 'Kokoro'}: see the note below.`;
     if (got.due) return `${lead}${DUE[got.due]} ${this.#half.name === 'koe' ? STILL.koe : STILL.user}`;
