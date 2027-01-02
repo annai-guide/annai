@@ -929,11 +929,8 @@ export class LiveKoe {
       this.#ready(this.listen(true));
       return 'cut';
     }
-    // Her goodbye, all made and only waiting for annai's voice (closeSoon), is none of those, and would be said over the floor they just took: written, not said. What else waits gives them the floor first.
-    if (slept && this.#pending) {
-      this.#holdForUser();
-      this.#cut(true);
-    }
+    // Her goodbye, all made and only waiting for annai's voice (closeSoon), is none of those, and would be said over the floor they just took: written, not said.
+    if (slept && this.#pending) this.#cut(true);
     // "Ignoring · tap to talk": the words offer this. The microphone stays open, and the next sound is a turn, however soft.
     if (this.listening && this.#ignoring) {
       this.#lift();
